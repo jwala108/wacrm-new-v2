@@ -3131,7 +3131,7 @@
       "fetching": "Obteniendo…",
       "fetched": "ID del dataset obtenido",
       "fetchFailed": "No se pudo obtener el ID del dataset",
-      "datasetHint": "Events Manager → Fuentes de datos → tu dataset, o usa “Obtener de Meta”.",
+      "datasetHint": "“Obtener de Meta” usa tu dataset o crea uno si no tienes. También puedes pegar el ID desde Events Manager → Fuentes de datos.",
       "testCode": "Código de evento de prueba (opcional)",
       "testCodeHint": "Desde Events Manager → Eventos de prueba. Mientras esté definido, los eventos aparecen allí y no cuentan para los anuncios. Bórralo para pasar a producción.",
       "enable": "Enviar conversiones a Meta",

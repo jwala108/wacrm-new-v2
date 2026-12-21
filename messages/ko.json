@@ -3131,7 +3131,7 @@
       "fetching": "가져오는 중…",
       "fetched": "데이터셋 ID를 가져왔습니다",
       "fetchFailed": "데이터셋 ID를 가져오지 못했습니다",
-      "datasetHint": "Events Manager → 데이터 소스 → 데이터셋, 또는 “Meta에서 가져오기”를 사용하세요.",
+      "datasetHint": "“Meta에서 가져오기”는 기존 데이터셋을 사용하고, 없으면 새로 만듭니다. Events Manager → 데이터 소스의 ID를 붙여넣어도 됩니다.",
       "testCode": "테스트 이벤트 코드 (선택)",
       "testCodeHint": "Events Manager → 테스트 이벤트에서 확인하세요. 설정된 동안 이벤트는 그곳에만 표시되고 광고에 반영되지 않습니다. 실제 운영 시 비워 두세요.",
       "enable": "Meta에 전환 전송",

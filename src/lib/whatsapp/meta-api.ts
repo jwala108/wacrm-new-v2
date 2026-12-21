@@ -1408,22 +1408,25 @@ export interface GetWabaDatasetArgs {
 }
 
 /**
- * Look up the dataset linked to a WABA (`GET /{waba}/dataset`).
- * Returns null when Meta reports no dataset yet.
+ * The dataset linked to a WABA, created when there is none:
+ * `POST /{waba}/dataset` returns the existing id if one is already linked.
+ * A plain GET would leave a new business stuck with no dataset.
+ * Returns null when Meta answers without an id.
  */
-export async function getWabaDataset(
+export async function getOrCreateWabaDataset(
   args: GetWabaDatasetArgs
 ): Promise<string | null> {
   const { wabaId, accessToken } = args
   const response = await fetch(`${META_API_BASE}/${wabaId}/dataset`, {
+    method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}` },
     signal: AbortSignal.timeout(15_000),
   })
   if (!response.ok) {
     await throwMetaError(response, `Meta API error: ${response.status}`)
   }
-  const data = (await response.json()) as { id?: string; data?: { id?: string }[] }
-  return data.id ?? data.data?.[0]?.id ?? null
+  const data = (await response.json()) as { id?: string }
+  return data.id ?? null
 }
 
 export interface SendConversionEventsArgs {

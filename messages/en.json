@@ -3131,7 +3131,7 @@
       "fetching": "Fetching…",
       "fetched": "Dataset ID fetched",
       "fetchFailed": "Could not fetch the dataset ID",
-      "datasetHint": "Events Manager → Data sources → your dataset, or use “Fetch from Meta”.",
+      "datasetHint": "“Fetch from Meta” uses your dataset, or creates one if you have none. You can also paste the ID from Events Manager → Data sources.",
       "testCode": "Test event code (optional)",
       "testCodeHint": "From Events Manager → Test events. While set, events show up there instead of counting toward ads. Clear it to go live.",
       "enable": "Send conversions to Meta",
