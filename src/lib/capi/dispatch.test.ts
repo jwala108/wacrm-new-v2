@@ -23,7 +23,7 @@ vi.mock('@/lib/whatsapp/meta-api', async () => {
 vi.mock('@/lib/whatsapp/encryption', () => ({ decrypt: (s: string) => `dec:${s}` }));
 
 import { MetaApiError } from '@/lib/whatsapp/meta-api';
-import { dispatchLeadStageEvent, previewLeadStageEvent } from './dispatch';
+import { claimLoggedEvent, dispatchLeadStageEvent, previewLeadStageEvent } from './dispatch';
 
 // ---- tiny in-memory PostgREST fake --------------------------------
 type Row = Record<string, unknown>;
@@ -58,6 +58,7 @@ function fakeDb(tables: Tables) {
           status: 'pending',
           attempts: 0,
           event_time: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
           ...payload,
         };
         rows.push(row);
@@ -85,6 +86,7 @@ function fakeDb(tables: Tables) {
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), b),
       neq: (c: string, v: unknown) => (filters.push((r) => r[c] !== v), b),
       gt: (c: string, v: number) => (filters.push((r) => Number(r[c]) > v), b),
+      lt: (c: string, v: string) => (filters.push((r) => String(r[c]) < v), b),
       order: (col: string, o?: { ascending?: boolean }) => ((orderBy = { col, asc: o?.ascending !== false }), b),
       limit: (n: number) => ((lim = n), b),
       maybeSingle: () => ((single = 'maybe'), b),
@@ -285,5 +287,68 @@ describe('previewLeadStageEvent', () => {
     expect(await preview(seed(), 'st-j')).toBeNull();
     expect(await preview(seed({ contacts: [{ id: CONTACT, account_id: ACCOUNT, ctwa_clid: null }] }), 'st-q')).toBeNull();
     expect(await preview(seed(), 'st-q', 'st-c')).toBeNull();
+  });
+});
+
+describe('delivery safety (audit fixes)', () => {
+  const OLD = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const logRow = (over: Record<string, unknown>) => ({
+    id: 'log-1',
+    account_id: ACCOUNT,
+    contact_id: CONTACT,
+    stage_id: 'st-q',
+    event_name: 'QualifiedLead',
+    ctwa_clid: 'RAWCLID',
+    event_time: new Date().toISOString(),
+    value: null,
+    currency: null,
+    attempts: 1,
+    ...over,
+  });
+
+  it('treats a 200 with 0 events received as a failure', async () => {
+    const t = seed();
+    sendConversionEvents.mockResolvedValueOnce({ eventsReceived: 0, fbtraceId: 'fb-0' });
+    const out = await go(fakeDb(t), 'st-q');
+    expect(out.result).toBe('failed');
+    expect(t.capi_events_log[0]).toMatchObject({ status: 'failed', fbtrace_id: 'fb-0' });
+    expect(String(t.capi_events_log[0].error_message)).toContain('0 events');
+  });
+
+  it('resends an event left pending by a send that died', async () => {
+    const t = seed({ capi_events_log: [logRow({ status: 'pending', updated_at: OLD })] });
+    expect((await go(fakeDb(t), 'st-q')).result).toBe('sent');
+    expect(sendConversionEvents).toHaveBeenCalledTimes(1);
+    expect(t.capi_events_log[0].status).toBe('sent');
+  });
+
+  it('leaves a send that is still in flight alone', async () => {
+    const t = seed({
+      capi_events_log: [logRow({ status: 'pending', updated_at: new Date().toISOString() })],
+    });
+    expect((await go(fakeDb(t), 'st-q')).result).toBe('duplicate');
+    expect(sendConversionEvents).not.toHaveBeenCalled();
+  });
+
+  it('lets only one of two concurrent retries claim a failed event', async () => {
+    const t = seed({ capi_events_log: [logRow({ status: 'failed', updated_at: OLD })] });
+    const db = fakeDb(t);
+    const [a, b] = await Promise.all([claimLoggedEvent(db, 'log-1'), claimLoggedEvent(db, 'log-1')]);
+    expect([a, b].filter(Boolean)).toHaveLength(1);
+    expect(t.capi_events_log[0].status).toBe('pending');
+  });
+
+  it('never claims an event that was already sent', async () => {
+    const t = seed({ capi_events_log: [logRow({ status: 'sent', updated_at: OLD })] });
+    expect(await claimLoggedEvent(fakeDb(t), 'log-1')).toBeNull();
+  });
+
+  it('records when the ad click happened', async () => {
+    const clickAt = '2026-12-20T08:00:00.000Z';
+    const t = seed({
+      contacts: [{ id: CONTACT, account_id: ACCOUNT, ctwa_clid: 'RAWCLID', ctwa_clid_at: clickAt, lead_value: null }],
+    });
+    await go(fakeDb(t), 'st-q');
+    expect(t.capi_events_log[0].click_at).toBe(clickAt);
   });
 });

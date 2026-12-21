@@ -45,6 +45,32 @@ export function isWithinMetaWindow(
   return age <= MAX_EVENT_AGE_SECONDS;
 }
 
+/**
+ * Meta credits a CTWA lead/purchase to an ad only when the chat is marked
+ * within 7 days of the ad CLICK. Later events are accepted but attributed
+ * to no ad. Null when the click time is unknown.
+ */
+export const CLICK_ATTRIBUTION_DAYS = 7;
+
+export function clickWindowDaysLeft(
+  clickAt: string | Date | null | undefined,
+  at: Date = new Date()
+): number | null {
+  if (!clickAt) return null;
+  const click = new Date(clickAt).getTime();
+  if (Number.isNaN(click)) return null;
+  const left = CLICK_ATTRIBUTION_DAYS - (at.getTime() - click) / 86_400_000;
+  return left;
+}
+
+export function isWithinClickWindow(
+  clickAt: string | Date | null | undefined,
+  at: Date = new Date()
+): boolean {
+  const left = clickWindowDaysLeft(clickAt, at);
+  return left === null || left >= 0;
+}
+
 export interface BuildEventInput {
   eventName: MetaEvent;
   /** Unique per logical event; also what we dedupe on locally. */

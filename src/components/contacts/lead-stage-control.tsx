@@ -3,18 +3,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { AlertTriangle, CheckCircle2, History, Loader2, RotateCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, History, Loader2, RotateCw } from 'lucide-react';
 
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { canSendMessages } from '@/lib/auth/roles';
 import { putLeadStage } from '@/lib/capi/client';
+import { isStalePending } from '@/lib/capi/dispatch-rules';
+import { clickWindowDaysLeft, isWithinClickWindow } from '@/lib/capi/events';
 import type { CapiEventLog, LeadStage, LeadStageHistory } from '@/types';
 
 interface ContactLeadState {
   lead_stage_id: string | null;
   lead_value: number | null;
   ctwa_clid: string | null;
+  ctwa_clid_at: string | null;
 }
 
 /**
@@ -43,7 +46,7 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
       supabase.from('lead_stages').select('*').order('position'),
       supabase
         .from('contacts')
-        .select('lead_stage_id, lead_value, ctwa_clid')
+        .select('lead_stage_id, lead_value, ctwa_clid, ctwa_clid_at')
         .eq('id', contactId)
         .maybeSingle(),
       supabase
@@ -196,6 +199,8 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
         onRetry={retry}
       />
 
+      {state?.ctwa_clid ? <ClickWindowNote clickAt={state.ctwa_clid_at} /> : null}
+
       {history.length > 0 ? (
         <div className="px-1">
           <button
@@ -247,6 +252,14 @@ function CapiStatusLine({
     );
   }
   if (event.status === 'sent') {
+    if (!isWithinClickWindow(event.click_at, new Date(event.event_time))) {
+      return (
+        <p className="flex items-start gap-1 px-1 text-xs text-amber-600">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+          {t('sentLate', { event: event.event_name })}
+        </p>
+      );
+    }
     return (
       <p className="flex items-center gap-1 px-1 text-xs text-emerald-600">
         <CheckCircle2 className="size-3.5" />
@@ -254,14 +267,15 @@ function CapiStatusLine({
       </p>
     );
   }
-  if (event.status === 'failed') {
+  const stuck = isStalePending(event);
+  if (event.status === 'failed' || stuck) {
     return (
       <div className="space-y-1 px-1 text-xs">
         <p className="flex items-center gap-1 text-destructive">
           <AlertTriangle className="size-3.5" />
-          {t('failedToMeta', { event: event.event_name })}
+          {stuck ? t('stuck') : t('failedToMeta', { event: event.event_name })}
         </p>
-        {event.error_message ? (
+        {!stuck && event.error_message ? (
           <p className="break-words text-muted-foreground">{event.error_message}</p>
         ) : null}
         {canRetry ? (
@@ -282,4 +296,29 @@ function CapiStatusLine({
     return <p className="px-1 text-xs text-muted-foreground">{t('noAdClick')}</p>;
   }
   return <p className="px-1 text-xs text-muted-foreground">{t('pending')}</p>;
+}
+
+/**
+ * Meta credits an ad lead to the ad only when it is marked within 7 days
+ * of the click. Tell the agent how long is left, or that it is too late.
+ */
+function ClickWindowNote({ clickAt }: { clickAt: string | null }) {
+  const t = useTranslations('LeadStages');
+  const left = clickWindowDaysLeft(clickAt);
+  if (left === null) return null;
+  if (left < 0) {
+    const ago = Math.floor(7 - left);
+    return (
+      <p className="flex items-start gap-1 px-1 text-xs text-amber-600" data-testid="click-window-expired">
+        <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+        {t('clickExpired', { days: ago })}
+      </p>
+    );
+  }
+  return (
+    <p className="flex items-center gap-1 px-1 text-xs text-muted-foreground" data-testid="click-window-left">
+      <Clock className="size-3.5 shrink-0" />
+      {t('clickDaysLeft', { days: Math.max(1, Math.ceil(left)) })}
+    </p>
+  );
 }

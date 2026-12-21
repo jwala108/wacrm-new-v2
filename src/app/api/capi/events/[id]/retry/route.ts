@@ -2,11 +2,14 @@ import { NextResponse } from 'next/server';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/capi/admin-client';
-import { deliverLoggedEvent, type CapiLogRow } from '@/lib/capi/dispatch';
+import { claimLoggedEvent, deliverLoggedEvent, isStalePending } from '@/lib/capi/dispatch';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Retry a FAILED event once, synchronously, and return the outcome. */
+/**
+ * Retry a FAILED event (or one stuck in `pending` because its background
+ * send died) once, synchronously, and return the outcome.
+ */
 export async function POST(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -28,14 +31,24 @@ export async function POST(
     if (!row) {
       return NextResponse.json({ error: 'Event not found' }, { status: 404 });
     }
-    if (row.status !== 'failed') {
+    if (row.status !== 'failed' && !isStalePending(row)) {
       return NextResponse.json(
         { error: 'Only failed events can be retried' },
         { status: 409 }
       );
     }
 
-    const outcome = await deliverLoggedEvent(supabaseAdmin(), row as CapiLogRow);
+    // Two clicks on Retry must not send twice: Meta does not dedupe.
+    const db = supabaseAdmin();
+    const claimed = await claimLoggedEvent(db, id);
+    if (!claimed) {
+      return NextResponse.json(
+        { error: 'This event is already being sent' },
+        { status: 409 }
+      );
+    }
+
+    const outcome = await deliverLoggedEvent(db, claimed);
     return NextResponse.json({ ok: outcome.result === 'sent', outcome });
   } catch (error) {
     return toErrorResponse(error);

@@ -14,6 +14,29 @@ and polish.
 Click-to-WhatsApp ad conversions: mark a lead's stage in wacrm and Meta
 learns which ad leads were qualified or bought.
 
+> **Migration required:** apply `supabase/migrations/075_capi_click_window.sql`
+> after 074 (remembers when the ad click behind each event happened).
+
+### Changed
+
+- **Default Graph API version is now `v27.0`** (was `v21.0`, which Meta
+  removes on 21 January 2027). It applies to every Meta call. Set
+  `META_API_VERSION` to pin another version.
+
+### Fixed
+
+- **Conversions sent 7+ days after the ad click are flagged.** Meta
+  accepts them but credits no ad. The contact panel shows how many days
+  are left to mark an ad lead, the event line and Settings say when an
+  event came too late, and a health hint appears when it keeps happening.
+- **An event stuck in "Sending" can be sent again.** If the background
+  send died (restart, timeout), the row is retried when the lead is moved
+  into the stage again, or from **Retry** after 5 minutes.
+- **No double conversions from Retry.** Two quick retries, or a retry
+  racing a stage change, can no longer both send the same event.
+- **A Meta reply with 0 events received now counts as a failure**
+  instead of "sent".
+
 > **Migration required:** apply `supabase/migrations/074_ctwa_ad_report.sql`
 > after 073 (per-ad results report).
 
