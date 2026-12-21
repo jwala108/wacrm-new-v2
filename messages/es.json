@@ -584,7 +584,9 @@
         "email": "Correo",
         "company": "Empresa",
         "tags": "Etiquetas",
-        "createdAt": "Creado"
+        "createdAt": "Creado",
+        "leadStage": "Etapa",
+        "meta": "Meta"
       },
       "loading": "Cargando contactos...",
       "noContactsMatch": "Ningún contacto coincide con tus filtros.",
@@ -3105,6 +3107,13 @@
         "failed": "Fallido",
         "skipped_no_clid": "Omitido (no viene de un anuncio)"
       }
+    },
+    "column": {
+      "adLead": "Lead de anuncio, aún sin envíos",
+      "sent": "Enviado a Meta",
+      "failed": "No entregado a Meta",
+      "pending": "Enviando a Meta",
+      "notFromAd": "No viene de un anuncio"
     }
   }
 }

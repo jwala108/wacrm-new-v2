@@ -584,7 +584,9 @@
         "email": "이메일",
         "company": "회사",
         "tags": "태그",
-        "createdAt": "생성일"
+        "createdAt": "생성일",
+        "leadStage": "리드 단계",
+        "meta": "Meta"
       },
       "loading": "연락처를 불러오는 중...",
       "noContactsMatch": "필터와 일치하는 연락처가 없습니다.",
@@ -3105,6 +3107,13 @@
         "failed": "실패",
         "skipped_no_clid": "건너뜀 (광고 유입 아님)"
       }
+    },
+    "column": {
+      "adLead": "광고 리드, 아직 전송 없음",
+      "sent": "Meta로 전송됨",
+      "failed": "Meta로 전달되지 않음",
+      "pending": "Meta로 전송 중",
+      "notFromAd": "광고 유입 아님"
     }
   }
 }
