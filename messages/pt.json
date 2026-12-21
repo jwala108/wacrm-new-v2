@@ -610,7 +610,13 @@
       "toastBulkDeleted": "{count, plural, =1 {# contato excluído} other {# contatos excluídos}}",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Remover o filtro {name}",
-      "selectContact": "Selecionar {name}"
+      "selectContact": "Selecionar {name}",
+      "sendToMeta": "Enviar para a Meta",
+      "sendToMetaConfirm": "Enviar o evento da Meta da etapa atual de {count, plural, one {# contato} other {# contatos}}? Só leads de anúncio numa etapa com evento são enviados, e nada é enviado duas vezes.",
+      "sendToMetaResult": "Enviados {sent}, com falha {failed}, ignorados {skipped}",
+      "sendToMetaFailed": "Não foi possível enviar para a Meta",
+      "sendToMetaDisabled": "Meta Conversions está desligado. Ative em Configurações → Etapas e Meta.",
+      "sendToMetaLimit": "Selecione no máximo 100 contatos"
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -3173,7 +3179,24 @@
         "failing": "A maioria dos eventos recentes falhou. Veja um abaixo para ler o erro da Meta.",
         "organic": "Quase nenhum lead recente veio de um anúncio de clique para o WhatsApp, então nada foi enviado. É o esperado em conversas orgânicas.",
         "test_mode": "Há um código de evento de teste: os eventos aparecem em Eventos de teste e não contam para seus anúncios."
-      }
+      },
+      "reportTitle": "Resultados por anúncio",
+      "reportDesc": "Leads de cada anúncio de clique para o WhatsApp (primeiro contato), onde estão agora e o que chegou à Meta.",
+      "reportRange": "Período",
+      "ranges": {
+        "7": "Últimos 7 dias",
+        "30": "Últimos 30 dias",
+        "90": "Últimos 90 dias",
+        "all": "Todo o período"
+      },
+      "reportEmpty": "Nenhum lead de anúncio neste período.",
+      "reportAd": "Anúncio",
+      "reportLeads": "Leads",
+      "reportSent": "Enviados à Meta",
+      "reportFailed": "Com falha",
+      "reportPurchases": "Compras",
+      "reportUnknownAd": "Anúncio desconhecido",
+      "reportOpenAd": "Abrir anúncio"
     },
     "column": {
       "adLead": "Lead de anúncio, nada enviado ainda",

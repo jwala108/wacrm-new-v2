@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useLocale } from 'next-intl';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
   ArrowDown,
   ArrowUp,
   AlertTriangle,
+  ExternalLink,
   LayoutTemplate,
   Loader2,
   Plus,
@@ -19,6 +21,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { META_EVENTS } from '@/lib/capi/events';
 import { eventHealthHint } from '@/lib/capi/health';
+import { formatEventValue } from '@/lib/capi/status-label';
 import {
   LEAD_STAGE_TEMPLATE_IDS,
   type LeadStageTemplateId,
@@ -57,6 +60,7 @@ export function ConversionsPanel() {
       <SettingsPanelHead title={t('title')} description={t('description')} />
       <StagesCard />
       <MetaConfigCard />
+      <AdReportCard />
       <RecentEventsCard />
     </section>
   );
@@ -690,6 +694,151 @@ function RecentEventsCard() {
               </li>
             ))}
           </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------
+// Results by ad (migration 074)
+// ------------------------------------------------------------
+interface AdReportRow {
+  ad_id: string;
+  headline: string | null;
+  source_url: string | null;
+  leads: number;
+  stage_counts: Record<string, number> | null;
+  events_sent: number;
+  events_failed: number;
+  purchases: number;
+  purchase_value: number;
+  currency: string | null;
+}
+
+const REPORT_RANGES = ['7', '30', '90', 'all'] as const;
+type ReportRange = (typeof REPORT_RANGES)[number];
+
+function AdReportCard() {
+  const t = useTranslations('LeadStages.settings');
+  const locale = useLocale();
+  const [range, setRange] = useState<ReportRange>('30');
+  const [rows, setRows] = useState<AdReportRow[] | null>(null);
+  const [stages, setStages] = useState<LeadStage[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = createClient();
+    const since =
+      range === 'all' ? null : new Date(Date.now() - Number(range) * 86_400_000).toISOString();
+    Promise.all([
+      supabase.rpc('ctwa_ad_report', { p_since: since, p_until: null }),
+      supabase.from('lead_stages').select('*').order('position'),
+    ]).then(([report, stageRes]) => {
+      if (cancelled) return;
+      setRows((report.data as AdReportRow[] | null) ?? []);
+      setStages((stageRes.data as LeadStage[] | null) ?? []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [range]);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-foreground">{t('reportTitle')}</CardTitle>
+        <CardDescription className="text-muted-foreground">{t('reportDesc')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <select
+          aria-label={t('reportRange')}
+          value={range}
+          onChange={(e) => {
+            setRows(null);
+            setRange(e.target.value as ReportRange);
+          }}
+          className={SELECT_CLASS}
+        >
+          {REPORT_RANGES.map((r) => (
+            <option key={r} value={r}>
+              {t(`ranges.${r}`)}
+            </option>
+          ))}
+        </select>
+
+        {rows === null ? (
+          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+        ) : rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('reportEmpty')}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" data-testid="ad-report">
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                  <th className="py-2 pr-3 font-medium">{t('reportAd')}</th>
+                  <th className="py-2 pr-3 text-right font-medium">{t('reportLeads')}</th>
+                  {stages.map((s) => (
+                    <th key={s.id} className="py-2 pr-3 text-right font-medium">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="size-2 rounded-full" style={{ backgroundColor: s.color }} />
+                        {s.name}
+                      </span>
+                    </th>
+                  ))}
+                  <th className="py-2 pr-3 text-right font-medium">{t('reportSent')}</th>
+                  <th className="py-2 pr-3 text-right font-medium">{t('reportFailed')}</th>
+                  <th className="py-2 text-right font-medium">{t('reportPurchases')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const amount = formatEventValue(r.purchase_value, r.currency, locale);
+                  return (
+                    <tr key={r.ad_id} className="border-b border-border/60 last:border-0">
+                      <td className="max-w-56 py-2 pr-3">
+                        <p className="truncate font-medium text-foreground">
+                          {r.headline || (r.ad_id === '(unknown)' ? t('reportUnknownAd') : r.ad_id)}
+                        </p>
+                        {r.ad_id !== '(unknown)' ? (
+                          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                            {r.ad_id}
+                            {r.source_url ? (
+                              <a
+                                href={r.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={t('reportOpenAd')}
+                                className="hover:text-foreground"
+                              >
+                                <ExternalLink className="size-3" />
+                              </a>
+                            ) : null}
+                          </p>
+                        ) : null}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{r.leads}</td>
+                      {stages.map((s) => (
+                        <td key={s.id} className="py-2 pr-3 text-right tabular-nums text-muted-foreground">
+                          {r.stage_counts?.[s.id] ?? 0}
+                        </td>
+                      ))}
+                      <td className="py-2 pr-3 text-right tabular-nums">{r.events_sent}</td>
+                      <td
+                        className={`py-2 pr-3 text-right tabular-nums ${r.events_failed ? 'text-destructive' : 'text-muted-foreground'}`}
+                      >
+                        {r.events_failed}
+                      </td>
+                      <td className="py-2 text-right tabular-nums">
+                        {r.purchases}
+                        {amount ? <span className="ml-1 text-xs text-muted-foreground">· {amount}</span> : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </CardContent>
     </Card>

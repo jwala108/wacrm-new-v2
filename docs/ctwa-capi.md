@@ -106,6 +106,18 @@ the default stage), _Meta failed_ and _Customers_ (stages that send
 The newest event per contact is copied to `contacts.capi_last_*` by a
 trigger (migration 073), so these filters stay fast.
 
+### Results by ad and bulk sending
+
+**Results by ad** (Settings → Lead stages & Meta) groups ad leads by the
+ad that first brought them (`referral_source.source_id`) for the chosen
+period, with a column per stage, events sent / failed, and Purchase count
+and value (migration 074, `ctwa_ad_report()`).
+
+**Send to Meta** in the contacts bulk bar sends the event mapped to each
+selected contact's current stage, up to 100 contacts at a time. The usual
+rules apply (ad leads only, one event per contact + event + click), except
+the "don't send when a lead moves back" rule: choosing it means "send".
+
 ## Verify it end to end
 
 `ctwa_clid` is only created by a **real ad click**, so test with a phone:

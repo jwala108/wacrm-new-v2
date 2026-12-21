@@ -610,7 +610,13 @@
       "toastBulkDeleted": "{count} contacts deleted",
       "filterByTag": "Filter by {name}",
       "removeTagFilter": "Remove {name} filter",
-      "selectContact": "Select {name}"
+      "selectContact": "Select {name}",
+      "sendToMeta": "Send to Meta",
+      "sendToMetaConfirm": "Send the Meta event for the current stage of {count, plural, one {# contact} other {# contacts}}? Only ad leads in a stage with an event are sent, and nothing is sent twice.",
+      "sendToMetaResult": "Sent {sent}, failed {failed}, skipped {skipped}",
+      "sendToMetaFailed": "Could not send to Meta",
+      "sendToMetaDisabled": "Meta Conversions is switched off. Turn it on in Settings → Lead stages & Meta.",
+      "sendToMetaLimit": "Select at most 100 contacts"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -3173,7 +3179,24 @@
         "failing": "Most recent events failed. Open one below to see Meta’s error.",
         "organic": "Almost none of your recent leads came from a click-to-WhatsApp ad, so nothing was sent. That is expected for organic chats.",
         "test_mode": "A test event code is set: events show up in Test events and don’t count for your ads."
-      }
+      },
+      "reportTitle": "Results by ad",
+      "reportDesc": "Leads from each click-to-WhatsApp ad (first touch), where they are now, and what reached Meta.",
+      "reportRange": "Period",
+      "ranges": {
+        "7": "Last 7 days",
+        "30": "Last 30 days",
+        "90": "Last 90 days",
+        "all": "All time"
+      },
+      "reportEmpty": "No ad leads in this period.",
+      "reportAd": "Ad",
+      "reportLeads": "Leads",
+      "reportSent": "Sent to Meta",
+      "reportFailed": "Failed",
+      "reportPurchases": "Purchases",
+      "reportUnknownAd": "Unknown ad",
+      "reportOpenAd": "Open ad"
     },
     "column": {
       "adLead": "Ad lead, nothing sent yet",

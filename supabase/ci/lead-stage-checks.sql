@@ -214,4 +214,47 @@ $$;
 
 RESET ROLE;
 
+-- ---- 074: per-ad report --------------------------------------------
+DO $$
+DECLARE
+  v_a UUID := current_setting('ci.account')::uuid;
+BEGIN
+  UPDATE contacts SET referral_source = '{"source_type":"ad","source_id":"AD-1","headline":"Spring offer"}'
+  WHERE id = 'c7200000-0000-4000-8000-00000000000a';
+  INSERT INTO contacts (id, user_id, account_id, phone, ctwa_clid, referral_source)
+  VALUES ('c7200000-0000-4000-8000-00000000000c', 'a7200000-0000-4000-8000-000000000001', v_a, '15557200003',
+          'CLID-C', '{"source_type":"ad","source_id":"AD-1"}');
+  UPDATE capi_events_log SET value = 5000, currency = 'INR' WHERE id = 'e7300000-0000-4000-8000-000000000002';
+END;
+$$;
+
+SELECT set_config('request.jwt.claims', '{"sub":"a7200000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+
+DO $$
+DECLARE
+  r RECORD;
+BEGIN
+  SELECT * INTO r FROM ctwa_ad_report(NULL, NULL) WHERE ad_id = 'AD-1';
+  IF NOT FOUND THEN RAISE EXCEPTION 'ad report has no row for AD-1'; END IF;
+  IF r.leads <> 2 OR r.headline IS DISTINCT FROM 'Spring offer' THEN
+    RAISE EXCEPTION 'ad report leads/headline wrong: % / %', r.leads, r.headline;
+  END IF;
+  IF r.purchases <> 1 OR r.purchase_value <> 5000 OR r.currency IS DISTINCT FROM 'INR' THEN
+    RAISE EXCEPTION 'ad report purchase totals wrong: % / % %', r.purchases, r.purchase_value, r.currency;
+  END IF;
+  IF r.events_sent <> 1 OR r.events_failed <> 1 THEN
+    RAISE EXCEPTION 'ad report event counts wrong: sent % failed %', r.events_sent, r.events_failed;
+  END IF;
+  IF (SELECT sum(value::int) FROM jsonb_each_text(r.stage_counts)) <> 2 THEN
+    RAISE EXCEPTION 'ad report stage counts do not add up: %', r.stage_counts;
+  END IF;
+  IF EXISTS (SELECT 1 FROM ctwa_ad_report(now() + interval '1 day', NULL)) THEN
+    RAISE EXCEPTION 'ad report ignored p_since';
+  END IF;
+END;
+$$;
+
+RESET ROLE;
+
 ROLLBACK;

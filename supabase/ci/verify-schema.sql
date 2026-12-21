@@ -230,6 +230,9 @@ BEGIN
   ) <> 3 THEN
     RAISE EXCEPTION 'contacts capi_last_* columns are missing — migration 073 did not apply';
   END IF;
+  IF to_regprocedure('public.ctwa_ad_report(timestamptz,timestamptz)') IS NULL THEN
+    RAISE EXCEPTION 'ctwa_ad_report is missing — migration 074 did not apply';
+  END IF;
   IF to_regclass('public.uq_automation_pending_wait_per_contact_step') IS NULL THEN
     RAISE EXCEPTION 'uq_automation_pending_wait_per_contact_step is missing — migration 065 did not apply';
   END IF;

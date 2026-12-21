@@ -49,6 +49,7 @@ import {
   SlidersHorizontal,
   Filter,
   X,
+  Send,
 } from 'lucide-react';
 import { ContactForm } from '@/components/contacts/contact-form';
 import { ContactDetailView } from '@/components/contacts/contact-detail-view';
@@ -121,6 +122,7 @@ export default function ContactsPage() {
   // Bulk selection (page-scoped — only the loaded rows are selectable)
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkSending, setBulkSending] = useState(false);
 
   // All tags for display
   const [tagsMap, setTagsMap] = useState<Record<string, Tag>>({});
@@ -307,12 +309,12 @@ export default function ContactsPage() {
   // synchronously in the effect body, so the cascade the lint rule
   // warns about doesn't apply here.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     fetchTags();
   }, [fetchTags]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     fetchLeadStages();
   }, [fetchLeadStages]);
 
@@ -326,7 +328,7 @@ export default function ContactsPage() {
   }
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     fetchContacts();
   }, [fetchContacts]);
 
@@ -419,6 +421,43 @@ export default function ContactsPage() {
 
     setDeleting(false);
     setBulkDeleteOpen(false);
+  }
+
+  async function handleBulkSendToMeta() {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    if (!window.confirm(t('sendToMetaConfirm', { count: ids.length }))) return;
+    setBulkSending(true);
+    try {
+      const res = await fetch('/api/capi/events/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contact_ids: ids }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        results?: Record<string, number>;
+      };
+      if (!res.ok || !json.results) throw new Error(json.error ?? t('sendToMetaFailed'));
+      const r = json.results;
+      if (r.disabled) {
+        toast.error(t('sendToMetaDisabled'));
+      } else {
+        const skipped = (r.no_event ?? 0) + (r.skipped_no_clid ?? 0) + (r.duplicate ?? 0);
+        const summary = t('sendToMetaResult', {
+          sent: r.sent ?? 0,
+          failed: r.failed ?? 0,
+          skipped,
+        });
+        if (r.failed) toast.warning(summary);
+        else toast.success(summary);
+      }
+      fetchContacts();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('sendToMetaFailed'));
+    } finally {
+      setBulkSending(false);
+    }
   }
 
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
@@ -668,6 +707,20 @@ export default function ContactsPage() {
             >
               {t('clearSelection')}
             </Button>
+            {leadStages.length > 0 && (
+              <GatedButton
+                variant="outline"
+                size="sm"
+                canAct={canEdit}
+                gateReason={tGate('reasons.sendMessages')}
+                onClick={handleBulkSendToMeta}
+                disabled={bulkSending || selected.size > 100}
+                title={selected.size > 100 ? t('sendToMetaLimit') : undefined}
+              >
+                {bulkSending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+                {t('sendToMeta')}
+              </GatedButton>
+            )}
             <GatedButton
               variant="destructive"
               size="sm"

@@ -610,7 +610,13 @@
       "toastBulkDeleted": "{count} contactos eliminados",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Quitar el filtro {name}",
-      "selectContact": "Seleccionar {name}"
+      "selectContact": "Seleccionar {name}",
+      "sendToMeta": "Enviar a Meta",
+      "sendToMetaConfirm": "¿Enviar el evento de Meta de la etapa actual de {count, plural, one {# contacto} other {# contactos}}? Solo se envían leads de anuncios en una etapa con evento, y nada se envía dos veces.",
+      "sendToMetaResult": "Enviados {sent}, fallidos {failed}, omitidos {skipped}",
+      "sendToMetaFailed": "No se pudo enviar a Meta",
+      "sendToMetaDisabled": "Meta Conversions está desactivado. Actívalo en Ajustes → Etapas y Meta.",
+      "sendToMetaLimit": "Selecciona como máximo 100 contactos"
     },
     "form": {
       "addTitle": "Agregar contacto",
@@ -3173,7 +3179,24 @@
         "failing": "La mayoría de los eventos recientes fallaron. Revisa uno abajo para ver el error de Meta.",
         "organic": "Casi ninguno de tus leads recientes vino de un anuncio de clic a WhatsApp, así que no se envió nada. Es normal en chats orgánicos.",
         "test_mode": "Hay un código de evento de prueba: los eventos aparecen en Eventos de prueba y no cuentan para tus anuncios."
-      }
+      },
+      "reportTitle": "Resultados por anuncio",
+      "reportDesc": "Leads de cada anuncio de clic a WhatsApp (primer contacto), dónde están ahora y qué llegó a Meta.",
+      "reportRange": "Periodo",
+      "ranges": {
+        "7": "Últimos 7 días",
+        "30": "Últimos 30 días",
+        "90": "Últimos 90 días",
+        "all": "Todo"
+      },
+      "reportEmpty": "No hay leads de anuncios en este periodo.",
+      "reportAd": "Anuncio",
+      "reportLeads": "Leads",
+      "reportSent": "Enviados a Meta",
+      "reportFailed": "Fallidos",
+      "reportPurchases": "Compras",
+      "reportUnknownAd": "Anuncio desconocido",
+      "reportOpenAd": "Abrir anuncio"
     },
     "column": {
       "adLead": "Lead de anuncio, aún sin envíos",
