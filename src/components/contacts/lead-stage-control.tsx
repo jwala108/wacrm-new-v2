@@ -1,0 +1,247 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import { AlertTriangle, CheckCircle2, Loader2, RotateCw } from 'lucide-react';
+
+import { createClient } from '@/lib/supabase/client';
+import { useAuth } from '@/hooks/use-auth';
+import { canSendMessages } from '@/lib/auth/roles';
+import type { CapiEventLog, LeadStage } from '@/types';
+
+interface ContactLeadState {
+  lead_stage_id: string | null;
+  lead_value: number | null;
+  ctwa_clid: string | null;
+}
+
+/**
+ * Lead stage dropdown for one contact, shared by the inbox sidebar and
+ * the contact page. Changing it goes through
+ * PUT /api/contacts/[id]/lead-stage, which also fires the mapped Meta
+ * Conversions API event. Shows what happened to that event so agents
+ * never have to open Events Manager to find out.
+ */
+export function LeadStageControl({ contactId }: { contactId: string }) {
+  const t = useTranslations('LeadStages');
+  const { accountRole } = useAuth();
+  const canEdit = accountRole ? canSendMessages(accountRole) : false;
+
+  const [stages, setStages] = useState<LeadStage[]>([]);
+  const [state, setState] = useState<ContactLeadState | null>(null);
+  const [lastEvent, setLastEvent] = useState<CapiEventLog | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [valueDraft, setValueDraft] = useState('');
+
+  const load = useCallback(async () => {
+    const supabase = createClient();
+    const [stagesRes, contactRes, eventRes] = await Promise.all([
+      supabase.from('lead_stages').select('*').order('position'),
+      supabase
+        .from('contacts')
+        .select('lead_stage_id, lead_value, ctwa_clid')
+        .eq('id', contactId)
+        .maybeSingle(),
+      supabase
+        .from('capi_events_log')
+        .select('*')
+        .eq('contact_id', contactId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    setStages((stagesRes.data as LeadStage[] | null) ?? []);
+    const contact = contactRes.data as ContactLeadState | null;
+    setState(contact);
+    setValueDraft(contact?.lead_value != null ? String(contact.lead_value) : '');
+    setLastEvent((eventRes.data as CapiEventLog | null) ?? null);
+  }, [contactId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // The event is sent in the background, so re-check shortly after a change.
+  const reloadSoon = useCallback(() => {
+    setTimeout(load, 2500);
+  }, [load]);
+
+  const selected = stages.find((s) => s.id === state?.lead_stage_id) ?? null;
+
+  async function put(body: Record<string, unknown>, failMessage: string) {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/contacts/${contactId}/lead-stage`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(json.error ?? failMessage);
+      await load();
+      reloadSoon();
+      return true;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : failMessage);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveValue() {
+    const trimmed = valueDraft.trim();
+    const next = trimmed === '' ? null : Number(trimmed);
+    if (next !== null && (!Number.isFinite(next) || next < 0)) {
+      toast.error(t('valueInvalid'));
+      return;
+    }
+    if (next === (state?.lead_value ?? null)) return;
+    if (await put({ lead_value: next }, t('changeFailed'))) {
+      toast.success(t('valueSaved'));
+    }
+  }
+
+  async function retry(eventId: string) {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/capi/events/${eventId}/retry`, {
+        method: 'POST',
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+      };
+      if (res.ok && json.ok) toast.success(t('retryOk'));
+      else toast.error(json.error ?? t('retryFailed'));
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (stages.length === 0) return null;
+
+  return (
+    <div className="space-y-2" data-testid="lead-stage-control">
+      <label className="block px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        {t('label')}
+      </label>
+      <div className="flex items-center gap-2">
+        <span
+          aria-hidden
+          className="size-2.5 shrink-0 rounded-full"
+          style={{ backgroundColor: selected?.color ?? '#9ca3af' }}
+        />
+        <select
+          aria-label={t('label')}
+          value={state?.lead_stage_id ?? ''}
+          disabled={!canEdit || busy || !state}
+          onChange={(e) =>
+            e.target.value &&
+            put({ stage_id: e.target.value }, t('changeFailed'))
+          }
+          className="h-8 w-full rounded-lg border border-border bg-muted px-2 text-sm text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {state?.lead_stage_id ? null : <option value="">—</option>}
+          {stages.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+        {busy ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : null}
+      </div>
+
+      {selected?.meta_event ? (
+        <p className="px-1 text-xs text-muted-foreground">
+          {t('sendsEvent', { event: selected.meta_event })}
+        </p>
+      ) : null}
+
+      {selected?.meta_event === 'Purchase' ? (
+        <div className="flex items-center gap-2">
+          <input
+            type="number"
+            min={0}
+            step="0.01"
+            inputMode="decimal"
+            aria-label={t('valueLabel')}
+            placeholder={t('valuePlaceholder')}
+            value={valueDraft}
+            disabled={!canEdit || busy}
+            onChange={(e) => setValueDraft(e.target.value)}
+            onBlur={saveValue}
+            className="h-8 w-full rounded-lg border border-border bg-muted px-2 text-sm text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-60"
+          />
+        </div>
+      ) : null}
+
+      <CapiStatusLine
+        event={lastEvent}
+        fromAd={Boolean(state?.ctwa_clid)}
+        canRetry={canEdit && !busy}
+        onRetry={retry}
+      />
+    </div>
+  );
+}
+
+function CapiStatusLine({
+  event,
+  fromAd,
+  canRetry,
+  onRetry,
+}: {
+  event: CapiEventLog | null;
+  fromAd: boolean;
+  canRetry: boolean;
+  onRetry: (id: string) => void;
+}) {
+  const t = useTranslations('LeadStages');
+
+  if (!event) {
+    return (
+      <p className="px-1 text-xs text-muted-foreground">
+        {fromAd ? t('fromAd') : t('noAdClick')}
+      </p>
+    );
+  }
+  if (event.status === 'sent') {
+    return (
+      <p className="flex items-center gap-1 px-1 text-xs text-emerald-600">
+        <CheckCircle2 className="size-3.5" />
+        {t('sentToMeta', { event: event.event_name })}
+      </p>
+    );
+  }
+  if (event.status === 'failed') {
+    return (
+      <div className="space-y-1 px-1 text-xs">
+        <p className="flex items-center gap-1 text-destructive">
+          <AlertTriangle className="size-3.5" />
+          {t('failedToMeta', { event: event.event_name })}
+        </p>
+        {event.error_message ? (
+          <p className="break-words text-muted-foreground">{event.error_message}</p>
+        ) : null}
+        {canRetry ? (
+          <button
+            type="button"
+            onClick={() => onRetry(event.id)}
+            className="inline-flex items-center gap-1 text-primary hover:underline"
+            style={{ cursor: 'pointer' }}
+          >
+            <RotateCw className="size-3" />
+            {t('retry')}
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+  if (event.status === 'skipped_no_clid') {
+    return <p className="px-1 text-xs text-muted-foreground">{t('noAdClick')}</p>;
+  }
+  return <p className="px-1 text-xs text-muted-foreground">{t('pending')}</p>;
+}

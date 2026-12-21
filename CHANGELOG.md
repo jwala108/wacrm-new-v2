@@ -9,6 +9,29 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## [Unreleased]
+
+Click-to-WhatsApp ad conversions: mark a lead's stage in wacrm and Meta
+learns which ad leads were qualified or bought.
+
+> **Migration required:** apply `supabase/migrations/071_ctwa_capi_lead_stages.sql`
+> (adds lead stages, the Meta Conversions settings and event log, and the
+> contact columns; existing contacts land in the default stage and any
+> captured `ctwa_clid` is copied to the new column). Setup guide:
+> [docs/ctwa-capi.md](./docs/ctwa-capi.md).
+
+### Added
+
+- **Lead stages.** Editable per-account stages (default: New, Qualified,
+  Junk, Customer), settable from the inbox contact panel and the contact
+  page. Settings → **Lead stages & Meta**.
+- **Meta Conversions API for click-to-WhatsApp.** A stage can send a Meta
+  Business Messaging event (e.g. `QualifiedLead`, `Purchase`) for contacts
+  that came from an ad, with dedupe, a 7-day guard, a delivery log and a
+  Retry button. Off by default.
+- The latest `ctwa_clid` is now stored on the contact (the first-touch
+  referral is unchanged).
+
 ## [0.8.1] — 2026-07-10
 
 Fixes inbound chats fragmenting into multiple threads for the same

@@ -20,6 +20,17 @@ BEGIN
   INSERT INTO contacts (id, user_id, account_id, phone)
   VALUES ('c0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-000000000001', v_a, '15550000001'),
          ('c0000000-0000-4000-8000-00000000000b', 'b0000000-0000-4000-8000-000000000002', v_b, '15550000002');
+  -- 071: new accounts are seeded with lead stages, and a new contact
+  -- lands in the account's default stage without the insert naming one.
+  IF NOT EXISTS (
+    SELECT 1 FROM contacts c JOIN lead_stages s ON s.id = c.lead_stage_id
+    WHERE c.id = 'c0000000-0000-4000-8000-00000000000a' AND s.account_id = v_a AND s.is_default
+  ) THEN
+    RAISE EXCEPTION 'a new contact did not get its account''s default lead stage';
+  END IF;
+  PERFORM set_config('ci.stage_a',
+    (SELECT id::text FROM lead_stages WHERE account_id = v_a AND NOT is_default LIMIT 1), true);
+
   INSERT INTO conversations (id, user_id, account_id, contact_id)
   VALUES ('d0000000-0000-4000-8000-00000000000a', 'a0000000-0000-4000-8000-000000000001', v_a, 'c0000000-0000-4000-8000-00000000000a');
   INSERT INTO messages (id, conversation_id, sender_type, content_text)
@@ -108,6 +119,8 @@ $$;
 SELECT set_config('request.jwt.claims', '{"sub":"b0000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 
 DO $$
+DECLARE
+  v_stage_rows INTEGER;
 BEGIN
   BEGIN
     INSERT INTO deals (user_id, account_id, pipeline_id, stage_id, contact_id, title, value, status)
@@ -129,6 +142,27 @@ BEGIN
     RAISE EXCEPTION 'a deal was moved onto another account''s stage';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
+
+  -- 071: lead stages and the CAPI ledger are tenant-scoped.
+  BEGIN
+    UPDATE contacts SET lead_stage_id = current_setting('ci.stage_a')::uuid
+    WHERE id = 'c0000000-0000-4000-8000-00000000000b';
+    RAISE EXCEPTION 'a contact was moved onto another account''s lead stage';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  BEGIN
+    INSERT INTO capi_events_log (account_id, contact_id, event_name)
+    VALUES (current_setting('ci.account_b')::uuid, 'c0000000-0000-4000-8000-00000000000b', 'QualifiedLead');
+    RAISE EXCEPTION 'a member wrote to capi_events_log directly';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  UPDATE lead_stages SET name = 'hijacked' WHERE account_id = current_setting('ci.account_a')::uuid;
+  GET DIAGNOSTICS v_stage_rows = ROW_COUNT;
+  IF v_stage_rows <> 0 THEN
+    RAISE EXCEPTION 'another account''s lead stages were editable';
+  END IF;
 
   RAISE NOTICE 'tenant write checks passed';
 END;

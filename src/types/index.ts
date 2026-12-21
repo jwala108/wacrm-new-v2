@@ -122,6 +122,14 @@ export interface Contact {
   avatar_url?: string;
   referral_source?: ContactReferralSource | null;
   referral_received_at?: string | null;
+  /** Lead stage (migration 071). Null only before the backfill ran. */
+  lead_stage_id?: string | null;
+  lead_stage_changed_at?: string | null;
+  /** Optional amount used as the Purchase event value. */
+  lead_value?: number | null;
+  /** Latest click-to-WhatsApp click id; raw, never hashed. */
+  ctwa_clid?: string | null;
+  ctwa_clid_at?: string | null;
   created_at: string;
   updated_at: string;
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the
@@ -712,6 +720,51 @@ export interface QuickReply {
   content_text?: string | null;
   /** Set when `kind === 'interactive'`. */
   interactive_payload?: InteractiveMessagePayload | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// ------------------------------------------------------------
+// Lead stages + Meta Conversions API (migration 071)
+// ------------------------------------------------------------
+export type MetaEventName =
+  | 'LeadSubmitted'
+  | 'QualifiedLead'
+  | 'Purchase'
+  | 'InitiateCheckout'
+  | 'AddToCart'
+  | 'ViewContent'
+  | 'OrderCreated'
+  | 'OrderShipped';
+
+export interface LeadStage {
+  id: string;
+  account_id: string;
+  name: string;
+  color: string;
+  position: number;
+  /** Meta event sent when a contact enters this stage; null = CRM-only. */
+  meta_event: MetaEventName | null;
+  is_default: boolean;
+  created_at: string;
+}
+
+export type CapiEventStatus = 'pending' | 'sent' | 'failed' | 'skipped_no_clid';
+
+export interface CapiEventLog {
+  id: string;
+  account_id: string;
+  contact_id: string;
+  stage_id: string | null;
+  event_name: MetaEventName;
+  ctwa_clid: string | null;
+  event_time: string;
+  value: number | null;
+  currency: string | null;
+  status: CapiEventStatus;
+  attempts: number;
+  fbtrace_id: string | null;
+  error_message: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -46,6 +46,7 @@ import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { ContactReferralSourceLine } from '@/components/contacts/contact-referral-source';
+import { LeadStageControl } from '@/components/contacts/lead-stage-control';
 
 interface ContactDetailViewProps {
   open: boolean;
@@ -431,6 +432,9 @@ export function ContactDetailView({
                     receivedAt={contact.referral_received_at}
                   />
                 </div>
+              </div>
+              <div className="mt-3 max-w-xs">
+                <LeadStageControl contactId={contact.id} />
               </div>
               <div className="mt-3">
                 <Button
