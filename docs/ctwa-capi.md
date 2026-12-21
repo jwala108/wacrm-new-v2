@@ -97,6 +97,15 @@ code is still set.
 conversions. Leave junk stages on _Don't send to Meta_. Meta learns from
 the leads you _do_ qualify or sell to.
 
+### Finding leads
+
+The contacts page has a **Lead** filter (stage, from an ad or not, Meta
+status) and quick views: _Ad leads_, _Ad leads to follow up_ (still in
+the default stage), _Meta failed_ and _Customers_ (stages that send
+`Purchase`). Pick filters and **Save view** to share them with the team.
+The newest event per contact is copied to `contacts.capi_last_*` by a
+trigger (migration 073), so these filters stay fast.
+
 ## Verify it end to end
 
 `ctwa_clid` is only created by a **real ad click**, so test with a phone:

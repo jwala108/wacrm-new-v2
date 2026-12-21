@@ -14,6 +14,9 @@ and polish.
 Click-to-WhatsApp ad conversions: mark a lead's stage in wacrm and Meta
 learns which ad leads were qualified or bought.
 
+> **Migration required:** apply `supabase/migrations/073_contact_lead_filters_views.sql`
+> after 072 (contact lead filters and saved views).
+
 > **Migration required:** apply `supabase/migrations/072_lead_stage_templates_history.sql`
 > after 071 (stage templates, Interested/Lost stages, sending rules, stage
 > history).
@@ -32,6 +35,10 @@ learns which ad leads were qualified or bought.
   moves back a stage; a per-contact stage history; and a health hint for
   failing events.
 - **Gemini and OpenRouter** as their own AI provider options.
+- **Lead filters and quick views** on the contacts page: filter by lead
+  stage, ad lead or organic, and Meta status (sent, failed, nothing sent);
+  built-in views (Ad leads, Ad leads to follow up, Meta failed, Customers)
+  and team-wide saved views.
 - **Lead stage and Meta columns** in the contacts table, with inline stage
   changes.
 

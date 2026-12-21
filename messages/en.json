@@ -788,6 +788,38 @@
       "toastRenameFailed": "Could not rename field.",
       "toastDeleteFailed": "Could not delete field.",
       "toastDeleted": "Deleted \"{name}\"."
+    },
+    "leadFilters": {
+      "button": "Lead",
+      "stage": "Lead stage",
+      "source": "Source",
+      "sourceAll": "All contacts",
+      "sourceAd": "From an ad",
+      "sourceOrganic": "Not from an ad",
+      "meta": "Meta",
+      "metaAny": "Any",
+      "metaStatus": {
+        "sent": "Sent",
+        "failed": "Failed",
+        "pending": "Sending",
+        "not_sent": "Ad lead, nothing sent"
+      },
+      "clear": "Clear lead filters",
+      "quickViews": "Views:",
+      "views": {
+        "ad_leads": "Ad leads",
+        "follow_up": "Ad leads to follow up",
+        "meta_failed": "Meta failed",
+        "customers": "Customers"
+      },
+      "saveView": "Save view",
+      "savePrompt": "Name this view",
+      "saveNothing": "Pick some filters first",
+      "saveFailed": "Could not save the view (is the name already used?)",
+      "saved": "View saved",
+      "deleteView": "Delete view {name}",
+      "deleteConfirm": "Delete the view “{name}”?",
+      "deleteFailed": "Could not delete the view"
     }
   },
   "Pipelines": {

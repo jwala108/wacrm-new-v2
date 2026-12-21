@@ -219,6 +219,17 @@ BEGIN
   IF has_table_privilege('authenticated', 'public.lead_stage_history', 'INSERT') THEN
     RAISE EXCEPTION 'authenticated can write lead_stage_history — migration 072 did not revoke it';
   END IF;
+  IF to_regclass('public.contact_views') IS NULL
+     OR to_regprocedure('public.filter_contacts(uuid[],text,text,uuid[],boolean,text,integer,integer)') IS NULL THEN
+    RAISE EXCEPTION 'contact views / filter_contacts are missing — migration 073 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'contacts'
+      AND column_name IN ('capi_last_event', 'capi_last_status', 'capi_last_at')
+  ) <> 3 THEN
+    RAISE EXCEPTION 'contacts capi_last_* columns are missing — migration 073 did not apply';
+  END IF;
   IF to_regclass('public.uq_automation_pending_wait_per_contact_step') IS NULL THEN
     RAISE EXCEPTION 'uq_automation_pending_wait_per_contact_step is missing — migration 065 did not apply';
   END IF;

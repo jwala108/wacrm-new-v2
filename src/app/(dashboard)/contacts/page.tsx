@@ -55,6 +55,12 @@ import { ContactDetailView } from '@/components/contacts/contact-detail-view';
 import { ImportModal } from '@/components/contacts/import-modal';
 import { LeadStageCell, MetaStatusBadge } from '@/components/contacts/lead-stage-cell';
 import { latestEventByContact } from '@/lib/capi/status-label';
+import { LeadFilterPopover, QuickViews } from '@/components/contacts/lead-filters-bar';
+import {
+  needsLeadRpc,
+  type LeadFilters,
+  type MetaStatusFilter,
+} from '@/lib/contacts/lead-filters';
 import { CustomFieldsManager } from '@/components/contacts/custom-fields-manager';
 import { PhoneCountrySelect } from '@/components/contacts/phone-country-select';
 import { phoneCountryLikePattern } from '@/lib/contacts/phone-country';
@@ -95,6 +101,10 @@ export default function ContactsPage() {
   // Tag filter — contacts shown must have ANY of these tags (OR).
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [countryCode, setCountryCode] = useState<string | null>(null);
+  // Lead filters (migration 073).
+  const [leadStageIds, setLeadStageIds] = useState<string[]>([]);
+  const [fromAd, setFromAd] = useState<boolean | null>(null);
+  const [metaStatus, setMetaStatus] = useState<MetaStatusFilter | null>(null);
 
   // Modals
   const [formOpen, setFormOpen] = useState(false);
@@ -159,7 +169,38 @@ export default function ContactsPage() {
     let count: number;
     let countIsExact = true;
 
-    if (selectedTagIds.length > 0) {
+    const leadFilters: LeadFilters = {
+      tagIds: selectedTagIds,
+      leadStageIds,
+      fromAd,
+      metaStatus,
+      countryCode,
+    };
+
+    if (needsLeadRpc(leadFilters)) {
+      // Stage / ad / Meta filters: one RPC that also covers tags + country
+      // and returns the windowed total (migration 073).
+      const { data, error } = await supabase.rpc('filter_contacts', {
+        p_tag_ids: selectedTagIds.length > 0 ? selectedTagIds : null,
+        p_search: contactSearchPattern(term),
+        p_phone_pattern: phonePattern,
+        p_lead_stage_ids: leadStageIds.length > 0 ? leadStageIds : null,
+        p_from_ad: fromAd,
+        p_meta_status: metaStatus,
+        p_limit: PAGE_SIZE,
+        p_offset: from,
+      });
+      if (seq !== fetchSeq.current) return; // superseded by a newer fetch
+      if (error) {
+        toast.error(t('toastFailedLoad'));
+        setLoading(false);
+        return;
+      }
+      const rows = (data ?? []) as { contact: Contact; total_count: number }[];
+      contactRows = rows.map((r) => r.contact);
+      count = rows.length > 0 ? Number(rows[0].total_count) : 0;
+      countIsExact = rows.length > 0;
+    } else if (selectedTagIds.length > 0) {
       // Tag filter active — resolve it server-side (join + distinct +
       // windowed total count + pagination) so a tag covering many
       // contacts can't silently truncate the result or overflow an IN
@@ -259,7 +300,7 @@ export default function ContactsPage() {
 
     setContacts(enriched);
     setLoading(false);
-  }, [supabase, page, search, selectedTagIds, countryCode, tagsMap, t]);
+  }, [supabase, page, search, selectedTagIds, countryCode, leadStageIds, fromAd, metaStatus, tagsMap, t]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not
@@ -389,8 +430,29 @@ export default function ContactsPage() {
   const allTags = Object.values(tagsMap).sort((a, b) =>
     a.name.localeCompare(b.name)
   );
+  const leadFilters: LeadFilters = {
+    tagIds: selectedTagIds,
+    leadStageIds,
+    fromAd,
+    metaStatus,
+    countryCode,
+  };
   const hasActiveFilters =
-    search.trim().length > 0 || selectedTagIds.length > 0 || countryCode !== null;
+    search.trim().length > 0 ||
+    selectedTagIds.length > 0 ||
+    countryCode !== null ||
+    leadStageIds.length > 0 ||
+    fromAd !== null ||
+    metaStatus !== null;
+
+  function applyLeadFilters(next: LeadFilters) {
+    setSelectedTagIds(next.tagIds);
+    setLeadStageIds(next.leadStageIds);
+    setFromAd(next.fromAd);
+    setMetaStatus(next.metaStatus);
+    setCountryCode(next.countryCode);
+    setPage(0);
+  }
 
   function toggleTagFilter(tagId: string) {
     setSelectedTagIds((prev) =>
@@ -528,6 +590,14 @@ export default function ContactsPage() {
             </PopoverContent>
           </Popover>
 
+          {leadStages.length > 0 && (
+            <LeadFilterPopover
+              filters={leadFilters}
+              stages={leadStages}
+              onChange={applyLeadFilters}
+            />
+          )}
+
           <PhoneCountrySelect
             value={countryCode}
             onChange={(next) => {
@@ -537,6 +607,15 @@ export default function ContactsPage() {
             className="shrink-0 hover:bg-muted"
           />
         </div>
+
+        {leadStages.length > 0 && (
+          <QuickViews
+            filters={leadFilters}
+            stages={leadStages}
+            canSave={canEdit}
+            onApply={applyLeadFilters}
+          />
+        )}
 
         {/* Active tag-filter chips */}
         {selectedTagIds.length > 0 && (

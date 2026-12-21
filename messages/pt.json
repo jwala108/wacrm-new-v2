@@ -788,6 +788,38 @@
       "toastRenameFailed": "Não foi possível renomear o campo.",
       "toastDeleteFailed": "Não foi possível excluir o campo.",
       "toastDeleted": "\"{name}\" excluído."
+    },
+    "leadFilters": {
+      "button": "Lead",
+      "stage": "Etapa",
+      "source": "Origem",
+      "sourceAll": "Todos os contatos",
+      "sourceAd": "De um anúncio",
+      "sourceOrganic": "Não veio de anúncio",
+      "meta": "Meta",
+      "metaAny": "Qualquer",
+      "metaStatus": {
+        "sent": "Enviado",
+        "failed": "Falhou",
+        "pending": "Enviando",
+        "not_sent": "Lead de anúncio, nada enviado"
+      },
+      "clear": "Limpar filtros de lead",
+      "quickViews": "Visões:",
+      "views": {
+        "ad_leads": "Leads de anúncios",
+        "follow_up": "Leads de anúncios para acompanhar",
+        "meta_failed": "Falhas na Meta",
+        "customers": "Clientes"
+      },
+      "saveView": "Salvar visão",
+      "savePrompt": "Nome da visão",
+      "saveNothing": "Escolha algum filtro primeiro",
+      "saveFailed": "Não foi possível salvar a visão (nome já usado?)",
+      "saved": "Visão salva",
+      "deleteView": "Excluir visão {name}",
+      "deleteConfirm": "Excluir a visão “{name}”?",
+      "deleteFailed": "Não foi possível excluir a visão"
     }
   },
   "Pipelines": {

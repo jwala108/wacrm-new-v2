@@ -788,6 +788,38 @@
       "toastRenameFailed": "필드 이름을 변경할 수 없습니다.",
       "toastDeleteFailed": "필드를 삭제할 수 없습니다.",
       "toastDeleted": "\"{name}\"을(를) 삭제했습니다."
+    },
+    "leadFilters": {
+      "button": "리드",
+      "stage": "리드 단계",
+      "source": "유입",
+      "sourceAll": "전체 연락처",
+      "sourceAd": "광고 유입",
+      "sourceOrganic": "광고 유입 아님",
+      "meta": "Meta",
+      "metaAny": "전체",
+      "metaStatus": {
+        "sent": "전송됨",
+        "failed": "실패",
+        "pending": "전송 중",
+        "not_sent": "광고 리드, 전송 없음"
+      },
+      "clear": "리드 필터 지우기",
+      "quickViews": "보기:",
+      "views": {
+        "ad_leads": "광고 리드",
+        "follow_up": "후속 조치할 광고 리드",
+        "meta_failed": "Meta 실패",
+        "customers": "고객"
+      },
+      "saveView": "보기 저장",
+      "savePrompt": "보기 이름",
+      "saveNothing": "먼저 필터를 선택하세요",
+      "saveFailed": "보기를 저장하지 못했습니다(이미 사용 중인 이름?)",
+      "saved": "보기를 저장했습니다",
+      "deleteView": "{name} 보기 삭제",
+      "deleteConfirm": "“{name}” 보기를 삭제할까요?",
+      "deleteFailed": "보기를 삭제하지 못했습니다"
     }
   },
   "Pipelines": {

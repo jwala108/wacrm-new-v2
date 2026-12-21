@@ -133,4 +133,85 @@ BEGIN
 END;
 $$;
 
+-- ---- 073: latest Meta status on the contact, filters, saved views ----
+DO $$
+DECLARE
+  v_a UUID := current_setting('ci.account')::uuid;
+BEGIN
+  UPDATE contacts SET ctwa_clid = 'CLID-A' WHERE id = 'c7200000-0000-4000-8000-00000000000a';
+
+  INSERT INTO capi_events_log (id, account_id, contact_id, event_name, ctwa_clid, status, created_at)
+  VALUES ('e7300000-0000-4000-8000-000000000001', v_a, 'c7200000-0000-4000-8000-00000000000a',
+          'QualifiedLead', 'CLID-A', 'pending', now() - interval '1 minute');
+  IF (SELECT capi_last_status FROM contacts WHERE id = 'c7200000-0000-4000-8000-00000000000a') IS DISTINCT FROM 'pending' THEN
+    RAISE EXCEPTION 'a new event did not set capi_last_status';
+  END IF;
+
+  UPDATE capi_events_log SET status = 'failed' WHERE id = 'e7300000-0000-4000-8000-000000000001';
+  IF (SELECT capi_last_status FROM contacts WHERE id = 'c7200000-0000-4000-8000-00000000000a') IS DISTINCT FROM 'failed' THEN
+    RAISE EXCEPTION 'a status change did not reach the contact';
+  END IF;
+
+  -- A newer event wins; then a retry of the OLDER one must not overwrite it.
+  INSERT INTO capi_events_log (id, account_id, contact_id, event_name, ctwa_clid, status)
+  VALUES ('e7300000-0000-4000-8000-000000000002', v_a, 'c7200000-0000-4000-8000-00000000000a',
+          'Purchase', 'CLID-A', 'sent');
+  UPDATE capi_events_log SET status = 'sent' WHERE id = 'e7300000-0000-4000-8000-000000000001';
+  UPDATE capi_events_log SET status = 'failed' WHERE id = 'e7300000-0000-4000-8000-000000000001';
+  IF (SELECT capi_last_event || ':' || capi_last_status FROM contacts WHERE id = 'c7200000-0000-4000-8000-00000000000a')
+     IS DISTINCT FROM 'Purchase:sent' THEN
+    RAISE EXCEPTION 'an older event overwrote the newest status';
+  END IF;
+END;
+$$;
+
+SELECT set_config('request.jwt.claims', '{"sub":"a7200000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+
+DO $$
+DECLARE
+  v_a UUID := current_setting('ci.account')::uuid;
+  v_n BIGINT;
+BEGIN
+  SELECT count(*) INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, TRUE, NULL, 25, 0);
+  IF v_n <> 1 THEN RAISE EXCEPTION 'from_ad filter returned % rows, expected 1', v_n; END IF;
+
+  SELECT count(*) INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, FALSE, NULL, 25, 0);
+  IF v_n <> 1 THEN RAISE EXCEPTION 'organic filter returned % rows, expected 1', v_n; END IF;
+
+  SELECT count(*) INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, NULL, 'sent', 25, 0);
+  IF v_n <> 1 THEN RAISE EXCEPTION 'meta_status sent returned % rows, expected 1', v_n; END IF;
+
+  SELECT count(*) INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, NULL, 'not_sent', 25, 0);
+  IF v_n <> 0 THEN RAISE EXCEPTION 'meta_status not_sent returned % rows, expected 0', v_n; END IF;
+
+  SELECT count(*) INTO v_n FROM filter_contacts(
+    NULL, NULL, NULL,
+    ARRAY(SELECT id FROM lead_stages WHERE account_id = v_a AND name = 'Enquiry'), NULL, NULL, 25, 0);
+  IF v_n <> 1 THEN RAISE EXCEPTION 'lead stage filter returned % rows, expected 1', v_n; END IF;
+
+  SELECT total_count INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, NULL, NULL, 1, 0);
+  IF v_n <> 2 THEN RAISE EXCEPTION 'total_count is %, expected 2 with a page size of 1', v_n; END IF;
+
+  INSERT INTO contact_views (account_id, name, filters) VALUES (v_a, 'Ad leads', '{"from_ad":true}');
+  IF (SELECT created_by FROM contact_views WHERE name = 'Ad leads') IS DISTINCT FROM
+     'a7200000-0000-4000-8000-000000000001'::uuid THEN
+    RAISE EXCEPTION 'a saved view did not record its author';
+  END IF;
+  BEGIN
+    INSERT INTO contact_views (account_id, name, filters, created_by)
+    VALUES (v_a, 'Spoofed', '{}', 'b0000000-0000-4000-8000-000000000002');
+    RAISE EXCEPTION 'a member saved a view as someone else';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO contact_views (account_id, name, filters) VALUES (v_a, 'Bad', '[]');
+    RAISE EXCEPTION 'a non-object filters value was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END;
+$$;
+
+RESET ROLE;
+
 ROLLBACK;
