@@ -35,6 +35,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
+import { LeadStageControl } from "@/components/contacts/lead-stage-control";
 
 interface ContactSidebarProps {
   contact: Contact | null;
@@ -224,6 +225,11 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
           </div>
 
           {/* Divider */}
+          <div className="my-4 border-t border-border" />
+
+          {/* Lead stage */}
+          <LeadStageControl contactId={contact.id} />
+
           <div className="my-4 border-t border-border" />
 
           {/* Tags */}

@@ -1397,3 +1397,72 @@ export async function openMediaStream(args: DownloadMediaArgs): Promise<MediaStr
     contentLength: response.headers.has('content-encoding') ? null : declared,
   }
 }
+
+// ============================================================
+// Conversions API for Business Messaging (click-to-WhatsApp)
+// ============================================================
+
+export interface GetWabaDatasetArgs {
+  wabaId: string
+  accessToken: string
+}
+
+/**
+ * Look up the dataset linked to a WABA (`GET /{waba}/dataset`).
+ * Returns null when Meta reports no dataset yet.
+ */
+export async function getWabaDataset(
+  args: GetWabaDatasetArgs
+): Promise<string | null> {
+  const { wabaId, accessToken } = args
+  const response = await fetch(`${META_API_BASE}/${wabaId}/dataset`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  const data = (await response.json()) as { id?: string; data?: { id?: string }[] }
+  return data.id ?? data.data?.[0]?.id ?? null
+}
+
+export interface SendConversionEventsArgs {
+  datasetId: string
+  accessToken: string
+  events: Record<string, unknown>[]
+  testEventCode?: string | null
+}
+
+export interface SendConversionEventsResult {
+  eventsReceived: number
+  fbtraceId: string | null
+}
+
+/** `POST /{dataset}/events`. Throws `MetaApiError` on non-2xx. */
+export async function sendConversionEvents(
+  args: SendConversionEventsArgs
+): Promise<SendConversionEventsResult> {
+  const { datasetId, accessToken, events, testEventCode } = args
+  const body: Record<string, unknown> = { data: events }
+  if (testEventCode) body.test_event_code = testEventCode
+  const response = await fetch(`${META_API_BASE}/${datasetId}/events`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  const data = (await response.json().catch(() => ({}))) as {
+    events_received?: number
+    fbtrace_id?: string
+  }
+  return {
+    eventsReceived: data.events_received ?? 0,
+    fbtraceId: data.fbtrace_id ?? null,
+  }
+}

@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   captureReferralSource,
   parseReferral,
+  recordCtwaClick,
   referralReceivedAt,
   safeReferralUrl,
 } from './referral-source'
@@ -172,3 +173,37 @@ describe('captureReferralSource', () => {
     expect(await captureReferralSource(client, 'c1', metaReferral, '1700000000')).toBe(false)
   })
 })
+
+describe('recordCtwaClick', () => {
+  function dbWith(result: { error: { message: string } | null }) {
+    const eq = vi.fn().mockResolvedValue(result);
+    const update = vi.fn().mockReturnValue({ eq });
+    const from = vi.fn().mockReturnValue({ update });
+    return { db: { from } as never, from, update, eq };
+  }
+
+  it('stores the click id verbatim with the Meta timestamp', async () => {
+    const { db, from, update, eq } = dbWith({ error: null });
+    const ok = await recordCtwaClick(
+      db,
+      'contact-1',
+      { source_type: 'ad', ctwa_clid: 'AbC-_123' },
+      '1782036000'
+    );
+    expect(ok).toBe(true);
+    expect(from).toHaveBeenCalledWith('contacts');
+    expect(update).toHaveBeenCalledWith({
+      ctwa_clid: 'AbC-_123',
+      ctwa_clid_at: new Date(1782036000 * 1000).toISOString(),
+    });
+    expect(eq).toHaveBeenCalledWith('id', 'contact-1');
+  });
+
+  it('does nothing when the referral has no click id (Status placements)', async () => {
+    const { db, from } = dbWith({ error: null });
+    expect(
+      await recordCtwaClick(db, 'contact-1', { source_type: 'ad', source_id: '1' }, '1')
+    ).toBe(false);
+    expect(from).not.toHaveBeenCalled();
+  });
+});

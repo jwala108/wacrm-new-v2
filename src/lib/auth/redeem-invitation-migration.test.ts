@@ -14,6 +14,13 @@ const tablesWithoutDomainData = new Set([
   "account_invitations",
   "member_presence",
   "pending_message_statuses",
+  // 071: starter rows seeded into EVERY new account by a trigger, so they
+  // must not count as data or nobody could ever redeem an invitation.
+  "lead_stages",
+  // 071: only meaningful next to a whatsapp_config row, and a log row can
+  // only exist for a contact — both already guarded above.
+  "meta_capi_config",
+  "capi_events_log",
 ]);
 
 function accountScopedTables(): Set<string> {

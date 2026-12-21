@@ -1,0 +1,87 @@
+// ============================================================
+// Click-to-WhatsApp Conversions API — pure helpers (no I/O).
+//
+// Spec: https://developers.facebook.com/documentation/ads-commerce/conversions-api/business-messaging
+// ============================================================
+
+/**
+ * Business Messaging events a lead stage may be mapped to. Spelling is
+ * exact — Meta silently ignores unknown names (`LeadQualified` is not
+ * `QualifiedLead`). Keep in sync with `lead_stages_meta_event_known`
+ * (migration 071).
+ */
+export const META_EVENTS = [
+  'LeadSubmitted',
+  'QualifiedLead',
+  'Purchase',
+  'InitiateCheckout',
+  'AddToCart',
+  'ViewContent',
+  'OrderCreated',
+  'OrderShipped',
+] as const;
+
+export type MetaEvent = (typeof META_EVENTS)[number];
+
+export function isMetaEvent(value: unknown): value is MetaEvent {
+  return (
+    typeof value === 'string' && (META_EVENTS as readonly string[]).includes(value)
+  );
+}
+
+/** Events that carry `custom_data.value` / `currency`. */
+export function eventCarriesValue(event: MetaEvent): boolean {
+  return event === 'Purchase';
+}
+
+/** Meta rejects events whose `event_time` is older than 7 days. */
+export const MAX_EVENT_AGE_SECONDS = 7 * 24 * 60 * 60;
+
+export function isWithinMetaWindow(
+  eventTime: Date,
+  now: Date = new Date()
+): boolean {
+  const age = (now.getTime() - eventTime.getTime()) / 1000;
+  return age <= MAX_EVENT_AGE_SECONDS;
+}
+
+export interface BuildEventInput {
+  eventName: MetaEvent;
+  /** Unique per logical event; also what we dedupe on locally. */
+  eventId: string;
+  eventTime: Date;
+  wabaId: string;
+  /** Raw, UNHASHED click id exactly as Meta delivered it. */
+  ctwaClid: string;
+  value?: number | null;
+  currency?: string | null;
+}
+
+/**
+ * Build one CTWA event. Two traps this guards against:
+ *  - `ctwa_clid` must never be hashed or trimmed: Meta accepts a hashed
+ *    id with a 200 and then matches nothing.
+ *  - `action_source` must be `business_messaging` (not `chat`) for ad leads.
+ */
+export function buildCtwaEvent(input: BuildEventInput): Record<string, unknown> {
+  const event: Record<string, unknown> = {
+    event_name: input.eventName,
+    event_time: Math.floor(input.eventTime.getTime() / 1000),
+    event_id: input.eventId,
+    action_source: 'business_messaging',
+    messaging_channel: 'whatsapp',
+    user_data: {
+      whatsapp_business_account_id: input.wabaId,
+      ctwa_clid: input.ctwaClid,
+    },
+  };
+
+  if (eventCarriesValue(input.eventName)) {
+    const value = Number(input.value ?? 0);
+    event.custom_data = {
+      currency: (input.currency || 'USD').toUpperCase(),
+      value: Number.isFinite(value) && value > 0 ? value : 0,
+    };
+  }
+  return event;
+}

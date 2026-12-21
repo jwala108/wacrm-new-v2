@@ -1,0 +1,110 @@
+import { NextResponse, after } from 'next/server';
+
+import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import { supabaseAdmin } from '@/lib/capi/admin-client';
+import { dispatchLeadStageEvent } from '@/lib/capi/dispatch';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_LEAD_VALUE = 999_999_999.99;
+
+/**
+ * Set a contact's lead stage and/or the lead value used for Purchase
+ * events. Moving into a stage mapped to a Meta event fires it in the
+ * background, so the dropdown never waits on Meta.
+ *
+ * Body: { stage_id?: string, lead_value?: number | null }
+ */
+export async function PUT(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const ctx = await requireRole('agent');
+    const { id: contactId } = await params;
+    if (!UUID.test(contactId)) {
+      return NextResponse.json({ error: 'Invalid contact id' }, { status: 400 });
+    }
+
+    const body = (await request.json().catch(() => null)) as {
+      stage_id?: unknown;
+      lead_value?: unknown;
+    } | null;
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
+    }
+
+    const update: Record<string, unknown> = {};
+
+    if (body.stage_id !== undefined) {
+      if (typeof body.stage_id !== 'string' || !UUID.test(body.stage_id)) {
+        return NextResponse.json({ error: 'Invalid stage_id' }, { status: 400 });
+      }
+      update.lead_stage_id = body.stage_id;
+    }
+
+    if (body.lead_value !== undefined) {
+      if (body.lead_value === null) {
+        update.lead_value = null;
+      } else {
+        const n = Number(body.lead_value);
+        if (!Number.isFinite(n) || n < 0 || n > MAX_LEAD_VALUE) {
+          return NextResponse.json({ error: 'Invalid lead_value' }, { status: 400 });
+        }
+        update.lead_value = Math.round(n * 100) / 100;
+      }
+    }
+
+    if (Object.keys(update).length === 0) {
+      return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
+    }
+
+    // Read first: we only fire an event on a real stage CHANGE.
+    const { data: current, error: readError } = await ctx.supabase
+      .from('contacts')
+      .select('id, lead_stage_id')
+      .eq('id', contactId)
+      .eq('account_id', ctx.accountId)
+      .maybeSingle();
+    if (readError || !current) {
+      return NextResponse.json({ error: 'Contact not found' }, { status: 404 });
+    }
+
+    // The 071 trigger rejects a stage from another account (42501).
+    const { error: updateError } = await ctx.supabase
+      .from('contacts')
+      .update(update)
+      .eq('id', contactId)
+      .eq('account_id', ctx.accountId);
+    if (updateError) {
+      const status = updateError.code === '42501' ? 400 : 500;
+      return NextResponse.json(
+        { error: status === 400 ? 'Invalid stage' : 'Could not update contact' },
+        { status }
+      );
+    }
+
+    const stageChanged =
+      typeof update.lead_stage_id === 'string' &&
+      update.lead_stage_id !== current.lead_stage_id;
+
+    if (stageChanged) {
+      const stageId = update.lead_stage_id as string;
+      after(async () => {
+        try {
+          await dispatchLeadStageEvent({
+            db: supabaseAdmin(),
+            accountId: ctx.accountId,
+            contactId,
+            stageId,
+          });
+        } catch (error) {
+          console.error('[capi] dispatch crashed:', error);
+        }
+      });
+    }
+
+    return NextResponse.json({ ok: true, stage_changed: stageChanged });
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}

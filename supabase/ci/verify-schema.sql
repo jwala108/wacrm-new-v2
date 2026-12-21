@@ -189,6 +189,22 @@ BEGIN
   ) <> 2 THEN
     RAISE EXCEPTION 'contacts referral columns are missing — migration 063 did not apply';
   END IF;
+  IF to_regclass('public.lead_stages') IS NULL
+     OR to_regclass('public.meta_capi_config') IS NULL
+     OR to_regclass('public.capi_events_log') IS NULL THEN
+    RAISE EXCEPTION 'CTWA CAPI tables are missing — migration 071 did not apply';
+  END IF;
+  IF (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'contacts'
+      AND column_name IN ('lead_stage_id', 'lead_value', 'ctwa_clid', 'ctwa_clid_at')
+  ) <> 4 THEN
+    RAISE EXCEPTION 'contacts lead-stage / ctwa_clid columns are missing — migration 071 did not apply';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.capi_events_log', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.capi_events_log', 'UPDATE') THEN
+    RAISE EXCEPTION 'authenticated can still write capi_events_log — migration 071 did not revoke it';
+  END IF;
   IF to_regclass('public.uq_automation_pending_wait_per_contact_step') IS NULL THEN
     RAISE EXCEPTION 'uq_automation_pending_wait_per_contact_step is missing — migration 065 did not apply';
   END IF;

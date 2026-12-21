@@ -105,3 +105,38 @@ export async function captureReferralSource(
   }
   return Array.isArray(data) && data.length > 0
 }
+
+/**
+ * Remember the LATEST click-to-WhatsApp click id on the contact.
+ *
+ * `captureReferralSource` deliberately keeps only the first referral
+ * (first-touch, for reporting). Conversions however must be attributed to
+ * the click that is still inside Meta's 7-day window, so a returning lead
+ * who arrives through a new ad overwrites `ctwa_clid` here.
+ *
+ * The id is stored exactly as Meta sent it — never hashed or re-encoded.
+ * Referrals without one (e.g. WhatsApp Status placements) change nothing.
+ */
+export async function recordCtwaClick(
+  db: SupabaseClient,
+  contactId: string,
+  raw: unknown,
+  metaTimestamp: unknown
+): Promise<boolean> {
+  const clid = parseReferral(raw)?.ctwa_clid
+  if (!clid) return false
+
+  const { error } = await db
+    .from('contacts')
+    .update({
+      ctwa_clid: clid,
+      ctwa_clid_at: referralReceivedAt(metaTimestamp),
+    })
+    .eq('id', contactId)
+
+  if (error) {
+    console.error('[webhook] ctwa_clid capture failed:', error.message)
+    return false
+  }
+  return true
+}

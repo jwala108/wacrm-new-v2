@@ -1,0 +1,128 @@
+# Click-to-WhatsApp conversions (Meta Conversions API)
+
+Tell Meta which of your click-to-WhatsApp (CTWA) ad leads turned into
+something real, so the ads optimise for qualified leads and buyers instead
+of just chat volume.
+
+When a contact that **came from a CTWA ad** is moved into a lead stage
+that has a Meta event attached, wacrm sends that event to Meta's
+Conversions API for Business Messaging, tied to the ad click.
+
+```
+Ad click → WhatsApp chat → ctwa_clid saved on the contact
+        → agent sets the lead stage (inbox or contact page)
+        → stage has an event (e.g. QualifiedLead) → sent to Meta
+```
+
+Leads that did **not** come from an ad are never sent. They are noted in
+the log as "skipped (not from an ad)".
+
+## What you use day to day
+
+- **Inbox** → right-hand contact panel → **Lead stage** dropdown.
+- **Contacts** → open a contact → **Lead stage** dropdown.
+- Under the dropdown wacrm shows what happened: *sent to Meta*, *not
+  delivered* (with the reason and a **Retry** button), or *not from an ad*.
+- For a stage mapped to `Purchase`, an amount field appears. That amount
+  is the purchase value. If it is empty, the contact's latest non-lost
+  deal value is used, then `0`. Currency is the account default
+  (Settings → Deals & currency).
+
+## One-time setup (admin)
+
+### 1. In Meta
+
+1. Your WhatsApp Business Account (WABA) needs a **dataset**. Create or
+   find it in Events Manager and link it to the WABA.
+2. The access token saved in Settings → WhatsApp must carry the
+   `whatsapp_business_manage_events` permission (use a System User token
+   with that permission, or the token from Embedded Signup).
+3. Your Meta app needs access to the Marketing API
+   ([Meta's requirements](https://developers.facebook.com/documentation/ads-commerce/conversions-api/business-messaging)).
+
+### 2. In wacrm
+
+1. Apply `supabase/migrations/071_ctwa_capi_lead_stages.sql`.
+2. **Settings → Lead stages & Meta**:
+   - Edit the stages and choose which Meta event each one sends.
+   - Click **Fetch from Meta** to fill the **Dataset ID** (or paste it).
+   - Optional: paste a **Test event code** from Events Manager → Test
+     events while you check everything works.
+   - Switch on **Send conversions to Meta** and **Save**.
+
+No new environment variables are required. The optional `META_API_VERSION`
+env var (default `v21.0`) controls the Graph API version used for every
+Meta call, including these events.
+
+### Default stages
+
+| Stage     | Meta event      | Notes                                   |
+| --------- | --------------- | --------------------------------------- |
+| New       | _none_          | Default for every new contact           |
+| Qualified | `QualifiedLead` | The signal Meta optimises toward        |
+| Junk      | _none_          | See below                               |
+| Customer  | `Purchase`      | Sent with value + currency              |
+
+Rename, recolour, reorder, add or delete stages freely. Deleting a stage
+moves its contacts to the default stage.
+
+**About "Junk":** Meta has no negative/junk event for messaging
+conversions. Leave junk stages on _Don't send to Meta_. Meta learns from
+the leads you _do_ qualify or sell to.
+
+## Verify it end to end
+
+`ctwa_clid` is only created by a **real ad click**, so test with a phone:
+
+1. Put a **Test event code** in settings.
+2. Click one of your live CTWA ads on a phone and send the first message.
+3. Open the contact in wacrm. The panel should say _From a click-to-WhatsApp ad_.
+4. Set the stage to **Qualified**. It should show _QualifiedLead sent to Meta_.
+5. In Events Manager → your dataset → **Test events**, the event appears
+   within a minute.
+6. Clear the test code and save. Real events now count toward your ads.
+
+## Rules that are enforced for you
+
+- `ctwa_clid` is sent **exactly as Meta delivered it** — never hashed or
+  trimmed (a hashed id is accepted by Meta and silently matches nothing).
+- `action_source = business_messaging`, `messaging_channel = whatsapp`.
+- Meta does **not** deduplicate messaging events, so wacrm does: one event
+  per _(contact, event, ad click)_. Moving a lead back and forth does not
+  double count. A _failed_ event is retried when the lead is moved into
+  the stage again, or from the **Retry** button.
+- Meta rejects events older than 7 days. Retrying an old failed event
+  refreshes its time only when you move the lead into the stage again.
+- A returning lead who arrives through a new ad replaces the stored click
+  id (latest click wins) so conversions attach to the click still inside
+  Meta's attribution window. The first-touch referral shown on the
+  contact is left untouched.
+- Events are sent in the background, so changing a stage never waits on
+  Meta. The result is written to `capi_events_log`.
+
+## Troubleshooting
+
+| Message in the log                                        | What to do |
+| --------------------------------------------------------- | ---------- |
+| _token is invalid or expired_ (code 190)                  | Re-save a valid access token in Settings → WhatsApp. |
+| _lacks `whatsapp_business_manage_events` … not linked_ (10/200) | Add the permission to the token and link the dataset to the WABA in Events Manager. |
+| _Meta Conversions is switched off or has no dataset ID_   | Settings → Lead stages & Meta. |
+| _older than 7 days_                                       | Move the lead out of and back into the stage to send a fresh event. |
+| Nothing is logged at all                                  | The stage has no Meta event, or the toggle is off. |
+| Logged as _skipped (not from an ad)_                      | The contact never had a click id — expected for organic leads. |
+
+## For developers
+
+- Migration: `supabase/migrations/071_ctwa_capi_lead_stages.sql`
+  (`lead_stages`, `meta_capi_config`, `capi_events_log`, contact columns).
+- Code: `src/lib/capi/` (`events.ts` pure payload rules, `dispatch.ts`
+  orchestration), `src/lib/whatsapp/meta-api.ts` (`getWabaDataset`,
+  `sendConversionEvents`).
+- API: `PUT /api/contacts/[id]/lead-stage`, `GET|PUT /api/capi/config`,
+  `POST /api/capi/dataset`, `POST /api/capi/events/[id]/retry`.
+- Click id capture: `recordCtwaClick` in the WhatsApp webhook.
+- All stage changes should go through `PUT /api/contacts/[id]/lead-stage`
+  so the event, log and dedupe stay in one place.
+- Tenancy: every table is account-scoped with RLS; `capi_events_log` is
+  read-only for members and written only with the service role. CI checks
+  live in `supabase/ci/`.

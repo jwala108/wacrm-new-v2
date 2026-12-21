@@ -1,0 +1,316 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { decrypt } from '@/lib/whatsapp/encryption';
+import { MetaApiError, sendConversionEvents } from '@/lib/whatsapp/meta-api';
+import {
+  buildCtwaEvent,
+  isMetaEvent,
+  isWithinMetaWindow,
+  type MetaEvent,
+} from './events';
+
+// ============================================================
+// Send a click-to-WhatsApp conversion to Meta when a contact moves
+// into a lead stage that is mapped to an event.
+//
+// Always called with the service-role client: `capi_events_log` is
+// write-protected from PostgREST on purpose, and the caller has already
+// authorised the stage change itself.
+// ============================================================
+
+export type DispatchOutcome =
+  | { result: 'no_event' } //     stage has no Meta event → nothing to do
+  | { result: 'disabled' } //     CAPI off / not configured for this account
+  | { result: 'skipped_no_clid'; logId: string }
+  | { result: 'duplicate' } //    already sent (or in flight) for this click
+  | { result: 'sent'; logId: string }
+  | { result: 'failed'; logId: string; error: string };
+
+export interface CapiLogRow {
+  id: string;
+  account_id: string;
+  contact_id: string;
+  event_name: string;
+  ctwa_clid: string | null;
+  event_time: string;
+  value: number | null;
+  currency: string | null;
+  status: string;
+  attempts: number;
+}
+
+const MAX_ERROR_LENGTH = 500;
+
+export function describeMetaError(err: unknown): {
+  message: string;
+  fbtraceId: string | null;
+} {
+  if (err instanceof MetaApiError) {
+    const base = err.details ? `${err.message} — ${err.details}` : err.message;
+    const hint =
+      err.code === 190
+        ? ' (the WhatsApp access token is invalid or expired)'
+        : err.code === 10 || err.code === 200
+          ? ' (the token lacks the whatsapp_business_manage_events permission, or the dataset is not linked to this WABA)'
+          : '';
+    return {
+      message: `[${err.code ?? err.httpStatus}] ${base}${hint}`.slice(
+        0,
+        MAX_ERROR_LENGTH
+      ),
+      fbtraceId: err.fbtraceId,
+    };
+  }
+  const message = err instanceof Error ? err.message : String(err);
+  return { message: message.slice(0, MAX_ERROR_LENGTH), fbtraceId: null };
+}
+
+/** Value + currency for a Purchase: explicit lead value → latest deal → 0. */
+async function resolvePurchaseValue(
+  db: SupabaseClient,
+  accountId: string,
+  contactId: string,
+  leadValue: number | null
+): Promise<{ value: number; currency: string }> {
+  const { data: account } = await db
+    .from('accounts')
+    .select('default_currency')
+    .eq('id', accountId)
+    .maybeSingle();
+  const accountCurrency =
+    (account?.default_currency as string | undefined) ?? 'USD';
+
+  if (leadValue && leadValue > 0) {
+    return { value: leadValue, currency: accountCurrency };
+  }
+
+  const { data: deal } = await db
+    .from('deals')
+    .select('value, currency')
+    .eq('account_id', accountId)
+    .eq('contact_id', contactId)
+    .neq('status', 'lost')
+    .gt('value', 0)
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (deal) {
+    return {
+      value: Number(deal.value),
+      currency: (deal.currency as string | null) ?? accountCurrency,
+    };
+  }
+  return { value: 0, currency: accountCurrency };
+}
+
+/**
+ * Deliver one already-logged event. Used for the first attempt and for
+ * manual retries. Never throws: every outcome is written to the log row.
+ */
+export async function deliverLoggedEvent(
+  db: SupabaseClient,
+  row: CapiLogRow
+): Promise<DispatchOutcome> {
+  const fail = async (message: string, fbtraceId: string | null = null) => {
+    await db
+      .from('capi_events_log')
+      .update({
+        status: 'failed',
+        attempts: row.attempts + 1,
+        error_message: message,
+        fbtrace_id: fbtraceId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', row.id);
+    return { result: 'failed', logId: row.id, error: message } as const;
+  };
+
+  if (!row.ctwa_clid || !isMetaEvent(row.event_name)) {
+    return fail('Event is missing a click id or has an unknown event name');
+  }
+
+  // Meta rejects the whole request for an event older than 7 days.
+  if (!isWithinMetaWindow(new Date(row.event_time))) {
+    return fail(
+      'Event is older than 7 days — Meta no longer accepts it. Move the lead to the stage again to send a fresh one.'
+    );
+  }
+
+  const [{ data: capi }, { data: wa }] = await Promise.all([
+    db
+      .from('meta_capi_config')
+      .select('dataset_id, is_enabled, test_event_code')
+      .eq('account_id', row.account_id)
+      .maybeSingle(),
+    db
+      .from('whatsapp_config')
+      .select('access_token, waba_id')
+      .eq('account_id', row.account_id)
+      .maybeSingle(),
+  ]);
+
+  if (!capi?.is_enabled || !capi.dataset_id) {
+    return fail('Meta Conversions is switched off or has no dataset ID');
+  }
+  if (!wa?.access_token || !wa.waba_id) {
+    return fail(
+      'WhatsApp is not fully configured (missing access token or WABA ID)'
+    );
+  }
+
+  let accessToken: string;
+  try {
+    accessToken = decrypt(wa.access_token);
+  } catch {
+    return fail('The stored WhatsApp access token cannot be decrypted');
+  }
+
+  try {
+    const result = await sendConversionEvents({
+      datasetId: capi.dataset_id,
+      accessToken,
+      testEventCode: capi.test_event_code,
+      events: [
+        buildCtwaEvent({
+          eventName: row.event_name as MetaEvent,
+          eventId: row.id,
+          eventTime: new Date(row.event_time),
+          wabaId: wa.waba_id,
+          ctwaClid: row.ctwa_clid,
+          value: row.value,
+          currency: row.currency,
+        }),
+      ],
+    });
+    await db
+      .from('capi_events_log')
+      .update({
+        status: 'sent',
+        attempts: row.attempts + 1,
+        error_message: null,
+        fbtrace_id: result.fbtraceId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', row.id);
+    return { result: 'sent', logId: row.id };
+  } catch (err) {
+    const { message, fbtraceId } = describeMetaError(err);
+    return fail(message, fbtraceId);
+  }
+}
+
+export interface DispatchInput {
+  db: SupabaseClient;
+  accountId: string;
+  contactId: string;
+  stageId: string;
+}
+
+/** Entry point: a contact just moved into `stageId`. */
+export async function dispatchLeadStageEvent(
+  input: DispatchInput
+): Promise<DispatchOutcome> {
+  const { db, accountId, contactId, stageId } = input;
+
+  const { data: stage } = await db
+    .from('lead_stages')
+    .select('id, meta_event')
+    .eq('id', stageId)
+    .eq('account_id', accountId)
+    .maybeSingle();
+  if (!stage || !isMetaEvent(stage.meta_event)) return { result: 'no_event' };
+  const eventName = stage.meta_event;
+
+  const { data: capi } = await db
+    .from('meta_capi_config')
+    .select('is_enabled, dataset_id')
+    .eq('account_id', accountId)
+    .maybeSingle();
+  if (!capi?.is_enabled || !capi.dataset_id) return { result: 'disabled' };
+
+  const { data: contact } = await db
+    .from('contacts')
+    .select('ctwa_clid, lead_value')
+    .eq('id', contactId)
+    .eq('account_id', accountId)
+    .maybeSingle();
+  if (!contact) return { result: 'no_event' };
+
+  // Organic lead (didn't come from an ad): record that we looked, send nothing.
+  if (!contact.ctwa_clid) {
+    const { data: skipped } = await db
+      .from('capi_events_log')
+      .insert({
+        account_id: accountId,
+        contact_id: contactId,
+        stage_id: stageId,
+        event_name: eventName,
+        status: 'skipped_no_clid',
+      })
+      .select('id')
+      .single();
+    return { result: 'skipped_no_clid', logId: skipped?.id ?? '' };
+  }
+
+  let value: number | null = null;
+  let currency: string | null = null;
+  if (eventName === 'Purchase') {
+    const resolved = await resolvePurchaseValue(
+      db,
+      accountId,
+      contactId,
+      contact.lead_value === null ? null : Number(contact.lead_value)
+    );
+    value = resolved.value;
+    currency = resolved.currency;
+  }
+
+  // Claim the (contact, event, click) slot. A unique violation means this
+  // click already produced this event.
+  const { data: inserted, error: insertError } = await db
+    .from('capi_events_log')
+    .insert({
+      account_id: accountId,
+      contact_id: contactId,
+      stage_id: stageId,
+      event_name: eventName,
+      ctwa_clid: contact.ctwa_clid,
+      value,
+      currency,
+    })
+    .select('*')
+    .single();
+
+  if (insertError) {
+    if (insertError.code !== '23505') {
+      console.error('[capi] could not write event log:', insertError.message);
+      return { result: 'failed', logId: '', error: insertError.message };
+    }
+    // Already there. Only a previously FAILED row is worth another go.
+    const { data: existing } = await db
+      .from('capi_events_log')
+      .select('*')
+      .eq('account_id', accountId)
+      .eq('contact_id', contactId)
+      .eq('event_name', eventName)
+      .eq('ctwa_clid', contact.ctwa_clid)
+      .maybeSingle();
+    if (existing?.status === 'failed') {
+      const freshTime = new Date().toISOString();
+      await db
+        .from('capi_events_log')
+        .update({ event_time: freshTime, value, currency })
+        .eq('id', existing.id);
+      return deliverLoggedEvent(db, {
+        ...(existing as CapiLogRow),
+        event_time: freshTime,
+        value,
+        currency,
+      });
+    }
+    return { result: 'duplicate' };
+  }
+
+  return deliverLoggedEvent(db, inserted as CapiLogRow);
+}

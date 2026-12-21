@@ -1077,7 +1077,37 @@ describe('inbound webhook: Click-to-WhatsApp referral source (#725)', () => {
 
     await runWebhook(REFERRAL_MESSAGE)
 
-    expect(h.state.contactUpdates).toHaveLength(0)
+    // The first-touch referral is never rewritten...
+    expect(h.state.contactUpdates).not.toContainEqual(
+      expect.objectContaining({ referral_source: expect.anything() })
+    )
+    // ...but the latest click id is recorded for Conversions API attribution.
+    expect(h.state.contactUpdates).toEqual([
+      {
+        ctwa_clid: 'ARAkLkA8rmlFeiCktEJQ',
+        ctwa_clid_at: '2023-11-14T22:13:20.000Z',
+      },
+    ])
+  })
+
+  it('stores the click id next to the first-touch source', async () => {
+    await runWebhook(REFERRAL_MESSAGE)
+
+    expect(h.state.contactUpdates).toContainEqual({
+      ctwa_clid: 'ARAkLkA8rmlFeiCktEJQ',
+      ctwa_clid_at: '2023-11-14T22:13:20.000Z',
+    })
+  })
+
+  it('does not touch the click id for a referral that carries none', async () => {
+    await runWebhook({
+      ...TEXT_MESSAGE,
+      referral: { source_type: 'ad', source_id: '120200000000000' },
+    })
+
+    expect(h.state.contactUpdates).not.toContainEqual(
+      expect.objectContaining({ ctwa_clid: expect.anything() })
+    )
   })
 
   it('writes nothing for a message without a referral', async () => {

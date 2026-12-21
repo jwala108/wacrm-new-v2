@@ -16,7 +16,10 @@ import {
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
-import { captureReferralSource } from '@/lib/contacts/referral-source'
+import {
+  captureReferralSource,
+  recordCtwaClick,
+} from '@/lib/contacts/referral-source'
 import {
   verifyMetaWebhookSignature,
   verifyTokenMatches,
@@ -646,6 +649,16 @@ async function processMessage(
 
   if (message.referral && !contactRecord.referral_source) {
     await captureReferralSource(
+      supabaseAdmin(),
+      contactRecord.id,
+      message.referral,
+      message.timestamp
+    )
+  }
+
+  // Latest click id for Conversions API attribution (see recordCtwaClick).
+  if (message.referral) {
+    await recordCtwaClick(
       supabaseAdmin(),
       contactRecord.id,
       message.referral,
