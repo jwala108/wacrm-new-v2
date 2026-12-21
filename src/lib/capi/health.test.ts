@@ -38,3 +38,20 @@ describe('eventHealthHint', () => {
     expect(eventHealthHint(Array.from({ length: 6 }, () => row('skipped_no_clid')))).toBe('organic');
   });
 });
+
+describe('eventHealthHint late_click', () => {
+  const sent = (daysAfterClick: number): HealthRow => ({
+    status: 'sent',
+    error_message: null,
+    event_time: '2026-12-21T12:00:00.000Z',
+    click_at: new Date(Date.parse('2026-12-21T12:00:00Z') - daysAfterClick * 86_400_000).toISOString(),
+  });
+
+  it('warns when most sent events came more than 7 days after the click', () => {
+    expect(eventHealthHint([sent(9), sent(12), sent(8), sent(1)])).toBe('late_click');
+  });
+
+  it('stays quiet when leads are marked in time', () => {
+    expect(eventHealthHint([sent(1), sent(2), sent(9), sent(3)])).toBeNull();
+  });
+});

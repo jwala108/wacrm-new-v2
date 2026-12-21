@@ -8,6 +8,9 @@ import {
   isWithinMetaWindow,
   type MetaEvent,
 } from './events';
+import { STALE_PENDING_MS } from './dispatch-rules';
+
+export { isStalePending, STALE_PENDING_MS } from './dispatch-rules';
 
 // ============================================================
 // Send a click-to-WhatsApp conversion to Meta when a contact moves
@@ -33,6 +36,8 @@ export interface CapiLogRow {
   contact_id: string;
   event_name: string;
   ctwa_clid: string | null;
+  /** When the ad click behind ctwa_clid arrived (migration 075). */
+  click_at?: string | null;
   event_time: string;
   value: number | null;
   currency: string | null;
@@ -41,6 +46,41 @@ export interface CapiLogRow {
 }
 
 const MAX_ERROR_LENGTH = 500;
+
+/**
+ * Atomically take a FAILED (or abandoned pending) row for another send.
+ * Meta does not dedupe messaging events, so two concurrent retries must
+ * not both reach it: the conditional UPDATE lets exactly one caller win.
+ * Returns the claimed row, or null when someone else holds it or it was
+ * already sent.
+ */
+export async function claimLoggedEvent(
+  db: SupabaseClient,
+  id: string,
+  patch: Record<string, unknown> = {}
+): Promise<CapiLogRow | null> {
+  const now = new Date();
+  const claim = { ...patch, status: 'pending', updated_at: now.toISOString() };
+
+  const { data: failed } = await db
+    .from('capi_events_log')
+    .update(claim)
+    .eq('id', id)
+    .eq('status', 'failed')
+    .select('*');
+  if (Array.isArray(failed) && failed[0]) return failed[0] as CapiLogRow;
+
+  const { data: stale } = await db
+    .from('capi_events_log')
+    .update(claim)
+    .eq('id', id)
+    .eq('status', 'pending')
+    .lt('updated_at', new Date(now.getTime() - STALE_PENDING_MS).toISOString())
+    .select('*');
+  if (Array.isArray(stale) && stale[0]) return stale[0] as CapiLogRow;
+
+  return null;
+}
 
 export function describeMetaError(err: unknown): {
   message: string;
@@ -204,6 +244,13 @@ export async function deliverLoggedEvent(
         }),
       ],
     });
+    // A 200 with nothing received means Meta dropped the event.
+    if (result.eventsReceived < 1) {
+      return fail(
+        'Meta answered but received 0 events, so nothing was recorded',
+        result.fbtraceId
+      );
+    }
     await db
       .from('capi_events_log')
       .update({
@@ -349,7 +396,7 @@ export async function dispatchLeadStageEvent(
 
   const { data: contact } = await db
     .from('contacts')
-    .select('ctwa_clid, lead_value')
+    .select('ctwa_clid, ctwa_clid_at, lead_value')
     .eq('id', contactId)
     .eq('account_id', accountId)
     .maybeSingle();
@@ -396,6 +443,7 @@ export async function dispatchLeadStageEvent(
       stage_id: stageId,
       event_name: eventName,
       ctwa_clid: contact.ctwa_clid,
+      click_at: contact.ctwa_clid_at ?? null,
       value,
       currency,
     })
@@ -407,29 +455,25 @@ export async function dispatchLeadStageEvent(
       console.error('[capi] could not write event log:', insertError.message);
       return { result: 'failed', logId: '', error: insertError.message };
     }
-    // Already there. Only a previously FAILED row is worth another go.
+    // Already there. Only a FAILED (or abandoned pending) row is worth
+    // another go, and only the caller that claims it sends it.
     const { data: existing } = await db
       .from('capi_events_log')
-      .select('*')
+      .select('id')
       .eq('account_id', accountId)
       .eq('contact_id', contactId)
       .eq('event_name', eventName)
       .eq('ctwa_clid', contact.ctwa_clid)
       .maybeSingle();
-    if (existing?.status === 'failed') {
-      const freshTime = new Date().toISOString();
-      await db
-        .from('capi_events_log')
-        .update({ event_time: freshTime, value, currency })
-        .eq('id', existing.id);
-      return deliverLoggedEvent(db, {
-        ...(existing as CapiLogRow),
-        event_time: freshTime,
-        value,
-        currency,
-      });
-    }
-    return { result: 'duplicate' };
+    if (!existing) return { result: 'duplicate' };
+    const claimed = await claimLoggedEvent(db, existing.id as string, {
+      event_time: new Date().toISOString(),
+      click_at: contact.ctwa_clid_at ?? null,
+      value,
+      currency,
+    });
+    if (!claimed) return { result: 'duplicate' };
+    return deliverLoggedEvent(db, claimed);
   }
 
   return deliverLoggedEvent(db, inserted as CapiLogRow);

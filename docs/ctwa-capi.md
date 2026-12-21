@@ -42,7 +42,8 @@ the log as "skipped (not from an ad)".
 
 ### 2. In wacrm
 
-1. Apply `supabase/migrations/071_ctwa_capi_lead_stages.sql`.
+1. Apply the migrations from `supabase/migrations/071_ctwa_capi_lead_stages.sql`
+   through `075_capi_click_window.sql`, in order.
 2. **Settings → Lead stages & Meta**:
    - Edit the stages and choose which Meta event each one sends.
    - Click **Fetch from Meta** to fill the **Dataset ID** (or paste it).
@@ -51,7 +52,7 @@ the log as "skipped (not from an ad)".
    - Switch on **Send conversions to Meta** and **Save**.
 
 No new environment variables are required. The optional `META_API_VERSION`
-env var (default `v21.0`) controls the Graph API version used for every
+env var (default `v27.0`) controls the Graph API version used for every
 Meta call, including these events.
 
 ### Default stages
@@ -92,6 +93,14 @@ and shown under the stage picker in the contact panel. The _Recent
 events_ card shows a hint when events keep failing (expired token,
 missing permission, events older than 7 days) or when the test event
 code is still set.
+
+**For a Leads campaign** (objective _Leads_, conversion location
+_WhatsApp_, goal _Maximize number of leads_): `LeadSubmitted` is the
+event that matters. Meta unlocks the goal once at least one lead or
+purchase event from an ad chat, marked within 7 days of the click, has
+reached it. `QualifiedLead` and `Purchase` can be sent too; Meta does not
+say whether the leads goal uses `QualifiedLead`. Source:
+[Meta Business Help](https://www.facebook.com/business/help/575610661605746).
 
 **About "Junk":** Meta has no negative/junk event for messaging
 conversions. Leave junk stages on _Don't send to Meta_. Meta learns from
@@ -141,6 +150,16 @@ the "don't send when a lead moves back" rule: choosing it means "send".
   the stage again, or from the **Retry** button.
 - Meta rejects events older than 7 days. Retrying an old failed event
   refreshes its time only when you move the lead into the stage again.
+- **Mark ad leads within 7 days of the ad click.** Meta credits a lead or
+  purchase to the ad only when the chat is marked within 7 days of the
+  click. Later events are accepted but count for no ad, and they do not
+  help the _Maximize number of leads_ goal. The contact panel shows the
+  days left. An event sent too late is shown in amber, not green.
+- A send that was cut off (server restart, timeout) leaves the event in
+  _Sending_. After 5 minutes it can be retried, and moving the lead into
+  the stage again sends it. Each event is claimed by one sender at a time,
+  so retries never double count.
+- A reply from Meta with 0 events received is logged as failed.
 - A returning lead who arrives through a new ad replaces the stored click
   id (latest click wins) so conversions attach to the click still inside
   Meta's attribution window. The first-touch referral shown on the
@@ -156,6 +175,9 @@ the "don't send when a lead moves back" rule: choosing it means "send".
 | _lacks `whatsapp_business_manage_events` … not linked_ (10/200) | Add the permission to the token and link the dataset to the WABA in Events Manager. |
 | _Meta Conversions is switched off or has no dataset ID_   | Settings → Lead stages & Meta. |
 | _older than 7 days_                                       | Move the lead out of and back into the stage to send a fresh event. |
+| _sent, but more than 7 days after the ad click_ (amber)   | Nothing to retry: Meta accepted it but credits no ad. Mark ad leads sooner. |
+| _received 0 events_                                       | Check the dataset ID and the payload in Events Manager, then Retry. |
+| Stuck on _Sending_                                        | Wait 5 minutes, then Retry (or move the lead into the stage again). |
 | Nothing is logged at all                                  | The stage has no Meta event, or the toggle is off. |
 | Logged as _skipped (not from an ad)_                      | The contact never had a click id — expected for organic leads. |
 

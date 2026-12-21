@@ -5,6 +5,8 @@ import {
   buildCtwaEvent,
   isMetaEvent,
   isWithinMetaWindow,
+  clickWindowDaysLeft,
+  isWithinClickWindow,
 } from './events';
 
 const CLID = 'ARAkLkA8rmlFeiCktEJQ-QTwRiyYHAFDLMNDBH0CD3qpjd0HR4irJ6LEkR7JwFF4Xv_nO2E4';
@@ -77,5 +79,26 @@ describe('isMetaEvent', () => {
     for (const e of META_EVENTS) expect(isMetaEvent(e)).toBe(true);
     expect(isMetaEvent('LeadQualified')).toBe(false);
     expect(isMetaEvent(null)).toBe(false);
+  });
+});
+
+describe('click attribution window', () => {
+  const now = new Date('2026-12-21T12:00:00Z');
+  const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString();
+
+  it('counts the days left of the 7 after the ad click', () => {
+    expect(clickWindowDaysLeft(daysAgo(2), now)).toBeCloseTo(5);
+    expect(isWithinClickWindow(daysAgo(6.9), now)).toBe(true);
+  });
+
+  it('is over once the click is more than 7 days old', () => {
+    expect(isWithinClickWindow(daysAgo(7.1), now)).toBe(false);
+    expect(clickWindowDaysLeft(daysAgo(10), now)).toBeCloseTo(-3);
+  });
+
+  it('does not warn when the click time is unknown', () => {
+    expect(clickWindowDaysLeft(null, now)).toBeNull();
+    expect(isWithinClickWindow(undefined, now)).toBe(true);
+    expect(isWithinClickWindow('not a date', now)).toBe(true);
   });
 });

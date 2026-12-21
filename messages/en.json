@@ -3096,6 +3096,10 @@
     "fromAd": "From a click-to-WhatsApp ad",
     "noAdClick": "Not from an ad, so nothing is sent to Meta",
     "pending": "Sending to Meta…",
+    "stuck": "Sending got stuck. Retry to send it again.",
+    "clickDaysLeft": "{days, plural, one {# day} other {# days}} left to mark this ad lead, so Meta credits the ad",
+    "clickExpired": "The ad click was {days} days ago. Meta still accepts events, but no longer credits them to the ad.",
+    "sentLate": "{event} sent, but more than 7 days after the ad click, so Meta does not credit the ad.",
     "settings": {
       "title": "Lead stages & Meta",
       "description": "Define the stages your leads move through and which Meta Conversions API event each one reports back to your Click-to-WhatsApp ads.",
@@ -3139,6 +3143,7 @@
       "eventsDesc": "The last events wacrm tried to send to Meta.",
       "eventsEmpty": "Nothing sent yet.",
       "retry": "Retry",
+      "lateNote": "Sent more than 7 days after the ad click: Meta credits no ad.",
       "retryOk": "Sent to Meta",
       "retryFailed": "Retry failed",
       "status": {
@@ -3178,7 +3183,8 @@
         "window": "Some events were older than 7 days when sent, so Meta dropped them. Mark leads sooner.",
         "failing": "Most recent events failed. Open one below to see Meta’s error.",
         "organic": "Almost none of your recent leads came from a click-to-WhatsApp ad, so nothing was sent. That is expected for organic chats.",
-        "test_mode": "A test event code is set: events show up in Test events and don’t count for your ads."
+        "test_mode": "A test event code is set: events show up in Test events and don’t count for your ads.",
+        "late_click": "Several ad leads were marked more than 7 days after the ad click. Meta accepted them but credits no ad. Mark ad leads within 7 days."
       },
       "reportTitle": "Results by ad",
       "reportDesc": "Leads from each click-to-WhatsApp ad (first touch), where they are now, and what reached Meta.",

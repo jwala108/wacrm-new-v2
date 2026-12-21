@@ -21,6 +21,8 @@ import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { META_EVENTS } from '@/lib/capi/events';
 import { eventHealthHint } from '@/lib/capi/health';
+import { isStalePending } from '@/lib/capi/dispatch-rules';
+import { isWithinClickWindow } from '@/lib/capi/events';
 import { formatEventValue } from '@/lib/capi/status-label';
 import {
   LEAD_STAGE_TEMPLATE_IDS,
@@ -681,10 +683,14 @@ function RecentEventsCard() {
                 <span className="ml-auto text-xs text-muted-foreground">
                   {new Date(r.created_at).toLocaleString()}
                 </span>
-                {r.status === 'failed' ? (
+                {r.status === 'sent' &&
+                !isWithinClickWindow(r.click_at, new Date(r.event_time)) ? (
+                  <p className="w-full text-xs text-amber-600">{t('lateNote')}</p>
+                ) : null}
+                {r.status === 'failed' || isStalePending(r) ? (
                   <>
                     <p className="w-full break-words text-xs text-muted-foreground">
-                      {r.error_message}
+                      {r.status === 'failed' ? r.error_message : null}
                     </p>
                     <Button size="sm" variant="outline" onClick={() => retry(r.id)}>
                       {t('retry')}

@@ -774,6 +774,8 @@ export interface CapiEventLog {
   stage_id: string | null;
   event_name: MetaEventName;
   ctwa_clid: string | null;
+  /** When the ad click behind ctwa_clid arrived (migration 075). */
+  click_at: string | null;
   event_time: string;
   value: number | null;
   currency: string | null;

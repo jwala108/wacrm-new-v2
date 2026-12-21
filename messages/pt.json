@@ -3096,6 +3096,10 @@
     "fromAd": "Veio de um anúncio de clique para o WhatsApp",
     "noAdClick": "Não veio de um anúncio, nada é enviado à Meta",
     "pending": "Enviando à Meta…",
+    "stuck": "O envio travou. Tente novamente para enviá-lo.",
+    "clickDaysLeft": "{days, plural, one {Falta # dia} other {Faltam # dias}} para marcar este lead do anúncio e a Meta creditar o anúncio",
+    "clickExpired": "O clique no anúncio foi há {days} dias. A Meta ainda aceita eventos, mas não os credita mais ao anúncio.",
+    "sentLate": "{event} enviado, mas mais de 7 dias após o clique no anúncio, então a Meta não credita o anúncio.",
     "settings": {
       "title": "Etapas de lead e Meta",
       "description": "Defina as etapas pelas quais seus leads passam e qual evento da API de Conversões cada uma informa aos seus anúncios de clique para o WhatsApp.",
@@ -3139,6 +3143,7 @@
       "eventsDesc": "Os últimos eventos que o wacrm tentou enviar à Meta.",
       "eventsEmpty": "Nada enviado ainda.",
       "retry": "Tentar de novo",
+      "lateNote": "Enviado mais de 7 dias após o clique no anúncio: a Meta não credita nenhum anúncio.",
       "retryOk": "Enviado à Meta",
       "retryFailed": "A nova tentativa falhou",
       "status": {
@@ -3178,7 +3183,8 @@
         "window": "Alguns eventos tinham mais de 7 dias ao serem enviados e a Meta os descartou. Marque os leads mais cedo.",
         "failing": "A maioria dos eventos recentes falhou. Veja um abaixo para ler o erro da Meta.",
         "organic": "Quase nenhum lead recente veio de um anúncio de clique para o WhatsApp, então nada foi enviado. É o esperado em conversas orgânicas.",
-        "test_mode": "Há um código de evento de teste: os eventos aparecem em Eventos de teste e não contam para seus anúncios."
+        "test_mode": "Há um código de evento de teste: os eventos aparecem em Eventos de teste e não contam para seus anúncios.",
+        "late_click": "Vários leads de anúncios foram marcados mais de 7 dias após o clique. A Meta os aceitou, mas não credita nenhum anúncio. Marque-os em até 7 dias."
       },
       "reportTitle": "Resultados por anúncio",
       "reportDesc": "Leads de cada anúncio de clique para o WhatsApp (primeiro contato), onde estão agora e o que chegou à Meta.",

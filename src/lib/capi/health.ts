@@ -1,5 +1,7 @@
 import type { CapiEventStatus } from '@/types';
 
+import { isWithinClickWindow } from './events';
+
 // ============================================================
 // One plain-language hint about the account's recent Conversions API
 // events, shown in Settings so a broken setup is noticed without
@@ -11,6 +13,7 @@ export type EventHealthHint =
   | 'permission' //  token lacks whatsapp_business_manage_events / dataset not linked
   | 'window' //      events went stale before they could be sent
   | 'failing' //     most recent events failed for another reason
+  | 'late_click' //  sent, but marked 7+ days after the ad click: no ad credit
   | 'organic' //     nearly nothing came from an ad, so nothing is sent
   | 'test_mode' //   events are going to Test events, not counting for ads
   | null;
@@ -18,6 +21,8 @@ export type EventHealthHint =
 export interface HealthRow {
   status: CapiEventStatus;
   error_message: string | null;
+  event_time?: string | null;
+  click_at?: string | null;
 }
 
 export function eventHealthHint(
@@ -37,6 +42,12 @@ export function eventHealthHint(
   }
 
   if (sent.length > 0 && opts.testEventCode) return 'test_mode';
+
+  // Meta accepts these, but credits no ad: the lead was marked too late.
+  const late = sent.filter(
+    (r) => r.event_time && !isWithinClickWindow(r.click_at, new Date(r.event_time))
+  ).length;
+  if (late >= 3 && late * 2 >= sent.length) return 'late_click';
 
   const skipped = recent.filter((r) => r.status === 'skipped_no_clid').length;
   if (recent.length >= 5 && skipped / recent.length >= 0.8) return 'organic';

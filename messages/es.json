@@ -3096,6 +3096,10 @@
     "fromAd": "Viene de un anuncio de clic a WhatsApp",
     "noAdClick": "No viene de un anuncio, no se envía nada a Meta",
     "pending": "Enviando a Meta…",
+    "stuck": "El envío se quedó atascado. Reinténtalo para enviarlo de nuevo.",
+    "clickDaysLeft": "{days, plural, one {Queda # día} other {Quedan # días}} para marcar este lead del anuncio y que Meta lo atribuya al anuncio",
+    "clickExpired": "El clic en el anuncio fue hace {days} días. Meta aún acepta eventos, pero ya no los atribuye al anuncio.",
+    "sentLate": "{event} enviado, pero más de 7 días después del clic en el anuncio, así que Meta no lo atribuye al anuncio.",
     "settings": {
       "title": "Etapas de lead y Meta",
       "description": "Define las etapas por las que pasan tus leads y qué evento de la API de Conversiones informa cada una a tus anuncios de clic a WhatsApp.",
@@ -3139,6 +3143,7 @@
       "eventsDesc": "Los últimos eventos que wacrm intentó enviar a Meta.",
       "eventsEmpty": "Aún no se ha enviado nada.",
       "retry": "Reintentar",
+      "lateNote": "Enviado más de 7 días después del clic en el anuncio: Meta no lo atribuye a ningún anuncio.",
       "retryOk": "Enviado a Meta",
       "retryFailed": "Falló el reintento",
       "status": {
@@ -3178,7 +3183,8 @@
         "window": "Algunos eventos tenían más de 7 días al enviarse y Meta los descartó. Marca los leads antes.",
         "failing": "La mayoría de los eventos recientes fallaron. Revisa uno abajo para ver el error de Meta.",
         "organic": "Casi ninguno de tus leads recientes vino de un anuncio de clic a WhatsApp, así que no se envió nada. Es normal en chats orgánicos.",
-        "test_mode": "Hay un código de evento de prueba: los eventos aparecen en Eventos de prueba y no cuentan para tus anuncios."
+        "test_mode": "Hay un código de evento de prueba: los eventos aparecen en Eventos de prueba y no cuentan para tus anuncios.",
+        "late_click": "Varios leads de anuncios se marcaron más de 7 días después del clic. Meta los aceptó pero no los atribuye a ningún anuncio. Márcalos en menos de 7 días."
       },
       "reportTitle": "Resultados por anuncio",
       "reportDesc": "Leads de cada anuncio de clic a WhatsApp (primer contacto), dónde están ahora y qué llegó a Meta.",

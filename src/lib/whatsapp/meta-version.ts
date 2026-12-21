@@ -10,7 +10,7 @@
  * silently. Check the dates at
  * https://developers.facebook.com/docs/graph-api/changelog/versions
  */
-export const DEFAULT_META_API_VERSION = 'v21.0';
+export const DEFAULT_META_API_VERSION = 'v27.0';
 
 const VERSION_FORMAT = /^v\d{1,3}\.\d$/;
 
