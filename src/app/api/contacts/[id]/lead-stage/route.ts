@@ -2,7 +2,7 @@ import { NextResponse, after } from 'next/server';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/capi/admin-client';
-import { dispatchLeadStageEvent } from '@/lib/capi/dispatch';
+import { dispatchLeadStageEvent, previewLeadStageEvent } from '@/lib/capi/dispatch';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_LEAD_VALUE = 999_999_999.99;
@@ -12,7 +12,12 @@ const MAX_LEAD_VALUE = 999_999_999.99;
  * events. Moving into a stage mapped to a Meta event fires it in the
  * background, so the dropdown never waits on Meta.
  *
- * Body: { stage_id?: string, lead_value?: number | null }
+ * When the account turned on "confirm before sending" and the move
+ * would send an event, the first call changes nothing and answers
+ * 409 { needs_confirm: true, event }; the client asks the agent and
+ * repeats the call with confirmed: true.
+ *
+ * Body: { stage_id?: string, lead_value?: number | null, confirmed?: boolean }
  */
 export async function PUT(
   request: Request,
@@ -28,6 +33,7 @@ export async function PUT(
     const body = (await request.json().catch(() => null)) as {
       stage_id?: unknown;
       lead_value?: unknown;
+      confirmed?: unknown;
     } | null;
     if (!body || typeof body !== 'object') {
       return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
@@ -69,6 +75,26 @@ export async function PUT(
       return NextResponse.json({ error: 'Contact not found' }, { status: 404 });
     }
 
+    const movingStage =
+      typeof update.lead_stage_id === 'string' &&
+      update.lead_stage_id !== current.lead_stage_id;
+
+    if (movingStage && body.confirmed !== true) {
+      const preview = await previewLeadStageEvent({
+        db: supabaseAdmin(),
+        accountId: ctx.accountId,
+        contactId,
+        stageId: update.lead_stage_id as string,
+        previousStageId: current.lead_stage_id,
+      });
+      if (preview?.confirm) {
+        return NextResponse.json(
+          { needs_confirm: true, event: preview.event },
+          { status: 409 }
+        );
+      }
+    }
+
     // The 071 trigger rejects a stage from another account (42501).
     const { error: updateError } = await ctx.supabase
       .from('contacts')
@@ -83,9 +109,7 @@ export async function PUT(
       );
     }
 
-    const stageChanged =
-      typeof update.lead_stage_id === 'string' &&
-      update.lead_stage_id !== current.lead_stage_id;
+    const stageChanged = movingStage;
 
     if (stageChanged) {
       const stageId = update.lead_stage_id as string;
@@ -96,6 +120,7 @@ export async function PUT(
             accountId: ctx.accountId,
             contactId,
             stageId,
+            previousStageId: current.lead_stage_id,
           });
         } catch (error) {
           console.error('[capi] dispatch crashed:', error);

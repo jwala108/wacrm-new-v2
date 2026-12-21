@@ -21,6 +21,10 @@ const tablesWithoutDomainData = new Set([
   // only exist for a contact — both already guarded above.
   "meta_capi_config",
   "capi_events_log",
+  // 072: a history row only exists for a contact, already guarded.
+  "lead_stage_history",
+  // 073: saved filters are preferences, not business data.
+  "contact_views",
 ]);
 
 function accountScopedTables(): Set<string> {

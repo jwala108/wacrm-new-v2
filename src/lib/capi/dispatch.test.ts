@@ -23,7 +23,7 @@ vi.mock('@/lib/whatsapp/meta-api', async () => {
 vi.mock('@/lib/whatsapp/encryption', () => ({ decrypt: (s: string) => `dec:${s}` }));
 
 import { MetaApiError } from '@/lib/whatsapp/meta-api';
-import { dispatchLeadStageEvent } from './dispatch';
+import { dispatchLeadStageEvent, previewLeadStageEvent } from './dispatch';
 
 // ---- tiny in-memory PostgREST fake --------------------------------
 type Row = Record<string, unknown>;
@@ -82,6 +82,7 @@ function fakeDb(tables: Tables) {
       insert: (p: Row) => ((mode = 'insert'), (payload = p), b),
       update: (p: Row) => ((mode = 'update'), (payload = p), b),
       eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), b),
+      in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), b),
       neq: (c: string, v: unknown) => (filters.push((r) => r[c] !== v), b),
       gt: (c: string, v: number) => (filters.push((r) => Number(r[c]) > v), b),
       order: (col: string, o?: { ascending?: boolean }) => ((orderBy = { col, asc: o?.ascending !== false }), b),
@@ -101,9 +102,9 @@ const CONTACT = 'con-1';
 function seed(overrides: Partial<Tables> = {}): Tables {
   return {
     lead_stages: [
-      { id: 'st-q', account_id: ACCOUNT, meta_event: 'QualifiedLead' },
-      { id: 'st-j', account_id: ACCOUNT, meta_event: null },
-      { id: 'st-c', account_id: ACCOUNT, meta_event: 'Purchase' },
+      { id: 'st-q', account_id: ACCOUNT, meta_event: 'QualifiedLead', position: 1 },
+      { id: 'st-j', account_id: ACCOUNT, meta_event: null, position: 2 },
+      { id: 'st-c', account_id: ACCOUNT, meta_event: 'Purchase', position: 3 },
     ],
     meta_capi_config: [
       { account_id: ACCOUNT, dataset_id: '999999', is_enabled: true, test_event_code: null },
@@ -214,5 +215,75 @@ describe('dispatchLeadStageEvent', () => {
     const t = seed({ lead_stages: [{ id: 'st-x', account_id: 'other', meta_event: 'QualifiedLead' }] });
     expect((await go(fakeDb(t), 'st-x')).result).toBe('no_event');
     expect(sendConversionEvents).not.toHaveBeenCalled();
+  });
+
+  it('skips a move back to an earlier stage by default', async () => {
+    const t = seed();
+    const out = await dispatchLeadStageEvent({
+      db: fakeDb(t), accountId: ACCOUNT, contactId: CONTACT, stageId: 'st-q', previousStageId: 'st-c',
+    });
+    expect(out.result).toBe('skipped_backward');
+    expect(sendConversionEvents).not.toHaveBeenCalled();
+  });
+
+  it('sends a backward move when the rule is off, or when forced', async () => {
+    const off = seed({
+      meta_capi_config: [{ account_id: ACCOUNT, dataset_id: '999999', is_enabled: true, skip_backward_moves: false }],
+    });
+    expect(
+      (await dispatchLeadStageEvent({ db: fakeDb(off), accountId: ACCOUNT, contactId: CONTACT, stageId: 'st-q', previousStageId: 'st-c' })).result,
+    ).toBe('sent');
+    const forced = seed();
+    expect(
+      (await dispatchLeadStageEvent({ db: fakeDb(forced), accountId: ACCOUNT, contactId: CONTACT, stageId: 'st-q', previousStageId: 'st-c', force: true })).result,
+    ).toBe('sent');
+  });
+
+  it('uses the fixed value in fixed mode', async () => {
+    const t = seed({
+      meta_capi_config: [{ account_id: ACCOUNT, dataset_id: '999999', is_enabled: true, value_mode: 'fixed', fixed_value: 2500 }],
+      contacts: [{ id: CONTACT, account_id: ACCOUNT, ctwa_clid: 'RAWCLID', lead_value: 7500 }],
+    });
+    await go(fakeDb(t), 'st-c');
+    expect(sendConversionEvents.mock.calls[0][0].events[0].custom_data).toEqual({ currency: 'INR', value: 2500 });
+  });
+
+  it('ignores the lead value in deal mode', async () => {
+    const t = seed({
+      meta_capi_config: [{ account_id: ACCOUNT, dataset_id: '999999', is_enabled: true, value_mode: 'deal' }],
+      contacts: [{ id: CONTACT, account_id: ACCOUNT, ctwa_clid: 'RAWCLID', lead_value: 7500 }],
+      deals: [{ account_id: ACCOUNT, contact_id: CONTACT, value: 1200, currency: 'INR', status: 'open', updated_at: '2026-12-20' }],
+    });
+    await go(fakeDb(t), 'st-c');
+    expect(sendConversionEvents.mock.calls[0][0].events[0].custom_data).toEqual({ currency: 'INR', value: 1200 });
+  });
+
+  it('ignores deals in lead_value mode', async () => {
+    const t = seed({
+      meta_capi_config: [{ account_id: ACCOUNT, dataset_id: '999999', is_enabled: true, value_mode: 'lead_value' }],
+      deals: [{ account_id: ACCOUNT, contact_id: CONTACT, value: 1200, currency: 'INR', status: 'open', updated_at: '2026-12-20' }],
+    });
+    await go(fakeDb(t), 'st-c');
+    expect(sendConversionEvents.mock.calls[0][0].events[0].custom_data).toEqual({ currency: 'INR', value: 0 });
+  });
+});
+
+describe('previewLeadStageEvent', () => {
+  const preview = (t: Tables, stageId: string, previousStageId?: string) =>
+    previewLeadStageEvent({ db: fakeDb(t), accountId: ACCOUNT, contactId: CONTACT, stageId, previousStageId });
+
+  it('reports the event and the confirm setting without logging anything', async () => {
+    const t = seed({
+      meta_capi_config: [{ account_id: ACCOUNT, dataset_id: '999999', is_enabled: true, confirm_before_send: true }],
+    });
+    expect(await preview(t, 'st-q')).toEqual({ event: 'QualifiedLead', confirm: true });
+    expect(t.capi_events_log).toHaveLength(0);
+    expect(sendConversionEvents).not.toHaveBeenCalled();
+  });
+
+  it('is null when nothing would be sent', async () => {
+    expect(await preview(seed(), 'st-j')).toBeNull();
+    expect(await preview(seed({ contacts: [{ id: CONTACT, account_id: ACCOUNT, ctwa_clid: null }] }), 'st-q')).toBeNull();
+    expect(await preview(seed(), 'st-q', 'st-c')).toBeNull();
   });
 });

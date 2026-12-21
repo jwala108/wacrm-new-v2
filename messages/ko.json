@@ -584,7 +584,9 @@
         "email": "이메일",
         "company": "회사",
         "tags": "태그",
-        "createdAt": "생성일"
+        "createdAt": "생성일",
+        "leadStage": "리드 단계",
+        "meta": "Meta"
       },
       "loading": "연락처를 불러오는 중...",
       "noContactsMatch": "필터와 일치하는 연락처가 없습니다.",
@@ -608,7 +610,13 @@
       "toastBulkDeleted": "연락처 {count}개가 삭제되었습니다",
       "filterByTag": "{name}(으)로 필터링",
       "removeTagFilter": "{name} 필터 제거",
-      "selectContact": "{name} 선택"
+      "selectContact": "{name} 선택",
+      "sendToMeta": "Meta로 보내기",
+      "sendToMetaConfirm": "연락처 {count}명의 현재 단계 Meta 이벤트를 보낼까요? 이벤트가 있는 단계의 광고 리드만 보내며, 같은 이벤트는 두 번 보내지 않습니다.",
+      "sendToMetaResult": "전송 {sent}, 실패 {failed}, 건너뜀 {skipped}",
+      "sendToMetaFailed": "Meta로 보내지 못했습니다",
+      "sendToMetaDisabled": "Meta Conversions가 꺼져 있습니다. 설정 → 리드 단계 및 Meta에서 켜세요.",
+      "sendToMetaLimit": "최대 100명까지 선택하세요"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -786,6 +794,38 @@
       "toastRenameFailed": "필드 이름을 변경할 수 없습니다.",
       "toastDeleteFailed": "필드를 삭제할 수 없습니다.",
       "toastDeleted": "\"{name}\"을(를) 삭제했습니다."
+    },
+    "leadFilters": {
+      "button": "리드",
+      "stage": "리드 단계",
+      "source": "유입",
+      "sourceAll": "전체 연락처",
+      "sourceAd": "광고 유입",
+      "sourceOrganic": "광고 유입 아님",
+      "meta": "Meta",
+      "metaAny": "전체",
+      "metaStatus": {
+        "sent": "전송됨",
+        "failed": "실패",
+        "pending": "전송 중",
+        "not_sent": "광고 리드, 전송 없음"
+      },
+      "clear": "리드 필터 지우기",
+      "quickViews": "보기:",
+      "views": {
+        "ad_leads": "광고 리드",
+        "follow_up": "후속 조치할 광고 리드",
+        "meta_failed": "Meta 실패",
+        "customers": "고객"
+      },
+      "saveView": "보기 저장",
+      "savePrompt": "보기 이름",
+      "saveNothing": "먼저 필터를 선택하세요",
+      "saveFailed": "보기를 저장하지 못했습니다(이미 사용 중인 이름?)",
+      "saved": "보기를 저장했습니다",
+      "deleteView": "{name} 보기 삭제",
+      "deleteConfirm": "“{name}” 보기를 삭제할까요?",
+      "deleteFailed": "보기를 삭제하지 못했습니다"
     }
   },
   "Pipelines": {
@@ -2252,7 +2292,9 @@
       "providerOpenAiCompatible": "OpenAI 호환 API",
       "baseUrl": "기본 URL",
       "baseUrlHint": "OpenAI 호환 API의 기본 URL입니다. 예: https://api.groq.com/openai/v1. /chat/completions 경로는 직접 입력하지 않는 경우 자동으로 추가됩니다.",
-      "missingBaseUrl": "OpenAI 호환 API의 기본 URL을 입력하세요."
+      "missingBaseUrl": "OpenAI 호환 API의 기본 URL을 입력하세요.",
+      "geminiHint": "Google의 OpenAI 호환 엔드포인트를 사용합니다. Google AI Studio에서 키를 만드세요.",
+      "openRouterHint": "하나의 키로 여러 제공업체의 모델을 사용합니다. openrouter.ai/models의 모델 ID를 입력하세요(예: anthropic/claude-sonnet-4.5)."
     },
     "aiKnowledge": {
       "loadFailed": "지식베이스를 불러오지 못했습니다",
@@ -3104,7 +3146,67 @@
         "sent": "전송됨",
         "failed": "실패",
         "skipped_no_clid": "건너뜀 (광고 유입 아님)"
-      }
-    }
+      },
+      "templateLabel": "템플릿으로 시작",
+      "templateApply": "적용",
+      "templateConfirm": "단계를 “{name}” 템플릿으로 바꿀까요? 같은 이름의 단계에 있는 연락처는 그대로 두고, 나머지는 첫 단계로 옮깁니다.",
+      "templateApplied": "템플릿을 적용했습니다",
+      "templateFailed": "템플릿을 적용하지 못했습니다",
+      "templates": {
+        "general": "일반",
+        "real_estate": "부동산",
+        "ecommerce": "이커머스",
+        "education": "교육",
+        "services": "서비스"
+      },
+      "valueMode": "구매 금액",
+      "valueModeHint": "Purchase 이벤트와 함께 보내는 금액(계정 통화 기준).",
+      "fixedValue": "고정 금액",
+      "valueModes": {
+        "auto": "연락처 거래 금액, 없으면 최근 진행 중인 거래",
+        "lead_value": "연락처 거래 금액만",
+        "deal": "최근 진행 중인 거래만",
+        "fixed": "고정 금액"
+      },
+      "confirmBeforeSend": "보내기 전에 확인",
+      "confirmBeforeSendHint": "단계 변경으로 Meta에 이벤트를 보내기 전에 상담원이 확인합니다.",
+      "skipBackward": "리드가 이전 단계로 돌아가면 보내지 않기",
+      "skipBackwardHint": "리드를 이전 단계로 옮기면 아무것도 보내지 않습니다. 일괄 “Meta로 보내기”는 보냅니다.",
+      "health": {
+        "token": "Meta가 WhatsApp 액세스 토큰을 거부합니다(만료 또는 잘못됨). WhatsApp을 다시 연결한 뒤 실패한 이벤트를 재시도하세요.",
+        "permission": "토큰에 whatsapp_business_manage_events 권한이 없거나 데이터 세트가 WhatsApp 비즈니스 계정에 연결되어 있지 않습니다.",
+        "window": "일부 이벤트가 전송 시점에 7일이 지나 Meta가 버렸습니다. 리드를 더 빨리 표시하세요.",
+        "failing": "최근 이벤트 대부분이 실패했습니다. 아래에서 Meta 오류를 확인하세요.",
+        "organic": "최근 리드가 거의 클릭 투 WhatsApp 광고에서 오지 않아 전송된 것이 없습니다. 자연 유입 대화라면 정상입니다.",
+        "test_mode": "테스트 이벤트 코드가 설정되어 있어 이벤트가 테스트 이벤트에만 표시되고 광고에는 반영되지 않습니다."
+      },
+      "reportTitle": "광고별 결과",
+      "reportDesc": "클릭 투 WhatsApp 광고별 리드(첫 유입), 현재 단계, Meta로 전달된 내용.",
+      "reportRange": "기간",
+      "ranges": {
+        "7": "최근 7일",
+        "30": "최근 30일",
+        "90": "최근 90일",
+        "all": "전체 기간"
+      },
+      "reportEmpty": "이 기간에 광고 리드가 없습니다.",
+      "reportAd": "광고",
+      "reportLeads": "리드",
+      "reportSent": "Meta 전송",
+      "reportFailed": "실패",
+      "reportPurchases": "구매",
+      "reportUnknownAd": "알 수 없는 광고",
+      "reportOpenAd": "광고 열기"
+    },
+    "column": {
+      "adLead": "광고 리드, 아직 전송 없음",
+      "sent": "Meta로 전송됨",
+      "failed": "Meta로 전달되지 않음",
+      "pending": "Meta로 전송 중",
+      "notFromAd": "광고 유입 아님"
+    },
+    "confirmSend": "이 광고 리드에 대해 {event} 이벤트를 Meta로 보냅니다. 계속할까요?",
+    "historyToggle": "단계 기록 ({count})",
+    "historyRow": "{from} → {to} · {when}"
   }
 }

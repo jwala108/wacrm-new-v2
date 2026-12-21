@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
-import type { Contact, Tag, ContactTag } from '@/types';
+import type { CapiEventLog, Contact, Tag, ContactTag, LeadStage } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -49,10 +49,19 @@ import {
   SlidersHorizontal,
   Filter,
   X,
+  Send,
 } from 'lucide-react';
 import { ContactForm } from '@/components/contacts/contact-form';
 import { ContactDetailView } from '@/components/contacts/contact-detail-view';
 import { ImportModal } from '@/components/contacts/import-modal';
+import { LeadStageCell, MetaStatusBadge } from '@/components/contacts/lead-stage-cell';
+import { latestEventByContact } from '@/lib/capi/status-label';
+import { LeadFilterPopover, QuickViews } from '@/components/contacts/lead-filters-bar';
+import {
+  needsLeadRpc,
+  type LeadFilters,
+  type MetaStatusFilter,
+} from '@/lib/contacts/lead-filters';
 import { CustomFieldsManager } from '@/components/contacts/custom-fields-manager';
 import { PhoneCountrySelect } from '@/components/contacts/phone-country-select';
 import { phoneCountryLikePattern } from '@/lib/contacts/phone-country';
@@ -67,8 +76,14 @@ import { pageAfterRangeError, pageAfterShrink } from '@/lib/contacts/page-bounds
 
 const PAGE_SIZE = 25;
 
+type MetaEvent = Pick<
+  CapiEventLog,
+  'contact_id' | 'event_name' | 'status' | 'value' | 'currency' | 'error_message' | 'created_at'
+>;
+
 interface ContactWithTags extends Contact {
   tags?: Tag[];
+  metaEvent?: MetaEvent | null;
 }
 
 export default function ContactsPage() {
@@ -87,6 +102,10 @@ export default function ContactsPage() {
   // Tag filter — contacts shown must have ANY of these tags (OR).
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [countryCode, setCountryCode] = useState<string | null>(null);
+  // Lead filters (migration 073).
+  const [leadStageIds, setLeadStageIds] = useState<string[]>([]);
+  const [fromAd, setFromAd] = useState<boolean | null>(null);
+  const [metaStatus, setMetaStatus] = useState<MetaStatusFilter | null>(null);
 
   // Modals
   const [formOpen, setFormOpen] = useState(false);
@@ -103,9 +122,11 @@ export default function ContactsPage() {
   // Bulk selection (page-scoped — only the loaded rows are selectable)
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkSending, setBulkSending] = useState(false);
 
   // All tags for display
   const [tagsMap, setTagsMap] = useState<Record<string, Tag>>({});
+  const [leadStages, setLeadStages] = useState<LeadStage[]>([]);
 
   // Guards against out-of-order fetch responses: each fetchContacts run
   // claims a sequence number and only the latest is allowed to commit its
@@ -128,6 +149,11 @@ export default function ContactsPage() {
     }
   }, [supabase]);
 
+  const fetchLeadStages = useCallback(async () => {
+    const { data } = await supabase.from('lead_stages').select('*').order('position');
+    setLeadStages((data as LeadStage[] | null) ?? []);
+  }, [supabase]);
+
   const fetchContacts = useCallback(async () => {
     const seq = ++fetchSeq.current;
     setLoading(true);
@@ -145,7 +171,38 @@ export default function ContactsPage() {
     let count: number;
     let countIsExact = true;
 
-    if (selectedTagIds.length > 0) {
+    const leadFilters: LeadFilters = {
+      tagIds: selectedTagIds,
+      leadStageIds,
+      fromAd,
+      metaStatus,
+      countryCode,
+    };
+
+    if (needsLeadRpc(leadFilters)) {
+      // Stage / ad / Meta filters: one RPC that also covers tags + country
+      // and returns the windowed total (migration 073).
+      const { data, error } = await supabase.rpc('filter_contacts', {
+        p_tag_ids: selectedTagIds.length > 0 ? selectedTagIds : null,
+        p_search: contactSearchPattern(term),
+        p_phone_pattern: phonePattern,
+        p_lead_stage_ids: leadStageIds.length > 0 ? leadStageIds : null,
+        p_from_ad: fromAd,
+        p_meta_status: metaStatus,
+        p_limit: PAGE_SIZE,
+        p_offset: from,
+      });
+      if (seq !== fetchSeq.current) return; // superseded by a newer fetch
+      if (error) {
+        toast.error(t('toastFailedLoad'));
+        setLoading(false);
+        return;
+      }
+      const rows = (data ?? []) as { contact: Contact; total_count: number }[];
+      contactRows = rows.map((r) => r.contact);
+      count = rows.length > 0 ? Number(rows[0].total_count) : 0;
+      countIsExact = rows.length > 0;
+    } else if (selectedTagIds.length > 0) {
       // Tag filter active — resolve it server-side (join + distinct +
       // windowed total count + pagination) so a tag covering many
       // contacts can't silently truncate the result or overflow an IN
@@ -210,13 +267,24 @@ export default function ContactsPage() {
       return;
     }
 
-    // Fetch tags for these contacts
+    // Fetch tags + the latest Meta event for these contacts
     const contactIds = contactRows.map((c) => c.id);
-    const { data: contactTags } = await supabase
-      .from('contact_tags')
-      .select('contact_id, tag_id')
-      .in('contact_id', contactIds);
+    const [{ data: contactTags }, { data: eventRows }] = await Promise.all([
+      supabase
+        .from('contact_tags')
+        .select('contact_id, tag_id')
+        .in('contact_id', contactIds),
+      supabase
+        .from('capi_events_log')
+        .select('contact_id, event_name, status, value, currency, error_message, created_at')
+        .in('contact_id', contactIds)
+        .order('created_at', { ascending: false })
+        .limit(PAGE_SIZE * 10),
+    ]);
     if (seq !== fetchSeq.current) return; // superseded by a newer fetch
+
+    const events = (eventRows ?? []) as MetaEvent[];
+    const latest = latestEventByContact(events);
 
     const tagsByContact: Record<string, string[]> = {};
     contactTags?.forEach((ct) => {
@@ -229,23 +297,38 @@ export default function ContactsPage() {
       tags: (tagsByContact[c.id] ?? [])
         .map((tid) => tagsMap[tid])
         .filter(Boolean),
+      metaEvent: latest.has(c.id) ? events[latest.get(c.id)!] : null,
     }));
 
     setContacts(enriched);
     setLoading(false);
-  }, [supabase, page, search, selectedTagIds, countryCode, tagsMap, t]);
+  }, [supabase, page, search, selectedTagIds, countryCode, leadStageIds, fromAd, metaStatus, tagsMap, t]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not
   // synchronously in the effect body, so the cascade the lint rule
   // warns about doesn't apply here.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     fetchTags();
   }, [fetchTags]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
+    fetchLeadStages();
+  }, [fetchLeadStages]);
+
+  // The Meta event goes out in the background after a stage change, so
+  // refresh the page shortly after to show its result.
+  function handleStageChanged(contactId: string, stageId: string) {
+    setContacts((prev) =>
+      prev.map((c) => (c.id === contactId ? { ...c, lead_stage_id: stageId } : c)),
+    );
+    setTimeout(() => fetchContacts(), 2500);
+  }
+
+  useEffect(() => {
+     
     fetchContacts();
   }, [fetchContacts]);
 
@@ -340,6 +423,43 @@ export default function ContactsPage() {
     setBulkDeleteOpen(false);
   }
 
+  async function handleBulkSendToMeta() {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    if (!window.confirm(t('sendToMetaConfirm', { count: ids.length }))) return;
+    setBulkSending(true);
+    try {
+      const res = await fetch('/api/capi/events/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contact_ids: ids }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        results?: Record<string, number>;
+      };
+      if (!res.ok || !json.results) throw new Error(json.error ?? t('sendToMetaFailed'));
+      const r = json.results;
+      if (r.disabled) {
+        toast.error(t('sendToMetaDisabled'));
+      } else {
+        const skipped = (r.no_event ?? 0) + (r.skipped_no_clid ?? 0) + (r.duplicate ?? 0);
+        const summary = t('sendToMetaResult', {
+          sent: r.sent ?? 0,
+          failed: r.failed ?? 0,
+          skipped,
+        });
+        if (r.failed) toast.warning(summary);
+        else toast.success(summary);
+      }
+      fetchContacts();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('sendToMetaFailed'));
+    } finally {
+      setBulkSending(false);
+    }
+  }
+
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
   const hasNext = page < totalPages - 1;
   const hasPrev = page > 0;
@@ -349,8 +469,29 @@ export default function ContactsPage() {
   const allTags = Object.values(tagsMap).sort((a, b) =>
     a.name.localeCompare(b.name)
   );
+  const leadFilters: LeadFilters = {
+    tagIds: selectedTagIds,
+    leadStageIds,
+    fromAd,
+    metaStatus,
+    countryCode,
+  };
   const hasActiveFilters =
-    search.trim().length > 0 || selectedTagIds.length > 0 || countryCode !== null;
+    search.trim().length > 0 ||
+    selectedTagIds.length > 0 ||
+    countryCode !== null ||
+    leadStageIds.length > 0 ||
+    fromAd !== null ||
+    metaStatus !== null;
+
+  function applyLeadFilters(next: LeadFilters) {
+    setSelectedTagIds(next.tagIds);
+    setLeadStageIds(next.leadStageIds);
+    setFromAd(next.fromAd);
+    setMetaStatus(next.metaStatus);
+    setCountryCode(next.countryCode);
+    setPage(0);
+  }
 
   function toggleTagFilter(tagId: string) {
     setSelectedTagIds((prev) =>
@@ -488,6 +629,14 @@ export default function ContactsPage() {
             </PopoverContent>
           </Popover>
 
+          {leadStages.length > 0 && (
+            <LeadFilterPopover
+              filters={leadFilters}
+              stages={leadStages}
+              onChange={applyLeadFilters}
+            />
+          )}
+
           <PhoneCountrySelect
             value={countryCode}
             onChange={(next) => {
@@ -497,6 +646,15 @@ export default function ContactsPage() {
             className="shrink-0 hover:bg-muted"
           />
         </div>
+
+        {leadStages.length > 0 && (
+          <QuickViews
+            filters={leadFilters}
+            stages={leadStages}
+            canSave={canEdit}
+            onApply={applyLeadFilters}
+          />
+        )}
 
         {/* Active tag-filter chips */}
         {selectedTagIds.length > 0 && (
@@ -549,6 +707,20 @@ export default function ContactsPage() {
             >
               {t('clearSelection')}
             </Button>
+            {leadStages.length > 0 && (
+              <GatedButton
+                variant="outline"
+                size="sm"
+                canAct={canEdit}
+                gateReason={tGate('reasons.sendMessages')}
+                onClick={handleBulkSendToMeta}
+                disabled={bulkSending || selected.size > 100}
+                title={selected.size > 100 ? t('sendToMetaLimit') : undefined}
+              >
+                {bulkSending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+                {t('sendToMeta')}
+              </GatedButton>
+            )}
             <GatedButton
               variant="destructive"
               size="sm"
@@ -582,6 +754,8 @@ export default function ContactsPage() {
               <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.email')}</TableHead>
               <TableHead className="text-muted-foreground hidden lg:table-cell">{t('tableColumns.company')}</TableHead>
               <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.tags')}</TableHead>
+              <TableHead className="text-muted-foreground">{t('tableColumns.leadStage')}</TableHead>
+              <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.meta')}</TableHead>
               <TableHead className="text-muted-foreground hidden lg:table-cell">{t('tableColumns.createdAt')}</TableHead>
               <TableHead className="text-muted-foreground w-12" />
             </TableRow>
@@ -589,7 +763,7 @@ export default function ContactsPage() {
           <TableBody>
             {loading ? (
               <TableRow className="border-border">
-                <TableCell colSpan={8} className="text-center py-12">
+                <TableCell colSpan={10} className="text-center py-12">
                   <div className="flex flex-col items-center gap-2">
                     <Loader2 className="size-6 animate-spin text-primary" />
                     <p className="text-sm text-muted-foreground">{t('loading')}</p>
@@ -598,7 +772,7 @@ export default function ContactsPage() {
               </TableRow>
             ) : contacts.length === 0 ? (
               <TableRow className="border-border">
-                <TableCell colSpan={8} className="text-center py-12">
+                <TableCell colSpan={10} className="text-center py-12">
                   <div className="flex flex-col items-center gap-2">
                     <Users className="size-8 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
@@ -672,6 +846,21 @@ export default function ContactsPage() {
                         </span>
                       )}
                     </div>
+                  </TableCell>
+                  <TableCell>
+                    <LeadStageCell
+                      contactId={contact.id}
+                      stageId={contact.lead_stage_id ?? null}
+                      stages={leadStages}
+                      canEdit={canEdit}
+                      onChanged={handleStageChanged}
+                    />
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    <MetaStatusBadge
+                      event={contact.metaEvent ?? null}
+                      fromAd={Boolean(contact.ctwa_clid)}
+                    />
                   </TableCell>
                   <TableCell className="text-muted-foreground text-xs hidden lg:table-cell">
                     {new Date(contact.created_at).toLocaleDateString(locale, {

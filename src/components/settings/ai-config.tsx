@@ -26,8 +26,15 @@ import {
 } from '@/components/ui/select';
 import { SettingsPanelHead } from './settings-panel-head';
 import { AiKnowledgeCard } from './ai-knowledge';
-import { AI_PROVIDER_DEFAULT_MODEL } from '@/lib/ai/defaults';
-import type { AiProvider } from '@/lib/ai/types';
+import {
+  AI_HOSTED_PRESETS,
+  ALL_DEFAULT_MODELS,
+  choiceFromConfig,
+  configFromChoice,
+  defaultModelFor,
+  isHostedPreset,
+  type AiProviderChoice,
+} from '@/lib/ai/presets';
 import type { AccountMember } from '@/types';
 import { fetchAccountMembers, memberLabel } from '@/lib/account/members';
 import { useTranslations } from 'next-intl';
@@ -39,14 +46,18 @@ const MASKED_KEY = '••••••••••••••••';
 // unassigned" choice gets a sentinel that maps to null in the payload.
 const HANDOFF_QUEUE = '__queue__';
 
-const PROVIDER_LABEL: Record<Exclude<AiProvider, 'openai_compatible'>, string> = {
+const PROVIDER_LABEL: Record<Exclude<AiProviderChoice, 'openai_compatible'>, string> = {
   openai: 'OpenAI',
   anthropic: 'Anthropic (Claude)',
+  gemini: 'Google Gemini',
+  openrouter: 'OpenRouter',
 };
 
-const KEY_PLACEHOLDER: Record<AiProvider, string> = {
+const KEY_PLACEHOLDER: Record<AiProviderChoice, string> = {
   openai: 'sk-...',
   anthropic: 'sk-ant-...',
+  gemini: AI_HOSTED_PRESETS.gemini.keyPlaceholder,
+  openrouter: AI_HOSTED_PRESETS.openrouter.keyPlaceholder,
   openai_compatible: 'your-api-key',
 };
 
@@ -61,8 +72,8 @@ export function AiConfig() {
   const [removing, setRemoving] = useState(false);
 
   const [configured, setConfigured] = useState(false);
-  const [provider, setProvider] = useState<AiProvider>('openai');
-  const [model, setModel] = useState(AI_PROVIDER_DEFAULT_MODEL.openai);
+  const [provider, setProvider] = useState<AiProviderChoice>('openai');
+  const [model, setModel] = useState(defaultModelFor('openai'));
   const [baseUrl, setBaseUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [keyEdited, setKeyEdited] = useState(false);
@@ -96,9 +107,10 @@ export function AiConfig() {
       }
       if (data.configured) {
         setConfigured(true);
-        setProvider(data.provider);
+        const choice = choiceFromConfig(data.provider, data.base_url);
+        setProvider(choice);
         setModel(data.model);
-        setBaseUrl(data.base_url ?? '');
+        setBaseUrl(choice === 'openai_compatible' ? (data.base_url ?? '') : '');
         setSystemPrompt(data.system_prompt ?? '');
         setIsActive(data.is_active);
         setAutoReplyEnabled(data.auto_reply_enabled);
@@ -130,15 +142,13 @@ export function AiConfig() {
 
   // Swap the model default when the provider changes, unless the user
   // typed a custom model.
-  const handleProviderChange = (next: AiProvider) => {
+  const handleProviderChange = (next: AiProviderChoice) => {
     setProvider(next);
-    const isDefaultModel =
-      model === AI_PROVIDER_DEFAULT_MODEL.openai ||
-      model === AI_PROVIDER_DEFAULT_MODEL.anthropic ||
-      model === AI_PROVIDER_DEFAULT_MODEL.openai_compatible ||
-      model.trim() === '';
-    if (isDefaultModel) setModel(next === 'openai_compatible' ? '' : AI_PROVIDER_DEFAULT_MODEL[next]);
+    const isDefaultModel = model.trim() === '' || ALL_DEFAULT_MODELS.includes(model);
+    if (isDefaultModel) setModel(defaultModelFor(next));
   };
+
+  const providerPayload = () => configFromChoice(provider, baseUrl);
 
   const keyPayload = () => (keyEdited ? apiKey.trim() : undefined);
 
@@ -147,9 +157,8 @@ export function AiConfig() {
     embeddingsKeyEdited ? embeddingsKey.trim() || null : undefined;
 
   const buildBody = () => ({
-    provider,
+    ...providerPayload(),
     model: model.trim(),
-    base_url: provider === 'openai_compatible' ? baseUrl.trim() : null,
     api_key: keyPayload(),
     embeddings_api_key: embeddingsKeyPayload(),
     system_prompt: systemPrompt.trim() || null,
@@ -166,9 +175,8 @@ export function AiConfig() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          provider,
+          ...providerPayload(),
           model: model.trim(),
-          base_url: provider === 'openai_compatible' ? baseUrl.trim() : null,
           api_key: keyPayload(),
         }),
       });
@@ -287,16 +295,24 @@ export function AiConfig() {
                 <Label>{t('provider')}</Label>
                 <Select
                   value={provider}
-                  onValueChange={(v) => handleProviderChange(v as AiProvider)}
+                  onValueChange={(v) => handleProviderChange(v as AiProviderChoice)}
                   disabled={disabled}
                 >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue>
+                      {provider === 'openai_compatible'
+                        ? t('providerOpenAiCompatible')
+                        : PROVIDER_LABEL[provider]}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="openai">{PROVIDER_LABEL.openai}</SelectItem>
                     <SelectItem value="anthropic">
                       {PROVIDER_LABEL.anthropic}
+                    </SelectItem>
+                    <SelectItem value="gemini">{PROVIDER_LABEL.gemini}</SelectItem>
+                    <SelectItem value="openrouter">
+                      {PROVIDER_LABEL.openrouter}
                     </SelectItem>
                     <SelectItem value="openai_compatible">
                       {t('providerOpenAiCompatible')}
@@ -311,7 +327,7 @@ export function AiConfig() {
                   id="ai-model"
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
-                  placeholder={AI_PROVIDER_DEFAULT_MODEL[provider]}
+                  placeholder={defaultModelFor(provider) || 'model-id'}
                   disabled={disabled}
                 />
               </div>
@@ -329,6 +345,12 @@ export function AiConfig() {
                   />
                   <p className="text-xs text-muted-foreground">{t('baseUrlHint')}</p>
                 </div>
+              )}
+
+              {isHostedPreset(provider) && (
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  {t(provider === 'gemini' ? 'geminiHint' : 'openRouterHint')}
+                </p>
               )}
             </div>
 

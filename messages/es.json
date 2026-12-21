@@ -584,7 +584,9 @@
         "email": "Correo",
         "company": "Empresa",
         "tags": "Etiquetas",
-        "createdAt": "Creado"
+        "createdAt": "Creado",
+        "leadStage": "Etapa",
+        "meta": "Meta"
       },
       "loading": "Cargando contactos...",
       "noContactsMatch": "Ningún contacto coincide con tus filtros.",
@@ -608,7 +610,13 @@
       "toastBulkDeleted": "{count} contactos eliminados",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Quitar el filtro {name}",
-      "selectContact": "Seleccionar {name}"
+      "selectContact": "Seleccionar {name}",
+      "sendToMeta": "Enviar a Meta",
+      "sendToMetaConfirm": "¿Enviar el evento de Meta de la etapa actual de {count, plural, one {# contacto} other {# contactos}}? Solo se envían leads de anuncios en una etapa con evento, y nada se envía dos veces.",
+      "sendToMetaResult": "Enviados {sent}, fallidos {failed}, omitidos {skipped}",
+      "sendToMetaFailed": "No se pudo enviar a Meta",
+      "sendToMetaDisabled": "Meta Conversions está desactivado. Actívalo en Ajustes → Etapas y Meta.",
+      "sendToMetaLimit": "Selecciona como máximo 100 contactos"
     },
     "form": {
       "addTitle": "Agregar contacto",
@@ -786,6 +794,38 @@
       "toastRenameFailed": "No se pudo renombrar el campo.",
       "toastDeleteFailed": "No se pudo eliminar el campo.",
       "toastDeleted": "\"{name}\" eliminado."
+    },
+    "leadFilters": {
+      "button": "Lead",
+      "stage": "Etapa",
+      "source": "Origen",
+      "sourceAll": "Todos los contactos",
+      "sourceAd": "De un anuncio",
+      "sourceOrganic": "No de un anuncio",
+      "meta": "Meta",
+      "metaAny": "Cualquiera",
+      "metaStatus": {
+        "sent": "Enviado",
+        "failed": "Fallido",
+        "pending": "Enviando",
+        "not_sent": "Lead de anuncio, sin envíos"
+      },
+      "clear": "Quitar filtros de lead",
+      "quickViews": "Vistas:",
+      "views": {
+        "ad_leads": "Leads de anuncios",
+        "follow_up": "Leads de anuncios por atender",
+        "meta_failed": "Fallos en Meta",
+        "customers": "Clientes"
+      },
+      "saveView": "Guardar vista",
+      "savePrompt": "Nombre de la vista",
+      "saveNothing": "Elige algún filtro primero",
+      "saveFailed": "No se pudo guardar la vista (¿nombre ya usado?)",
+      "saved": "Vista guardada",
+      "deleteView": "Eliminar vista {name}",
+      "deleteConfirm": "¿Eliminar la vista “{name}”?",
+      "deleteFailed": "No se pudo eliminar la vista"
     }
   },
   "Pipelines": {
@@ -2252,7 +2292,9 @@
       "providerOpenAiCompatible": "API compatible con OpenAI",
       "baseUrl": "URL base",
       "baseUrlHint": "URL base de la API compatible con OpenAI, por ejemplo https://api.groq.com/openai/v1. /chat/completions se añade automáticamente, salvo que incluyas esa ruta.",
-      "missingBaseUrl": "Introduce la URL base de la API compatible con OpenAI."
+      "missingBaseUrl": "Introduce la URL base de la API compatible con OpenAI.",
+      "geminiHint": "Usa el endpoint compatible con OpenAI de Google. Crea una clave en Google AI Studio.",
+      "openRouterHint": "Una sola clave para modelos de muchos proveedores. Usa el id del modelo de openrouter.ai/models, p. ej. anthropic/claude-sonnet-4.5."
     },
     "aiKnowledge": {
       "loadFailed": "Error al cargar la base de conocimiento",
@@ -3104,7 +3146,67 @@
         "sent": "Enviado",
         "failed": "Fallido",
         "skipped_no_clid": "Omitido (no viene de un anuncio)"
-      }
-    }
+      },
+      "templateLabel": "Empezar con una plantilla",
+      "templateApply": "Aplicar",
+      "templateConfirm": "¿Reemplazar tus etapas por la plantilla “{name}”? Los contactos en una etapa con el mismo nombre se quedan; el resto pasa a la primera etapa.",
+      "templateApplied": "Plantilla aplicada",
+      "templateFailed": "No se pudo aplicar la plantilla",
+      "templates": {
+        "general": "General",
+        "real_estate": "Inmobiliaria",
+        "ecommerce": "Comercio electrónico",
+        "education": "Educación",
+        "services": "Servicios"
+      },
+      "valueMode": "Valor de compra",
+      "valueModeHint": "El importe que se envía con un evento Purchase, en la moneda de la cuenta.",
+      "fixedValue": "Importe fijo",
+      "valueModes": {
+        "auto": "Valor del contacto, si no el último negocio abierto",
+        "lead_value": "Solo el valor del contacto",
+        "deal": "Solo el último negocio abierto",
+        "fixed": "Un importe fijo"
+      },
+      "confirmBeforeSend": "Preguntar antes de enviar",
+      "confirmBeforeSendHint": "Los agentes confirman antes de que un cambio de etapa envíe un evento a Meta.",
+      "skipBackward": "No enviar cuando un lead retrocede",
+      "skipBackwardHint": "Mover un lead a una etapa anterior no envía nada. “Enviar a Meta” en bloque sí envía.",
+      "health": {
+        "token": "Meta rechaza el token de acceso de WhatsApp (caducado o inválido). Vuelve a conectar WhatsApp y reintenta los eventos fallidos.",
+        "permission": "El token no tiene whatsapp_business_manage_events, o el dataset no está vinculado a tu cuenta de WhatsApp Business.",
+        "window": "Algunos eventos tenían más de 7 días al enviarse y Meta los descartó. Marca los leads antes.",
+        "failing": "La mayoría de los eventos recientes fallaron. Revisa uno abajo para ver el error de Meta.",
+        "organic": "Casi ninguno de tus leads recientes vino de un anuncio de clic a WhatsApp, así que no se envió nada. Es normal en chats orgánicos.",
+        "test_mode": "Hay un código de evento de prueba: los eventos aparecen en Eventos de prueba y no cuentan para tus anuncios."
+      },
+      "reportTitle": "Resultados por anuncio",
+      "reportDesc": "Leads de cada anuncio de clic a WhatsApp (primer contacto), dónde están ahora y qué llegó a Meta.",
+      "reportRange": "Periodo",
+      "ranges": {
+        "7": "Últimos 7 días",
+        "30": "Últimos 30 días",
+        "90": "Últimos 90 días",
+        "all": "Todo"
+      },
+      "reportEmpty": "No hay leads de anuncios en este periodo.",
+      "reportAd": "Anuncio",
+      "reportLeads": "Leads",
+      "reportSent": "Enviados a Meta",
+      "reportFailed": "Fallidos",
+      "reportPurchases": "Compras",
+      "reportUnknownAd": "Anuncio desconocido",
+      "reportOpenAd": "Abrir anuncio"
+    },
+    "column": {
+      "adLead": "Lead de anuncio, aún sin envíos",
+      "sent": "Enviado a Meta",
+      "failed": "No entregado a Meta",
+      "pending": "Enviando a Meta",
+      "notFromAd": "No viene de un anuncio"
+    },
+    "confirmSend": "Esto envía {event} a Meta para este lead de anuncio. ¿Continuar?",
+    "historyToggle": "Historial de etapas ({count})",
+    "historyRow": "{from} → {to} · {when}"
   }
 }

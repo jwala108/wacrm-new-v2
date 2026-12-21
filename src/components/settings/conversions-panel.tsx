@@ -1,11 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useLocale } from 'next-intl';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
   ArrowDown,
   ArrowUp,
+  AlertTriangle,
+  ExternalLink,
+  LayoutTemplate,
   Loader2,
   Plus,
   RotateCw,
@@ -16,6 +20,13 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { META_EVENTS } from '@/lib/capi/events';
+import { eventHealthHint } from '@/lib/capi/health';
+import { formatEventValue } from '@/lib/capi/status-label';
+import {
+  LEAD_STAGE_TEMPLATE_IDS,
+  type LeadStageTemplateId,
+} from '@/lib/capi/templates';
+import type { ValueMode } from '@/lib/capi/dispatch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -49,6 +60,7 @@ export function ConversionsPanel() {
       <SettingsPanelHead title={t('title')} description={t('description')} />
       <StagesCard />
       <MetaConfigCard />
+      <AdReportCard />
       <RecentEventsCard />
     </section>
   );
@@ -65,6 +77,7 @@ function StagesCard() {
   const [newName, setNewName] = useState('');
   const [newEvent, setNewEvent] = useState<MetaEventName | ''>('');
   const [busy, setBusy] = useState(false);
+  const [template, setTemplate] = useState<LeadStageTemplateId>('general');
 
   const load = useCallback(async () => {
     const { data } = await createClient()
@@ -76,9 +89,29 @@ function StagesCard() {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     load();
   }, [load]);
+
+  async function applyTemplate() {
+    if (!window.confirm(t('templateConfirm', { name: t(`templates.${template}`) }))) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/capi/stage-template', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ template }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(json.error ?? t('templateFailed'));
+      toast.success(t('templateApplied'));
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('templateFailed'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function run(action: () => PromiseLike<{ error: unknown }>, fail: string) {
     setBusy(true);
@@ -191,6 +224,28 @@ function StagesCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        {canEditSettings ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border p-2">
+            <LayoutTemplate className="size-4 text-muted-foreground" />
+            <span className="text-sm text-muted-foreground">{t('templateLabel')}</span>
+            <select
+              aria-label={t('templateLabel')}
+              value={template}
+              disabled={busy}
+              onChange={(e) => setTemplate(e.target.value as LeadStageTemplateId)}
+              className={SELECT_CLASS}
+            >
+              {LEAD_STAGE_TEMPLATE_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {t(`templates.${id}`)}
+                </option>
+              ))}
+            </select>
+            <Button variant="outline" size="sm" onClick={applyTemplate} disabled={busy}>
+              {t('templateApply')}
+            </Button>
+          </div>
+        ) : null}
         {loading ? (
           <Loader2 className="size-4 animate-spin text-muted-foreground" />
         ) : (
@@ -340,6 +395,10 @@ function MetaConfigCard() {
   const [datasetId, setDatasetId] = useState('');
   const [enabled, setEnabled] = useState(false);
   const [testCode, setTestCode] = useState('');
+  const [valueMode, setValueMode] = useState<ValueMode>('auto');
+  const [fixedValue, setFixedValue] = useState('');
+  const [confirmBeforeSend, setConfirmBeforeSend] = useState(false);
+  const [skipBackward, setSkipBackward] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -356,6 +415,10 @@ function MetaConfigCard() {
           setDatasetId(c.dataset_id ?? '');
           setEnabled(Boolean(c.is_enabled));
           setTestCode(c.test_event_code ?? '');
+          setValueMode(c.value_mode ?? 'auto');
+          setFixedValue(c.fixed_value != null ? String(c.fixed_value) : '');
+          setConfirmBeforeSend(Boolean(c.confirm_before_send));
+          setSkipBackward(c.skip_backward_moves !== false);
         }
       })
       .finally(() => setLoading(false));
@@ -390,6 +453,10 @@ function MetaConfigCard() {
           dataset_id: datasetId,
           is_enabled: enabled,
           test_event_code: testCode,
+          value_mode: valueMode,
+          fixed_value: fixedValue.trim() === '' ? null : fixedValue.trim(),
+          confirm_before_send: confirmBeforeSend,
+          skip_backward_moves: skipBackward,
         }),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
@@ -455,6 +522,62 @@ function MetaConfigCard() {
               <p className="text-xs text-muted-foreground">{t('testCodeHint')}</p>
             </div>
 
+            <div className="grid gap-2">
+              <Label className="text-muted-foreground">{t('valueMode')}</Label>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label={t('valueMode')}
+                  value={valueMode}
+                  onChange={(e) => setValueMode(e.target.value as ValueMode)}
+                  className={SELECT_CLASS}
+                >
+                  {(['auto', 'lead_value', 'deal', 'fixed'] as const).map((m) => (
+                    <option key={m} value={m}>
+                      {t(`valueModes.${m}`)}
+                    </option>
+                  ))}
+                </select>
+                {valueMode === 'fixed' ? (
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    inputMode="decimal"
+                    aria-label={t('fixedValue')}
+                    placeholder={t('fixedValue')}
+                    value={fixedValue}
+                    onChange={(e) => setFixedValue(e.target.value)}
+                    className="h-9 max-w-40"
+                  />
+                ) : null}
+              </div>
+              <p className="text-xs text-muted-foreground">{t('valueModeHint')}</p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Switch
+                checked={confirmBeforeSend}
+                onCheckedChange={setConfirmBeforeSend}
+                aria-label={t('confirmBeforeSend')}
+              />
+              <div>
+                <p className="text-sm text-foreground">{t('confirmBeforeSend')}</p>
+                <p className="text-xs text-muted-foreground">{t('confirmBeforeSendHint')}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Switch
+                checked={skipBackward}
+                onCheckedChange={setSkipBackward}
+                aria-label={t('skipBackward')}
+              />
+              <div>
+                <p className="text-sm text-foreground">{t('skipBackward')}</p>
+                <p className="text-xs text-muted-foreground">{t('skipBackwardHint')}</p>
+              </div>
+            </div>
+
             <div className="flex items-center gap-3">
               <Switch
                 checked={enabled}
@@ -494,7 +617,7 @@ function RecentEventsCard() {
       .from('capi_events_log')
       .select('*, contacts(name, phone)')
       .order('created_at', { ascending: false })
-      .limit(15);
+      .limit(20);
     setRows((data as unknown as EventRow[] | null) ?? []);
   }, []);
 
@@ -522,7 +645,16 @@ function RecentEventsCard() {
           {t('eventsDesc')}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-3">
+        {rows && eventHealthHint(rows) ? (
+          <p
+            className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-foreground"
+            data-testid="capi-health-hint"
+          >
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
+            {t(`health.${eventHealthHint(rows)}`)}
+          </p>
+        ) : null}
         {rows === null ? (
           <Loader2 className="size-4 animate-spin text-muted-foreground" />
         ) : rows.length === 0 ? (
@@ -562,6 +694,151 @@ function RecentEventsCard() {
               </li>
             ))}
           </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------
+// Results by ad (migration 074)
+// ------------------------------------------------------------
+interface AdReportRow {
+  ad_id: string;
+  headline: string | null;
+  source_url: string | null;
+  leads: number;
+  stage_counts: Record<string, number> | null;
+  events_sent: number;
+  events_failed: number;
+  purchases: number;
+  purchase_value: number;
+  currency: string | null;
+}
+
+const REPORT_RANGES = ['7', '30', '90', 'all'] as const;
+type ReportRange = (typeof REPORT_RANGES)[number];
+
+function AdReportCard() {
+  const t = useTranslations('LeadStages.settings');
+  const locale = useLocale();
+  const [range, setRange] = useState<ReportRange>('30');
+  const [rows, setRows] = useState<AdReportRow[] | null>(null);
+  const [stages, setStages] = useState<LeadStage[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = createClient();
+    const since =
+      range === 'all' ? null : new Date(Date.now() - Number(range) * 86_400_000).toISOString();
+    Promise.all([
+      supabase.rpc('ctwa_ad_report', { p_since: since, p_until: null }),
+      supabase.from('lead_stages').select('*').order('position'),
+    ]).then(([report, stageRes]) => {
+      if (cancelled) return;
+      setRows((report.data as AdReportRow[] | null) ?? []);
+      setStages((stageRes.data as LeadStage[] | null) ?? []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [range]);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-foreground">{t('reportTitle')}</CardTitle>
+        <CardDescription className="text-muted-foreground">{t('reportDesc')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <select
+          aria-label={t('reportRange')}
+          value={range}
+          onChange={(e) => {
+            setRows(null);
+            setRange(e.target.value as ReportRange);
+          }}
+          className={SELECT_CLASS}
+        >
+          {REPORT_RANGES.map((r) => (
+            <option key={r} value={r}>
+              {t(`ranges.${r}`)}
+            </option>
+          ))}
+        </select>
+
+        {rows === null ? (
+          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+        ) : rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('reportEmpty')}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" data-testid="ad-report">
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                  <th className="py-2 pr-3 font-medium">{t('reportAd')}</th>
+                  <th className="py-2 pr-3 text-right font-medium">{t('reportLeads')}</th>
+                  {stages.map((s) => (
+                    <th key={s.id} className="py-2 pr-3 text-right font-medium">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="size-2 rounded-full" style={{ backgroundColor: s.color }} />
+                        {s.name}
+                      </span>
+                    </th>
+                  ))}
+                  <th className="py-2 pr-3 text-right font-medium">{t('reportSent')}</th>
+                  <th className="py-2 pr-3 text-right font-medium">{t('reportFailed')}</th>
+                  <th className="py-2 text-right font-medium">{t('reportPurchases')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const amount = formatEventValue(r.purchase_value, r.currency, locale);
+                  return (
+                    <tr key={r.ad_id} className="border-b border-border/60 last:border-0">
+                      <td className="max-w-56 py-2 pr-3">
+                        <p className="truncate font-medium text-foreground">
+                          {r.headline || (r.ad_id === '(unknown)' ? t('reportUnknownAd') : r.ad_id)}
+                        </p>
+                        {r.ad_id !== '(unknown)' ? (
+                          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                            {r.ad_id}
+                            {r.source_url ? (
+                              <a
+                                href={r.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={t('reportOpenAd')}
+                                className="hover:text-foreground"
+                              >
+                                <ExternalLink className="size-3" />
+                              </a>
+                            ) : null}
+                          </p>
+                        ) : null}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{r.leads}</td>
+                      {stages.map((s) => (
+                        <td key={s.id} className="py-2 pr-3 text-right tabular-nums text-muted-foreground">
+                          {r.stage_counts?.[s.id] ?? 0}
+                        </td>
+                      ))}
+                      <td className="py-2 pr-3 text-right tabular-nums">{r.events_sent}</td>
+                      <td
+                        className={`py-2 pr-3 text-right tabular-nums ${r.events_failed ? 'text-destructive' : 'text-muted-foreground'}`}
+                      >
+                        {r.events_failed}
+                      </td>
+                      <td className="py-2 text-right tabular-nums">
+                        {r.purchases}
+                        {amount ? <span className="ml-1 text-xs text-muted-foreground">· {amount}</span> : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </CardContent>
     </Card>

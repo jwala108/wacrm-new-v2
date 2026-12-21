@@ -130,6 +130,10 @@ export interface Contact {
   /** Latest click-to-WhatsApp click id; raw, never hashed. */
   ctwa_clid?: string | null;
   ctwa_clid_at?: string | null;
+  /** Newest Conversions API event for the contact (migration 073). */
+  capi_last_event?: string | null;
+  capi_last_status?: string | null;
+  capi_last_at?: string | null;
   created_at: string;
   updated_at: string;
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the
@@ -747,6 +751,18 @@ export interface LeadStage {
   meta_event: MetaEventName | null;
   is_default: boolean;
   created_at: string;
+}
+
+export interface LeadStageHistory {
+  id: string;
+  account_id: string;
+  contact_id: string;
+  from_stage_id: string | null;
+  to_stage_id: string | null;
+  from_stage_name: string | null;
+  to_stage_name: string | null;
+  changed_by: string | null;
+  changed_at: string;
 }
 
 export type CapiEventStatus = 'pending' | 'sent' | 'failed' | 'skipped_no_clid';

@@ -56,19 +56,67 @@ Meta call, including these events.
 
 ### Default stages
 
-| Stage     | Meta event      | Notes                                   |
-| --------- | --------------- | --------------------------------------- |
-| New       | _none_          | Default for every new contact           |
-| Qualified | `QualifiedLead` | The signal Meta optimises toward        |
-| Junk      | _none_          | See below                               |
-| Customer  | `Purchase`      | Sent with value + currency              |
+| Stage      | Meta event      | Notes                                   |
+| ---------- | --------------- | --------------------------------------- |
+| New        | _none_          | Default for every new contact           |
+| Interested | `LeadSubmitted` | The lead replied and showed intent      |
+| Qualified  | `QualifiedLead` | The signal Meta optimises toward        |
+| Customer   | `Purchase`      | Sent with value + currency              |
+| Lost       | _none_          | Was a real lead, did not buy            |
+| Junk       | _none_          | See below                               |
 
 Rename, recolour, reorder, add or delete stages freely. Deleting a stage
 moves its contacts to the default stage.
 
+Accounts created before migration 072 that still had the untouched four
+071 stages get **Interested** and **Lost** added. Accounts that changed
+their stages keep them as they are.
+
+**Templates.** Settings → Lead stages & Meta → _Start from a template_
+replaces the stages with a ready-made set (General, Real estate,
+E-commerce, Education, Services). Contacts in a stage whose name exists
+in the template stay in it; the rest move to the template's first stage.
+
+### Sending rules
+
+- **Purchase value:** _auto_ (the contact's deal value, else the latest
+  open deal), _only the contact's deal value_, _only the latest open
+  deal_, or _a fixed amount_.
+- **Ask before sending:** agents confirm before a stage change sends an
+  event. The server enforces it: without the confirmation nothing changes.
+- **Don't send when a lead moves back** (on by default): moving a lead to
+  an earlier stage sends nothing.
+
+Every stage change is kept in `lead_stage_history` (who, from, to, when)
+and shown under the stage picker in the contact panel. The _Recent
+events_ card shows a hint when events keep failing (expired token,
+missing permission, events older than 7 days) or when the test event
+code is still set.
+
 **About "Junk":** Meta has no negative/junk event for messaging
 conversions. Leave junk stages on _Don't send to Meta_. Meta learns from
 the leads you _do_ qualify or sell to.
+
+### Finding leads
+
+The contacts page has a **Lead** filter (stage, from an ad or not, Meta
+status) and quick views: _Ad leads_, _Ad leads to follow up_ (still in
+the default stage), _Meta failed_ and _Customers_ (stages that send
+`Purchase`). Pick filters and **Save view** to share them with the team.
+The newest event per contact is copied to `contacts.capi_last_*` by a
+trigger (migration 073), so these filters stay fast.
+
+### Results by ad and bulk sending
+
+**Results by ad** (Settings → Lead stages & Meta) groups ad leads by the
+ad that first brought them (`referral_source.source_id`) for the chosen
+period, with a column per stage, events sent / failed, and Purchase count
+and value (migration 074, `ctwa_ad_report()`).
+
+**Send to Meta** in the contacts bulk bar sends the event mapped to each
+selected contact's current stage, up to 100 contacts at a time. The usual
+rules apply (ad leads only, one event per contact + event + click), except
+the "don't send when a lead moves back" rule: choosing it means "send".
 
 ## Verify it end to end
 

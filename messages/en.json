@@ -584,7 +584,9 @@
         "email": "Email",
         "company": "Company",
         "tags": "Tags",
-        "createdAt": "Created"
+        "createdAt": "Created",
+        "leadStage": "Lead stage",
+        "meta": "Meta"
       },
       "loading": "Loading contacts...",
       "noContactsMatch": "No contacts match your filters.",
@@ -608,7 +610,13 @@
       "toastBulkDeleted": "{count} contacts deleted",
       "filterByTag": "Filter by {name}",
       "removeTagFilter": "Remove {name} filter",
-      "selectContact": "Select {name}"
+      "selectContact": "Select {name}",
+      "sendToMeta": "Send to Meta",
+      "sendToMetaConfirm": "Send the Meta event for the current stage of {count, plural, one {# contact} other {# contacts}}? Only ad leads in a stage with an event are sent, and nothing is sent twice.",
+      "sendToMetaResult": "Sent {sent}, failed {failed}, skipped {skipped}",
+      "sendToMetaFailed": "Could not send to Meta",
+      "sendToMetaDisabled": "Meta Conversions is switched off. Turn it on in Settings → Lead stages & Meta.",
+      "sendToMetaLimit": "Select at most 100 contacts"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -786,6 +794,38 @@
       "toastRenameFailed": "Could not rename field.",
       "toastDeleteFailed": "Could not delete field.",
       "toastDeleted": "Deleted \"{name}\"."
+    },
+    "leadFilters": {
+      "button": "Lead",
+      "stage": "Lead stage",
+      "source": "Source",
+      "sourceAll": "All contacts",
+      "sourceAd": "From an ad",
+      "sourceOrganic": "Not from an ad",
+      "meta": "Meta",
+      "metaAny": "Any",
+      "metaStatus": {
+        "sent": "Sent",
+        "failed": "Failed",
+        "pending": "Sending",
+        "not_sent": "Ad lead, nothing sent"
+      },
+      "clear": "Clear lead filters",
+      "quickViews": "Views:",
+      "views": {
+        "ad_leads": "Ad leads",
+        "follow_up": "Ad leads to follow up",
+        "meta_failed": "Meta failed",
+        "customers": "Customers"
+      },
+      "saveView": "Save view",
+      "savePrompt": "Name this view",
+      "saveNothing": "Pick some filters first",
+      "saveFailed": "Could not save the view (is the name already used?)",
+      "saved": "View saved",
+      "deleteView": "Delete view {name}",
+      "deleteConfirm": "Delete the view “{name}”?",
+      "deleteFailed": "Could not delete the view"
     }
   },
   "Pipelines": {
@@ -2252,7 +2292,9 @@
       "providerOpenAiCompatible": "OpenAI-compatible API",
       "baseUrl": "Base URL",
       "baseUrlHint": "Base URL for the OpenAI-compatible API, for example https://api.groq.com/openai/v1. /chat/completions is added automatically unless you include that path yourself.",
-      "missingBaseUrl": "Enter the Base URL for the OpenAI-compatible API."
+      "missingBaseUrl": "Enter the Base URL for the OpenAI-compatible API.",
+      "geminiHint": "Uses Google's OpenAI-compatible endpoint. Create a key in Google AI Studio.",
+      "openRouterHint": "One key for models from many providers. Use the model id from openrouter.ai/models, e.g. anthropic/claude-sonnet-4.5."
     },
     "aiKnowledge": {
       "loadFailed": "Failed to load knowledge base",
@@ -3104,7 +3146,67 @@
         "sent": "Sent",
         "failed": "Failed",
         "skipped_no_clid": "Skipped (not from an ad)"
-      }
-    }
+      },
+      "templateLabel": "Start from a template",
+      "templateApply": "Apply",
+      "templateConfirm": "Replace your stages with the “{name}” template? Contacts in a stage with the same name stay there; the rest move to the first stage.",
+      "templateApplied": "Template applied",
+      "templateFailed": "Could not apply the template",
+      "templates": {
+        "general": "General",
+        "real_estate": "Real estate",
+        "ecommerce": "E-commerce",
+        "education": "Education",
+        "services": "Services"
+      },
+      "valueMode": "Purchase value",
+      "valueModeHint": "The amount reported with a Purchase event, in the account currency.",
+      "fixedValue": "Fixed amount",
+      "valueModes": {
+        "auto": "Deal value, else the latest open deal",
+        "lead_value": "Only the contact’s deal value",
+        "deal": "Only the latest open deal",
+        "fixed": "A fixed amount"
+      },
+      "confirmBeforeSend": "Ask before sending",
+      "confirmBeforeSendHint": "Agents confirm before a stage change sends an event to Meta.",
+      "skipBackward": "Don’t send when a lead moves back",
+      "skipBackwardHint": "Moving a lead to an earlier stage sends nothing. Bulk “Send to Meta” still sends.",
+      "health": {
+        "token": "Meta rejects the WhatsApp access token (expired or invalid). Reconnect WhatsApp, then retry the failed events.",
+        "permission": "The token lacks whatsapp_business_manage_events, or the dataset is not linked to your WhatsApp Business Account.",
+        "window": "Some events were older than 7 days when sent, so Meta dropped them. Mark leads sooner.",
+        "failing": "Most recent events failed. Open one below to see Meta’s error.",
+        "organic": "Almost none of your recent leads came from a click-to-WhatsApp ad, so nothing was sent. That is expected for organic chats.",
+        "test_mode": "A test event code is set: events show up in Test events and don’t count for your ads."
+      },
+      "reportTitle": "Results by ad",
+      "reportDesc": "Leads from each click-to-WhatsApp ad (first touch), where they are now, and what reached Meta.",
+      "reportRange": "Period",
+      "ranges": {
+        "7": "Last 7 days",
+        "30": "Last 30 days",
+        "90": "Last 90 days",
+        "all": "All time"
+      },
+      "reportEmpty": "No ad leads in this period.",
+      "reportAd": "Ad",
+      "reportLeads": "Leads",
+      "reportSent": "Sent to Meta",
+      "reportFailed": "Failed",
+      "reportPurchases": "Purchases",
+      "reportUnknownAd": "Unknown ad",
+      "reportOpenAd": "Open ad"
+    },
+    "column": {
+      "adLead": "Ad lead, nothing sent yet",
+      "sent": "Sent to Meta",
+      "failed": "Not delivered to Meta",
+      "pending": "Sending to Meta",
+      "notFromAd": "Not from an ad"
+    },
+    "confirmSend": "This sends {event} to Meta for this ad lead. Continue?",
+    "historyToggle": "Stage history ({count})",
+    "historyRow": "{from} → {to} · {when}"
   }
 }
