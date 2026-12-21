@@ -3108,6 +3108,39 @@
         "sent": "Sent",
         "failed": "Failed",
         "skipped_no_clid": "Skipped (not from an ad)"
+      },
+      "templateLabel": "Start from a template",
+      "templateApply": "Apply",
+      "templateConfirm": "Replace your stages with the “{name}” template? Contacts in a stage with the same name stay there; the rest move to the first stage.",
+      "templateApplied": "Template applied",
+      "templateFailed": "Could not apply the template",
+      "templates": {
+        "general": "General",
+        "real_estate": "Real estate",
+        "ecommerce": "E-commerce",
+        "education": "Education",
+        "services": "Services"
+      },
+      "valueMode": "Purchase value",
+      "valueModeHint": "The amount reported with a Purchase event, in the account currency.",
+      "fixedValue": "Fixed amount",
+      "valueModes": {
+        "auto": "Deal value, else the latest open deal",
+        "lead_value": "Only the contact’s deal value",
+        "deal": "Only the latest open deal",
+        "fixed": "A fixed amount"
+      },
+      "confirmBeforeSend": "Ask before sending",
+      "confirmBeforeSendHint": "Agents confirm before a stage change sends an event to Meta.",
+      "skipBackward": "Don’t send when a lead moves back",
+      "skipBackwardHint": "Moving a lead to an earlier stage sends nothing. Bulk “Send to Meta” still sends.",
+      "health": {
+        "token": "Meta rejects the WhatsApp access token (expired or invalid). Reconnect WhatsApp, then retry the failed events.",
+        "permission": "The token lacks whatsapp_business_manage_events, or the dataset is not linked to your WhatsApp Business Account.",
+        "window": "Some events were older than 7 days when sent, so Meta dropped them. Mark leads sooner.",
+        "failing": "Most recent events failed. Open one below to see Meta’s error.",
+        "organic": "Almost none of your recent leads came from a click-to-WhatsApp ad, so nothing was sent. That is expected for organic chats.",
+        "test_mode": "A test event code is set: events show up in Test events and don’t count for your ads."
       }
     },
     "column": {
@@ -3116,6 +3149,9 @@
       "failed": "Not delivered to Meta",
       "pending": "Sending to Meta",
       "notFromAd": "Not from an ad"
-    }
+    },
+    "confirmSend": "This sends {event} to Meta for this ad lead. Continue?",
+    "historyToggle": "Stage history ({count})",
+    "historyRow": "{from} → {to} · {when}"
   }
 }

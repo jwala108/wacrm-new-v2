@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { AlertTriangle, CheckCircle2, Clock, Loader2 } from 'lucide-react';
 
+import { putLeadStage } from '@/lib/capi/client';
 import { formatEventValue } from '@/lib/capi/status-label';
 import type { CapiEventLog, LeadStage } from '@/types';
 
@@ -38,14 +39,11 @@ export function LeadStageCell({
     if (!next || next === stageId) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/contacts/${contactId}/lead-stage`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stage_id: next }),
+      const result = await putLeadStage(contactId, { stage_id: next }, {
+        confirmText: (event) => t('confirmSend', { event }),
+        failMessage: t('changeFailed'),
       });
-      const json = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(json.error ?? t('changeFailed'));
-      onChanged(contactId, next);
+      if (result === 'ok') onChanged(contactId, next);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('changeFailed'));
     } finally {

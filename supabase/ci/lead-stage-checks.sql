@@ -1,0 +1,136 @@
+-- ============================================================
+-- Behaviour checks for migration 072 (lead stage templates, history,
+-- sending rules). Runs inside one transaction and rolls back.
+-- ============================================================
+BEGIN;
+
+INSERT INTO auth.users (id, email) VALUES
+  ('a7200000-0000-4000-8000-000000000001', 'stages-a@ci.test');
+
+DO $$
+DECLARE
+  v_a UUID;
+  v_names TEXT;
+BEGIN
+  SELECT account_id INTO v_a FROM profiles WHERE user_id = 'a7200000-0000-4000-8000-000000000001';
+  IF v_a IS NULL THEN
+    RAISE EXCEPTION 'signup trigger did not create an account';
+  END IF;
+  PERFORM set_config('ci.account', v_a::text, true);
+
+  SELECT string_agg(name || ':' || coalesce(meta_event, '-'), ',' ORDER BY position)
+  INTO v_names FROM lead_stages WHERE account_id = v_a;
+  IF v_names IS DISTINCT FROM
+     'New:-,Interested:LeadSubmitted,Qualified:QualifiedLead,Customer:Purchase,Lost:-,Junk:-' THEN
+    RAISE EXCEPTION 'new accounts did not get the 072 default stages, got %', v_names;
+  END IF;
+
+  INSERT INTO contacts (id, user_id, account_id, phone)
+  VALUES ('c7200000-0000-4000-8000-00000000000a', 'a7200000-0000-4000-8000-000000000001', v_a, '15557200001'),
+         ('c7200000-0000-4000-8000-00000000000b', 'a7200000-0000-4000-8000-000000000001', v_a, '15557200002');
+
+  -- Sending rules: fixed mode needs a value.
+  BEGIN
+    INSERT INTO meta_capi_config (account_id, value_mode) VALUES (v_a, 'fixed');
+    RAISE EXCEPTION 'value_mode fixed was accepted without a fixed_value';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO meta_capi_config (account_id, value_mode) VALUES (v_a, 'bogus');
+    RAISE EXCEPTION 'an unknown value_mode was accepted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  INSERT INTO meta_capi_config (account_id, value_mode, fixed_value) VALUES (v_a, 'fixed', 2500);
+  IF (SELECT skip_backward_moves FROM meta_capi_config WHERE account_id = v_a) IS NOT TRUE
+     OR (SELECT confirm_before_send FROM meta_capi_config WHERE account_id = v_a) IS NOT FALSE THEN
+    RAISE EXCEPTION 'sending rule defaults are wrong';
+  END IF;
+END;
+$$;
+
+-- ---- history, written as the signed-in member -------------------------
+SELECT set_config('request.jwt.claims', '{"sub":"a7200000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+
+DO $$
+DECLARE
+  v_a UUID := current_setting('ci.account')::uuid;
+  v_row lead_stage_history%ROWTYPE;
+BEGIN
+  UPDATE contacts
+  SET lead_stage_id = (SELECT id FROM lead_stages WHERE account_id = v_a AND name = 'Qualified')
+  WHERE id = 'c7200000-0000-4000-8000-00000000000a';
+
+  SELECT * INTO v_row FROM lead_stage_history WHERE contact_id = 'c7200000-0000-4000-8000-00000000000a';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'a stage change was not recorded in lead_stage_history';
+  END IF;
+  IF v_row.from_stage_name IS DISTINCT FROM 'New' OR v_row.to_stage_name IS DISTINCT FROM 'Qualified'
+     OR v_row.changed_by IS DISTINCT FROM 'a7200000-0000-4000-8000-000000000001'::uuid THEN
+    RAISE EXCEPTION 'history row is wrong: % -> % by %', v_row.from_stage_name, v_row.to_stage_name, v_row.changed_by;
+  END IF;
+
+  -- An unrelated update writes no history.
+  UPDATE contacts SET name = 'Renamed' WHERE id = 'c7200000-0000-4000-8000-00000000000a';
+  IF (SELECT count(*) FROM lead_stage_history WHERE contact_id = 'c7200000-0000-4000-8000-00000000000a') <> 1 THEN
+    RAISE EXCEPTION 'a non-stage update wrote history';
+  END IF;
+
+  BEGIN
+    INSERT INTO lead_stage_history (account_id, contact_id) VALUES (v_a, 'c7200000-0000-4000-8000-00000000000a');
+    RAISE EXCEPTION 'a member wrote to lead_stage_history directly';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  BEGIN
+    PERFORM apply_lead_stage_template(v_a, '[{"name":"x"}]'::jsonb);
+    RAISE EXCEPTION 'a member called apply_lead_stage_template directly';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END;
+$$;
+
+RESET ROLE;
+
+-- ---- templates (service role) -----------------------------------------
+DO $$
+DECLARE
+  v_a UUID := current_setting('ci.account')::uuid;
+  v_qualified UUID;
+  v_names TEXT;
+BEGIN
+  SELECT id INTO v_qualified FROM lead_stages WHERE account_id = v_a AND name = 'Qualified';
+  -- contact b sits in "Lost", which the template drops.
+  UPDATE contacts SET lead_stage_id = (SELECT id FROM lead_stages WHERE account_id = v_a AND name = 'Lost')
+  WHERE id = 'c7200000-0000-4000-8000-00000000000b';
+
+  PERFORM apply_lead_stage_template(v_a, '[
+    {"name":"Enquiry","color":"#3b82f6","meta_event":null},
+    {"name":"qualified","color":"#22c55e","meta_event":"QualifiedLead"},
+    {"name":"Site visit","color":"#f59e0b","meta_event":"InitiateCheckout"},
+    {"name":"Booked","color":"#a855f7","meta_event":"Purchase"}
+  ]'::jsonb);
+
+  SELECT string_agg(name || ':' || coalesce(meta_event, '-') || CASE WHEN is_default THEN '*' ELSE '' END, ',' ORDER BY position)
+  INTO v_names FROM lead_stages WHERE account_id = v_a;
+  IF v_names IS DISTINCT FROM 'Enquiry:-*,Qualified:QualifiedLead,Site visit:InitiateCheckout,Booked:Purchase' THEN
+    RAISE EXCEPTION 'template did not produce the expected stages, got %', v_names;
+  END IF;
+
+  IF (SELECT lead_stage_id FROM contacts WHERE id = 'c7200000-0000-4000-8000-00000000000a') IS DISTINCT FROM v_qualified THEN
+    RAISE EXCEPTION 'a contact in a stage kept by name lost its stage';
+  END IF;
+  IF (SELECT s.name FROM contacts c JOIN lead_stages s ON s.id = c.lead_stage_id
+      WHERE c.id = 'c7200000-0000-4000-8000-00000000000b') IS DISTINCT FROM 'Enquiry' THEN
+    RAISE EXCEPTION 'a contact in a dropped stage did not move to the new default';
+  END IF;
+
+  BEGIN
+    PERFORM apply_lead_stage_template(v_a, '[]'::jsonb);
+    RAISE EXCEPTION 'an empty template was accepted';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL;
+  END;
+END;
+$$;
+
+ROLLBACK;

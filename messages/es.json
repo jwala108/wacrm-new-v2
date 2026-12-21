@@ -3108,6 +3108,39 @@
         "sent": "Enviado",
         "failed": "Fallido",
         "skipped_no_clid": "Omitido (no viene de un anuncio)"
+      },
+      "templateLabel": "Empezar con una plantilla",
+      "templateApply": "Aplicar",
+      "templateConfirm": "¿Reemplazar tus etapas por la plantilla “{name}”? Los contactos en una etapa con el mismo nombre se quedan; el resto pasa a la primera etapa.",
+      "templateApplied": "Plantilla aplicada",
+      "templateFailed": "No se pudo aplicar la plantilla",
+      "templates": {
+        "general": "General",
+        "real_estate": "Inmobiliaria",
+        "ecommerce": "Comercio electrónico",
+        "education": "Educación",
+        "services": "Servicios"
+      },
+      "valueMode": "Valor de compra",
+      "valueModeHint": "El importe que se envía con un evento Purchase, en la moneda de la cuenta.",
+      "fixedValue": "Importe fijo",
+      "valueModes": {
+        "auto": "Valor del contacto, si no el último negocio abierto",
+        "lead_value": "Solo el valor del contacto",
+        "deal": "Solo el último negocio abierto",
+        "fixed": "Un importe fijo"
+      },
+      "confirmBeforeSend": "Preguntar antes de enviar",
+      "confirmBeforeSendHint": "Los agentes confirman antes de que un cambio de etapa envíe un evento a Meta.",
+      "skipBackward": "No enviar cuando un lead retrocede",
+      "skipBackwardHint": "Mover un lead a una etapa anterior no envía nada. “Enviar a Meta” en bloque sí envía.",
+      "health": {
+        "token": "Meta rechaza el token de acceso de WhatsApp (caducado o inválido). Vuelve a conectar WhatsApp y reintenta los eventos fallidos.",
+        "permission": "El token no tiene whatsapp_business_manage_events, o el dataset no está vinculado a tu cuenta de WhatsApp Business.",
+        "window": "Algunos eventos tenían más de 7 días al enviarse y Meta los descartó. Marca los leads antes.",
+        "failing": "La mayoría de los eventos recientes fallaron. Revisa uno abajo para ver el error de Meta.",
+        "organic": "Casi ninguno de tus leads recientes vino de un anuncio de clic a WhatsApp, así que no se envió nada. Es normal en chats orgánicos.",
+        "test_mode": "Hay un código de evento de prueba: los eventos aparecen en Eventos de prueba y no cuentan para tus anuncios."
       }
     },
     "column": {
@@ -3116,6 +3149,9 @@
       "failed": "No entregado a Meta",
       "pending": "Enviando a Meta",
       "notFromAd": "No viene de un anuncio"
-    }
+    },
+    "confirmSend": "Esto envía {event} a Meta para este lead de anuncio. ¿Continuar?",
+    "historyToggle": "Historial de etapas ({count})",
+    "historyRow": "{from} → {to} · {when}"
   }
 }

@@ -21,6 +21,7 @@ import {
 export type DispatchOutcome =
   | { result: 'no_event' } //     stage has no Meta event → nothing to do
   | { result: 'disabled' } //     CAPI off / not configured for this account
+  | { result: 'skipped_backward' } // moved back to an earlier stage (072 rule)
   | { result: 'skipped_no_clid'; logId: string }
   | { result: 'duplicate' } //    already sent (or in flight) for this click
   | { result: 'sent'; logId: string }
@@ -65,12 +66,26 @@ export function describeMetaError(err: unknown): {
   return { message: message.slice(0, MAX_ERROR_LENGTH), fbtraceId: null };
 }
 
-/** Value + currency for a Purchase: explicit lead value → latest deal → 0. */
+export type ValueMode = 'auto' | 'lead_value' | 'deal' | 'fixed';
+
+export function asValueMode(value: unknown): ValueMode {
+  return value === 'lead_value' || value === 'deal' || value === 'fixed' ? value : 'auto';
+}
+
+/**
+ * Value + currency for a Purchase, by the account's value mode:
+ *   auto       lead value → latest open deal → 0
+ *   lead_value lead value → 0
+ *   deal       latest open deal → 0
+ *   fixed      the configured fixed value
+ */
 async function resolvePurchaseValue(
   db: SupabaseClient,
   accountId: string,
   contactId: string,
-  leadValue: number | null
+  leadValue: number | null,
+  mode: ValueMode = 'auto',
+  fixedValue: number | null = null
 ): Promise<{ value: number; currency: string }> {
   const { data: account } = await db
     .from('accounts')
@@ -80,8 +95,14 @@ async function resolvePurchaseValue(
   const accountCurrency =
     (account?.default_currency as string | undefined) ?? 'USD';
 
-  if (leadValue && leadValue > 0) {
+  if (mode === 'fixed') {
+    return { value: fixedValue && fixedValue > 0 ? fixedValue : 0, currency: accountCurrency };
+  }
+  if (mode !== 'deal' && leadValue && leadValue > 0) {
     return { value: leadValue, currency: accountCurrency };
+  }
+  if (mode === 'lead_value') {
+    return { value: 0, currency: accountCurrency };
   }
 
   const { data: deal } = await db
@@ -205,13 +226,104 @@ export interface DispatchInput {
   accountId: string;
   contactId: string;
   stageId: string;
+  /** Stage the contact was in before; enables the backward-move rule. */
+  previousStageId?: string | null;
+  /** Bulk "Send to Meta": send for the current stage regardless of direction. */
+  force?: boolean;
+}
+
+interface SendingRules {
+  is_enabled: boolean;
+  dataset_id: string | null;
+  value_mode: ValueMode;
+  fixed_value: number | null;
+  confirm_before_send: boolean;
+  skip_backward_moves: boolean;
+}
+
+async function loadSendingRules(
+  db: SupabaseClient,
+  accountId: string
+): Promise<SendingRules | null> {
+  const { data } = await db
+    .from('meta_capi_config')
+    .select('is_enabled, dataset_id, value_mode, fixed_value, confirm_before_send, skip_backward_moves')
+    .eq('account_id', accountId)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    is_enabled: Boolean(data.is_enabled),
+    dataset_id: (data.dataset_id as string | null) ?? null,
+    value_mode: asValueMode(data.value_mode),
+    fixed_value: data.fixed_value == null ? null : Number(data.fixed_value),
+    confirm_before_send: data.confirm_before_send === true,
+    // Default on, matching the column default.
+    skip_backward_moves: data.skip_backward_moves !== false,
+  };
+}
+
+async function isBackwardMove(
+  db: SupabaseClient,
+  accountId: string,
+  fromStageId: string,
+  toStageId: string
+): Promise<boolean> {
+  const { data } = await db
+    .from('lead_stages')
+    .select('id, position')
+    .eq('account_id', accountId)
+    .in('id', [fromStageId, toStageId]);
+  const rows = (data ?? []) as { id: string; position: number }[];
+  const from = rows.find((r) => r.id === fromStageId);
+  const to = rows.find((r) => r.id === toStageId);
+  return Boolean(from && to && Number(to.position) < Number(from.position));
+}
+
+/**
+ * The event a move into `stageId` WOULD send, without sending or logging
+ * anything, plus whether the account wants agents to confirm it first.
+ * Null when nothing would go to Meta (unmapped stage, CAPI off, organic
+ * lead, backward move). Duplicates are not checked: that happens at send.
+ */
+export async function previewLeadStageEvent(
+  input: DispatchInput
+): Promise<{ event: MetaEvent; confirm: boolean } | null> {
+  const { db, accountId, contactId, stageId, previousStageId, force } = input;
+  const { data: stage } = await db
+    .from('lead_stages')
+    .select('id, meta_event')
+    .eq('id', stageId)
+    .eq('account_id', accountId)
+    .maybeSingle();
+  if (!stage || !isMetaEvent(stage.meta_event)) return null;
+
+  const rules = await loadSendingRules(db, accountId);
+  if (!rules?.is_enabled || !rules.dataset_id) return null;
+
+  const { data: contact } = await db
+    .from('contacts')
+    .select('ctwa_clid')
+    .eq('id', contactId)
+    .eq('account_id', accountId)
+    .maybeSingle();
+  if (!contact?.ctwa_clid) return null;
+
+  if (
+    !force &&
+    rules.skip_backward_moves &&
+    previousStageId &&
+    (await isBackwardMove(db, accountId, previousStageId, stageId))
+  ) {
+    return null;
+  }
+  return { event: stage.meta_event, confirm: rules.confirm_before_send };
 }
 
 /** Entry point: a contact just moved into `stageId`. */
 export async function dispatchLeadStageEvent(
   input: DispatchInput
 ): Promise<DispatchOutcome> {
-  const { db, accountId, contactId, stageId } = input;
+  const { db, accountId, contactId, stageId, previousStageId, force } = input;
 
   const { data: stage } = await db
     .from('lead_stages')
@@ -222,12 +334,18 @@ export async function dispatchLeadStageEvent(
   if (!stage || !isMetaEvent(stage.meta_event)) return { result: 'no_event' };
   const eventName = stage.meta_event;
 
-  const { data: capi } = await db
-    .from('meta_capi_config')
-    .select('is_enabled, dataset_id')
-    .eq('account_id', accountId)
-    .maybeSingle();
+  const capi = await loadSendingRules(db, accountId);
   if (!capi?.is_enabled || !capi.dataset_id) return { result: 'disabled' };
+
+  if (
+    !force &&
+    capi.skip_backward_moves &&
+    previousStageId &&
+    previousStageId !== stageId &&
+    (await isBackwardMove(db, accountId, previousStageId, stageId))
+  ) {
+    return { result: 'skipped_backward' };
+  }
 
   const { data: contact } = await db
     .from('contacts')
@@ -260,7 +378,9 @@ export async function dispatchLeadStageEvent(
       db,
       accountId,
       contactId,
-      contact.lead_value === null ? null : Number(contact.lead_value)
+      contact.lead_value === null ? null : Number(contact.lead_value),
+      capi.value_mode,
+      capi.fixed_value
     );
     value = resolved.value;
     currency = resolved.currency;

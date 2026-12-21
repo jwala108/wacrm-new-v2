@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { AlertTriangle, CheckCircle2, Loader2, RotateCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, History, Loader2, RotateCw } from 'lucide-react';
 
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { canSendMessages } from '@/lib/auth/roles';
-import type { CapiEventLog, LeadStage } from '@/types';
+import { putLeadStage } from '@/lib/capi/client';
+import type { CapiEventLog, LeadStage, LeadStageHistory } from '@/types';
 
 interface ContactLeadState {
   lead_stage_id: string | null;
@@ -33,10 +34,12 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
   const [lastEvent, setLastEvent] = useState<CapiEventLog | null>(null);
   const [busy, setBusy] = useState(false);
   const [valueDraft, setValueDraft] = useState('');
+  const [history, setHistory] = useState<LeadStageHistory[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    const [stagesRes, contactRes, eventRes] = await Promise.all([
+    const [stagesRes, contactRes, eventRes, historyRes] = await Promise.all([
       supabase.from('lead_stages').select('*').order('position'),
       supabase
         .from('contacts')
@@ -50,12 +53,19 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle(),
+      supabase
+        .from('lead_stage_history')
+        .select('*')
+        .eq('contact_id', contactId)
+        .order('changed_at', { ascending: false })
+        .limit(10),
     ]);
     setStages((stagesRes.data as LeadStage[] | null) ?? []);
     const contact = contactRes.data as ContactLeadState | null;
     setState(contact);
     setValueDraft(contact?.lead_value != null ? String(contact.lead_value) : '');
     setLastEvent((eventRes.data as CapiEventLog | null) ?? null);
+    setHistory((historyRes.data as LeadStageHistory[] | null) ?? []);
   }, [contactId]);
 
   useEffect(() => {
@@ -69,16 +79,17 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
 
   const selected = stages.find((s) => s.id === state?.lead_stage_id) ?? null;
 
-  async function put(body: Record<string, unknown>, failMessage: string) {
+  async function put(
+    body: { stage_id?: string; lead_value?: number | null },
+    failMessage: string
+  ) {
     setBusy(true);
     try {
-      const res = await fetch(`/api/contacts/${contactId}/lead-stage`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+      const result = await putLeadStage(contactId, body, {
+        confirmText: (event) => t('confirmSend', { event }),
+        failMessage,
       });
-      const json = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(json.error ?? failMessage);
+      if (result === 'cancelled') return false;
       await load();
       reloadSoon();
       return true;
@@ -184,6 +195,33 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
         canRetry={canEdit && !busy}
         onRetry={retry}
       />
+
+      {history.length > 0 ? (
+        <div className="px-1">
+          <button
+            type="button"
+            onClick={() => setShowHistory((v) => !v)}
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            style={{ cursor: 'pointer' }}
+          >
+            <History className="size-3" />
+            {t('historyToggle', { count: history.length })}
+          </button>
+          {showHistory ? (
+            <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground" data-testid="lead-stage-history">
+              {history.map((h) => (
+                <li key={h.id}>
+                  {t('historyRow', {
+                    from: h.from_stage_name ?? '-',
+                    to: h.to_stage_name ?? '-',
+                    when: new Date(h.changed_at).toLocaleString(),
+                  })}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

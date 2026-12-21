@@ -14,6 +14,10 @@ and polish.
 Click-to-WhatsApp ad conversions: mark a lead's stage in wacrm and Meta
 learns which ad leads were qualified or bought.
 
+> **Migration required:** apply `supabase/migrations/072_lead_stage_templates_history.sql`
+> after 071 (stage templates, Interested/Lost stages, sending rules, stage
+> history).
+
 > **Migration required:** apply `supabase/migrations/071_ctwa_capi_lead_stages.sql`
 > (adds lead stages, the Meta Conversions settings and event log, and the
 > contact columns; existing contacts land in the default stage and any
@@ -21,6 +25,15 @@ learns which ad leads were qualified or bought.
 > [docs/ctwa-capi.md](./docs/ctwa-capi.md).
 
 ### Added
+
+- **Lead stage templates, sending rules and history.** Ready-made stage
+  sets per industry; Purchase value mode (auto, lead value, deal, fixed);
+  optional confirmation before an event is sent; no event when a lead
+  moves back a stage; a per-contact stage history; and a health hint for
+  failing events.
+- **Gemini and OpenRouter** as their own AI provider options.
+- **Lead stage and Meta columns** in the contacts table, with inline stage
+  changes.
 
 - **Lead stages.** Editable per-account stages (default: New, Qualified,
   Junk, Customer), settable from the inbox contact panel and the contact
