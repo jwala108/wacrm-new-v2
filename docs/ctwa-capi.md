@@ -32,8 +32,8 @@ the log as "skipped (not from an ad)".
 
 ### 1. In Meta
 
-1. Your WhatsApp Business Account (WABA) needs a **dataset**. Create or
-   find it in Events Manager and link it to the WABA.
+1. Your WhatsApp Business Account (WABA) needs a **dataset**. **Fetch from
+   Meta** (below) creates it when there is none.
 2. The access token saved in Settings → WhatsApp must carry the
    `whatsapp_business_manage_events` permission (use a System User token
    with that permission, or the token from Embedded Signup).
@@ -46,7 +46,8 @@ the log as "skipped (not from an ad)".
    through `075_capi_click_window.sql`, in order.
 2. **Settings → Lead stages & Meta**:
    - Edit the stages and choose which Meta event each one sends.
-   - Click **Fetch from Meta** to fill the **Dataset ID** (or paste it).
+   - Click **Fetch from Meta** to fill the **Dataset ID**. It creates the
+     dataset if the WABA has none. You can also paste an ID.
    - Optional: paste a **Test event code** from Events Manager → Test
      events while you check everything works.
    - Switch on **Send conversions to Meta** and **Save**.
@@ -186,7 +187,7 @@ the "don't send when a lead moves back" rule: choosing it means "send".
 - Migration: `supabase/migrations/071_ctwa_capi_lead_stages.sql`
   (`lead_stages`, `meta_capi_config`, `capi_events_log`, contact columns).
 - Code: `src/lib/capi/` (`events.ts` pure payload rules, `dispatch.ts`
-  orchestration), `src/lib/whatsapp/meta-api.ts` (`getWabaDataset`,
+  orchestration), `src/lib/whatsapp/meta-api.ts` (`getOrCreateWabaDataset`,
   `sendConversionEvents`).
 - API: `PUT /api/contacts/[id]/lead-stage`, `GET|PUT /api/capi/config`,
   `POST /api/capi/dataset`, `POST /api/capi/events/[id]/retry`.

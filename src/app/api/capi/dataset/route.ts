@@ -3,12 +3,12 @@ import { NextResponse } from 'next/server';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { describeMetaError } from '@/lib/capi/dispatch';
 import { decrypt } from '@/lib/whatsapp/encryption';
-import { getWabaDataset } from '@/lib/whatsapp/meta-api';
+import { getOrCreateWabaDataset } from '@/lib/whatsapp/meta-api';
 
 /**
- * Ask Meta which dataset is linked to this account's WABA, so nobody has
- * to hunt for the ID in Events Manager. Admin only; the WhatsApp token
- * never leaves the server.
+ * Ask Meta for the dataset linked to this account's WABA, creating it when
+ * there is none, so nobody has to set one up in Events Manager. Admin only;
+ * the WhatsApp token never leaves the server.
  */
 export async function POST() {
   try {
@@ -36,7 +36,7 @@ export async function POST() {
     }
 
     try {
-      const datasetId = await getWabaDataset({
+      const datasetId = await getOrCreateWabaDataset({
         wabaId: wa.waba_id,
         accessToken: token,
       });
@@ -44,7 +44,7 @@ export async function POST() {
         return NextResponse.json(
           {
             error:
-              'No dataset is linked to this WhatsApp Business Account yet. Create one in Events Manager and link it to the WABA.',
+              'Meta did not return a dataset ID. Create one in Events Manager, link it to the WhatsApp Business Account and paste its ID here.',
           },
           { status: 404 }
         );
