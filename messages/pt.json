@@ -2254,7 +2254,9 @@
       "providerOpenAiCompatible": "API compatível com OpenAI",
       "baseUrl": "URL base",
       "baseUrlHint": "URL base da API compatível com OpenAI, por exemplo https://api.groq.com/openai/v1. O caminho /chat/completions é adicionado automaticamente, a menos que você informe esse caminho.",
-      "missingBaseUrl": "Informe a URL base da API compatível com OpenAI."
+      "missingBaseUrl": "Informe a URL base da API compatível com OpenAI.",
+      "geminiHint": "Usa o endpoint compatível com OpenAI do Google. Crie uma chave no Google AI Studio.",
+      "openRouterHint": "Uma chave para modelos de vários provedores. Use o id do modelo de openrouter.ai/models, ex.: anthropic/claude-sonnet-4.5."
     },
     "aiKnowledge": {
       "loadFailed": "Falha ao carregar a base de conhecimento",

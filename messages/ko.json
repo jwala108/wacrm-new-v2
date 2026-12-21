@@ -2254,7 +2254,9 @@
       "providerOpenAiCompatible": "OpenAI 호환 API",
       "baseUrl": "기본 URL",
       "baseUrlHint": "OpenAI 호환 API의 기본 URL입니다. 예: https://api.groq.com/openai/v1. /chat/completions 경로는 직접 입력하지 않는 경우 자동으로 추가됩니다.",
-      "missingBaseUrl": "OpenAI 호환 API의 기본 URL을 입력하세요."
+      "missingBaseUrl": "OpenAI 호환 API의 기본 URL을 입력하세요.",
+      "geminiHint": "Google의 OpenAI 호환 엔드포인트를 사용합니다. Google AI Studio에서 키를 만드세요.",
+      "openRouterHint": "하나의 키로 여러 제공업체의 모델을 사용합니다. openrouter.ai/models의 모델 ID를 입력하세요(예: anthropic/claude-sonnet-4.5)."
     },
     "aiKnowledge": {
       "loadFailed": "지식베이스를 불러오지 못했습니다",
