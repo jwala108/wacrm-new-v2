@@ -81,6 +81,7 @@ export function ContactDetailView({
   const [editPhone, setEditPhone] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [editCompany, setEditCompany] = useState('');
+  const [editFollowUp, setEditFollowUp] = useState('');
   const [savingDetails, setSavingDetails] = useState(false);
 
   // Tags tab
@@ -120,6 +121,7 @@ export function ContactDetailView({
       setEditPhone(data.phone);
       setEditEmail(data.email ?? '');
       setEditCompany(data.company ?? '');
+      setEditFollowUp(data.follow_up_date ?? '');
     }
     setLoading(false);
   }, [contactId, supabase]);
@@ -228,6 +230,7 @@ export function ContactDetailView({
         phone: editPhone.trim(),
         email: editEmail.trim() || null,
         company: editCompany.trim() || null,
+        follow_up_date: editFollowUp || null,
         updated_at: new Date().toISOString(),
       })
       .eq('id', contactId);
@@ -524,6 +527,28 @@ export function ContactDetailView({
                       onChange={(e) => setEditCompany(e.target.value)}
                       className="bg-muted border-border text-foreground h-8 text-sm"
                     />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="detail-follow-up" className="text-muted-foreground text-xs">
+                      {t('followUpDate')}
+                    </Label>
+                    <Input
+                      id="detail-follow-up"
+                      type="date"
+                      value={editFollowUp}
+                      onChange={(e) => setEditFollowUp(e.target.value)}
+                      className="bg-muted border-border text-foreground h-8 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-muted-foreground text-xs">{t('createdAt')}</Label>
+                    <p className="text-sm text-muted-foreground">
+                      {new Date(contact.created_at).toLocaleDateString(locale, {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                    </p>
                   </div>
                   <Button
                     onClick={saveDetails}

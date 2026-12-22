@@ -338,11 +338,11 @@ export async function previewLeadStageEvent(
   const { db, accountId, contactId, stageId, previousStageId, force } = input;
   const { data: stage } = await db
     .from('lead_stages')
-    .select('id, meta_event')
+    .select('id, meta_event, meta_event_enabled')
     .eq('id', stageId)
     .eq('account_id', accountId)
     .maybeSingle();
-  if (!stage || !isMetaEvent(stage.meta_event)) return null;
+  if (!stage || !isMetaEvent(stage.meta_event) || stage.meta_event_enabled === false) return null;
 
   const rules = await loadSendingRules(db, accountId);
   if (!rules?.is_enabled || !rules.dataset_id) return null;
@@ -374,11 +374,13 @@ export async function dispatchLeadStageEvent(
 
   const { data: stage } = await db
     .from('lead_stages')
-    .select('id, meta_event')
+    .select('id, meta_event, meta_event_enabled')
     .eq('id', stageId)
     .eq('account_id', accountId)
     .maybeSingle();
-  if (!stage || !isMetaEvent(stage.meta_event)) return { result: 'no_event' };
+  if (!stage || !isMetaEvent(stage.meta_event) || stage.meta_event_enabled === false) {
+    return { result: 'no_event' };
+  }
   const eventName = stage.meta_event;
 
   const capi = await loadSendingRules(db, accountId);

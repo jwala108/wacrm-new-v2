@@ -17,7 +17,7 @@
     "linkInvalid": "That link couldn’t be used to sign you in. If you were confirming your email, it may already be verified — just sign in below. For a password reset, request a new link and open it in the same browser you requested it from."
   },
   "Sidebar": {
-    "title": "CRM Template for WhatsApp",
+    "title": "WACRM",
     "primaryNav": "Primary",
     "dashboard": "Dashboard",
     "inbox": "Inbox",
@@ -586,7 +586,8 @@
         "tags": "Tags",
         "createdAt": "Created",
         "leadStage": "Lead stage",
-        "meta": "Meta"
+        "meta": "Meta",
+        "followUp": "Follow-up date"
       },
       "loading": "Loading contacts...",
       "noContactsMatch": "No contacts match your filters.",
@@ -652,7 +653,8 @@
       "phoneRequired": "Phone number is required",
       "phoneNeedsCountryCode": "Include the country code — the number must start with + (e.g. +14155550123)",
       "notAuthenticated": "Not authenticated",
-      "notLinkedToAccount": "Your profile is not linked to an account."
+      "notLinkedToAccount": "Your profile is not linked to an account.",
+      "followUpLabel": "Follow-up date"
     },
     "detailView": {
       "tabs": {
@@ -722,7 +724,8 @@
       "toastCustomFieldsFailed": "Failed to save custom fields",
       "toastTemplateSent": "Template \"{name}\" sent",
       "toastTemplateFailed": "Failed to send template: {reason}",
-      "networkError": "network error"
+      "networkError": "network error",
+      "followUpDate": "Follow-up date"
     },
     "importModal": {
       "title": "Import Contacts",
@@ -825,7 +828,13 @@
       "saved": "View saved",
       "deleteView": "Delete view {name}",
       "deleteConfirm": "Delete the view “{name}”?",
-      "deleteFailed": "Could not delete the view"
+      "deleteFailed": "Could not delete the view",
+      "stageKind": "Stage status",
+      "stageKindAny": "All",
+      "stageKinds": {
+        "open": "Open",
+        "closed": "Closed"
+      }
     }
   },
   "Pipelines": {
@@ -2357,7 +2366,7 @@
     "titleJoin": "Create account & join",
     "title": "Create account",
     "descJoin": "Verify your email, then accept the invitation to join your team.",
-    "desc": "Get started with CRM Template for WhatsApp",
+    "desc": "Get started with WACRM",
     "fullNameLabel": "Full name",
     "fullNamePlaceholder": "John Doe",
     "emailLabel": "Email",
@@ -2549,7 +2558,7 @@
     "lastMessage": " Last customer message: “{message}”"
   },
   "Metadata": {
-    "description": "Self-hostable CRM template for WhatsApp."
+    "description": "WACRM — self-hostable CRM for WhatsApp."
   },
   "Currency": {
     "USD": "US Dollar",
@@ -3202,7 +3211,18 @@
       "reportFailed": "Failed",
       "reportPurchases": "Purchases",
       "reportUnknownAd": "Unknown ad",
-      "reportOpenAd": "Open ad"
+      "reportOpenAd": "Open ad",
+      "kind": "Open / Closed",
+      "kindOpen": "Open",
+      "kindClosed": "Closed",
+      "eventEnabled": "Send Meta event",
+      "saveConfig": "Save config",
+      "configSaved": "Stage configuration saved",
+      "testEvent": "Test event",
+      "testSent": "Test {event} sent to Events Manager",
+      "testFailed": "Could not send the test event",
+      "lastDelivery": "Last: {event} — {status}",
+      "unsavedHint": "Unsaved changes"
     },
     "column": {
       "adLead": "Ad lead, nothing sent yet",
@@ -3213,6 +3233,8 @@
     },
     "confirmSend": "This sends {event} to Meta for this ad lead. Continue?",
     "historyToggle": "Stage history ({count})",
-    "historyRow": "{from} → {to} · {when}"
+    "historyRow": "{from} → {to} · {when}",
+    "openStages": "Open stages",
+    "closedStages": "Closed stages"
   }
 }

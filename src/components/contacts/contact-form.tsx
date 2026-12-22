@@ -56,6 +56,7 @@ export function ContactForm({
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
+  const [followUpDate, setFollowUpDate] = useState('');
   const [saving, setSaving] = useState(false);
 
   // Duplicate-phone detection for NEW contacts. `exact` (same digits)
@@ -77,6 +78,7 @@ export function ContactForm({
       setPhone(contact?.phone ?? '');
       setEmail(contact?.email ?? '');
       setCompany(contact?.company ?? '');
+      setFollowUpDate(contact?.follow_up_date ?? '');
       setSelectedTagIds(contactTags.map((ct) => ct.tag_id));
       setDupMatch(null);
       fetchTags();
@@ -170,6 +172,7 @@ export function ContactForm({
             phone: phone.trim(),
             email: email.trim() || null,
             company: company.trim() || null,
+            follow_up_date: followUpDate || null,
             updated_at: new Date().toISOString(),
           })
           .eq('id', contactId);
@@ -184,6 +187,7 @@ export function ContactForm({
             phone: phone.trim(),
             email: email.trim() || null,
             company: company.trim() || null,
+            follow_up_date: followUpDate || null,
           })
           .select('id')
           .single();
@@ -333,6 +337,19 @@ export function ContactForm({
               onChange={(e) => setCompany(e.target.value)}
               placeholder={t('companyPlaceholder')}
               className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="cf-follow-up" className="text-muted-foreground">
+              {t('followUpLabel')}
+            </Label>
+            <Input
+              id="cf-follow-up"
+              type="date"
+              value={followUpDate}
+              onChange={(e) => setFollowUpDate(e.target.value)}
+              className="bg-muted border-border text-foreground"
             />
           </div>
 

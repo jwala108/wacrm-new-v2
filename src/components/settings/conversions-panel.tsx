@@ -9,6 +9,7 @@ import {
   ArrowUp,
   AlertTriangle,
   ExternalLink,
+  FlaskConical,
   LayoutTemplate,
   Loader2,
   Plus,
@@ -41,7 +42,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { SettingsPanelHead } from './settings-panel-head';
-import type { CapiEventLog, LeadStage, MetaEventName } from '@/types';
+import type { CapiEventLog, LeadStage, LeadStageKind, MetaEventName } from '@/types';
 
 const SELECT_CLASS =
   'h-8 rounded-lg border border-border bg-muted px-2 text-sm text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60';
@@ -71,27 +72,57 @@ export function ConversionsPanel() {
 // ------------------------------------------------------------
 // Stages
 // ------------------------------------------------------------
+interface StageDraft {
+  meta_event: MetaEventName | null;
+  meta_event_enabled: boolean;
+  kind: LeadStageKind;
+}
+
+function draftFrom(stage: LeadStage): StageDraft {
+  return {
+    meta_event: stage.meta_event ?? null,
+    meta_event_enabled: stage.meta_event_enabled !== false,
+    kind: stage.kind ?? 'open',
+  };
+}
+
 function StagesCard() {
   const t = useTranslations('LeadStages.settings');
   const { accountId, canEditSettings } = useAuth();
   const [stages, setStages] = useState<LeadStage[]>([]);
+  const [drafts, setDrafts] = useState<Record<string, StageDraft>>({});
+  const [lastByStage, setLastByStage] = useState<Record<string, CapiEventLog>>({});
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState('');
   const [newEvent, setNewEvent] = useState<MetaEventName | ''>('');
+  const [newKind, setNewKind] = useState<LeadStageKind>('open');
   const [busy, setBusy] = useState(false);
+  const [testingId, setTestingId] = useState<string | null>(null);
   const [template, setTemplate] = useState<LeadStageTemplateId>('general');
 
   const load = useCallback(async () => {
-    const { data } = await createClient()
-      .from('lead_stages')
-      .select('*')
-      .order('position');
-    setStages((data as LeadStage[] | null) ?? []);
+    const supabase = createClient();
+    const [stagesRes, eventsRes] = await Promise.all([
+      supabase.from('lead_stages').select('*').order('position'),
+      supabase
+        .from('capi_events_log')
+        .select('*')
+        .not('stage_id', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(200),
+    ]);
+    const rows = (stagesRes.data as LeadStage[] | null) ?? [];
+    setStages(rows);
+    setDrafts(Object.fromEntries(rows.map((s) => [s.id, draftFrom(s)])));
+    const latest: Record<string, CapiEventLog> = {};
+    for (const ev of (eventsRes.data as CapiEventLog[] | null) ?? []) {
+      if (ev.stage_id && !latest[ev.stage_id]) latest[ev.stage_id] = ev;
+    }
+    setLastByStage(latest);
     setLoading(false);
   }, []);
 
   useEffect(() => {
-     
     load();
   }, [load]);
 
@@ -140,12 +171,15 @@ function StagesCard() {
             name,
             position,
             meta_event: newEvent || null,
+            meta_event_enabled: true,
+            kind: newKind,
           }),
       t('addFailed')
     );
     if (ok) {
       setNewName('');
       setNewEvent('');
+      setNewKind('open');
     }
   }
 
@@ -154,6 +188,75 @@ function StagesCard() {
       () => createClient().from('lead_stages').update(patch).eq('id', id),
       t('saveFailed')
     );
+
+  function setDraft(id: string, patch: Partial<StageDraft>) {
+    setDrafts((prev) => ({
+      ...prev,
+      [id]: { ...(prev[id] ?? draftFrom(stages.find((s) => s.id === id)!)), ...patch },
+    }));
+  }
+
+  const dirtyStages = stages.filter((s) => {
+    const d = drafts[s.id];
+    if (!d) return false;
+    const base = draftFrom(s);
+    return (
+      d.meta_event !== base.meta_event ||
+      d.meta_event_enabled !== base.meta_event_enabled ||
+      d.kind !== base.kind
+    );
+  });
+
+  async function saveConfig() {
+    if (dirtyStages.length === 0) return;
+    setBusy(true);
+    const supabase = createClient();
+    const results = await Promise.all(
+      dirtyStages.map((s) =>
+        supabase
+          .from('lead_stages')
+          .update({
+            meta_event: drafts[s.id].meta_event,
+            meta_event_enabled: drafts[s.id].meta_event_enabled,
+            kind: drafts[s.id].kind,
+          })
+          .eq('id', s.id)
+      )
+    );
+    setBusy(false);
+    const failed = results.find((r) => r.error);
+    if (failed?.error) {
+      toast.error(t('saveFailed'));
+      return;
+    }
+    toast.success(t('configSaved'));
+    await load();
+  }
+
+  async function testEvent(stage: LeadStage) {
+    setTestingId(stage.id);
+    try {
+      const res = await fetch('/api/capi/test-event', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stage_id: stage.id }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        events_received?: number;
+      };
+      if (res.ok && json.ok) {
+        toast.success(t('testSent', { event: stage.meta_event ?? '' }));
+      } else {
+        toast.error(json.error ?? t('testFailed'));
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('testFailed'));
+    } finally {
+      setTestingId(null);
+    }
+  }
 
   async function move(index: number, dir: -1 | 1) {
     const a = stages[index];
@@ -252,133 +355,227 @@ function StagesCard() {
           <Loader2 className="size-4 animate-spin text-muted-foreground" />
         ) : (
           <ul className="space-y-2">
-            {stages.map((stage, i) => (
-              <li
-                key={stage.id}
-                className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2"
-              >
-                <input
-                  type="color"
-                  aria-label={t('color')}
-                  value={stage.color}
-                  disabled={!canEditSettings || busy}
-                  onChange={(e) => update(stage.id, { color: e.target.value })}
-                  className="size-7 cursor-pointer rounded border border-border bg-transparent p-0.5 disabled:cursor-not-allowed"
-                />
-                <Input
-                  aria-label={t('name')}
-                  defaultValue={stage.name}
-                  maxLength={60}
-                  disabled={!canEditSettings || busy}
-                  onBlur={(e) => {
-                    const v = e.target.value.trim();
-                    if (v && v !== stage.name) update(stage.id, { name: v });
-                    else e.target.value = stage.name;
-                  }}
-                  className="h-8 w-40"
-                />
-                <select
-                  aria-label={t('event')}
-                  value={stage.meta_event ?? ''}
-                  disabled={!canEditSettings || busy}
-                  onChange={(e) =>
-                    update(stage.id, {
-                      meta_event: (e.target.value || null) as MetaEventName | null,
-                    })
-                  }
-                  className={SELECT_CLASS}
+            {stages.map((stage, i) => {
+              const base = draftFrom(stage);
+              const draft = drafts[stage.id] ?? base;
+              const dirty =
+                draft.meta_event !== base.meta_event ||
+                draft.meta_event_enabled !== base.meta_event_enabled ||
+                draft.kind !== base.kind;
+              const last = lastByStage[stage.id];
+              return (
+                <li
+                  key={stage.id}
+                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2"
                 >
-                  <option value="">{t('noEvent')}</option>
-                  {META_EVENTS.map((ev) => (
-                    <option key={ev} value={ev}>
-                      {ev}
-                    </option>
-                  ))}
-                </select>
-                {stage.is_default ? (
-                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-                    {t('defaultBadge')}
-                  </span>
-                ) : null}
-                {canEditSettings ? (
-                  <div className="ml-auto flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t('moveUp')}
-                      disabled={busy || i === 0}
-                      onClick={() => move(i, -1)}
+                  <input
+                    type="color"
+                    aria-label={t('color')}
+                    value={stage.color}
+                    disabled={!canEditSettings || busy}
+                    onChange={(e) => update(stage.id, { color: e.target.value })}
+                    className="size-7 cursor-pointer rounded border border-border bg-transparent p-0.5 disabled:cursor-not-allowed"
+                  />
+                  <Input
+                    aria-label={t('name')}
+                    defaultValue={stage.name}
+                    maxLength={60}
+                    disabled={!canEditSettings || busy}
+                    onBlur={(e) => {
+                      const v = e.target.value.trim();
+                      if (v && v !== stage.name) update(stage.id, { name: v });
+                      else e.target.value = stage.name;
+                    }}
+                    className="h-8 w-40"
+                  />
+                  <select
+                    aria-label={t('kind')}
+                    value={draft.kind}
+                    disabled={!canEditSettings || busy || stage.is_default}
+                    onChange={(e) =>
+                      setDraft(stage.id, { kind: e.target.value as LeadStageKind })
+                    }
+                    className={SELECT_CLASS}
+                  >
+                    <option value="open">{t('kindOpen')}</option>
+                    <option value="closed">{t('kindClosed')}</option>
+                  </select>
+                  <select
+                    aria-label={t('event')}
+                    value={draft.meta_event ?? ''}
+                    disabled={!canEditSettings || busy}
+                    onChange={(e) =>
+                      setDraft(stage.id, {
+                        meta_event: (e.target.value || null) as MetaEventName | null,
+                      })
+                    }
+                    className={SELECT_CLASS}
+                  >
+                    <option value="">{t('noEvent')}</option>
+                    {META_EVENTS.map((ev) => (
+                      <option key={ev} value={ev}>
+                        {ev}
+                      </option>
+                    ))}
+                  </select>
+                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Switch
+                      checked={Boolean(draft.meta_event) && draft.meta_event_enabled}
+                      disabled={!canEditSettings || busy || !draft.meta_event}
+                      onCheckedChange={(v) =>
+                        setDraft(stage.id, { meta_event_enabled: v })
+                      }
+                      aria-label={t('eventEnabled')}
+                    />
+                    {t('eventEnabled')}
+                  </label>
+                  {stage.is_default ? (
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                      {t('defaultBadge')}
+                    </span>
+                  ) : null}
+                  {canEditSettings ? (
+                    <div className="ml-auto flex items-center gap-1">
+                      {draft.meta_event ? (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t('testEvent')}
+                          title={t('testEvent')}
+                          disabled={busy || dirty || testingId === stage.id}
+                          onClick={() => testEvent(stage)}
+                        >
+                          {testingId === stage.id ? (
+                            <Loader2 className="size-4 animate-spin" />
+                          ) : (
+                            <FlaskConical className="size-4" />
+                          )}
+                        </Button>
+                      ) : null}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t('moveUp')}
+                        disabled={busy || i === 0}
+                        onClick={() => move(i, -1)}
+                      >
+                        <ArrowUp className="size-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t('moveDown')}
+                        disabled={busy || i === stages.length - 1}
+                        onClick={() => move(i, 1)}
+                      >
+                        <ArrowDown className="size-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t('makeDefault')}
+                        title={t('makeDefault')}
+                        disabled={
+                          busy ||
+                          stage.is_default ||
+                          (drafts[stage.id]?.kind ?? stage.kind) === 'closed'
+                        }
+                        onClick={() => makeDefault(stage)}
+                      >
+                        <Star className="size-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t('delete')}
+                        disabled={busy || stage.is_default}
+                        onClick={() => remove(stage)}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  ) : null}
+                  {last ? (
+                    <p
+                      className={`w-full text-xs ${
+                        last.status === 'sent'
+                          ? 'text-emerald-600'
+                          : last.status === 'failed'
+                            ? 'text-destructive'
+                            : 'text-muted-foreground'
+                      }`}
+                      data-testid="stage-delivery-status"
                     >
-                      <ArrowUp className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t('moveDown')}
-                      disabled={busy || i === stages.length - 1}
-                      onClick={() => move(i, 1)}
-                    >
-                      <ArrowDown className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t('makeDefault')}
-                      title={t('makeDefault')}
-                      disabled={busy || stage.is_default}
-                      onClick={() => makeDefault(stage)}
-                    >
-                      <Star className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t('delete')}
-                      disabled={busy || stage.is_default}
-                      onClick={() => remove(stage)}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                ) : null}
-              </li>
-            ))}
+                      {t('lastDelivery', {
+                        event: last.event_name,
+                        status: t(`status.${last.status}`),
+                      })}
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         )}
 
         {canEditSettings ? (
-          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-            <Input
-              aria-label={t('newStageName')}
-              placeholder={t('newStagePlaceholder')}
-              value={newName}
-              maxLength={60}
-              onChange={(e) => setNewName(e.target.value)}
-              className="h-8 w-48"
-            />
-            <select
-              aria-label={t('event')}
-              value={newEvent}
-              onChange={(e) => setNewEvent(e.target.value as MetaEventName | '')}
-              className={SELECT_CLASS}
-            >
-              <option value="">{t('noEvent')}</option>
-              {META_EVENTS.map((ev) => (
-                <option key={ev} value={ev}>
-                  {ev}
-                </option>
-              ))}
-            </select>
-            <Button
-              size="sm"
-              onClick={addStage}
-              disabled={busy || !newName.trim()}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              <Plus className="size-4" />
-              {t('addStage')}
-            </Button>
-          </div>
+          <>
+            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+              <Input
+                aria-label={t('newStageName')}
+                placeholder={t('newStagePlaceholder')}
+                value={newName}
+                maxLength={60}
+                onChange={(e) => setNewName(e.target.value)}
+                className="h-8 w-40"
+              />
+              <select
+                aria-label={t('kind')}
+                value={newKind}
+                onChange={(e) => setNewKind(e.target.value as LeadStageKind)}
+                className={SELECT_CLASS}
+              >
+                <option value="open">{t('kindOpen')}</option>
+                <option value="closed">{t('kindClosed')}</option>
+              </select>
+              <select
+                aria-label={t('event')}
+                value={newEvent}
+                onChange={(e) => setNewEvent(e.target.value as MetaEventName | '')}
+                className={SELECT_CLASS}
+              >
+                <option value="">{t('noEvent')}</option>
+                {META_EVENTS.map((ev) => (
+                  <option key={ev} value={ev}>
+                    {ev}
+                  </option>
+                ))}
+              </select>
+              <Button
+                size="sm"
+                onClick={addStage}
+                disabled={busy || !newName.trim()}
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                <Plus className="size-4" />
+                {t('addStage')}
+              </Button>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={saveConfig}
+                disabled={busy || dirtyStages.length === 0}
+              >
+                {busy ? <Loader2 className="size-4 animate-spin" /> : null}
+                {t('saveConfig')}
+              </Button>
+              {dirtyStages.length > 0 ? (
+                <span className="text-xs text-amber-600">{t('unsavedHint')}</span>
+              ) : null}
+            </div>
+          </>
         ) : (
           <p className="text-xs text-muted-foreground">{t('adminOnly')}</p>
         )}

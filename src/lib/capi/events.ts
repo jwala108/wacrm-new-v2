@@ -19,6 +19,12 @@ export const META_EVENTS = [
   'ViewContent',
   'OrderCreated',
   'OrderShipped',
+  'OrderDelivered',
+  'OrderCanceled',
+  'OrderReturned',
+  'CartAbandoned',
+  'RatingProvided',
+  'ReviewProvided',
 ] as const;
 
 export type MetaEvent = (typeof META_EVENTS)[number];

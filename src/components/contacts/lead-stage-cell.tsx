@@ -66,11 +66,28 @@ export function LeadStageCell({
         className="h-7 max-w-36 rounded-md border border-transparent bg-transparent px-1 text-xs text-foreground outline-none hover:border-border focus:border-primary disabled:opacity-60"
       >
         {stageId ? null : <option value="">-</option>}
-        {stages.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
-        ))}
+        {stages.some((s) => s.kind !== 'closed') ? (
+          <optgroup label={t('openStages')}>
+            {stages
+              .filter((s) => s.kind !== 'closed')
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+          </optgroup>
+        ) : null}
+        {stages.some((s) => s.kind === 'closed') ? (
+          <optgroup label={t('closedStages')}>
+            {stages
+              .filter((s) => s.kind === 'closed')
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+          </optgroup>
+        ) : null}
       </select>
       {busy ? <Loader2 className="size-3 animate-spin text-muted-foreground" /> : null}
     </div>

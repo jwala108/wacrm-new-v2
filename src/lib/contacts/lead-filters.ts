@@ -8,6 +8,9 @@ import type { LeadStage } from '@/types';
 export const META_STATUS_FILTERS = ['sent', 'failed', 'pending', 'not_sent'] as const;
 export type MetaStatusFilter = (typeof META_STATUS_FILTERS)[number];
 
+export const STAGE_KIND_FILTERS = ['open', 'closed'] as const;
+export type StageKindFilter = (typeof STAGE_KIND_FILTERS)[number];
+
 export interface LeadFilters {
   tagIds: string[];
   leadStageIds: string[];
@@ -15,6 +18,8 @@ export interface LeadFilters {
   fromAd: boolean | null;
   metaStatus: MetaStatusFilter | null;
   countryCode: string | null;
+  /** Only leads in an open or closed stage (migration 076). */
+  stageKind: StageKindFilter | null;
 }
 
 export const EMPTY_LEAD_FILTERS: LeadFilters = {
@@ -23,11 +28,17 @@ export const EMPTY_LEAD_FILTERS: LeadFilters = {
   fromAd: null,
   metaStatus: null,
   countryCode: null,
+  stageKind: null,
 };
 
-/** Filters only the 073 RPC can answer (the 062 one knows tags/country). */
+/** Filters only the 073/076 RPC can answer (the 062 one knows tags/country). */
 export function needsLeadRpc(f: LeadFilters): boolean {
-  return f.leadStageIds.length > 0 || f.fromAd !== null || f.metaStatus !== null;
+  return (
+    f.leadStageIds.length > 0 ||
+    f.fromAd !== null ||
+    f.metaStatus !== null ||
+    f.stageKind !== null
+  );
 }
 
 export function hasAnyLeadFilter(f: LeadFilters): boolean {
@@ -90,6 +101,9 @@ export function filtersFromJson(raw: unknown): LeadFilters {
       ? (o.meta_status as MetaStatusFilter)
       : null,
     countryCode: typeof o.country_code === 'string' ? o.country_code : null,
+    stageKind: (STAGE_KIND_FILTERS as readonly unknown[]).includes(o.stage_kind)
+      ? (o.stage_kind as StageKindFilter)
+      : null,
   };
 }
 
@@ -100,6 +114,7 @@ export function filtersToJson(f: LeadFilters): Record<string, unknown> {
   if (f.fromAd !== null) out.from_ad = f.fromAd;
   if (f.metaStatus) out.meta_status = f.metaStatus;
   if (f.countryCode) out.country_code = f.countryCode;
+  if (f.stageKind) out.stage_kind = f.stageKind;
   return out;
 }
 
@@ -111,6 +126,7 @@ export function sameFilters(a: LeadFilters, b: LeadFilters): boolean {
     set(a.leadStageIds) === set(b.leadStageIds) &&
     a.fromAd === b.fromAd &&
     a.metaStatus === b.metaStatus &&
-    a.countryCode === b.countryCode
+    a.countryCode === b.countryCode &&
+    a.stageKind === b.stageKind
   );
 }

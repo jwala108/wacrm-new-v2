@@ -17,7 +17,7 @@
     "linkInvalid": "Não foi possível entrar com esse link. Se estava confirmando seu e-mail, ele já pode estar verificado — basta entrar abaixo. Para redefinir a senha, peça um novo link e abra-o no mesmo navegador em que o solicitou."
   },
   "Sidebar": {
-    "title": "Modelo de CRM para WhatsApp",
+    "title": "WACRM",
     "primaryNav": "Principal",
     "dashboard": "Painel",
     "inbox": "Caixa de entrada",
@@ -586,7 +586,8 @@
         "tags": "Tags",
         "createdAt": "Criado em",
         "leadStage": "Etapa",
-        "meta": "Meta"
+        "meta": "Meta",
+        "followUp": "Data de acompanhamento"
       },
       "loading": "Carregando contatos...",
       "noContactsMatch": "Nenhum contato corresponde aos seus filtros.",
@@ -652,7 +653,8 @@
       "phoneRequired": "O número de telefone é obrigatório",
       "phoneNeedsCountryCode": "Inclua o código do país — o número deve começar com + (ex.: +5511999990000)",
       "notAuthenticated": "Não autenticado",
-      "notLinkedToAccount": "Seu perfil não está vinculado a uma conta."
+      "notLinkedToAccount": "Seu perfil não está vinculado a uma conta.",
+      "followUpLabel": "Data de acompanhamento"
     },
     "detailView": {
       "tabs": {
@@ -722,7 +724,8 @@
       "toastCustomFieldsFailed": "Falha ao salvar os campos personalizados",
       "toastTemplateSent": "Modelo \"{name}\" enviado",
       "toastTemplateFailed": "Falha ao enviar o modelo: {reason}",
-      "networkError": "erro de rede"
+      "networkError": "erro de rede",
+      "followUpDate": "Data de acompanhamento"
     },
     "importModal": {
       "title": "Importar contatos",
@@ -825,7 +828,13 @@
       "saved": "Visão salva",
       "deleteView": "Excluir visão {name}",
       "deleteConfirm": "Excluir a visão “{name}”?",
-      "deleteFailed": "Não foi possível excluir a visão"
+      "deleteFailed": "Não foi possível excluir a visão",
+      "stageKind": "Status da etapa",
+      "stageKindAny": "Todos",
+      "stageKinds": {
+        "open": "Aberta",
+        "closed": "Fechada"
+      }
     }
   },
   "Pipelines": {
@@ -2357,7 +2366,7 @@
     "titleJoin": "Criar conta e entrar na equipe",
     "title": "Criar conta",
     "descJoin": "Confirme seu e-mail e depois aceite o convite para entrar na sua equipe.",
-    "desc": "Comece a usar o Modelo de CRM para WhatsApp",
+    "desc": "Comece a usar o WACRM",
     "fullNameLabel": "Nome completo",
     "fullNamePlaceholder": "João Silva",
     "emailLabel": "E-mail",
@@ -2549,7 +2558,7 @@
     "lastMessage": " Última mensagem do cliente: “{message}”"
   },
   "Metadata": {
-    "description": "Modelo de CRM para WhatsApp que você pode hospedar por conta própria."
+    "description": "WACRM — CRM auto-hospedável para WhatsApp."
   },
   "Currency": {
     "USD": "Dólar americano",
@@ -3202,7 +3211,18 @@
       "reportFailed": "Com falha",
       "reportPurchases": "Compras",
       "reportUnknownAd": "Anúncio desconhecido",
-      "reportOpenAd": "Abrir anúncio"
+      "reportOpenAd": "Abrir anúncio",
+      "kind": "Aberta / Fechada",
+      "kindOpen": "Aberta",
+      "kindClosed": "Fechada",
+      "eventEnabled": "Enviar evento ao Meta",
+      "saveConfig": "Salvar configuração",
+      "configSaved": "Configuração das etapas salva",
+      "testEvent": "Testar evento",
+      "testSent": "Evento de teste {event} enviado ao Events Manager",
+      "testFailed": "Não foi possível enviar o evento de teste",
+      "lastDelivery": "Último: {event} — {status}",
+      "unsavedHint": "Alterações não salvas"
     },
     "column": {
       "adLead": "Lead de anúncio, nada enviado ainda",
@@ -3213,6 +3233,8 @@
     },
     "confirmSend": "Isto envia {event} para a Meta para este lead de anúncio. Continuar?",
     "historyToggle": "Histórico de etapas ({count})",
-    "historyRow": "{from} → {to} · {when}"
+    "historyRow": "{from} → {to} · {when}",
+    "openStages": "Etapas abertas",
+    "closedStages": "Etapas fechadas"
   }
 }

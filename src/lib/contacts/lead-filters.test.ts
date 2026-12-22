@@ -17,6 +17,8 @@ const stage = (id: string, extra: Partial<LeadStage> = {}): LeadStage => ({
   color: '#000000',
   position: 0,
   meta_event: null,
+  meta_event_enabled: true,
+  kind: 'open',
   is_default: false,
   created_at: '',
   ...extra,
@@ -29,6 +31,7 @@ describe('lead filters', () => {
     expect(hasAnyLeadFilter({ ...EMPTY_LEAD_FILTERS, tagIds: ['t'] })).toBe(true);
     expect(needsLeadRpc({ ...EMPTY_LEAD_FILTERS, fromAd: false })).toBe(true);
     expect(needsLeadRpc({ ...EMPTY_LEAD_FILTERS, metaStatus: 'failed' })).toBe(true);
+    expect(needsLeadRpc({ ...EMPTY_LEAD_FILTERS, stageKind: 'open' })).toBe(true);
   });
 
   it('builds quick views from the account stages', () => {
@@ -46,9 +49,9 @@ describe('lead filters', () => {
   });
 
   it('round-trips through JSON and drops junk', () => {
-    const f = { ...EMPTY_LEAD_FILTERS, leadStageIds: ['s'], fromAd: true, metaStatus: 'not_sent' as const };
+    const f = { ...EMPTY_LEAD_FILTERS, leadStageIds: ['s'], fromAd: true, metaStatus: 'not_sent' as const, stageKind: 'closed' as const };
     expect(filtersFromJson(filtersToJson(f))).toEqual(f);
-    expect(filtersFromJson({ meta_status: 'bogus', from_ad: 'yes', tag_ids: [1] })).toEqual(EMPTY_LEAD_FILTERS);
+    expect(filtersFromJson({ meta_status: 'bogus', from_ad: 'yes', tag_ids: [1], stage_kind: 'nope' })).toEqual(EMPTY_LEAD_FILTERS);
     expect(filtersFromJson(null)).toEqual(EMPTY_LEAD_FILTERS);
   });
 

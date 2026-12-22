@@ -134,6 +134,8 @@ export interface Contact {
   capi_last_event?: string | null;
   capi_last_status?: string | null;
   capi_last_at?: string | null;
+  /** Manual follow-up date (YYYY-MM-DD, migration 076). */
+  follow_up_date?: string | null;
   created_at: string;
   updated_at: string;
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the
@@ -739,7 +741,15 @@ export type MetaEventName =
   | 'AddToCart'
   | 'ViewContent'
   | 'OrderCreated'
-  | 'OrderShipped';
+  | 'OrderShipped'
+  | 'OrderDelivered'
+  | 'OrderCanceled'
+  | 'OrderReturned'
+  | 'CartAbandoned'
+  | 'RatingProvided'
+  | 'ReviewProvided';
+
+export type LeadStageKind = 'open' | 'closed';
 
 export interface LeadStage {
   id: string;
@@ -749,6 +759,10 @@ export interface LeadStage {
   position: number;
   /** Meta event sent when a contact enters this stage; null = CRM-only. */
   meta_event: MetaEventName | null;
+  /** Master switch for the Meta event on this stage. */
+  meta_event_enabled: boolean;
+  /** Whether contacts in this stage count as open or closed. */
+  kind: LeadStageKind;
   is_default: boolean;
   created_at: string;
 }

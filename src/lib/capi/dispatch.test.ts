@@ -136,6 +136,17 @@ describe('dispatchLeadStageEvent', () => {
     expect(t.capi_events_log).toHaveLength(0);
   });
 
+  it('does nothing while the stage Meta event is switched off', async () => {
+    const t = seed({
+      lead_stages: [
+        { id: 'st-q', account_id: ACCOUNT, meta_event: 'QualifiedLead', meta_event_enabled: false, position: 1 },
+      ],
+    });
+    expect((await go(fakeDb(t), 'st-q')).result).toBe('no_event');
+    expect(sendConversionEvents).not.toHaveBeenCalled();
+    expect(t.capi_events_log).toHaveLength(0);
+  });
+
   it('does nothing while CAPI is switched off', async () => {
     const t = seed({ meta_capi_config: [{ account_id: ACCOUNT, dataset_id: '999999', is_enabled: false }] });
     expect((await go(fakeDb(t), 'st-q')).result).toBe('disabled');

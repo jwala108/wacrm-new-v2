@@ -159,16 +159,33 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
           className="h-8 w-full rounded-lg border border-border bg-muted px-2 text-sm text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
         >
           {state?.lead_stage_id ? null : <option value="">—</option>}
-          {stages.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
+          {stages.some((s) => s.kind !== 'closed') ? (
+            <optgroup label={t('openStages')}>
+              {stages
+                .filter((s) => s.kind !== 'closed')
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+            </optgroup>
+          ) : null}
+          {stages.some((s) => s.kind === 'closed') ? (
+            <optgroup label={t('closedStages')}>
+              {stages
+                .filter((s) => s.kind === 'closed')
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+            </optgroup>
+          ) : null}
         </select>
         {busy ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : null}
       </div>
 
-      {selected?.meta_event ? (
+      {selected?.meta_event && selected.meta_event_enabled !== false ? (
         <p className="px-1 text-xs text-muted-foreground">
           {t('sendsEvent', { event: selected.meta_event })}
         </p>

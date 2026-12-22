@@ -17,9 +17,11 @@ import {
   filtersToJson,
   hasAnyLeadFilter,
   sameFilters,
+  STAGE_KIND_FILTERS,
   type LeadFilters,
   type MetaStatusFilter,
   type QuickView,
+  type StageKindFilter,
 } from '@/lib/contacts/lead-filters';
 import type { LeadStage } from '@/types';
 
@@ -45,7 +47,10 @@ export function LeadFilterPopover({
 }) {
   const t = useTranslations('Contacts.leadFilters');
   const active =
-    filters.leadStageIds.length + (filters.fromAd !== null ? 1 : 0) + (filters.metaStatus ? 1 : 0);
+    filters.leadStageIds.length +
+    (filters.fromAd !== null ? 1 : 0) +
+    (filters.metaStatus ? 1 : 0) +
+    (filters.stageKind ? 1 : 0);
 
   const toggleStage = (id: string) =>
     onChange({
@@ -86,6 +91,25 @@ export function LeadFilterPopover({
               </label>
             ))}
           </div>
+        </div>
+
+        <div className="space-y-1">
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t('stageKind')}</p>
+          <select
+            aria-label={t('stageKind')}
+            className={SELECT_CLASS}
+            value={filters.stageKind ?? ''}
+            onChange={(e) =>
+              onChange({ ...filters, stageKind: (e.target.value || null) as StageKindFilter | null })
+            }
+          >
+            <option value="">{t('stageKindAny')}</option>
+            {STAGE_KIND_FILTERS.map((k) => (
+              <option key={k} value={k}>
+                {t(`stageKinds.${k}`)}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="space-y-1">
@@ -130,7 +154,15 @@ export function LeadFilterPopover({
           <button
             type="button"
             className="text-xs text-muted-foreground hover:text-foreground"
-            onClick={() => onChange({ ...filters, leadStageIds: [], fromAd: null, metaStatus: null })}
+            onClick={() =>
+              onChange({
+                ...filters,
+                leadStageIds: [],
+                fromAd: null,
+                metaStatus: null,
+                stageKind: null,
+              })
+            }
           >
             {t('clear')}
           </button>

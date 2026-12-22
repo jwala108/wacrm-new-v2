@@ -61,7 +61,9 @@ import {
   needsLeadRpc,
   type LeadFilters,
   type MetaStatusFilter,
+  type StageKindFilter,
 } from '@/lib/contacts/lead-filters';
+import { followUpStatus, formatFollowUpDate } from '@/lib/contacts/follow-up';
 import { CustomFieldsManager } from '@/components/contacts/custom-fields-manager';
 import { PhoneCountrySelect } from '@/components/contacts/phone-country-select';
 import { phoneCountryLikePattern } from '@/lib/contacts/phone-country';
@@ -106,6 +108,7 @@ export default function ContactsPage() {
   const [leadStageIds, setLeadStageIds] = useState<string[]>([]);
   const [fromAd, setFromAd] = useState<boolean | null>(null);
   const [metaStatus, setMetaStatus] = useState<MetaStatusFilter | null>(null);
+  const [stageKind, setStageKind] = useState<StageKindFilter | null>(null);
 
   // Modals
   const [formOpen, setFormOpen] = useState(false);
@@ -177,6 +180,7 @@ export default function ContactsPage() {
       fromAd,
       metaStatus,
       countryCode,
+      stageKind,
     };
 
     if (needsLeadRpc(leadFilters)) {
@@ -189,6 +193,7 @@ export default function ContactsPage() {
         p_lead_stage_ids: leadStageIds.length > 0 ? leadStageIds : null,
         p_from_ad: fromAd,
         p_meta_status: metaStatus,
+        p_stage_kind: stageKind,
         p_limit: PAGE_SIZE,
         p_offset: from,
       });
@@ -302,7 +307,7 @@ export default function ContactsPage() {
 
     setContacts(enriched);
     setLoading(false);
-  }, [supabase, page, search, selectedTagIds, countryCode, leadStageIds, fromAd, metaStatus, tagsMap, t]);
+  }, [supabase, page, search, selectedTagIds, countryCode, leadStageIds, fromAd, metaStatus, stageKind, tagsMap, t]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not
@@ -475,6 +480,7 @@ export default function ContactsPage() {
     fromAd,
     metaStatus,
     countryCode,
+    stageKind,
   };
   const hasActiveFilters =
     search.trim().length > 0 ||
@@ -482,7 +488,8 @@ export default function ContactsPage() {
     countryCode !== null ||
     leadStageIds.length > 0 ||
     fromAd !== null ||
-    metaStatus !== null;
+    metaStatus !== null ||
+    stageKind !== null;
 
   function applyLeadFilters(next: LeadFilters) {
     setSelectedTagIds(next.tagIds);
@@ -490,6 +497,7 @@ export default function ContactsPage() {
     setFromAd(next.fromAd);
     setMetaStatus(next.metaStatus);
     setCountryCode(next.countryCode);
+    setStageKind(next.stageKind);
     setPage(0);
   }
 
@@ -756,7 +764,7 @@ export default function ContactsPage() {
               <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.tags')}</TableHead>
               <TableHead className="text-muted-foreground">{t('tableColumns.leadStage')}</TableHead>
               <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.meta')}</TableHead>
-              <TableHead className="text-muted-foreground hidden lg:table-cell">{t('tableColumns.createdAt')}</TableHead>
+              <TableHead className="text-muted-foreground hidden lg:table-cell">{t('tableColumns.followUp')}</TableHead>
               <TableHead className="text-muted-foreground w-12" />
             </TableRow>
           </TableHeader>
@@ -862,12 +870,22 @@ export default function ContactsPage() {
                       fromAd={Boolean(contact.ctwa_clid)}
                     />
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-xs hidden lg:table-cell">
-                    {new Date(contact.created_at).toLocaleDateString(locale, {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
+                  <TableCell className="hidden lg:table-cell text-xs">
+                    {contact.follow_up_date ? (
+                      <span
+                        className={
+                          followUpStatus(contact.follow_up_date) === 'overdue'
+                            ? 'font-medium text-destructive'
+                            : followUpStatus(contact.follow_up_date) === 'today'
+                              ? 'font-medium text-amber-600'
+                              : 'text-muted-foreground'
+                        }
+                      >
+                        {formatFollowUpDate(contact.follow_up_date, locale)}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">-</span>
+                    )}
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>

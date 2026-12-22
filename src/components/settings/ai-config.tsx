@@ -73,6 +73,7 @@ export function AiConfig() {
 
   const [configured, setConfigured] = useState(false);
   const [provider, setProvider] = useState<AiProviderChoice>('openai');
+  const [loadedProvider, setLoadedProvider] = useState<AiProviderChoice>('openai');
   const [model, setModel] = useState(defaultModelFor('openai'));
   const [baseUrl, setBaseUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
@@ -109,6 +110,7 @@ export function AiConfig() {
         setConfigured(true);
         const choice = choiceFromConfig(data.provider, data.base_url);
         setProvider(choice);
+        setLoadedProvider(choice);
         setModel(data.model);
         setBaseUrl(choice === 'openai_compatible' ? (data.base_url ?? '') : '');
         setSystemPrompt(data.system_prompt ?? '');
@@ -146,6 +148,13 @@ export function AiConfig() {
     setProvider(next);
     const isDefaultModel = model.trim() === '' || ALL_DEFAULT_MODELS.includes(model);
     if (isDefaultModel) setModel(defaultModelFor(next));
+    // The stored key belongs to the previous provider/base URL; don't
+    // keep showing it or reuse it for a different endpoint.
+    if (next !== loadedProvider) {
+      setApiKey('');
+      setKeyEdited(false);
+      setHasStoredKey(false);
+    }
   };
 
   const providerPayload = () => configFromChoice(provider, baseUrl);
@@ -199,7 +208,11 @@ export function AiConfig() {
       toast.error(t('missingBaseUrl'));
       return;
     }
-    if (!configured && !keyEdited) {
+    if (provider !== loadedProvider && !apiKey.trim()) {
+      toast.error(t('missingApiKey'));
+      return;
+    }
+    if ((!configured || provider !== loadedProvider) && !keyEdited) {
       toast.error(t('missingApiKey'));
       return;
     }

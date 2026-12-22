@@ -22,12 +22,14 @@ interface HostedPreset {
 export const AI_HOSTED_PRESETS: Record<'gemini' | 'openrouter', HostedPreset> = {
   gemini: {
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     keyPlaceholder: 'AIza...',
   },
   openrouter: {
     baseUrl: 'https://openrouter.ai/api/v1',
-    model: 'openai/gpt-5.4-mini',
+    // Router that always picks a $0 model, so the default key works
+    // without paid credits.
+    model: 'openrouter/free',
     keyPlaceholder: 'sk-or-...',
   },
 }
