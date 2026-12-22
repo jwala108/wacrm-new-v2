@@ -162,18 +162,21 @@ function LoginPageInner() {
             </Button>
           </form>
 
+          {/* Public sign-up is closed: only an invite still leads to /signup. */}
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            {t('noAccount')}{" "}
-            <Link
-              href={
-                inviteToken
-                  ? `/signup?invite=${encodeURIComponent(inviteToken)}`
-                  : "/signup"
-              }
-              className="text-primary hover:text-primary/80"
-            >
-              {t('createAccount')}
-            </Link>
+            {inviteToken ? (
+              <>
+                {t('noAccount')}{" "}
+                <Link
+                  href={`/signup?invite=${encodeURIComponent(inviteToken)}`}
+                  className="text-primary hover:text-primary/80"
+                >
+                  {t('createAccount')}
+                </Link>
+              </>
+            ) : (
+              t('noLoginAskAdmin')
+            )}
           </p>
         </CardContent>
       </Card>

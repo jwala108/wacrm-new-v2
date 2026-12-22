@@ -26,6 +26,8 @@ const MAX_IDS = 20
 const MAX_ACCOUNTS = 20
 /** Meta object ids are numeric strings. */
 const META_ID = /^[0-9]{1,64}$/
+/** What Meta sends in X-Hub-Signature-256. */
+const SIGNATURE_HEADER = /^sha256=[0-9a-f]{64}$/
 
 function addId(target: Set<string>, value: unknown): void {
   if (target.size >= MAX_IDS) return
@@ -72,7 +74,8 @@ export async function resolveWebhookSigner(
 ): Promise<WebhookSigner | null> {
   const envSigner = verifyMetaWebhookSignature(rawBody, header)
   if (envSigner) return envSigner
-  if (!header || !header.startsWith('sha256=')) return null
+  // Only a well-formed signature earns any DB work.
+  if (!header || !SIGNATURE_HEADER.test(header)) return null
 
   let body: unknown
   try {

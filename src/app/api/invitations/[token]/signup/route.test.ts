@@ -298,6 +298,24 @@ describe("POST /api/invitations/[token]/signup", () => {
     expect(h.db.users.size).toBe(0);
   });
 
+  it("never deletes the inviter's team account when redeem fails", async () => {
+    h.db.tables.accounts.push({ id: TEAM_ACCOUNT, name: "Acme", owner_user_id: "inviter", disabled_at: null });
+    h.db.tables.profiles.push({ user_id: "inviter", account_id: TEAM_ACCOUNT, account_role: "owner" });
+    // Worst case: the profile already moved to the team, then an error came back.
+    const realRedeem = h.redeemRpc as unknown as (...args: unknown[]) => Promise<RpcResult>;
+    h.redeemRpc = vi.fn(async (...args: unknown[]): Promise<RpcResult> => {
+      await realRedeem(...args);
+      return { data: null, error: { message: "connection reset", code: "XX000" } };
+    });
+    const res = await call(GOOD);
+    expect(res.status).toBe(500);
+    expect(h.db.authMethods()).toContain("deleteUser");
+    expect(h.db.tables.accounts).toEqual([
+      { id: TEAM_ACCOUNT, name: "Acme", owner_user_id: "inviter", disabled_at: null },
+    ]);
+    expect(h.db.tables.profiles.find((p) => p.user_id === "inviter")).toBeDefined();
+  });
+
   it.each([
     ["a short password", { ...GOOD, password: "1234567" }],
     ["a missing password", { full_name: GOOD.full_name, email: GOOD.email }],

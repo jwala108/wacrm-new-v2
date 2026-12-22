@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Plus, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -23,6 +23,25 @@ export default function AdminPage() {
   const [newOpen, setNewOpen] = useState(false);
   // The temporary password lives here only, and is dropped on close.
   const [login, setLogin] = useState<LoginDetails | null>(null);
+  const loginRef = useRef<HTMLDivElement>(null);
+
+  // Bring a new login message into view: it may open far above the row
+  // whose button made it.
+  useEffect(() => {
+    if (!login) return;
+    const frame = requestAnimationFrame(() => {
+      loginRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      loginRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [login]);
+
+  // A new login would replace the card on screen, and its password is
+  // shown only once: ask first.
+  const mayReplaceLogin = useCallback(
+    () => !login || window.confirm(t('replaceLoginConfirm', { email: login.email })),
+    [login, t],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -91,13 +110,22 @@ export default function AdminPage() {
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{t('description')}</p>
         </div>
-        <Button type="button" onClick={() => setNewOpen(true)}>
+        <Button
+          type="button"
+          onClick={() => {
+            if (mayReplaceLogin()) setNewOpen(true);
+          }}
+        >
           <Plus className="size-4" />
           {t('newClient')}
         </Button>
       </div>
 
-      {login && <LoginMessageCard details={login} onClose={() => setLogin(null)} />}
+      {login && (
+        <div ref={loginRef} tabIndex={-1} className="scroll-mt-4 outline-none">
+          <LoginMessageCard details={login} onClose={() => setLogin(null)} />
+        </div>
+      )}
 
       {loadError ? (
         <div className="flex flex-col items-center gap-3 py-8 text-center">
@@ -111,7 +139,12 @@ export default function AdminPage() {
           <Loader2 className="size-5 animate-spin text-muted-foreground" />
         </div>
       ) : (
-        <ClientsTable clients={clients} onChanged={load} onLoginDetails={setLogin} />
+        <ClientsTable
+          clients={clients}
+          onChanged={load}
+          onLoginDetails={setLogin}
+          mayReplaceLogin={mayReplaceLogin}
+        />
       )}
 
       <NewClientDialog

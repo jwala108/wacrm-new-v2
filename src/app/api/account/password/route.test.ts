@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  user: null as { id: string } | null,
-  updateError: null as { message: string } | null,
+  user: null as { id: string; app_metadata?: Record<string, unknown> } | null,
+  updateError: null as { message: string; status?: number } | null,
   updateCalls: [] as Array<{ id: string; attrs: Record<string, unknown> }>,
 }));
 
@@ -37,7 +37,7 @@ const post = (body: unknown) =>
   );
 
 beforeEach(() => {
-  h.user = { id: "u-client" };
+  h.user = { id: "u-client", app_metadata: { must_change_password: true } };
   h.updateError = null;
   h.updateCalls = [];
 });
@@ -47,6 +47,24 @@ describe("POST /api/account/password", () => {
     h.user = null;
     const res = await post({ password: "long-enough-pw" });
     expect(res.status).toBe(401);
+    expect(h.updateCalls).toHaveLength(0);
+  });
+
+  it.each([
+    ["no flag", {}],
+    ["the flag already cleared", { must_change_password: false }],
+    ["a non-boolean flag", { must_change_password: "true" }],
+  ])("is 403 for a user with %s, without updating", async (_label, appMetadata) => {
+    h.user = { id: "u-owner", app_metadata: appMetadata };
+    const res = await post({ password: "long-enough-pw" });
+    expect(res.status).toBe(403);
+    expect(h.updateCalls).toHaveLength(0);
+  });
+
+  it("is 403 when app_metadata is missing", async () => {
+    h.user = { id: "u-owner" };
+    const res = await post({ password: "long-enough-pw" });
+    expect(res.status).toBe(403);
     expect(h.updateCalls).toHaveLength(0);
   });
 
@@ -78,6 +96,18 @@ describe("POST /api/account/password", () => {
         },
       },
     ]);
+  });
+
+  it.each([
+    [422, "Password should contain at least one character of each: abc, ABC, 123"],
+    [422, "New password should be different from the old password."],
+    [400, "Password is known to be weak and easy to guess"],
+  ])("is 400 with Supabase's message for a %i auth error", async (status, message) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.updateError = { message, status };
+    const res = await post({ password: "my-new-password" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: message });
   });
 
   it("is 500 when the update fails, without echoing the password", async () => {

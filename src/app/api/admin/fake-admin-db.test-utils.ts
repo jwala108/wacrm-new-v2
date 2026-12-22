@@ -43,6 +43,8 @@ export function createFakeAdminDb(opts: FakeDbOptions = {}) {
     createUserError: null as FakeAuthError | null,
     /** createUser skips the handle_new_user trigger (account + profile). */
     skipSignupTrigger: false,
+    /** createUser's trigger makes the account but no profile. */
+    skipSignupProfile: false,
     /** Inserts into these tables fail. */
     failInsert: new Set<string>(),
     /** Updates on these tables fail. */
@@ -243,7 +245,7 @@ export function createFakeAdminDb(opts: FakeDbOptions = {}) {
           disabled_at: null,
           created_at: new Date().toISOString(),
         });
-        rowsOf("profiles").push({
+        if (!state.skipSignupProfile) rowsOf("profiles").push({
           user_id: id,
           full_name: fullName,
           email: attrs.email,

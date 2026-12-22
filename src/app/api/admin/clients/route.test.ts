@@ -264,6 +264,17 @@ describe("POST /api/admin/clients", () => {
     expect(body.password).toBeUndefined();
   });
 
+  it("deletes the half-made account before the auth user when the profile is missing", async () => {
+    h.db.state.skipSignupProfile = true;
+    const accountsBefore = h.db.tables.accounts.length;
+    const res = await POST(postReq({ name: "Half", email: "half@example.com" }));
+    expect(res.status).toBe(500);
+    // accounts.owner_user_id is ON DELETE RESTRICT: the account must go first.
+    expect(h.db.tables.accounts.length).toBe(accountsBefore);
+    expect(h.db.users.size).toBe(3);
+    expect((await res.json()).password).toBeUndefined();
+  });
+
   it("answers 500 for any other createUser error", async () => {
     h.db.state.createUserError = { message: "Database error creating new user", status: 500 };
     const res = await POST(postReq({ name: "X", email: "x@example.com" }));

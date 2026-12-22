@@ -475,17 +475,17 @@ describe('POST /api/whatsapp/config own Meta app: token, App ID and write order'
   const APP_ID = '123456789'
   const APP_SECRET = 'app-secret-plain'
 
-  it('refuses a token from another app while the saved App ID and secret are kept', async () => {
+  it('asks for the current App Secret when the saved one no longer matches the token\'s app', async () => {
     storedConfig = { ...STORED_CONFIG, meta_app_id: APP_ID }
     storedSecret = { meta_app_secret: 'enc-secret' }
-    meta.inspectAppSecretAndToken.mockResolvedValueOnce({ ownership: 'not_owner', tokenAppId: null })
+    meta.inspectAppSecretAndToken.mockResolvedValueOnce({ ownership: 'not_owner', tokenAppId: APP_ID })
 
     const res = await saveConfig({ meta_app_id: APP_ID })
     const body = await res.json()
 
     expect(res.status).toBe(400)
     expect(body.field).toBe('meta_app_secret')
-    expect(body.error).toMatch(/access token/i)
+    expect(body.error).toMatch(/saved App Secret no longer matches/i)
     expect(meta.subscribeWabaToApp).not.toHaveBeenCalled()
     expect(configUpdates).toHaveLength(0)
   })

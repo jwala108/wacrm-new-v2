@@ -6,6 +6,11 @@
 // /set-password through while it is set). app_metadata is writable only
 // with the service role, hence supabaseAdmin(). The password is never
 // logged or echoed.
+//
+// Only for that forced first-login change: 403 unless the flag is set.
+// Everyone else changes their password in Settings as before. Supabase
+// 4xx auth errors (weak password, same password, ...) answer 400 with
+// Supabase's message; anything else is 500.
 
 import { NextResponse } from "next/server";
 
@@ -26,6 +31,9 @@ export async function POST(request: Request) {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) throw new UnauthorizedError();
+    if (user.app_metadata?.must_change_password !== true) {
+      return NextResponse.json({ error: t("notRequired") }, { status: 403 });
+    }
 
     const body: unknown = await request.json().catch(() => null);
     const password =
@@ -43,6 +51,10 @@ export async function POST(request: Request) {
     });
     if (error) {
       console.error("[POST /api/account/password] update error:", error.message);
+      const status = (error as { status?: number }).status;
+      if (typeof status === "number" && status >= 400 && status < 500 && error.message) {
+        return NextResponse.json({ error: error.message }, { status: 400 });
+      }
       return NextResponse.json({ error: t("failed") }, { status: 500 });
     }
 

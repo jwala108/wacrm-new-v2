@@ -31,6 +31,7 @@ import {
   AccordionContent,
 } from '@/components/ui/accordion';
 import type { WhatsAppConfig as WhatsAppConfigType } from '@/types';
+import { wabaOnOtherAppWithoutAppId } from '@/lib/whatsapp/waba-pairing';
 
 const MASKED_TOKEN = '••••••••••••••••';
 
@@ -562,6 +563,10 @@ export function WhatsAppConfig() {
   }
 
   const showResetBanner = resetReason === 'token_corrupted';
+  // Warning only; saving is still allowed.
+  const wabaOnOtherApp =
+    connectionStatus === 'connected' &&
+    wabaOnOtherAppWithoutAppId(config?.meta_app_id, wabaSubscription);
 
   // Step + code + trace id in small muted text, so a user can quote
   // them to Meta support (issue #505). The step names are wire values
@@ -723,7 +728,7 @@ export function WhatsAppConfig() {
               : statusMessage ||
                 t('notConnectedDesc')}
           </AlertDescription>
-          {connectionStatus === 'connected' && wabaSubscription?.checked && (
+          {connectionStatus === 'connected' && wabaSubscription?.checked && !wabaOnOtherApp && (
             <p
               className={
                 'mt-1 text-xs ' +
@@ -741,6 +746,19 @@ export function WhatsAppConfig() {
           )}
           {connectionStatus !== 'connected' && statusMeta && renderMetaDetails(statusMeta)}
         </Alert>
+
+        {/* No App ID saved, but the WABA sits on another Meta app: its
+            deliveries are signed with a secret we don't hold. */}
+        {wabaOnOtherApp && (
+          <Alert className="bg-amber-950/30 border-amber-700/50">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="size-5 text-amber-400 mt-0.5 shrink-0" />
+              <AlertDescription className="text-amber-100/90 text-sm">
+                {t('wabaOtherApp')}
+              </AlertDescription>
+            </div>
+          </Alert>
+        )}
 
         {/* Registration Status — the "is it actually live?" check.
             Credentials being valid is necessary but not sufficient;
@@ -957,7 +975,6 @@ export function WhatsAppConfig() {
               <div>
                 <p className="text-sm font-medium text-foreground">
                   {t('metaAppTitle')}
-                  <span className="ml-1 font-normal text-muted-foreground">{t('optional')}</span>
                 </p>
                 <p className="text-xs text-muted-foreground">{t('metaAppHint')}</p>
               </div>

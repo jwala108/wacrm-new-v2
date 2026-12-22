@@ -85,12 +85,15 @@ export function ClientsTable({
   clients,
   onChanged,
   onLoginDetails,
+  mayReplaceLogin,
 }: {
   clients: AdminClientRow[];
   /** Reload the list after a change. */
   onChanged: () => void;
   /** A new temporary password to show once. */
   onLoginDetails: (details: LoginDetails) => void;
+  /** False when the admin chose to keep the login message already on screen. */
+  mayReplaceLogin: () => boolean;
 }) {
   const t = useTranslations('Admin');
   const dateLocale = getDateLocale(useLocale());
@@ -278,7 +281,9 @@ export function ClientsTable({
                             variant="outline"
                             size="sm"
                             disabled={rowBusy}
-                            onClick={() => setConfirm({ kind: 'reset', row })}
+                            onClick={() => {
+                              if (mayReplaceLogin()) setConfirm({ kind: 'reset', row });
+                            }}
                           >
                             <KeyRound />
                             {t('resetPassword')}

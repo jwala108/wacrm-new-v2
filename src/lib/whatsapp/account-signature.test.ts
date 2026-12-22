@@ -96,6 +96,20 @@ describe('resolveWebhookSigner', () => {
     expect(await resolveWebhookSigner(db, deliveryFor(['111']), null)).toBeNull()
   })
 
+  it.each([
+    ['no hex', 'sha256='],
+    ['short hex', 'sha256=' + 'a'.repeat(63)],
+    ['long hex', 'sha256=' + 'a'.repeat(65)],
+    ['upper-case hex', 'sha256=' + 'A'.repeat(64)],
+    ['non-hex', 'sha256=' + 'z'.repeat(64)],
+    ['trailing text', 'sha256=' + 'a'.repeat(64) + ' x'],
+    ['another algorithm', 'sha1=' + 'a'.repeat(40)],
+  ])('returns null with no db call for a malformed header (%s)', async (_label, header) => {
+    const { db, calls } = makeDb(ONE_ACCOUNT)
+    expect(await resolveWebhookSigner(db, deliveryFor(['111']), header)).toBeNull()
+    expect(calls).toEqual([])
+  })
+
   it('skips a stored secret that cannot be decrypted and still matches another account', async () => {
     const { db } = makeDb({
       configs: [

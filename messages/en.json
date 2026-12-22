@@ -13,6 +13,7 @@
     "signIn": "Sign in",
     "noAccount": "Don't have an account?",
     "createAccount": "Create account",
+    "noLoginAskAdmin": "No login yet? Ask your admin for one.",
     "linkExpired": "That link has expired. For a password reset, use “Forgot password?” to request a new one; if you were confirming your email, sign up again.",
     "linkInvalid": "That link couldn’t be used to sign you in. If you were confirming your email, it may already be verified — just sign in below. For a password reset, request a new link and open it in the same browser you requested it from."
   },
@@ -2059,18 +2060,19 @@
       "wabaIdNotNumeric": "WhatsApp Business Account ID must contain only digits. Copy it from Meta → WhatsApp → API Setup.",
       "wabaSubscribed": "The WhatsApp Business Account is subscribed to this app — inbound webhooks can be delivered.",
       "wabaNotSubscribed": "The WhatsApp Business Account is not subscribed to this app, so Meta will not deliver inbound webhooks. Re-enter the access token and save again to subscribe it.",
+      "wabaOtherApp": "Your number is subscribed to a different Meta app. Enter that app's App ID and App Secret, or messages will not arrive.",
       "metaAppTitle": "Your Meta App",
       "metaAppId": "Meta App ID",
       "metaAppIdPlaceholder": "e.g. 123456789012345",
       "metaAppSecret": "Meta App Secret",
       "metaAppSecretPlaceholder": "Paste your App Secret",
       "metaAppSecretSaved": "Saved",
-      "metaAppHint": "Find both in your Meta App → App settings → Basic. Leave empty to use this platform's app.",
+      "metaAppHint": "Required if you created your own Meta App. Leave empty only if the platform owner set up your number. Find both in your Meta App → App settings → Basic.",
       "metaAppOnlyThisApp": "After you save, messages come only through this app. Make sure your WhatsApp number is set up under this app in Meta.",
       "metaAppIdNotNumeric": "Meta App ID must contain only digits.",
       "metaAppSecretRequired": "Enter the App Secret for this App ID.",
       "appWebhookFailedTitle": "Saved, but the webhook could not be set up in your Meta App",
-      "appWebhookFailedDesc": "Set it up by hand: Meta App → WhatsApp → Configuration → Webhook. Paste these two values, then subscribe to the \"messages\" field.",
+      "appWebhookFailedDesc": "Set it up by hand: Meta App → WhatsApp → Configuration → Webhook. Paste these two values, then subscribe to these four fields: \"messages\", \"message_template_status_update\", \"message_template_quality_update\", \"message_template_components_update\".",
       "appWebhookFailedToast": "Saved, but the webhook setup in your Meta App failed. See the steps on this page.",
       "callbackUrl": "Callback URL",
       "valueCopied": "Copied to clipboard",
@@ -2466,7 +2468,7 @@
     "signOutFailed": "Could not sign out. Try refreshing the page.",
     "verifying": "Verifying invitation…",
     "tryAgain": "Try again",
-    "createNewAccount": "Create a new account instead",
+    "noLoginAskAdmin": "No login yet? Ask your admin for one.",
     "signIn": "Sign in",
     "invitedTo": "You're invited to <account>{name}</account>",
     "joinAs": "You'll join as <badge>{role}</badge>. Link valid until {date}.",
@@ -2975,7 +2977,8 @@
       },
       "password": {
         "tooShort": "Password must be at least {min} characters",
-        "failed": "Could not update the password"
+        "failed": "Could not update the password",
+        "notRequired": "Your password does not need to be changed here. Use Settings → Login & security."
       }
     },
     "invitations": {
@@ -3092,7 +3095,7 @@
       "metaAppSecretMismatch": "This App Secret does not belong to the app that issued the access token. Copy the secret of that same app from Meta App → App settings → Basic.",
       "appWebhookFailed": "Meta did not accept the webhook setup for your app.",
       "metaAppIdMismatch": "This App ID does not match the app that issued the access token. Use the App ID of that same app (Meta App → App settings → Basic).",
-      "metaAppTokenMismatch": "This access token belongs to a different Meta app than the saved App ID/Secret. Paste a token from that app, or enter the App ID and App Secret of the token's app."
+      "metaAppTokenMismatch": "The saved App Secret no longer matches this Meta app. Enter the current App Secret."
     },
     "media": {
       "idRequired": "Media ID is required",
@@ -3324,7 +3327,7 @@
     "colStatus": "Status",
     "colActions": "Actions",
     "you": "You",
-    "platformAdmin": "Admin",
+    "platformAdmin": "Platform admin",
     "connected": "Connected",
     "notConnected": "Not connected",
     "ownMetaApp": "Own Meta app",
@@ -3371,6 +3374,7 @@
     "loginTitle": "Login for {email}",
     "loginDesc": "Copy this message and send it to your client.",
     "shownOnce": "Shown only once. After you close this, the password cannot be shown again.",
+    "replaceLoginConfirm": "The login for {email} is still on screen and its password is shown only once. Replace it? Copy it first if you still need it.",
     "copyMessage": "Copy message",
     "copied": "Copied",
     "copyFailed": "Could not copy. Select the text and copy it yourself.",

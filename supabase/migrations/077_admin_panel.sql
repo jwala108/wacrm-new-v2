@@ -1,7 +1,8 @@
 -- ============================================================
 -- 077_admin_panel
 --
---   1. accounts.disabled_at (block a client account)
+--   1. accounts.disabled_at (block a client account; only the
+--      service role may change it)
 --   2. whatsapp_config.meta_app_id (per-account Meta App)
 --   3. platform_admins (who may use /admin)
 --   4. account_meta_app_secrets (service-only, encrypted App Secret)
@@ -17,6 +18,38 @@
 -- functions resolve column references at CREATE time.
 -- ------------------------------------------------------------
 ALTER TABLE accounts ADD COLUMN IF NOT EXISTS disabled_at TIMESTAMPTZ;
+
+-- Only the service role (the /admin block route) may set or clear
+-- disabled_at. accounts_update RLS lets account admins update every
+-- column, so without this an admin could block their own account
+-- (or a teammate admin could block the owner). Same body as 047
+-- plus the disabled_at check.
+CREATE OR REPLACE FUNCTION public.enforce_account_identity_columns()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  IF (NEW.owner_user_id IS DISTINCT FROM OLD.owner_user_id
+      OR NEW.id IS DISTINCT FROM OLD.id
+      OR NEW.created_at IS DISTINCT FROM OLD.created_at
+      OR NEW.disabled_at IS DISTINCT FROM OLD.disabled_at)
+     AND current_user = 'authenticated'
+  THEN
+    RAISE EXCEPTION
+      'owner_user_id, id, created_at and disabled_at cannot be changed directly'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION public.enforce_account_identity_columns() OWNER TO postgres;
+
+DROP TRIGGER IF EXISTS enforce_account_identity_columns ON public.accounts;
+CREATE TRIGGER enforce_account_identity_columns
+  BEFORE UPDATE ON public.accounts
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_account_identity_columns();
 
 -- ------------------------------------------------------------
 -- 2. WHATSAPP_CONFIG.META_APP_ID

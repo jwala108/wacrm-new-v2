@@ -74,3 +74,17 @@ export function appSubscriptionState(
     appIdMatch: wanted ? ids.includes(wanted) : null,
   }
 }
+
+/**
+ * Settings warning: the account saved no App ID of its own, yet its WABA
+ * is subscribed to an app other than the platform's. That app signs every
+ * delivery with a secret we don't hold, so no message would arrive.
+ * Not subscribed at all has its own message.
+ */
+export function wabaOnOtherAppWithoutAppId(
+  savedAppId: string | null | undefined,
+  sub: { subscribed: boolean | null; app_id_match: boolean | null } | null | undefined,
+): boolean {
+  if (savedAppId?.trim()) return false
+  return sub?.subscribed === true && sub.app_id_match === false
+}

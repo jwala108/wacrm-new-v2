@@ -4,6 +4,7 @@ import {
   describeWabaPhoneMismatch,
   isNumericMetaId,
   phoneNumberBelongsToWaba,
+  wabaOnOtherAppWithoutAppId,
 } from "./waba-pairing";
 
 describe("isNumericMetaId", () => {
@@ -88,5 +89,28 @@ describe("appSubscriptionState", () => {
 
   it("ignores entries without an app id", () => {
     expect(appSubscriptionState([{}], "app-1")).toEqual({ subscribed: true, appIdMatch: false });
+  });
+});
+
+describe("wabaOnOtherAppWithoutAppId", () => {
+  const otherApp = { checked: true, subscribed: true, app_id_match: false };
+
+  it("warns when no App ID is saved and the WABA is on a different app", () => {
+    expect(wabaOnOtherAppWithoutAppId(null, otherApp)).toBe(true);
+    expect(wabaOnOtherAppWithoutAppId("", otherApp)).toBe(true);
+  });
+
+  it("stays quiet once the account saved its own App ID", () => {
+    expect(wabaOnOtherAppWithoutAppId("123456789", otherApp)).toBe(false);
+  });
+
+  it("stays quiet when the platform app matches or cannot be checked", () => {
+    expect(wabaOnOtherAppWithoutAppId(null, { ...otherApp, app_id_match: true })).toBe(false);
+    expect(wabaOnOtherAppWithoutAppId(null, { ...otherApp, app_id_match: null })).toBe(false);
+    expect(wabaOnOtherAppWithoutAppId(null, null)).toBe(false);
+  });
+
+  it("leaves the not-subscribed case to its own message", () => {
+    expect(wabaOnOtherAppWithoutAppId(null, { ...otherApp, subscribed: false })).toBe(false);
   });
 });

@@ -13,6 +13,7 @@
     "signIn": "Iniciar sesión",
     "noAccount": "¿No tienes una cuenta?",
     "createAccount": "Crear cuenta",
+    "noLoginAskAdmin": "¿Aún no tienes acceso? Pídele uno a tu administrador.",
     "linkExpired": "Ese enlace expiró. Para restablecer la contraseña, usa “¿Olvidaste tu contraseña?” y pide uno nuevo; si estabas confirmando tu correo, regístrate de nuevo.",
     "linkInvalid": "No se pudo iniciar sesión con ese enlace. Si estabas confirmando tu correo, es posible que ya esté verificado; inicia sesión abajo. Para restablecer la contraseña, pide un enlace nuevo y ábrelo en el mismo navegador desde el que lo solicitaste."
   },
@@ -2059,18 +2060,19 @@
       "wabaIdNotNumeric": "El ID de la cuenta de WhatsApp Business debe contener solo dígitos. Cópialo desde Meta → WhatsApp → Configuración de la API.",
       "wabaSubscribed": "La cuenta de WhatsApp Business está suscrita a esta app: los webhooks entrantes pueden entregarse.",
       "wabaNotSubscribed": "La cuenta de WhatsApp Business no está suscrita a esta app, así que Meta no entregará webhooks entrantes. Vuelve a ingresar el token de acceso y guarda de nuevo para suscribirla.",
+      "wabaOtherApp": "Tu número está suscrito a otra app de Meta. Introduce el ID y la clave secreta de esa app, o los mensajes no llegarán.",
       "metaAppTitle": "Tu app de Meta",
       "metaAppId": "ID de la app de Meta",
       "metaAppIdPlaceholder": "p. ej. 123456789012345",
       "metaAppSecret": "Clave secreta de la app de Meta",
       "metaAppSecretPlaceholder": "Pega la clave secreta de tu app",
       "metaAppSecretSaved": "Guardada",
-      "metaAppHint": "Encuentra ambos en tu App de Meta → Configuración de la app → Básica. Déjalos vacíos para usar la app de esta plataforma.",
+      "metaAppHint": "Obligatorio si creaste tu propia app de Meta. Déjalos vacíos solo si el administrador de la plataforma configuró tu número. Encuentra ambos en tu App de Meta → Configuración de la app → Básica.",
       "metaAppOnlyThisApp": "Después de guardar, los mensajes llegarán solo a través de esta app. Asegúrate de que tu número de WhatsApp esté configurado en esta app en Meta.",
       "metaAppIdNotNumeric": "El ID de la app de Meta solo puede contener dígitos.",
       "metaAppSecretRequired": "Introduce la clave secreta de este ID de app.",
       "appWebhookFailedTitle": "Guardado, pero no se pudo configurar el webhook en tu app de Meta",
-      "appWebhookFailedDesc": "Configúralo a mano: App de Meta → WhatsApp → Configuración → Webhook. Pega estos dos valores y suscríbete al campo \"messages\".",
+      "appWebhookFailedDesc": "Configúralo a mano: App de Meta → WhatsApp → Configuración → Webhook. Pega estos dos valores y suscríbete a estos cuatro campos: \"messages\", \"message_template_status_update\", \"message_template_quality_update\", \"message_template_components_update\".",
       "appWebhookFailedToast": "Guardado, pero falló la configuración del webhook en tu app de Meta. Consulta los pasos en esta página.",
       "callbackUrl": "URL de devolución de llamada",
       "valueCopied": "Copiado al portapapeles",
@@ -2466,7 +2468,7 @@
     "signOutFailed": "No se pudo cerrar sesión. Intenta recargar la página.",
     "verifying": "Verificando invitación…",
     "tryAgain": "Intentar de nuevo",
-    "createNewAccount": "Crear una cuenta nueva en su lugar",
+    "noLoginAskAdmin": "¿Aún no tienes acceso? Pídele uno a tu administrador.",
     "signIn": "Iniciar sesión",
     "invitedTo": "Te invitaron a <account>{name}</account>",
     "joinAs": "Te unirás como <badge>{role}</badge>. Enlace válido hasta {date}.",
@@ -2975,7 +2977,8 @@
       },
       "password": {
         "tooShort": "La contraseña debe tener al menos {min} caracteres",
-        "failed": "No se pudo actualizar la contraseña"
+        "failed": "No se pudo actualizar la contraseña",
+        "notRequired": "Tu contraseña no necesita cambiarse aquí. Usa Configuración → Acceso y seguridad."
       }
     },
     "invitations": {
@@ -3092,7 +3095,7 @@
       "metaAppSecretMismatch": "Esta clave secreta no pertenece a la app que emitió el token de acceso. Copia la clave secreta de esa misma app en App de Meta → Configuración de la app → Básica.",
       "appWebhookFailed": "Meta no aceptó la configuración del webhook de tu app.",
       "metaAppIdMismatch": "Este ID de app no coincide con la app que emitió el token de acceso. Usa el ID de esa misma app (App de Meta → Configuración de la app → Básica).",
-      "metaAppTokenMismatch": "Este token de acceso pertenece a una app de Meta distinta de la del ID y la clave secreta guardados. Pega un token de esa app, o introduce el ID y la clave secreta de la app del token."
+      "metaAppTokenMismatch": "La clave secreta guardada ya no coincide con esta app de Meta. Introduce la clave secreta actual."
     },
     "media": {
       "idRequired": "El ID del archivo multimedia es obligatorio",
@@ -3324,7 +3327,7 @@
     "colStatus": "Estado",
     "colActions": "Acciones",
     "you": "Tú",
-    "platformAdmin": "Admin",
+    "platformAdmin": "Admin de la plataforma",
     "connected": "Conectado",
     "notConnected": "No conectado",
     "ownMetaApp": "App de Meta propia",
@@ -3371,6 +3374,7 @@
     "loginTitle": "Acceso para {email}",
     "loginDesc": "Copia este mensaje y envíaselo a tu cliente.",
     "shownOnce": "Se muestra solo una vez. Después de cerrarlo, la contraseña no se puede volver a ver.",
+    "replaceLoginConfirm": "El acceso de {email} sigue en pantalla y su contraseña solo se muestra una vez. ¿Reemplazarlo? Cópialo antes si aún lo necesitas.",
     "copyMessage": "Copiar mensaje",
     "copied": "Copiado",
     "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo tú.",

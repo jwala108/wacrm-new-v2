@@ -2,15 +2,18 @@
 // (platform admin only) → 200 { blocked }
 //
 // Block: set accounts.disabled_at (RLS shuts live sessions at once) and
-// ban every member in Supabase Auth (no new logins or token refresh).
-// Unblock reverses both.
+// ban every member in Supabase Auth (no new logins or token refresh),
+// except platform admins. Unblock reverses both, bans first.
 
 import { NextResponse } from "next/server";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
   accountMemberIds,
   authorizeClientAction,
   loadActionableOwner,
+  withoutPlatformAdmins,
 } from "@/lib/admin/clients";
 import { toErrorResponse } from "@/lib/auth/account";
 import { getT } from "@/lib/i18n/translate";
@@ -19,6 +22,34 @@ const t = getT("Api");
 
 /** ~100 years: Supabase Auth has no "forever". */
 const BAN_FOREVER = "876000h";
+
+async function setDisabledAt(
+  db: SupabaseClient,
+  accountId: string,
+  value: string | null,
+): Promise<boolean> {
+  const { error } = await db.from("accounts").update({ disabled_at: value }).eq("id", accountId);
+  if (error) {
+    console.error("[POST /api/admin/clients/:id/block] account update error:", error);
+    return false;
+  }
+  return true;
+}
+
+async function setBans(db: SupabaseClient, userIds: string[], banDuration: string): Promise<boolean> {
+  const results = await Promise.all(
+    userIds.map((id) => db.auth.admin.updateUserById(id, { ban_duration: banDuration })),
+  );
+  const failed = results.filter((r) => r.error);
+  if (failed.length > 0) {
+    console.error(
+      `[POST /api/admin/clients/:id/block] ${failed.length}/${userIds.length} ban updates failed:`,
+      failed.map((r) => r.error?.message),
+    );
+    return false;
+  }
+  return true;
+}
 
 export async function POST(
   request: Request,
@@ -43,27 +74,27 @@ export async function POST(
     const owner = await loadActionableOwner(db, accountId);
     if (owner instanceof Response) return owner;
 
-    const { error: updateError } = await db
-      .from("accounts")
-      .update({ disabled_at: blocked ? new Date().toISOString() : null })
-      .eq("id", accountId);
-    if (updateError) {
-      console.error("[POST /api/admin/clients/:id/block] account update error:", updateError);
-      return NextResponse.json({ error: t("admin.blockFailed") }, { status: 500 });
-    }
-
-    const banDuration = blocked ? BAN_FOREVER : "none";
-    const members = await accountMemberIds(db, accountId);
-    const results = await Promise.all(
-      members.map((id) => db.auth.admin.updateUserById(id, { ban_duration: banDuration })),
-    );
-    const failed = results.filter((r) => r.error);
-    if (failed.length > 0) {
-      console.error(
-        `[POST /api/admin/clients/:id/block] ${failed.length}/${members.length} ban updates failed:`,
-        failed.map((r) => r.error?.message),
-      );
-      return NextResponse.json({ error: t("admin.blockFailed") }, { status: 500 });
+    // Block: disabled_at first (RLS shuts live sessions at once), then
+    // bans. Unblock: lift the bans first, so a failed lift never shows
+    // the account as active.
+    if (blocked) {
+      if (!(await setDisabledAt(db, accountId, new Date().toISOString()))) {
+        return NextResponse.json({ error: t("admin.blockFailed") }, { status: 500 });
+      }
+      // Never ban a platform admin who sits on this team.
+      const members = await withoutPlatformAdmins(db, await accountMemberIds(db, accountId));
+      if (!(await setBans(db, members, BAN_FOREVER))) {
+        return NextResponse.json({ error: t("admin.blockFailed") }, { status: 500 });
+      }
+    } else {
+      // Lifting a ban is always safe, so no platform-admin filter here.
+      const members = await accountMemberIds(db, accountId);
+      if (!(await setBans(db, members, "none"))) {
+        return NextResponse.json({ error: t("admin.blockFailed") }, { status: 500 });
+      }
+      if (!(await setDisabledAt(db, accountId, null))) {
+        return NextResponse.json({ error: t("admin.blockFailed") }, { status: 500 });
+      }
     }
 
     return NextResponse.json({ blocked });

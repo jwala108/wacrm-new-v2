@@ -13,6 +13,7 @@
     "signIn": "Entrar",
     "noAccount": "Não tem uma conta?",
     "createAccount": "Criar conta",
+    "noLoginAskAdmin": "Ainda não tem login? Peça um ao seu administrador.",
     "linkExpired": "Esse link expirou. Para redefinir a senha, use “Esqueceu a senha?” para pedir um novo; se estava confirmando seu e-mail, cadastre-se novamente.",
     "linkInvalid": "Não foi possível entrar com esse link. Se estava confirmando seu e-mail, ele já pode estar verificado — basta entrar abaixo. Para redefinir a senha, peça um novo link e abra-o no mesmo navegador em que o solicitou."
   },
@@ -2059,18 +2060,19 @@
       "wabaIdNotNumeric": "O ID da conta do WhatsApp Business deve conter apenas dígitos. Copie-o em Meta → WhatsApp → Configuração da API.",
       "wabaSubscribed": "A conta do WhatsApp Business está inscrita neste app — os webhooks de entrada podem ser entregues.",
       "wabaNotSubscribed": "A conta do WhatsApp Business não está inscrita neste app, então a Meta não entregará webhooks de entrada. Informe novamente o token de acesso e salve de novo para inscrevê-la.",
+      "wabaOtherApp": "Seu número está inscrito em outro app da Meta. Informe o ID e a chave secreta desse app, ou as mensagens não chegarão.",
       "metaAppTitle": "Seu app da Meta",
       "metaAppId": "ID do app da Meta",
       "metaAppIdPlaceholder": "ex.: 123456789012345",
       "metaAppSecret": "Chave secreta do app da Meta",
       "metaAppSecretPlaceholder": "Cole a chave secreta do seu app",
       "metaAppSecretSaved": "Salva",
-      "metaAppHint": "Encontre os dois no seu App da Meta → Configurações do app → Básico. Deixe em branco para usar o app desta plataforma.",
+      "metaAppHint": "Obrigatório se você criou seu próprio app da Meta. Deixe em branco somente se o administrador da plataforma configurou o seu número. Encontre os dois no seu App da Meta → Configurações do app → Básico.",
       "metaAppOnlyThisApp": "Depois de salvar, as mensagens chegam somente por este app. Verifique se o seu número do WhatsApp está configurado neste app na Meta.",
       "metaAppIdNotNumeric": "O ID do app da Meta deve conter apenas dígitos.",
       "metaAppSecretRequired": "Informe a chave secreta deste ID de app.",
       "appWebhookFailedTitle": "Salvo, mas não foi possível configurar o webhook no seu app da Meta",
-      "appWebhookFailedDesc": "Configure manualmente: App da Meta → WhatsApp → Configuração → Webhook. Cole estes dois valores e assine o campo \"messages\".",
+      "appWebhookFailedDesc": "Configure manualmente: App da Meta → WhatsApp → Configuração → Webhook. Cole estes dois valores e assine estes quatro campos: \"messages\", \"message_template_status_update\", \"message_template_quality_update\", \"message_template_components_update\".",
       "appWebhookFailedToast": "Salvo, mas a configuração do webhook no seu app da Meta falhou. Veja os passos nesta página.",
       "callbackUrl": "URL de retorno de chamada",
       "valueCopied": "Copiado para a área de transferência",
@@ -2466,7 +2468,7 @@
     "signOutFailed": "Não foi possível sair. Tente recarregar a página.",
     "verifying": "Verificando convite…",
     "tryAgain": "Tentar novamente",
-    "createNewAccount": "Criar uma nova conta em vez disso",
+    "noLoginAskAdmin": "Ainda não tem login? Peça um ao seu administrador.",
     "signIn": "Entrar",
     "invitedTo": "Você foi convidado para <account>{name}</account>",
     "joinAs": "Você entrará como <badge>{role}</badge>. Link válido até {date}.",
@@ -2975,7 +2977,8 @@
       },
       "password": {
         "tooShort": "A senha deve ter pelo menos {min} caracteres",
-        "failed": "Não foi possível atualizar a senha"
+        "failed": "Não foi possível atualizar a senha",
+        "notRequired": "Sua senha não precisa ser alterada aqui. Use Configurações → Login e segurança."
       }
     },
     "invitations": {
@@ -3092,7 +3095,7 @@
       "metaAppSecretMismatch": "Esta chave secreta não pertence ao app que emitiu o token de acesso. Copie a chave secreta desse mesmo app em App da Meta → Configurações do app → Básico.",
       "appWebhookFailed": "A Meta não aceitou a configuração do webhook do seu app.",
       "metaAppIdMismatch": "Este ID de app não corresponde ao app que emitiu o token de acesso. Use o ID desse mesmo app (App da Meta → Configurações do app → Básico).",
-      "metaAppTokenMismatch": "Este token de acesso pertence a um app da Meta diferente do ID e da chave secreta salvos. Cole um token desse app ou informe o ID e a chave secreta do app do token."
+      "metaAppTokenMismatch": "A chave secreta salva não corresponde mais a este app da Meta. Informe a chave secreta atual."
     },
     "media": {
       "idRequired": "O ID da mídia é obrigatório",
@@ -3324,7 +3327,7 @@
     "colStatus": "Status",
     "colActions": "Ações",
     "you": "Você",
-    "platformAdmin": "Admin",
+    "platformAdmin": "Admin da plataforma",
     "connected": "Conectado",
     "notConnected": "Não conectado",
     "ownMetaApp": "App da Meta próprio",
@@ -3371,6 +3374,7 @@
     "loginTitle": "Acesso de {email}",
     "loginDesc": "Copie esta mensagem e envie para o seu cliente.",
     "shownOnce": "Exibida apenas uma vez. Depois de fechar, a senha não pode ser vista de novo.",
+    "replaceLoginConfirm": "O login de {email} ainda está na tela e a senha é mostrada só uma vez. Substituir? Copie antes se ainda precisar dele.",
     "copyMessage": "Copiar mensagem",
     "copied": "Copiado",
     "copyFailed": "Não foi possível copiar. Selecione o texto e copie manualmente.",

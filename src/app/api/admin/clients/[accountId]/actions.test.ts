@@ -240,6 +240,26 @@ describe("POST block", () => {
     const res = await call(blockPOST, A_C1, { blocked: true });
     expect(res.status).toBe(500);
   });
+
+  it("unblock lifts the bans first: a failed lift leaves the account blocked", async () => {
+    h.db.state.failAuth.add("updateUserById");
+    const res = await call(blockPOST, A_C2, { blocked: false });
+    expect(res.status).toBe(500);
+    expect(h.db.tables.accounts.find((a) => a.id === A_C2)?.disabled_at).toBe(
+      "2026-12-01T00:00:00Z",
+    );
+    expect(h.db.state.writes.filter((w) => w.table === "accounts")).toEqual([]);
+  });
+
+  it("does not ban a team member who is a platform admin", async () => {
+    h.db.tables.platform_admins.push({ user_id: U_C1B });
+    const res = await call(blockPOST, A_C1, { blocked: true });
+    expect(res.status).toBe(200);
+    const bans = h.db.state.authCalls
+      .filter((c) => c.method === "updateUserById")
+      .map((c) => c.args);
+    expect(bans).toEqual([[U_C1, { ban_duration: "876000h" }]]);
+  });
 });
 
 describe("POST open", () => {

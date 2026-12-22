@@ -29,6 +29,7 @@ import {
   type SupabaseClient,
 } from "@supabase/supabase-js";
 
+import { deleteNewUser } from "@/lib/auth/delete-new-user";
 import { hashInviteToken } from "@/lib/auth/invitations";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
 import { getT } from "@/lib/i18n/translate";
@@ -87,22 +88,6 @@ async function personalAccountId(db: SupabaseClient, userId: string): Promise<st
   } catch (err) {
     console.error("[invite-signup] bootstrap check error:", (err as Error)?.message);
     return null;
-  }
-}
-
-/**
- * Undo a user this request just created. accounts.owner_user_id is
- * ON DELETE RESTRICT, so their (brand-new, empty) personal account goes
- * first; the profile cascades with it.
- */
-async function deleteNewUser(db: SupabaseClient, userId: string): Promise<void> {
-  const acc = await db.from("accounts").delete().eq("owner_user_id", userId);
-  if (acc.error) {
-    console.error("[invite-signup] delete personal account error:", userId, acc.error.message);
-  }
-  const del = await db.auth.admin.deleteUser(userId);
-  if (del.error) {
-    console.error("[invite-signup] deleteUser error:", userId, del.error.message);
   }
 }
 
@@ -168,7 +153,7 @@ export async function POST(
   // handle_new_user swallows its own errors; redeem needs the profile.
   if (!(await personalAccountId(db, userId))) {
     console.error("[invite-signup] signup trigger left no profile/account for", userId);
-    await deleteNewUser(db, userId);
+    await deleteNewUser(db, userId, "[invite-signup]");
     return bad(t("invitations.signupFailed"), 500);
   }
 
@@ -180,7 +165,7 @@ export async function POST(
   const signIn = await asUser.auth.signInWithPassword({ email, password });
   if (signIn.error || !signIn.data.session) {
     console.error("[invite-signup] sign-in error for", userId, signIn.error?.message);
-    await deleteNewUser(db, userId);
+    await deleteNewUser(db, userId, "[invite-signup]");
     return bad(t("invitations.signupFailed"), 500);
   }
 
@@ -189,7 +174,7 @@ export async function POST(
   });
   if (redeem.error) {
     console.error("[invite-signup] redeem error for", userId, redeem.error.code, redeem.error.message);
-    await deleteNewUser(db, userId);
+    await deleteNewUser(db, userId, "[invite-signup]");
     return redeemErrorToResponse(redeem.error);
   }
 

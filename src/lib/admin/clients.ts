@@ -199,6 +199,20 @@ export async function accountMemberIds(
   return rows.map((r) => r.user_id);
 }
 
+/** The given user ids minus platform admins: blocking never bans an admin. */
+export async function withoutPlatformAdmins(
+  db: SupabaseClient,
+  userIds: string[],
+): Promise<string[]> {
+  if (userIds.length === 0) return [];
+  const rows = check(
+    await db.from("platform_admins").select("user_id").in("user_id", userIds),
+    "platform_admins",
+  ) as { user_id: string }[];
+  const admins = new Set(rows.map((r) => r.user_id));
+  return userIds.filter((id) => !admins.has(id));
+}
+
 /**
  * Every account for the Admin page, minus leftovers: an account is left
  * out when its owner has no profile, or the owner's profile belongs to

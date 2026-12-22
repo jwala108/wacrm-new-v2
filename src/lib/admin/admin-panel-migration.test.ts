@@ -51,6 +51,16 @@ describe("077_admin_panel migration", () => {
     );
   });
 
+  it("stops signed-in account admins from changing accounts.disabled_at", () => {
+    const body = functionBody("enforce_account_identity_columns");
+    expect(body).toMatch(/new\.disabled_at\s+is\s+distinct\s+from\s+old\.disabled_at/i);
+    expect(body).toMatch(/current_user\s*=\s*'authenticated'/i);
+    expect(body).toMatch(/new\.owner_user_id\s+is\s+distinct\s+from\s+old\.owner_user_id/i);
+    expect(sql).toMatch(
+      /create\s+trigger\s+enforce_account_identity_columns\s+before\s+update\s+on\s+(?:public\.)?accounts\s+for\s+each\s+row\s+execute\s+function\s+(?:public\.)?enforce_account_identity_columns\(\)/i,
+    );
+  });
+
   it("lets signed-in users check whether their account is blocked", () => {
     expect(sql).toMatch(/grant\s+execute\s+on\s+function\s+public\.current_account_blocked\(\)\s+to\s+authenticated/i);
   });

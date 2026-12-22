@@ -13,6 +13,7 @@ import { NextResponse } from "next/server";
 import { authorizeAdmin, listClients } from "@/lib/admin/clients";
 import { generateTempPassword } from "@/lib/admin/temp-password";
 import { toErrorResponse } from "@/lib/auth/account";
+import { deleteNewUser } from "@/lib/auth/delete-new-user";
 import { getT } from "@/lib/i18n/translate";
 import { siteBaseUrl } from "@/lib/site-url";
 
@@ -115,10 +116,7 @@ export async function POST(request: Request) {
 
     if (!accountId) {
       console.error("[POST /api/admin/clients] signup trigger left no profile/account for", userId);
-      const del = await db.auth.admin.deleteUser(userId);
-      if (del.error) {
-        console.error("[POST /api/admin/clients] deleteUser error:", del.error.message);
-      }
+      await deleteNewUser(db, userId, "[POST /api/admin/clients]");
       return NextResponse.json({ error: t("admin.createFailed") }, { status: 500 });
     }
 

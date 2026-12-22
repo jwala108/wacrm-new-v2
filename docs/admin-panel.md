@@ -36,9 +36,14 @@ not change anything for your own CRM, so you can do it any time.
    see **one row**. If you see none, the email does not match your
    login. Fix the email and run the insert line again.
 
-**Step 3. Deploy.** Merge the `admin-panel` branch into `main`, or push
-it to `main`. Vercel deploys it by itself. Wait until the deploy shows
-**Ready** in the Vercel dashboard.
+**Step 3. Deploy.** Go to your repository on **GitHub** → **Pull
+requests** → open the pull request for `admin-panel` → click **Merge
+pull request** → **Confirm merge**. (If there is no pull request, merge
+the `admin-panel` branch into `main` yourself.) Vercel deploys it by
+itself. Wait until the deploy shows **Ready** in the Vercel dashboard.
+
+If **Settings** → **WhatsApp** says it cannot load after deploying, you
+skipped Step 1 (run 077). Go back and run Step 1 now.
 
 **Step 4. Test with a pretend client.**
 
@@ -50,8 +55,11 @@ it to `main`. Vercel deploys it by itself. Wait until the deploy shows
 4. Open an **Incognito** (private) window and sign in with the email
    and temporary password from the message. It should ask you to set a
    new password. Do that.
-5. Back in your normal window, try **Block** on the test client, then
-   **Unblock**.
+5. Back in your normal window, click **Block** on the test client.
+6. While the test client is blocked, try signing in as them again from
+   a new **Incognito** window. It should **fail**.
+7. Then either click **Unblock**, or leave the test client blocked. Both
+   are fine.
 
 **Step 5. Turn off public sign-up.** Do this only after Step 4 worked.
 
@@ -92,9 +100,15 @@ Send them these steps.
    new password (at least 8 characters).
 2. **Create a Meta App.** Go to developers.facebook.com → **My Apps** →
    **Create App**, and add the **WhatsApp** product.
+
+   Then switch the app to **Live** mode: use the **App Mode** toggle at
+   the top of the Meta app dashboard. If the app stays in Development
+   mode, real customer messages may not be delivered (only Meta's test
+   webhooks arrive).
 3. **Get a permanent access token.** In Meta Business Settings, create
-   a **System User**, give it the app, and generate a token with these
-   three permissions:
+   a **System User**. Assign it **both** the Meta app **and** the
+   WhatsApp account (WABA), each with **full control**. Then generate a
+   token for that app with these three permissions:
    - `whatsapp_business_messaging`
    - `whatsapp_business_management`
    - `whatsapp_business_manage_events`
