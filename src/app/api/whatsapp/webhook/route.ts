@@ -21,10 +21,10 @@ import {
   recordCtwaClick,
 } from '@/lib/contacts/referral-source'
 import {
-  verifyMetaWebhookSignature,
   verifyTokenMatches,
   type WebhookSigner,
 } from '@/lib/whatsapp/webhook-signature'
+import { resolveWebhookSigner } from '@/lib/whatsapp/account-signature'
 import { isSignedByAccountApp } from '@/lib/whatsapp/app-binding'
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
@@ -259,7 +259,7 @@ export async function POST(request: Request) {
   }
   const signature = request.headers.get('x-hub-signature-256')
 
-  const signer = verifyMetaWebhookSignature(rawBody, signature)
+  const signer = await resolveWebhookSigner(supabaseAdmin(), rawBody, signature)
   if (!signer) {
     // 401 (not 200) — we want Meta's delivery dashboard to show failures
     // loudly if a misconfiguration causes signatures to stop matching,

@@ -275,7 +275,7 @@ vi.mock('@/lib/contacts/dedupe', () => ({
 }))
 
 vi.mock('@/lib/whatsapp/webhook-signature', () => ({
-  verifyMetaWebhookSignature: () => ({ secret: 'app-secret', hasOtherApps: false }),
+  verifyMetaWebhookSignature: () => ({ secret: 'app-secret', hasOtherApps: false, source: 'env' }),
 }))
 vi.mock('@/lib/whatsapp/template-webhook', () => ({
   isTemplateWebhookField: (field: string) =>
@@ -1144,7 +1144,7 @@ describe('template-lifecycle webhooks: WABA id is threaded to the handler (#534)
       field: 'message_template_status_update',
       value,
       wabaId: 'WABA-1',
-      signer: { secret: 'app-secret', hasOtherApps: false },
+      signer: { secret: 'app-secret', hasOtherApps: false, source: 'env' },
     })
     // A template event must not fall through to the messaging branch.
     expect(h.state.upsertCalls).toHaveLength(0)

@@ -39,7 +39,7 @@ export function parseAppSecrets(raw: string | undefined): string[] {
     .filter((s) => s.length > 0)
 }
 
-function signatureMatches(rawBody: string, signatureHeader: string, secret: string): boolean {
+export function signatureMatches(rawBody: string, signatureHeader: string, secret: string): boolean {
   const expected =
     'sha256=' +
     crypto.createHmac('sha256', secret).update(rawBody).digest('hex')
@@ -54,6 +54,12 @@ function signatureMatches(rawBody: string, signatureHeader: string, secret: stri
 export interface WebhookSigner {
   secret: string
   hasOtherApps: boolean
+  /**
+   * `env`: one of the `META_APP_SECRET` secrets signed the delivery.
+   * `account`: a secret an account saved in `account_meta_app_secrets`
+   * signed it (see `./account-signature`).
+   */
+  source: 'env' | 'account'
 }
 
 export function verifyMetaWebhookSignature(
@@ -82,7 +88,7 @@ export function verifyMetaWebhookSignature(
     if (signatureMatches(rawBody, signatureHeader, secret)) signingSecret = secret
   }
   if (signingSecret === null) return null
-  return { secret: signingSecret, hasOtherApps: secrets.length > 1 }
+  return { secret: signingSecret, hasOtherApps: secrets.length > 1, source: 'env' }
 }
 
 export function verifyTokenMatches(stored: string, presented: string): boolean {

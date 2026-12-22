@@ -10,7 +10,7 @@ type SelectResult = {
   error: { message: string; code?: string } | null;
 };
 
-const SINGLE_APP = { secret: 'app-secret', hasOtherApps: false };
+const SINGLE_APP = { secret: 'app-secret', hasOtherApps: false, source: 'env' as const };
 const CONFIG = { account_id: 'acc-1', user_id: 'admin-1' };
 
 function makeSupabaseStub(
