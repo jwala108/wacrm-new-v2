@@ -2396,7 +2396,8 @@
     "haveAccount": "¿Ya tienes una cuenta?",
     "signIn": "Iniciar sesión",
     "closedTitle": "Los registros están cerrados",
-    "closedBody": "El administrador crea las cuentas nuevas. Si te invitaron a un equipo, abre el enlace de invitación que recibiste."
+    "closedBody": "El administrador crea las cuentas nuevas. Si te invitaron a un equipo, abre el enlace de invitación que recibiste.",
+    "genericError": "Algo salió mal. Inténtalo de nuevo."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Revisa tu correo",

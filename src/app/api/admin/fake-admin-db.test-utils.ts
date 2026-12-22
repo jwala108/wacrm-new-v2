@@ -38,7 +38,7 @@ export function createFakeAdminDb(opts: FakeDbOptions = {}) {
     /** Every auth.admin call, in order. */
     authCalls: [] as { method: string; args: unknown[] }[],
     /** Every insert / update, in order. */
-    writes: [] as { table: string; op: "insert" | "update"; values: Row }[],
+    writes: [] as { table: string; op: "insert" | "update" | "delete"; values: Row }[],
     /** Next createUser fails with this error. */
     createUserError: null as FakeAuthError | null,
     /** createUser skips the handle_new_user trigger (account + profile). */
@@ -47,6 +47,8 @@ export function createFakeAdminDb(opts: FakeDbOptions = {}) {
     failInsert: new Set<string>(),
     /** Updates on these tables fail. */
     failUpdate: new Set<string>(),
+    /** Deletes on these tables fail. */
+    failDelete: new Set<string>(),
     /** auth.admin methods that fail. */
     failAuth: new Set<string>(),
     nextId: 1,
@@ -63,7 +65,7 @@ export function createFakeAdminDb(opts: FakeDbOptions = {}) {
   }
 
   function from(table: string) {
-    let op: "select" | "insert" | "update" = "select";
+    let op: "select" | "insert" | "update" | "delete" = "select";
     let values: Row | Row[] | null = null;
     let head = false;
     let count: "exact" | null = null;
@@ -93,6 +95,21 @@ export function createFakeAdminDb(opts: FakeDbOptions = {}) {
         }
         for (const r of rows) Object.assign(r, values);
         state.writes.push({ table, op: "update", values: { ...(values as Row) } });
+        return { data: null, error: null };
+      }
+
+      if (op === "delete") {
+        if (state.failDelete.has(table)) {
+          return { data: null, error: { message: `delete ${table} failed` } };
+        }
+        const doomed = new Set(rows);
+        tables[table] = rowsOf(table).filter((r) => !doomed.has(r));
+        for (const r of rows) state.writes.push({ table, op: "delete", values: { ...r } });
+        // profiles.account_id → accounts(id) ON DELETE CASCADE
+        if (table === "accounts") {
+          const ids = new Set(rows.map((r) => r.id));
+          tables.profiles = rowsOf("profiles").filter((p) => !ids.has(p.account_id));
+        }
         return { data: null, error: null };
       }
 
@@ -133,6 +150,10 @@ export function createFakeAdminDb(opts: FakeDbOptions = {}) {
       update(v: Row) {
         op = "update";
         values = v;
+        return builder;
+      },
+      delete() {
+        op = "delete";
         return builder;
       },
       eq(col: string, val: unknown) {
@@ -255,6 +276,13 @@ export function createFakeAdminDb(opts: FakeDbOptions = {}) {
     },
     async deleteUser(id: string) {
       state.authCalls.push({ method: "deleteUser", args: [id] });
+      // accounts.owner_user_id → auth.users(id) ON DELETE RESTRICT
+      if (rowsOf("accounts").some((a) => a.owner_user_id === id)) {
+        return {
+          data: null,
+          error: { message: 'update or delete on table "users" violates foreign key constraint', status: 500 },
+        };
+      }
       users.delete(id);
       return { data: null, error: null };
     },

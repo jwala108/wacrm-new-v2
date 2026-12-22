@@ -2396,7 +2396,8 @@
     "haveAccount": "이미 계정이 있으신가요?",
     "signIn": "로그인",
     "closedTitle": "회원가입이 닫혀 있습니다",
-    "closedBody": "새 계정은 관리자가 만듭니다. 팀에 초대받았다면 받은 초대 링크를 여세요."
+    "closedBody": "새 계정은 관리자가 만듭니다. 팀에 초대받았다면 받은 초대 링크를 여세요.",
+    "genericError": "문제가 발생했습니다. 다시 시도하세요."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "이메일을 확인하세요",

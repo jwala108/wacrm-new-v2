@@ -2396,7 +2396,8 @@
     "haveAccount": "Já tem uma conta?",
     "signIn": "Entrar",
     "closedTitle": "Os cadastros estão fechados",
-    "closedBody": "As novas contas são criadas pelo administrador. Se você foi convidado para uma equipe, abra o link de convite que recebeu."
+    "closedBody": "As novas contas são criadas pelo administrador. Se você foi convidado para uma equipe, abra o link de convite que recebeu.",
+    "genericError": "Algo deu errado. Tente novamente."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Verifique seu e-mail",

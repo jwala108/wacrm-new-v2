@@ -100,7 +100,7 @@ function InviteSignupForm({ inviteToken }: { inviteToken: string }) {
     setLoading(true);
 
     // Sign-up is disabled in Supabase, so the server creates the
-    // (already confirmed) login after checking the invite is live.
+    // (already confirmed) login and redeems the invite with it.
     const token = encodeURIComponent(inviteToken);
     let res: Response;
     try {
@@ -109,14 +109,14 @@ function InviteSignupForm({ inviteToken }: { inviteToken: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ full_name: fullName, email, password }),
       });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+    } catch {
+      setError(t("genericError"));
       setLoading(false);
       return;
     }
     if (!res.ok) {
       const body = (await res.json().catch(() => null)) as { error?: string } | null;
-      setError(body?.error ?? res.statusText);
+      setError(body?.error ?? t("genericError"));
       setLoading(false);
       return;
     }
@@ -127,12 +127,15 @@ function InviteSignupForm({ inviteToken }: { inviteToken: string }) {
       password,
     });
     if (error) {
-      setError(error.message);
-      setLoading(false);
+      // The login exists and is already on the team: signing in by hand works.
+      router.push("/login");
       return;
     }
 
-    router.push(`/join/${token}`);
+    // Full-page navigation, like /login (issue #365): a soft navigation can
+    // reach the middleware before it sees the new session cookies.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- deliberate full reload so the auth cookies reach the middleware
+    window.location.href = "/dashboard";
   };
 
   return (

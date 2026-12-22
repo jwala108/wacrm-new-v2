@@ -2396,7 +2396,8 @@
     "haveAccount": "Already have an account?",
     "signIn": "Sign in",
     "closedTitle": "Sign-ups are closed",
-    "closedBody": "New accounts are created by the administrator. If you were invited to a team, open the invitation link you received."
+    "closedBody": "New accounts are created by the administrator. If you were invited to a team, open the invitation link you received.",
+    "genericError": "Something went wrong. Please try again."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Check your email",

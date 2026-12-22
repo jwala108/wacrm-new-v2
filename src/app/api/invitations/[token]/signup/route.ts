@@ -6,17 +6,28 @@
 // live team invite gets their login here instead, through the admin
 // API (which ignores that switch). The email is marked confirmed:
 // the invite link itself is the proof the inviter wanted them in.
-// The client then signs in and redeems at /join/<token>.
+//
+// The invite is redeemed here, before answering, so one link yields
+// one login: a second sign-up on it fails at peek. `redeem_invitation`
+// needs `auth.uid()`, so we sign in as the new user on a stateless
+// client (no cookies, nothing persisted). Any failure after the user
+// exists deletes it again, so no stray personal CRM is left for the
+// admin panel to list as a client. The browser then signs in itself.
 //
 // Body: { full_name, email, password } → { ok: true }
 //   - 400 invalid body / invite not_found, expired or used
-//   - 409 email already registered
+//   - 409 email already registered / redeem conflict
 //   - 429 rate limited (per IP, same budget as redeem)
 //
-// The password is never logged.
+// The password, session and tokens are never logged or returned.
 // ============================================================
 
 import { NextResponse } from "next/server";
+import {
+  createClient as createStatelessClient,
+  type PostgrestError,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
 
 import { hashInviteToken } from "@/lib/auth/invitations";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
@@ -47,6 +58,52 @@ function isEmailTaken(error: { message?: string; code?: string }): boolean {
 
 function bad(error: string, status = 400): NextResponse {
   return NextResponse.json({ error }, { status });
+}
+
+/** Like the redeem route: 22023 invite unusable → 400, 23505 conflict → 409. */
+function redeemErrorToResponse(err: PostgrestError): NextResponse {
+  if (err.code === "22023") return bad(t("invitations.inviteInvalid"));
+  if (err.code === "23505") return bad(err.message, 409);
+  return bad(t("invitations.signupFailed"), 500);
+}
+
+/** The personal account handle_new_user made, if it made both rows. */
+async function personalAccountId(db: SupabaseClient, userId: string): Promise<string | null> {
+  try {
+    const profile = await db
+      .from("profiles")
+      .select("account_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    const accountId = (profile.data as { account_id: string } | null)?.account_id;
+    if (profile.error || !accountId) return null;
+    const account = await db
+      .from("accounts")
+      .select("id")
+      .eq("id", accountId)
+      .eq("owner_user_id", userId)
+      .maybeSingle();
+    return !account.error && account.data ? accountId : null;
+  } catch (err) {
+    console.error("[invite-signup] bootstrap check error:", (err as Error)?.message);
+    return null;
+  }
+}
+
+/**
+ * Undo a user this request just created. accounts.owner_user_id is
+ * ON DELETE RESTRICT, so their (brand-new, empty) personal account goes
+ * first; the profile cascades with it.
+ */
+async function deleteNewUser(db: SupabaseClient, userId: string): Promise<void> {
+  const acc = await db.from("accounts").delete().eq("owner_user_id", userId);
+  if (acc.error) {
+    console.error("[invite-signup] delete personal account error:", userId, acc.error.message);
+  }
+  const del = await db.auth.admin.deleteUser(userId);
+  if (del.error) {
+    console.error("[invite-signup] deleteUser error:", userId, del.error.message);
+  }
 }
 
 export async function POST(
@@ -94,7 +151,8 @@ export async function POST(
     return bad(t("invitations.inviteInvalid"));
   }
 
-  const { data, error } = await supabaseAdmin().auth.admin.createUser({
+  const db = supabaseAdmin();
+  const { data, error } = await db.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
@@ -104,6 +162,35 @@ export async function POST(
     if (error && isEmailTaken(error)) return bad(t("invitations.emailExists"), 409);
     console.error("[invite-signup] createUser error:", error?.message);
     return bad(t("invitations.signupFailed"), 500);
+  }
+  const userId = data.user.id;
+
+  // handle_new_user swallows its own errors; redeem needs the profile.
+  if (!(await personalAccountId(db, userId))) {
+    console.error("[invite-signup] signup trigger left no profile/account for", userId);
+    await deleteNewUser(db, userId);
+    return bad(t("invitations.signupFailed"), 500);
+  }
+
+  const asUser = createStatelessClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const signIn = await asUser.auth.signInWithPassword({ email, password });
+  if (signIn.error || !signIn.data.session) {
+    console.error("[invite-signup] sign-in error for", userId, signIn.error?.message);
+    await deleteNewUser(db, userId);
+    return bad(t("invitations.signupFailed"), 500);
+  }
+
+  const redeem = await asUser.rpc("redeem_invitation", {
+    p_token_hash: hashInviteToken(token),
+  });
+  if (redeem.error) {
+    console.error("[invite-signup] redeem error for", userId, redeem.error.code, redeem.error.message);
+    await deleteNewUser(db, userId);
+    return redeemErrorToResponse(redeem.error);
   }
 
   return NextResponse.json({ ok: true });
