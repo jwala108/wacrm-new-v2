@@ -3087,6 +3087,23 @@
       "submitFailed": "Failed to submit template.",
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
+    },
+    "admin": {
+      "invalidAccountId": "Invalid account id",
+      "clientNotFound": "Client not found",
+      "protectedAccount": "You cannot do this to your own account or another platform admin's account",
+      "nameRequired": "Name is required",
+      "nameTooLong": "Name must be {max} characters or fewer",
+      "emailInvalid": "Enter a valid email address",
+      "emailExists": "A user with this email already exists",
+      "createFailed": "Could not create the client",
+      "loadFailed": "Failed to load clients",
+      "resetFailed": "Could not reset the password",
+      "blockedInvalid": "'blocked' must be true or false",
+      "blockFailed": "Could not update the block",
+      "openBlocked": "This client is blocked. Unblock them first.",
+      "openPasswordPending": "This client has not changed their temporary password yet",
+      "openFailed": "Could not create the sign-in link"
     }
   },
   "LeadStages": {

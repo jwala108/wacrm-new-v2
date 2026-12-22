@@ -3087,6 +3087,23 @@
       "submitFailed": "Falha ao enviar o modelo.",
       "metaApiStatus": "Erro da API da Meta: {status}",
       "syncFailed": "Falha ao sincronizar os modelos"
+    },
+    "admin": {
+      "invalidAccountId": "ID de conta inválido",
+      "clientNotFound": "Cliente não encontrado",
+      "protectedAccount": "Você não pode fazer isso com a sua própria conta nem com a conta de outro administrador da plataforma",
+      "nameRequired": "O nome é obrigatório",
+      "nameTooLong": "O nome deve ter {max} caracteres ou menos",
+      "emailInvalid": "Informe um e-mail válido",
+      "emailExists": "Já existe um usuário com este e-mail",
+      "createFailed": "Não foi possível criar o cliente",
+      "loadFailed": "Falha ao carregar os clientes",
+      "resetFailed": "Não foi possível redefinir a senha",
+      "blockedInvalid": "'blocked' deve ser true ou false",
+      "blockFailed": "Não foi possível atualizar o bloqueio",
+      "openBlocked": "Este cliente está bloqueado. Desbloqueie-o primeiro.",
+      "openPasswordPending": "Este cliente ainda não trocou a senha temporária",
+      "openFailed": "Não foi possível criar o link de acesso"
     }
   },
   "LeadStages": {

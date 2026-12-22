@@ -3087,6 +3087,23 @@
       "submitFailed": "Error al enviar la plantilla.",
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
+    },
+    "admin": {
+      "invalidAccountId": "ID de cuenta no válido",
+      "clientNotFound": "Cliente no encontrado",
+      "protectedAccount": "No puedes hacer esto con tu propia cuenta ni con la cuenta de otro administrador de la plataforma",
+      "nameRequired": "El nombre es obligatorio",
+      "nameTooLong": "El nombre debe tener {max} caracteres o menos",
+      "emailInvalid": "Introduce un correo electrónico válido",
+      "emailExists": "Ya existe un usuario con este correo electrónico",
+      "createFailed": "No se pudo crear el cliente",
+      "loadFailed": "No se pudieron cargar los clientes",
+      "resetFailed": "No se pudo restablecer la contraseña",
+      "blockedInvalid": "'blocked' debe ser true o false",
+      "blockFailed": "No se pudo actualizar el bloqueo",
+      "openBlocked": "Este cliente está bloqueado. Desbloquéalo primero.",
+      "openPasswordPending": "Este cliente aún no ha cambiado su contraseña temporal",
+      "openFailed": "No se pudo crear el enlace de inicio de sesión"
     }
   },
   "LeadStages": {
