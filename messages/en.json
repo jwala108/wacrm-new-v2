@@ -3081,7 +3081,9 @@
       "metaAppIdRequired": "Enter the Meta App ID that this App Secret belongs to.",
       "metaAppSecretRequired": "Enter the App Secret for this Meta App ID (Meta App → App settings → Basic).",
       "metaAppSecretMismatch": "This App Secret does not belong to the app that issued the access token. Copy the secret of that same app from Meta App → App settings → Basic.",
-      "appWebhookFailed": "Meta did not accept the webhook setup for your app."
+      "appWebhookFailed": "Meta did not accept the webhook setup for your app.",
+      "metaAppIdMismatch": "This App ID does not match the app that issued the access token. Use the App ID of that same app (Meta App → App settings → Basic).",
+      "metaAppTokenMismatch": "This access token belongs to a different Meta app than the saved App ID/Secret. Paste a token from that app, or enter the App ID and App Secret of the token's app."
     },
     "media": {
       "idRequired": "Media ID is required",

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   INTERACTIVE_LIMITS,
+  checkAppSecretOwnsToken,
+  inspectAppSecretAndToken,
   sendInteractiveButtons,
   sendInteractiveList,
   subscribeAppWebhook,
@@ -326,5 +328,57 @@ describe("subscribeAppWebhook", () => {
     );
 
     await expect(subscribeAppWebhook(ARGS)).rejects.toThrow(/Callback verification failed/);
+  });
+});
+
+describe("inspectAppSecretAndToken", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function stubMeta(debugToken: Response | (() => Response), appId: string | null = "777") {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (new URL(url).pathname.endsWith("/app")) {
+          return appId
+            ? new Response(JSON.stringify({ id: appId }), { status: 200 })
+            : new Response("{}", { status: 400 });
+        }
+        return typeof debugToken === "function" ? debugToken() : debugToken;
+      }),
+    );
+  }
+
+  it("returns the token's app id alongside 'owner'", async () => {
+    stubMeta(new Response(JSON.stringify({ data: { app_id: "777" } }), { status: 200 }));
+
+    const result = await inspectAppSecretAndToken({ accessToken: "tok", appSecret: "s" });
+
+    expect(result).toEqual({ ownership: "owner", tokenAppId: "777" });
+  });
+
+  it("keeps the token's app id when the secret is not that app's", async () => {
+    stubMeta(new Response(JSON.stringify({ error: { message: "bad", code: 190 } }), { status: 400 }));
+
+    const result = await inspectAppSecretAndToken({ accessToken: "tok", appSecret: "s" });
+
+    expect(result).toEqual({ ownership: "not_owner", tokenAppId: "777" });
+  });
+
+  it("answers unknown with no app id when Meta can't name the token's app", async () => {
+    stubMeta(new Response("{}", { status: 200 }), null);
+
+    const result = await inspectAppSecretAndToken({ accessToken: "tok", appSecret: "s" });
+
+    expect(result).toEqual({ ownership: "unknown", tokenAppId: null });
+  });
+
+  it("checkAppSecretOwnsToken still returns only the ownership", async () => {
+    stubMeta(new Response(JSON.stringify({ error: { message: "bad", code: 190 } }), { status: 400 }));
+
+    await expect(checkAppSecretOwnsToken({ accessToken: "tok", appSecret: "s" })).resolves.toBe(
+      "not_owner",
+    );
   });
 });

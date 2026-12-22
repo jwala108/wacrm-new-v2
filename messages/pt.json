@@ -3081,7 +3081,9 @@
       "metaAppIdRequired": "Informe o ID do app da Meta ao qual esta chave secreta pertence.",
       "metaAppSecretRequired": "Informe a chave secreta deste ID de app da Meta (App da Meta → Configurações do app → Básico).",
       "metaAppSecretMismatch": "Esta chave secreta não pertence ao app que emitiu o token de acesso. Copie a chave secreta desse mesmo app em App da Meta → Configurações do app → Básico.",
-      "appWebhookFailed": "A Meta não aceitou a configuração do webhook do seu app."
+      "appWebhookFailed": "A Meta não aceitou a configuração do webhook do seu app.",
+      "metaAppIdMismatch": "Este ID de app não corresponde ao app que emitiu o token de acesso. Use o ID desse mesmo app (App da Meta → Configurações do app → Básico).",
+      "metaAppTokenMismatch": "Este token de acesso pertence a um app da Meta diferente do ID e da chave secreta salvos. Cole um token desse app ou informe o ID e a chave secreta do app do token."
     },
     "media": {
       "idRequired": "O ID da mídia é obrigatório",

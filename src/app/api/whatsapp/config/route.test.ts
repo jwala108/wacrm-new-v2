@@ -12,6 +12,11 @@ const secretUpserts: Record<string, unknown>[] = []
 const secretUpsertOptions: unknown[] = []
 let secretDeletes = 0
 let storedSecret: { meta_app_secret: string } | null = null
+let secretTableCalls = 0
+let failSecretUpsert = false
+let failConfigWrite = false
+// `table:op` for every service-role write, in call order.
+const writeLog: string[] = []
 
 const STORED_CONFIG = {
   id: 'cfg-1',
@@ -91,6 +96,8 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient: vi.fn(() => ({
     from: vi.fn((table: string) => {
       serviceRole.lookups += 1
+      if (table === 'account_meta_app_secrets') secretTableCalls += 1
+      let op = 'select'
       const b: Record<string, unknown> = {}
       for (const m of ['select', 'neq']) b[m] = vi.fn(() => b)
       b.eq = vi.fn((column: string, value: unknown) => {
@@ -98,14 +105,20 @@ vi.mock('@supabase/supabase-js', () => ({
         return b
       })
       b.insert = vi.fn((row: Record<string, unknown>) => {
+        op = 'insert'
+        writeLog.push(`${table}:insert`)
         if (table === 'whatsapp_config') configInserts.push(row)
         return b
       })
       b.update = vi.fn((patch: Record<string, unknown>) => {
+        op = 'update'
+        writeLog.push(`${table}:update`)
         if (table === 'whatsapp_config') configUpdates.push(patch)
         return b
       })
       b.upsert = vi.fn((row: Record<string, unknown>, options: unknown) => {
+        op = 'upsert'
+        writeLog.push(`${table}:upsert`)
         if (table === 'account_meta_app_secrets') {
           secretUpserts.push(row)
           secretUpsertOptions.push(options)
@@ -113,6 +126,8 @@ vi.mock('@supabase/supabase-js', () => ({
         return b
       })
       b.delete = vi.fn(() => {
+        op = 'delete'
+        writeLog.push(`${table}:delete`)
         if (table === 'account_meta_app_secrets') secretDeletes += 1
         return b
       })
@@ -120,7 +135,16 @@ vi.mock('@supabase/supabase-js', () => ({
         data: table === 'account_meta_app_secrets' ? storedSecret : null,
         error: null,
       }))
-      b.then = (resolve: (v: unknown) => unknown) => resolve({ data: null, error: null })
+      const failure = () => {
+        if (table === 'whatsapp_config' && (op === 'insert' || op === 'update') && failConfigWrite) {
+          return { message: 'config write failed' }
+        }
+        if (table === 'account_meta_app_secrets' && op === 'upsert' && failSecretUpsert) {
+          return { message: 'secret write failed' }
+        }
+        return null
+      }
+      b.then = (resolve: (v: unknown) => unknown) => resolve({ data: null, error: failure() })
       return b
     }),
   })),
@@ -137,7 +161,12 @@ const meta = vi.hoisted(() => ({
   registerPhoneNumber: vi.fn(async () => ({ success: true })),
   subscribeWabaToApp: vi.fn(async () => ({ success: true })),
   getSubscribedApps: vi.fn(async (): Promise<unknown[]> => []),
-  checkAppSecretOwnsToken: vi.fn(async (): Promise<string> => 'owner'),
+  inspectAppSecretAndToken: vi.fn(
+    async (): Promise<{ ownership: string; tokenAppId: string | null }> => ({
+      ownership: 'owner',
+      tokenAppId: null,
+    }),
+  ),
   subscribeAppWebhook: vi.fn(async (): Promise<void> => undefined),
 }))
 vi.mock('@/lib/whatsapp/meta-api', () => meta)
@@ -185,6 +214,10 @@ beforeEach(() => {
   secretUpsertOptions.length = 0
   secretDeletes = 0
   storedSecret = null
+  secretTableCalls = 0
+  failSecretUpsert = false
+  failConfigWrite = false
+  writeLog.length = 0
   serviceRole.lookups = 0
   supabaseMock = makeSupabaseMock()
   for (const fn of Object.values(meta)) fn.mockClear()
@@ -317,7 +350,7 @@ describe('POST /api/whatsapp/config with the client\'s own Meta app', () => {
   })
 
   it('refuses a secret that does not own the token, naming the secret field', async () => {
-    meta.checkAppSecretOwnsToken.mockResolvedValueOnce('not_owner')
+    meta.inspectAppSecretAndToken.mockResolvedValueOnce({ ownership: 'not_owner', tokenAppId: null })
 
     const res = await saveConfig({ meta_app_id: APP_ID, meta_app_secret: APP_SECRET })
     const body = await res.json()
@@ -355,7 +388,7 @@ describe('POST /api/whatsapp/config with the client\'s own Meta app', () => {
   })
 
   it("allows a secret Meta can't confirm either way", async () => {
-    meta.checkAppSecretOwnsToken.mockResolvedValueOnce('unknown')
+    meta.inspectAppSecretAndToken.mockResolvedValueOnce({ ownership: 'unknown', tokenAppId: null })
 
     const res = await saveConfig({ meta_app_id: APP_ID, meta_app_secret: APP_SECRET })
 
@@ -388,7 +421,10 @@ describe('POST /api/whatsapp/config with the client\'s own Meta app', () => {
     const body = await res.json()
 
     expect(res.status).toBe(200)
-    expect(meta.checkAppSecretOwnsToken).not.toHaveBeenCalled()
+    expect(meta.inspectAppSecretAndToken).toHaveBeenCalledWith({
+      accessToken: 'caller-supplied-token',
+      appSecret: 'plaintext-token',
+    })
     expect(secretUpserts).toHaveLength(0)
     expect(body.webhook_setup).toEqual({ ok: true })
     const args = meta.subscribeAppWebhook.mock.calls[0] as unknown as [{ appSecret: string }]
@@ -429,9 +465,114 @@ describe('POST /api/whatsapp/config with the client\'s own Meta app', () => {
     expect(res.status).toBe(200)
     expect(body).not.toHaveProperty('webhook_setup')
     expect(meta.subscribeAppWebhook).not.toHaveBeenCalled()
-    expect(meta.checkAppSecretOwnsToken).not.toHaveBeenCalled()
+    expect(meta.inspectAppSecretAndToken).not.toHaveBeenCalled()
     expect(secretUpserts).toHaveLength(0)
     expect(secretDeletes).toBe(0)
+  })
+})
+
+describe('POST /api/whatsapp/config own Meta app: token, App ID and write order', () => {
+  const APP_ID = '123456789'
+  const APP_SECRET = 'app-secret-plain'
+
+  it('refuses a token from another app while the saved App ID and secret are kept', async () => {
+    storedConfig = { ...STORED_CONFIG, meta_app_id: APP_ID }
+    storedSecret = { meta_app_secret: 'enc-secret' }
+    meta.inspectAppSecretAndToken.mockResolvedValueOnce({ ownership: 'not_owner', tokenAppId: null })
+
+    const res = await saveConfig({ meta_app_id: APP_ID })
+    const body = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(body.field).toBe('meta_app_secret')
+    expect(body.error).toMatch(/access token/i)
+    expect(meta.subscribeWabaToApp).not.toHaveBeenCalled()
+    expect(configUpdates).toHaveLength(0)
+  })
+
+  it('checks the stored secret against the token when the App ID field is omitted', async () => {
+    storedConfig = { ...STORED_CONFIG, meta_app_id: APP_ID }
+    storedSecret = { meta_app_secret: 'enc-secret' }
+
+    await saveConfig()
+
+    expect(meta.inspectAppSecretAndToken).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses an App ID that is not the app which issued the token', async () => {
+    meta.inspectAppSecretAndToken.mockResolvedValueOnce({ ownership: 'owner', tokenAppId: '999999999' })
+
+    const res = await saveConfig({ meta_app_id: APP_ID, meta_app_secret: APP_SECRET })
+    const body = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(body.field).toBe('meta_app_id')
+    expect(meta.subscribeWabaToApp).not.toHaveBeenCalled()
+    expect(configInserts).toHaveLength(0)
+    expect(secretUpserts).toHaveLength(0)
+  })
+
+  it("accepts an App ID equal to the token's app", async () => {
+    meta.inspectAppSecretAndToken.mockResolvedValueOnce({ ownership: 'owner', tokenAppId: APP_ID })
+
+    const res = await saveConfig({ meta_app_id: APP_ID, meta_app_secret: APP_SECRET })
+
+    expect(res.status).toBe(200)
+  })
+
+  it('writes the secret before the config row', async () => {
+    await saveConfig({ meta_app_id: APP_ID, meta_app_secret: APP_SECRET })
+
+    expect(writeLog).toEqual(['account_meta_app_secrets:upsert', 'whatsapp_config:insert'])
+  })
+
+  it('answers 500 and writes no row when the secret cannot be saved', async () => {
+    failSecretUpsert = true
+
+    const res = await saveConfig({ meta_app_id: APP_ID, meta_app_secret: APP_SECRET })
+
+    expect(res.status).toBe(500)
+    expect(configInserts).toHaveLength(0)
+    expect(configUpdates).toHaveLength(0)
+    expect(meta.subscribeAppWebhook).not.toHaveBeenCalled()
+  })
+
+  it('removes the just-written secret when the row write fails on a first connect', async () => {
+    failConfigWrite = true
+
+    const res = await saveConfig({ meta_app_id: APP_ID, meta_app_secret: APP_SECRET })
+
+    expect(res.status).toBe(500)
+    expect(secretUpserts).toHaveLength(1)
+    expect(secretDeletes).toBe(1)
+    expect(meta.subscribeAppWebhook).not.toHaveBeenCalled()
+  })
+
+  it('puts the previous secret back when the row write fails while switching apps', async () => {
+    storedConfig = { ...STORED_CONFIG, meta_app_id: '555555555' }
+    storedSecret = { meta_app_secret: 'enc-old-secret' }
+    failConfigWrite = true
+
+    const res = await saveConfig({ meta_app_id: APP_ID, meta_app_secret: APP_SECRET })
+
+    expect(res.status).toBe(500)
+    expect(secretUpserts).toHaveLength(2)
+    expect(secretUpserts[1]).toMatchObject({
+      account_id: 'acct-1',
+      meta_app_secret: 'enc-old-secret',
+    })
+    expect(secretDeletes).toBe(0)
+  })
+
+  it('owner save with an empty App ID and none stored never touches the secrets table', async () => {
+    storedConfig = { ...STORED_CONFIG }
+
+    const res = await saveConfig({ meta_app_id: '' })
+    const body = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(secretTableCalls).toBe(0)
+    expect(body).not.toHaveProperty('webhook_setup')
   })
 })
 
@@ -497,5 +638,6 @@ describe('GET /api/whatsapp/config with the client\'s own Meta app', () => {
 
     expect(body.meta_app_id).toBeNull()
     expect(body.has_meta_app_secret).toBe(false)
+    expect(secretTableCalls).toBe(0)
   })
 })

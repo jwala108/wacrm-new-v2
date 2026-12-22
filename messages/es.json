@@ -3081,7 +3081,9 @@
       "metaAppIdRequired": "Introduce el ID de la app de Meta a la que pertenece esta clave secreta.",
       "metaAppSecretRequired": "Introduce la clave secreta de este ID de app de Meta (App de Meta → Configuración de la app → Básica).",
       "metaAppSecretMismatch": "Esta clave secreta no pertenece a la app que emitió el token de acceso. Copia la clave secreta de esa misma app en App de Meta → Configuración de la app → Básica.",
-      "appWebhookFailed": "Meta no aceptó la configuración del webhook de tu app."
+      "appWebhookFailed": "Meta no aceptó la configuración del webhook de tu app.",
+      "metaAppIdMismatch": "Este ID de app no coincide con la app que emitió el token de acceso. Usa el ID de esa misma app (App de Meta → Configuración de la app → Básica).",
+      "metaAppTokenMismatch": "Este token de acceso pertenece a una app de Meta distinta de la del ID y la clave secreta guardados. Pega un token de esa app, o introduce el ID y la clave secreta de la app del token."
     },
     "media": {
       "idRequired": "El ID del archivo multimedia es obligatorio",

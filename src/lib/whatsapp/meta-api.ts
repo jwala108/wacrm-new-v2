@@ -180,17 +180,32 @@ async function inspectTokenAsApp(args: {
   return inspection.data?.app_id === appId ? 'owner' : 'unknown'
 }
 
+export interface AppSecretInspection {
+  ownership: AppSecretOwnership
+  /** The app that issued the token, when Meta named it; null otherwise. */
+  tokenAppId: string | null
+}
+
+/** Like checkAppSecretOwnsToken, plus the id of the app that issued the token. */
+export async function inspectAppSecretAndToken(args: {
+  accessToken: string
+  appSecret: string
+}): Promise<AppSecretInspection> {
+  let tokenAppId: string | null = null
+  try {
+    tokenAppId = await fetchAppIdOfToken(args.accessToken)
+    if (!tokenAppId) return { ownership: 'unknown', tokenAppId: null }
+    return { ownership: await inspectTokenAsApp({ ...args, appId: tokenAppId }), tokenAppId }
+  } catch {
+    return { ownership: 'unknown', tokenAppId }
+  }
+}
+
 export async function checkAppSecretOwnsToken(args: {
   accessToken: string
   appSecret: string
 }): Promise<AppSecretOwnership> {
-  try {
-    const appId = await fetchAppIdOfToken(args.accessToken)
-    if (!appId) return 'unknown'
-    return await inspectTokenAsApp({ ...args, appId })
-  } catch {
-    return 'unknown'
-  }
+  return (await inspectAppSecretAndToken(args)).ownership
 }
 
 export async function getPhoneNumberHealth(

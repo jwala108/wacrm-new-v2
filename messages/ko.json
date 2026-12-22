@@ -3081,7 +3081,9 @@
       "metaAppIdRequired": "이 앱 시크릿이 속한 Meta 앱 ID를 입력하세요.",
       "metaAppSecretRequired": "이 Meta 앱 ID의 앱 시크릿을 입력하세요 (Meta 앱 → 앱 설정 → 기본 설정).",
       "metaAppSecretMismatch": "이 앱 시크릿은 액세스 토큰을 발급한 앱의 것이 아닙니다. 같은 앱의 시크릿을 Meta 앱 → 앱 설정 → 기본 설정에서 복사하세요.",
-      "appWebhookFailed": "Meta가 앱의 웹훅 설정을 받아들이지 않았습니다."
+      "appWebhookFailed": "Meta가 앱의 웹훅 설정을 받아들이지 않았습니다.",
+      "metaAppIdMismatch": "이 앱 ID는 액세스 토큰을 발급한 앱과 일치하지 않습니다. 같은 앱의 앱 ID를 사용하세요 (Meta 앱 → 앱 설정 → 기본 설정).",
+      "metaAppTokenMismatch": "이 액세스 토큰은 저장된 앱 ID/시크릿과 다른 Meta 앱의 것입니다. 그 앱의 토큰을 붙여넣거나, 토큰을 발급한 앱의 앱 ID와 앱 시크릿을 입력하세요."
     },
     "media": {
       "idRequired": "미디어 ID는 필수입니다",

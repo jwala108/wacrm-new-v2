@@ -8,8 +8,8 @@ import {
   toErrorResponse,
 } from '@/lib/auth/account'
 import {
-  checkAppSecretOwnsToken,
   getSubscribedApps,
+  inspectAppSecretAndToken,
   listWabaPhoneNumbers,
   registerPhoneNumber,
   subscribeAppWebhook,
@@ -96,7 +96,10 @@ async function hasStoredAppSecret(accountId: string): Promise<boolean> {
   return data != null
 }
 
-async function loadStoredAppSecret(accountId: string): Promise<string | null> {
+/** The stored (encrypted) App Secret; `ok: false` when the lookup failed. */
+type StoredAppSecret = { ok: true; encrypted: string | null } | { ok: false }
+
+async function readStoredAppSecret(accountId: string): Promise<StoredAppSecret> {
   const { data, error } = await supabaseAdmin()
     .from('account_meta_app_secrets')
     .select('meta_app_secret')
@@ -104,9 +107,32 @@ async function loadStoredAppSecret(accountId: string): Promise<string | null> {
     .maybeSingle()
   if (error) {
     console.error('[whatsapp/config] account_meta_app_secrets lookup failed:', error.message)
-    return null
+    return { ok: false }
   }
-  return decryptOrNull(data?.meta_app_secret)
+  return { ok: true, encrypted: data?.meta_app_secret ?? null }
+}
+
+/** Upsert the encrypted secret, or delete the row when `encrypted` is null. */
+async function writeAppSecret(accountId: string, encrypted: string | null): Promise<boolean> {
+  const table = supabaseAdmin().from('account_meta_app_secrets')
+  const { error } = encrypted
+    ? await table.upsert(
+        { account_id: accountId, meta_app_secret: encrypted, updated_at: new Date().toISOString() },
+        { onConflict: 'account_id' }
+      )
+    : await table.delete().eq('account_id', accountId)
+  return !error
+}
+
+/**
+ * Best effort after a failed config-row write: put the secrets table
+ * back as it was, so the stored App ID and secret still match.
+ */
+async function restoreAppSecret(accountId: string, previous: StoredAppSecret): Promise<void> {
+  const restored = previous.ok && (await writeAppSecret(accountId, previous.encrypted))
+  if (!restored) {
+    console.error(`[whatsapp/config] could not restore the Meta app secret for account ${accountId}`)
+  }
 }
 
 type WebhookSetup =
@@ -222,7 +248,7 @@ export async function GET() {
     // leaves the server — only whether one is saved.
     const appFields = {
       meta_app_id: config.meta_app_id ?? null,
-      has_meta_app_secret: await hasStoredAppSecret(accountId),
+      has_meta_app_secret: config.meta_app_id ? await hasStoredAppSecret(accountId) : false,
     }
 
     // Try to decrypt the stored token with the current ENCRYPTION_KEY.
@@ -483,17 +509,24 @@ export async function POST(request: Request) {
     // Which Meta App this account will use after the save, and its
     // secret. A new App ID needs a secret; re-saving the same one may
     // reuse the stored secret.
+    const storedAppId: string | null = existing?.meta_app_id ?? null
     const effectiveAppId: string | null =
-      requestedAppId === undefined ? existing?.meta_app_id ?? null : requestedAppId
-    let appSecret: string | null = appSecretInput || null
+      requestedAppId === undefined ? storedAppId : requestedAppId
     if (appSecretInput && !effectiveAppId) {
       return NextResponse.json(
         { error: t('whatsappConfig.metaAppIdRequired'), field: 'meta_app_id' },
         { status: 400 }
       )
     }
-    if (effectiveAppId && !appSecret && existing?.meta_app_id === effectiveAppId) {
-      appSecret = await loadStoredAppSecret(accountId)
+    // Read only for accounts on their own app: the owner's path (no App
+    // ID before or after) never touches the secrets table.
+    const storedSecret: StoredAppSecret =
+      effectiveAppId || storedAppId
+        ? await readStoredAppSecret(accountId)
+        : { ok: true, encrypted: null }
+    let appSecret: string | null = appSecretInput || null
+    if (effectiveAppId && !appSecret && storedAppId === effectiveAppId && storedSecret.ok) {
+      appSecret = decryptOrNull(storedSecret.encrypted)
     }
     if (effectiveAppId && !appSecret) {
       return NextResponse.json(
@@ -501,14 +534,30 @@ export async function POST(request: Request) {
         { status: 400 }
       )
     }
-    if (effectiveAppId && appSecretInput) {
-      const ownership = await checkAppSecretOwnsToken({
+    // Every save re-enters the access token, so check it against the
+    // app in effect even when the secret is the stored one: a token from
+    // another app would subscribe the WABA to that app, whose deliveries
+    // the webhook then refuses. Meta unreachable ('unknown', no app id)
+    // stays allowed.
+    if (effectiveAppId && appSecret) {
+      const { ownership, tokenAppId } = await inspectAppSecretAndToken({
         accessToken: access_token,
-        appSecret: appSecretInput,
+        appSecret,
       })
+      if (tokenAppId && tokenAppId !== effectiveAppId) {
+        return NextResponse.json(
+          { error: t('whatsappConfig.metaAppIdMismatch'), field: 'meta_app_id' },
+          { status: 400 }
+        )
+      }
       if (ownership === 'not_owner') {
         return NextResponse.json(
-          { error: t('whatsappConfig.metaAppSecretMismatch'), field: 'meta_app_secret' },
+          {
+            error: appSecretInput
+              ? t('whatsappConfig.metaAppSecretMismatch')
+              : t('whatsappConfig.metaAppTokenMismatch'),
+            field: 'meta_app_secret',
+          },
           { status: 400 }
         )
       }
@@ -645,6 +694,21 @@ export async function POST(request: Request) {
       ...(requestedAppId !== undefined ? { meta_app_id: requestedAppId } : {}),
     }
 
+    // The secret goes first: if it can't be written nothing else is, and
+    // the row never names an App ID whose secret is missing. The GET
+    // handshake reads only whatsapp_config.verify_token, so this order
+    // doesn't matter to Meta. Clearing deletes it, but only when an App
+    // ID was actually stored, so the owner's path never touches the table.
+    const secretChange: { encrypted: string | null } | null = encryptedAppSecret
+      ? { encrypted: encryptedAppSecret }
+      : requestedAppId === null && storedAppId
+        ? { encrypted: null }
+        : null
+    if (secretChange && !(await writeAppSecret(accountId, secretChange.encrypted))) {
+      console.error(`[whatsapp/config] could not save the Meta app secret for account ${accountId}`)
+      return NextResponse.json({ error: t('whatsappConfig.saveFailed') }, { status: 500 })
+    }
+
     if (existing) {
       const { error: updateError } = await supabaseAdmin()
         .from('whatsapp_config')
@@ -653,6 +717,7 @@ export async function POST(request: Request) {
 
       if (updateError) {
         console.error('Error updating whatsapp_config:', updateError)
+        if (secretChange) await restoreAppSecret(accountId, storedSecret)
         return NextResponse.json(
           { error: t('whatsappConfig.updateFailed') },
           { status: 500 }
@@ -673,38 +738,11 @@ export async function POST(request: Request) {
 
       if (insertError) {
         console.error('Error inserting whatsapp_config:', insertError)
+        if (secretChange) await restoreAppSecret(accountId, storedSecret)
         return NextResponse.json(
           { error: t('whatsappConfig.saveFailed') },
           { status: 500 }
         )
-      }
-    }
-
-    // The secret goes to its own service-only table, after the row so
-    // the App ID it belongs to is on file.
-    if (encryptedAppSecret) {
-      const { error: secretError } = await supabaseAdmin()
-        .from('account_meta_app_secrets')
-        .upsert(
-          {
-            account_id: accountId,
-            meta_app_secret: encryptedAppSecret,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'account_id' }
-        )
-      if (secretError) {
-        console.error('Error saving account_meta_app_secrets:', secretError.message)
-        return NextResponse.json({ error: t('whatsappConfig.saveFailed') }, { status: 500 })
-      }
-    } else if (requestedAppId === null) {
-      const { error: secretError } = await supabaseAdmin()
-        .from('account_meta_app_secrets')
-        .delete()
-        .eq('account_id', accountId)
-      if (secretError) {
-        console.error('Error deleting account_meta_app_secrets:', secretError.message)
-        return NextResponse.json({ error: t('whatsappConfig.updateFailed') }, { status: 500 })
       }
     }
 
