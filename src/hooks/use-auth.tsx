@@ -62,7 +62,13 @@ export type AccountStatus =
   /** Signed in, but no profile row / no account / no role on it. */
   | "unlinked"
   /** The profile lookup itself failed after retrying. */
-  | "error";
+  | "error"
+  /**
+   * The account is disabled by the platform admin
+   * (`current_account_blocked()`, migration 077). RLS denies everything,
+   * so the dashboard shell renders a full-page notice instead of the app.
+   */
+  | "blocked";
 
 interface AuthContextValue {
   user: User | null;
@@ -172,6 +178,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // settles later. Callers that gate on `profile.*` need to know which
   // window they're in — see the type doc above.
   const [profileLoading, setProfileLoading] = useState(true);
+  // current_account_blocked() answered true for the resolved profile.
+  const [blocked, setBlocked] = useState(false);
 
   // Tracks the user ID we've successfully initiated/completed fetching
   // a profile for. This prevents redundant re-fetches and toggling
@@ -266,6 +274,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const accountRole = isAccountRole(data.account_role)
           ? data.account_role
           : null;
+
+        // A blocked account still lets the user read their own profile
+        // (and nothing else), so the profile alone looks "ready". Ask
+        // before profileLoading flips, so the status never reads 'ready'
+        // for a blocked account. A
+        // failed check is logged and treated as not blocked: RLS still
+        // denies a blocked account everything either way.
+        const { data: isBlocked, error: blockedErr } = await supabase.rpc(
+          "current_account_blocked",
+        );
+        if (blockedErr) {
+          console.error("[AuthProvider] current_account_blocked error:", {
+            message: blockedErr.message,
+            code: blockedErr.code,
+          });
+        }
+        setBlocked(isBlocked === true);
 
         setProfile({
           id: data.id,
@@ -367,6 +392,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         lastFetchedUserIdRef.current = null;
         setProfile(null);
         setAccount(null);
+        setBlocked(false);
         setProfileLoading(false);
       }
 
@@ -421,9 +447,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ? "loading"
       : !profile
         ? "error"
-        : derived.accountId && derived.accountRole
-          ? "ready"
-          : "unlinked";
+        : blocked
+          ? "blocked"
+          : derived.accountId && derived.accountRole
+            ? "ready"
+            : "unlinked";
 
   return (
     <AuthContext.Provider

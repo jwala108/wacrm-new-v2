@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Ban } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
@@ -15,9 +17,10 @@ import { BrowserNotificationsListener } from "@/components/notifications/browser
 // client components can't export Next's metadata object.
 
 function DashboardShellInner({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, accountStatus, signOut } = useAuth();
   const router = useRouter();
   const t = useTranslations("DashboardShell");
+  const tAccess = useTranslations("AccountAccess");
 
   // Sidebar drawer state — only used on mobile. On lg+ the sidebar is
   // always visible and this stays at `false` (ignored by the component).
@@ -42,6 +45,27 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) return null;
+
+  // The platform admin disabled this account: RLS denies everything, so
+  // the app would render empty and refuse every save. Say so instead.
+  if (accountStatus === "blocked") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-xl border border-border bg-card p-8 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/10">
+            <Ban className="h-6 w-6 text-destructive" />
+          </div>
+          <h1 className="text-xl font-semibold text-foreground">
+            {tAccess("blockedTitle")}
+          </h1>
+          <p className="text-sm text-muted-foreground">{tAccess("blockedBody")}</p>
+          <Button variant="outline" className="w-full" onClick={() => void signOut()}>
+            {tAccess("signOut")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">

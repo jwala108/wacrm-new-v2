@@ -68,7 +68,10 @@
     "unlinkedBody": "Nada do que você alterar será salvo enquanto isso não for resolvido — o banco de dados rejeita toda gravação de um usuário sem conta ou função. Se você foi convidado para uma equipe, peça ao proprietário para reenviar o convite. Em uma instalação própria, verifique se a migração de bootstrap da conta foi executada para este usuário.",
     "errorTitle": "Não foi possível carregar suas permissões",
     "errorBody": "A função da sua conta não foi carregada, então toda ação é tratada como somente leitura e as alterações não serão salvas. Verifique sua conexão e tente novamente.",
-    "retry": "Tentar novamente"
+    "retry": "Tentar novamente",
+    "blockedTitle": "Esta conta está bloqueada",
+    "blockedBody": "O acesso a esta conta foi suspenso, então nada pode ser visto ou alterado. Fale com seu administrador para restaurá-lo.",
+    "signOut": "Sair"
   },
   "Dashboard": {
     "activityFeed": {
@@ -2411,6 +2414,18 @@
     "successDesc": "Você está conectado com a nova senha.",
     "continueToDashboard": "Ir para o painel"
   },
+  "SetPassword": {
+    "title": "Defina sua senha",
+    "desc": "Você entrou com uma senha temporária. Escolha a sua para continuar. Use pelo menos {min} caracteres.",
+    "newPassword": "Nova senha",
+    "confirmPassword": "Confirmar nova senha",
+    "submit": "Definir senha",
+    "saving": "Salvando…",
+    "passwordTooShort": "A senha deve ter pelo menos {min} caracteres",
+    "passwordMismatch": "A nova senha e a confirmação não coincidem",
+    "failed": "Não foi possível definir sua senha. Tente novamente.",
+    "signOut": "Sair"
+  },
   "JoinPage": {
     "fail": {
       "notFoundTitle": "Convite não encontrado",
@@ -2937,6 +2952,10 @@
       "leave": {
         "ownerCannotLeave": "O proprietário da conta não pode sair; transfira a propriedade primeiro",
         "failed": "Não foi possível sair da conta"
+      },
+      "password": {
+        "tooShort": "A senha deve ter pelo menos {min} caracteres",
+        "failed": "Não foi possível atualizar a senha"
       }
     },
     "invitations": {

@@ -68,7 +68,10 @@
     "unlinkedBody": "Nada de lo que cambies se guardará mientras esto no se resuelva: la base de datos rechaza toda escritura de un usuario sin cuenta ni rol. Si te invitaron a un equipo, pide al propietario que reenvíe la invitación. En una instalación propia, verifica que la migración de bootstrap de la cuenta se haya ejecutado para este usuario.",
     "errorTitle": "No se pudieron cargar tus permisos",
     "errorBody": "El rol de tu cuenta no se cargó, así que toda acción se trata como de solo lectura y los cambios no se guardarán. Revisa tu conexión e inténtalo de nuevo.",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "blockedTitle": "Esta cuenta está bloqueada",
+    "blockedBody": "El acceso a esta cuenta se ha suspendido, por lo que no se puede ver ni cambiar nada. Contacta con tu administrador para restablecerlo.",
+    "signOut": "Cerrar sesión"
   },
   "Dashboard": {
     "activityFeed": {
@@ -2411,6 +2414,18 @@
     "successDesc": "Has iniciado sesión con tu nueva contraseña.",
     "continueToDashboard": "Ir al panel"
   },
+  "SetPassword": {
+    "title": "Establece tu contraseña",
+    "desc": "Iniciaste sesión con una contraseña temporal. Elige la tuya para continuar. Usa al menos {min} caracteres.",
+    "newPassword": "Nueva contraseña",
+    "confirmPassword": "Confirmar nueva contraseña",
+    "submit": "Establecer contraseña",
+    "saving": "Guardando…",
+    "passwordTooShort": "La contraseña debe tener al menos {min} caracteres",
+    "passwordMismatch": "La nueva contraseña y la confirmación no coinciden",
+    "failed": "No se pudo establecer tu contraseña. Inténtalo de nuevo.",
+    "signOut": "Cerrar sesión"
+  },
   "JoinPage": {
     "fail": {
       "notFoundTitle": "Invitación no encontrada",
@@ -2937,6 +2952,10 @@
       "leave": {
         "ownerCannotLeave": "El propietario de la cuenta no puede salir; primero transfiere la propiedad",
         "failed": "No se pudo salir de la cuenta"
+      },
+      "password": {
+        "tooShort": "La contraseña debe tener al menos {min} caracteres",
+        "failed": "No se pudo actualizar la contraseña"
       }
     },
     "invitations": {

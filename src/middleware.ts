@@ -42,6 +42,41 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
+  const { pathname } = request.nextUrl
+
+  // A login created by the platform admin carries a temporary password
+  // (app_metadata.must_change_password, cleared by POST
+  // /api/account/password). Until it is replaced, the only things that
+  // work are the page that replaces it, the auth callbacks, that API and
+  // Meta's webhook (deliveries are not the user's own requests).
+  if (user?.app_metadata?.must_change_password === true) {
+    const allowed =
+      pathname === '/set-password' ||
+      pathname.startsWith('/auth/') ||
+      pathname === '/api/account/password' ||
+      pathname.startsWith('/api/whatsapp/webhook')
+    if (!allowed) {
+      if (pathname.startsWith('/api/')) {
+        return withRefreshedCookies(
+          NextResponse.json({ error: 'password_change_required' }, { status: 403 })
+        )
+      }
+      const url = request.nextUrl.clone()
+      url.pathname = '/set-password'
+      url.search = ''
+      return withRefreshedCookies(NextResponse.redirect(url))
+    }
+  }
+
+  // /set-password needs a session to set a password on. A signed-in
+  // user without the flag may stay: the page simply sets a new one.
+  if (!user && pathname === '/set-password') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    url.search = ''
+    return withRefreshedCookies(NextResponse.redirect(url))
+  }
+
   // Auth pages - redirect to dashboard if already logged in.
   // Exception: when an invite token is in the query string we
   // send the already-signed-in user to /join/<token> instead so

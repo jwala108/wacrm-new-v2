@@ -68,7 +68,10 @@
     "unlinkedBody": "Nothing you change will be saved while this is unresolved — the database rejects every write from a user with no account or role. If you were invited to a team, ask the owner to re-send the invitation. On a self-hosted install, check that the account-bootstrap migration ran for this user.",
     "errorTitle": "Could not load your permissions",
     "errorBody": "Your account role did not load, so every action is treated as read-only and changes will not save. Check your connection and try again.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "blockedTitle": "This account is blocked",
+    "blockedBody": "Access to this account has been suspended, so nothing can be viewed or changed. Contact your administrator to have it restored.",
+    "signOut": "Sign out"
   },
   "Dashboard": {
     "activityFeed": {
@@ -2411,6 +2414,18 @@
     "successDesc": "You’re signed in with your new password.",
     "continueToDashboard": "Continue to dashboard"
   },
+  "SetPassword": {
+    "title": "Set your password",
+    "desc": "You signed in with a temporary password. Choose your own to continue. Use at least {min} characters.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "submit": "Set password",
+    "saving": "Saving…",
+    "passwordTooShort": "Password must be at least {min} characters",
+    "passwordMismatch": "New password and confirmation do not match",
+    "failed": "Could not set your password. Try again.",
+    "signOut": "Sign out"
+  },
   "JoinPage": {
     "fail": {
       "notFoundTitle": "Invite not found",
@@ -2937,6 +2952,10 @@
       "leave": {
         "ownerCannotLeave": "The account owner cannot leave; transfer ownership first",
         "failed": "Failed to leave the account"
+      },
+      "password": {
+        "tooShort": "Password must be at least {min} characters",
+        "failed": "Could not update the password"
       }
     },
     "invitations": {

@@ -30,7 +30,14 @@ export function AccountAccessAlert() {
   const t = useTranslations("AccountAccess");
   const [retrying, setRetrying] = useState(false);
 
-  if (accountStatus === "loading" || accountStatus === "ready") return null;
+  // 'blocked' is a full-page notice rendered by the dashboard shell.
+  if (
+    accountStatus === "loading" ||
+    accountStatus === "ready" ||
+    accountStatus === "blocked"
+  ) {
+    return null;
+  }
 
   const retry = async () => {
     setRetrying(true);
