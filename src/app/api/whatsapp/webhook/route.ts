@@ -499,6 +499,11 @@ async function handleStatusUpdate(
 
   // 3) Webhook fan-out for messages we store (inbox / API sends).
   //    Runs last so a slow subscriber can't delay the mirrors above.
+  //    A blocked account's statuses are still applied above, but its
+  //    public webhooks are not sent. Checked only when there is
+  //    something to send; fails open.
+  if (advancedMessages.length === 0) return
+  if (await isAccountBlocked(supabaseAdmin(), accountId)) return
   for (const advanced of advancedMessages) {
     await dispatchWebhookEvent(
       supabaseAdmin(),
@@ -676,11 +681,19 @@ async function processMessage(
   if (!convResult) return
   const conversation = convResult.conversation
 
+  // A blocked account keeps receiving: the contact, conversation, message,
+  // unread bump, reopen and broadcast-reply flag are all stored as usual,
+  // so nothing is lost. But nothing answers, automates or notifies on its
+  // behalf: no public webhooks (conversation.created, message.received),
+  // no flows, no waiting automation, no triggers, no AI reply. Read once,
+  // here, before the first of those; fails open (see the helper).
+  const blocked = await isAccountBlocked(supabaseAdmin(), accountId)
+
   // Emit conversation.created as soon as the thread is opened — BEFORE
   // the reaction short-circuit below — so a conversation first opened by
   // a reaction still fires the event, and a subscriber always sees the
   // thread open before its first message.received.
-  if (convResult.created) {
+  if (convResult.created && !blocked) {
     await dispatchWebhookEvent(supabaseAdmin(), accountId, 'conversation.created', {
       conversation_id: conversation.id,
       contact_id: contactRecord.id,
@@ -847,11 +860,8 @@ async function processMessage(
   // trigger installed in migration 003).
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
 
-  // A blocked account keeps receiving (the message and thread above are
-  // stored as usual, so nothing is lost), but nothing answers, automates
-  // or notifies on its behalf: no flows, no waiting automation, no
-  // triggers, no AI reply, no message.received webhook.
-  if (await isAccountBlocked(supabaseAdmin(), accountId)) return
+  // Blocked account: everything below is a side effect (see `blocked`).
+  if (blocked) return
 
   // ============================================================
   // Flow runner dispatch.

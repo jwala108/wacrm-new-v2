@@ -18,6 +18,8 @@ const h = vi.hoisted(() => ({
     /** Row `lookupInternalIdByMetaId` resolves for a `context.id`. */
     replyContextParent: null as { id: string } | null,
     conversation: { id: 'conv-1', unread_count: 0, account_id: 'acc-1' },
+    /** False makes findOrCreateConversation open a new thread. */
+    conversationExists: true,
     upsertCalls: [] as { row: Record<string, unknown>; options: unknown }[],
     rpcCalls: [] as { name: string; args: Record<string, unknown> }[],
     afterCallbacks: [] as (() => Promise<void> | void)[],
@@ -102,11 +104,18 @@ vi.mock('@supabase/supabase-js', () => ({
                   order: () => ({
                     limit: () =>
                       Promise.resolve({
-                        data: [h.state.conversation],
+                        data: h.state.conversationExists ? [h.state.conversation] : [],
                         error: null,
                       }),
                   }),
                 }),
+              }),
+            }),
+            // New thread: insert().select().single()
+            insert: () => ({
+              select: () => ({
+                single: () =>
+                  Promise.resolve({ data: h.state.conversation, error: null }),
               }),
             }),
             update: () => ({
@@ -393,6 +402,7 @@ beforeEach(() => {
   h.state.firstInboundClaims = 0
   h.state.replyContextParent = null
   h.state.conversation = { id: 'conv-1', unread_count: 0, account_id: 'acc-1' }
+  h.state.conversationExists = true
   h.state.upsertCalls = []
   h.state.rpcCalls = []
   h.state.afterCallbacks = []
@@ -492,6 +502,41 @@ describe('inbound webhook: blocked account', () => {
     expect(h.runAutomationsForTrigger).not.toHaveBeenCalled()
     expect(h.dispatchInboundToAiReply).not.toHaveBeenCalled()
     expect(h.dispatchWebhookEvent).not.toHaveBeenCalled()
+  })
+
+  it('a blocked account opening a new thread stores it all, but sends no conversation.created', async () => {
+    h.isAccountBlocked.mockResolvedValue(true)
+    h.state.conversationExists = false
+
+    await runWebhook()
+
+    expect(h.isAccountBlocked).toHaveBeenCalledTimes(1)
+    expect(h.state.upsertCalls).toHaveLength(1)
+    expect(h.state.upsertCalls[0].row).toMatchObject({
+      conversation_id: 'conv-1',
+      message_id: 'wamid.TEST1',
+    })
+    expect(h.state.rpcCalls).toEqual([
+      expect.objectContaining({ name: 'bump_conversation_on_inbound' }),
+    ])
+    expect(h.dispatchWebhookEvent).not.toHaveBeenCalled()
+    expect(h.dispatchInboundToFlows).not.toHaveBeenCalled()
+  })
+
+  it('an unblocked account opening a new thread sends conversation.created, then message.received', async () => {
+    h.state.conversationExists = false
+
+    await runWebhook()
+
+    expect(h.isAccountBlocked).toHaveBeenCalledTimes(1)
+    expect(h.dispatchWebhookEvent.mock.calls.map((c) => c[2])).toEqual([
+      'conversation.created',
+      'message.received',
+    ])
+    expect(h.dispatchWebhookEvent.mock.calls[0][3]).toEqual({
+      conversation_id: 'conv-1',
+      contact_id: 'contact-1',
+    })
   })
 
   it('an unblocked account still fans out to flows, automations, AI and the public webhook', async () => {
@@ -1432,6 +1477,39 @@ describe('status webhook: scoped to the receiving number', () => {
 
   it('dispatches nothing when the status was stale and moved no row', async () => {
     await runStatusWebhook(DELIVERED)
+    expect(h.dispatchWebhookEvent).not.toHaveBeenCalled()
+    // Nothing to send, so the blocked check is not even read.
+    expect(h.isAccountBlocked).not.toHaveBeenCalled()
+  })
+
+  it('checks the account once before dispatching when rows advanced', async () => {
+    h.applyMessageStatus.mockResolvedValue([
+      { id: 'm1', conversation_id: 'conv-9' },
+      { id: 'm2', conversation_id: 'conv-9' },
+    ])
+
+    await runStatusWebhook(DELIVERED)
+
+    expect(h.isAccountBlocked).toHaveBeenCalledTimes(1)
+    expect(h.isAccountBlocked).toHaveBeenCalledWith(expect.anything(), 'acc-1')
+    expect(h.dispatchWebhookEvent).toHaveBeenCalledTimes(2)
+  })
+
+  it('a blocked account still gets the status applied, but no message.status_updated', async () => {
+    h.isAccountBlocked.mockResolvedValue(true)
+    h.applyMessageStatus.mockResolvedValue([{ id: 'm1', conversation_id: 'conv-9' }])
+    h.state.broadcastRecipient = { id: 'br-1', status: 'sent' }
+
+    await runStatusWebhook(DELIVERED)
+
+    expect(h.applyMessageStatus).toHaveBeenCalledWith(
+      expect.anything(),
+      'acc-1',
+      expect.objectContaining({ wamid: 'wamid.OUT1', status: 'delivered' }),
+    )
+    expect(h.state.recipientUpdates).toEqual([
+      expect.objectContaining({ status: 'delivered' }),
+    ])
     expect(h.dispatchWebhookEvent).not.toHaveBeenCalled()
   })
 })

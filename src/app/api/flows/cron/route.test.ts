@@ -101,15 +101,15 @@ describe('GET /api/flows/cron', () => {
     expect(h.tables.flow_runs.every((r) => r.status === 'timed_out')).toBe(true)
   })
 
-  it("leaves a blocked account's runs alone and still sweeps everyone else's", async () => {
-    h.tables.flow_runs = [...runs(2, 30, 'flow-1', 'acc-blocked'), ...runs(3, 30)]
+  // Timing out only updates state (nothing is sent), and skipping blocked
+  // runs would leave them at the head of every page forever, starving
+  // every other account's sweep. So blocked accounts are swept too.
+  it("times out a blocked account's stale runs like everyone else's", async () => {
+    h.tables.flow_runs = [...runs(600, 30, 'flow-1', 'acc-blocked'), ...runs(3, 29)]
     const res = await call()
-    expect(await res.json()).toEqual({ swept: 3 })
-    const byAccount = (account: string) =>
-      h.tables.flow_runs.filter((r) => r.account_id === account).map((r) => r.status)
-    expect(byAccount('acc-blocked')).toEqual(['active', 'active'])
-    expect(byAccount('acc-1')).toEqual(['timed_out', 'timed_out', 'timed_out'])
-    expect(h.tables.flow_run_events).toHaveLength(3)
+    expect(await res.json()).toEqual({ swept: 603 })
+    expect(h.tables.flow_runs.every((r) => r.status === 'timed_out')).toBe(true)
+    expect(h.tables.flow_run_events).toHaveLength(603)
   })
 
   it('reports a failed scan', async () => {
