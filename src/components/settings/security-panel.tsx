@@ -1,5 +1,6 @@
 'use client';
 
+import { AdminAccessCard } from './admin-access-card';
 import { PasswordForm } from './password-form';
 import { SessionsCard } from './sessions-card';
 import { SettingsPanelHead } from './settings-panel-head';
@@ -20,6 +21,7 @@ export function SecurityPanel() {
       <div className="space-y-4">
         <PasswordForm />
         <SessionsCard />
+        <AdminAccessCard />
       </div>
     </section>
   );
