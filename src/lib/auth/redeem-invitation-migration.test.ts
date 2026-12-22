@@ -25,6 +25,10 @@ const tablesWithoutDomainData = new Set([
   "lead_stage_history",
   // 073: saved filters are preferences, not business data.
   "contact_views",
+  // 077: only meaningful next to a whatsapp_config row, already guarded.
+  "account_meta_app_secrets",
+  // 077: platform-admin audit trail, not the client's business data.
+  "admin_access_log",
 ]);
 
 function accountScopedTables(): Set<string> {
