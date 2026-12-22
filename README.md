@@ -199,6 +199,8 @@ Key pages:
 - [Auth emails](./docs/auth-emails.md) — what Supabase must allow so
   confirmation and password-reset links come back to *your* domain
   instead of `localhost:3000`, and how `/auth/callback` handles them
+- [Admin panel](./docs/admin-panel.md) — turn on the Admin page, give
+  friends their own CRM login, block or open their CRM
 
 ## Stack
 
