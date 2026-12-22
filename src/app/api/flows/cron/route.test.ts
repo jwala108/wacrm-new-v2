@@ -51,9 +51,10 @@ function call() {
   )
 }
 
-function runs(count: number, ageHours: number, flowId = 'flow-1') {
+function runs(count: number, ageHours: number, flowId = 'flow-1', accountId = 'acc-1') {
   return Array.from({ length: count }, (_, i) => ({
-    id: `${flowId}-run-${ageHours}-${i}`,
+    id: `${accountId}-${flowId}-run-${ageHours}-${i}`,
+    account_id: accountId,
     flow_id: flowId,
     status: 'active',
     last_advanced_at: new Date(Date.now() - ageHours * HOUR - i * 1000).toISOString(),
@@ -71,6 +72,10 @@ beforeEach(() => {
     ],
     flow_runs: [],
     flow_run_events: [],
+    accounts: [
+      { id: 'acc-1', disabled_at: null },
+      { id: 'acc-blocked', disabled_at: '2026-12-22T10:00:00.000Z' },
+    ],
   }
 })
 
@@ -94,6 +99,17 @@ describe('GET /api/flows/cron', () => {
     expect(await res.json()).toEqual({ swept: 1200 })
     expect(h.rpcCalls).toHaveLength(3)
     expect(h.tables.flow_runs.every((r) => r.status === 'timed_out')).toBe(true)
+  })
+
+  it("leaves a blocked account's runs alone and still sweeps everyone else's", async () => {
+    h.tables.flow_runs = [...runs(2, 30, 'flow-1', 'acc-blocked'), ...runs(3, 30)]
+    const res = await call()
+    expect(await res.json()).toEqual({ swept: 3 })
+    const byAccount = (account: string) =>
+      h.tables.flow_runs.filter((r) => r.account_id === account).map((r) => r.status)
+    expect(byAccount('acc-blocked')).toEqual(['active', 'active'])
+    expect(byAccount('acc-1')).toEqual(['timed_out', 'timed_out', 'timed_out'])
+    expect(h.tables.flow_run_events).toHaveLength(3)
   })
 
   it('reports a failed scan', async () => {

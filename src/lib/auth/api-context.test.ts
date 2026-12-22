@@ -19,6 +19,12 @@ vi.mock("@/lib/api-keys/store", () => ({
   touchLastUsed: (id: string, accountId: string) => touchLastUsed(id, accountId),
 }));
 
+// Blocked-account check (accounts.disabled_at). Defaults to "not blocked".
+const isAccountBlocked = vi.fn<(db: unknown, accountId: string) => Promise<boolean>>();
+vi.mock("@/lib/admin/account-blocked", () => ({
+  isAccountBlocked: (db: unknown, accountId: string) => isAccountBlocked(db, accountId),
+}));
+
 // Import AFTER the mocks are registered.
 const { requireApiKey } = await import("./api-context");
 
@@ -47,6 +53,8 @@ beforeEach(() => {
   __resetRateLimitForTests();
   findActiveKeyByHash.mockReset();
   touchLastUsed.mockReset();
+  isAccountBlocked.mockReset();
+  isAccountBlocked.mockResolvedValue(false);
 });
 
 afterEach(() => {
@@ -135,6 +143,23 @@ describe("requireApiKey", () => {
     findActiveKeyByHash.mockResolvedValue(row({ scopes: ["messages:send"] }));
     const ctx = await requireApiKey(reqWith(`Bearer ${KEY}`), "messages:send");
     expect(ctx.accountId).toBe("acct-1");
+  });
+
+  it("403s account_blocked for a valid key of a blocked account", async () => {
+    findActiveKeyByHash.mockResolvedValue(row());
+    isAccountBlocked.mockResolvedValue(true);
+    const p = requireApiKey(reqWith(`Bearer ${KEY}`), "messages:send");
+    await expectApiError(p, "forbidden", 403);
+    await p.catch((e: unknown) => expect((e as ApiError).message).toBe("account_blocked"));
+    expect(isAccountBlocked).toHaveBeenCalledWith(expect.anything(), "acct-1");
+    expect(touchLastUsed).not.toHaveBeenCalled();
+  });
+
+  it("checks the key's own account and lets an unblocked one through", async () => {
+    findActiveKeyByHash.mockResolvedValue(row());
+    const ctx = await requireApiKey(reqWith(`Bearer ${KEY}`));
+    expect(ctx.accountId).toBe("acct-1");
+    expect(isAccountBlocked).toHaveBeenCalledWith(expect.anything(), "acct-1");
   });
 
   it("429s once the per-key budget is exhausted", async () => {

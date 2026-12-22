@@ -30,6 +30,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { supabaseAdmin } from '@/lib/flows/admin-client';
+import { isAccountBlocked } from '@/lib/admin/account-blocked';
 import { findActiveKeyByHash, touchLastUsed } from '@/lib/api-keys/store';
 import { hashApiKey, looksLikeApiKey } from '@/lib/api-keys/keys';
 import { hasScope, type ApiScope } from '@/lib/api-keys/scopes';
@@ -69,7 +70,8 @@ function extractKey(request: Request): string | null {
  * `toApiErrorResponse`) on any failure:
  *
  *   401 unauthorized — no key, malformed, unknown, revoked, expired
- *   403 forbidden    — valid key without the required scope
+ *   403 forbidden    — valid key without the required scope, or
+ *                      'account_blocked' when the key's account is blocked
  *   429 rate_limited — per-key budget exhausted
  *
  * On success, bumps `last_used_at` (fire-and-forget) and returns the
@@ -99,6 +101,15 @@ export async function requireApiKey(
     throw rateLimited(limit);
   }
 
+  // A blocked account's keys stop working entirely — every route,
+  // including inbound lead pushes. Checked after the rate limit so a
+  // blocked caller hammering the API costs at most one DB read per
+  // request the limiter lets through.
+  const supabase = supabaseAdmin();
+  if (await isAccountBlocked(supabase, row.account_id)) {
+    throw forbidden('account_blocked');
+  }
+
   if (scope && !hasScope(row.scopes, scope)) {
     throw forbidden(`This API key is missing the '${scope}' scope`);
   }
@@ -107,7 +118,7 @@ export async function requireApiKey(
 
   return {
     authType: 'api_key',
-    supabase: supabaseAdmin(),
+    supabase,
     accountId: row.account_id,
     keyId: row.id,
     scopes: row.scopes,

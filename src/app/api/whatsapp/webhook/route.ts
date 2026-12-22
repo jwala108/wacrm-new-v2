@@ -31,6 +31,7 @@ import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
+import { isAccountBlocked } from '@/lib/admin/account-blocked'
 import {
   applyBroadcastRecipientStatus,
   flagBroadcastReply,
@@ -845,6 +846,12 @@ async function processMessage(
   // so the broadcast's `replied_count` advances (via the aggregate
   // trigger installed in migration 003).
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
+
+  // A blocked account keeps receiving (the message and thread above are
+  // stored as usual, so nothing is lost), but nothing answers, automates
+  // or notifies on its behalf: no flows, no waiting automation, no
+  // triggers, no AI reply, no message.received webhook.
+  if (await isAccountBlocked(supabaseAdmin(), accountId)) return
 
   // ============================================================
   // Flow runner dispatch.

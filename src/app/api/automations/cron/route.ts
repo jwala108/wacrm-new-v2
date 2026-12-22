@@ -8,6 +8,10 @@ import {
   resumePendingExecution,
 } from '@/lib/automations/engine'
 import type { AutomationContext } from '@/lib/automations/engine'
+import { blockedAccountIds } from '@/lib/admin/account-blocked'
+
+const BATCH_SIZE = 50
+const BLOCKED_RELOAD_ROUNDS = 3
 
 /**
  * Drain due `automation_pending_executions` rows. Meant to be hit
@@ -42,16 +46,35 @@ export async function GET(request: Request) {
   const requeued = await requeueStalledExecutions()
 
   const admin = supabaseAdmin()
-  const { data: due, error } = await admin
-    .from('automation_pending_executions')
-    .select('*')
-    .eq('status', 'pending')
-    .lte('run_at', new Date().toISOString())
-    .order('run_at', { ascending: true })
-    .limit(50)
+  const now = new Date().toISOString()
+  const loadDue = (exclude: Set<string>) => {
+    let query = admin
+      .from('automation_pending_executions')
+      .select('*')
+      .eq('status', 'pending')
+      .lte('run_at', now)
+    if (exclude.size > 0) {
+      query = query.not('account_id', 'in', `(${[...exclude].join(',')})`)
+    }
+    return query.order('run_at', { ascending: true }).limit(BATCH_SIZE)
+  }
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  if (!due || due.length === 0) return NextResponse.json({ processed: 0, expired, requeued })
+  // A blocked account's executions are skipped and stay pending (they
+  // resume if it is unblocked). They are also excluded from the query and
+  // the batch reloaded: left in, a full batch of them at the head of the
+  // queue would starve every other account's executions.
+  const blocked = new Set<string>()
+  let due: Record<string, unknown>[] = []
+  for (let round = 0; round < BLOCKED_RELOAD_ROUNDS; round++) {
+    const { data, error } = await loadDue(blocked)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    due = data ?? []
+    const found = await blockedAccountIds(admin, due.map((r) => r.account_id as string))
+    if (found.size === 0) break
+    for (const id of found) blocked.add(id)
+  }
+  due = due.filter((r) => !blocked.has(r.account_id as string))
+  if (due.length === 0) return NextResponse.json({ processed: 0, expired, requeued })
 
   let processed = 0
   for (const row of due) {
