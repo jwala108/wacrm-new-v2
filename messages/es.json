@@ -2379,26 +2379,24 @@
   },
   "SignupPage": {
     "passwordsMismatch": "Las contraseñas no coinciden",
-    "passwordTooShort": "La contraseña debe tener al menos 6 caracteres",
-    "checkEmailTitle": "Revisa tu correo",
-    "checkEmailDesc": "Enviamos un enlace de confirmación a <strong>{email}</strong>. Revisa tu bandeja de entrada y haz clic en el enlace para verificar tu cuenta.",
+    "passwordTooShort": "La contraseña debe tener al menos {min} caracteres",
     "backToSignIn": "Volver a iniciar sesión",
     "titleJoin": "Crear cuenta y unirse",
-    "title": "Crear cuenta",
-    "descJoin": "Verifica tu correo y luego acepta la invitación para unirte a tu equipo.",
-    "desc": "Empieza a usar WACRM",
+    "descJoin": "Crea tu acceso y luego acepta la invitación para unirte a tu equipo.",
     "fullNameLabel": "Nombre completo",
     "fullNamePlaceholder": "Juan Pérez",
     "emailLabel": "Correo electrónico",
     "emailPlaceholder": "you@example.com",
     "passwordLabel": "Contraseña",
-    "passwordPlaceholder": "Al menos 6 caracteres",
+    "passwordPlaceholder": "Al menos 8 caracteres",
     "confirmPasswordLabel": "Confirmar contraseña",
     "confirmPasswordPlaceholder": "Repite tu contraseña",
     "creating": "Creando cuenta...",
     "submit": "Crear cuenta",
     "haveAccount": "¿Ya tienes una cuenta?",
-    "signIn": "Iniciar sesión"
+    "signIn": "Iniciar sesión",
+    "closedTitle": "Los registros están cerrados",
+    "closedBody": "El administrador crea las cuentas nuevas. Si te invitaron a un equipo, abre el enlace de invitación que recibiste."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Revisa tu correo",
@@ -2977,7 +2975,13 @@
     },
     "invitations": {
       "redeemFailed": "Error al aceptar la invitación",
-      "missingToken": "Falta el token de invitación"
+      "missingToken": "Falta el token de invitación",
+      "inviteInvalid": "Esta invitación no es válida, caducó o ya se usó",
+      "nameInvalid": "Escribe tu nombre completo ({max} caracteres como máximo)",
+      "emailInvalid": "Introduce un correo electrónico válido",
+      "passwordTooShort": "La contraseña debe tener al menos {min} caracteres",
+      "emailExists": "Ya existe una cuenta con este correo. Inicia sesión.",
+      "signupFailed": "No se pudo crear tu cuenta"
     },
     "ai": {
       "pausedRequired": "paused (booleano) es obligatorio",

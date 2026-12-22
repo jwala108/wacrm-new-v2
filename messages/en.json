@@ -2379,26 +2379,24 @@
   },
   "SignupPage": {
     "passwordsMismatch": "Passwords do not match",
-    "passwordTooShort": "Password must be at least 6 characters",
-    "checkEmailTitle": "Check your email",
-    "checkEmailDesc": "We've sent a confirmation link to <strong>{email}</strong>. Please check your inbox and click the link to verify your account.",
+    "passwordTooShort": "Password must be at least {min} characters",
     "backToSignIn": "Back to sign in",
     "titleJoin": "Create account & join",
-    "title": "Create account",
-    "descJoin": "Verify your email, then accept the invitation to join your team.",
-    "desc": "Get started with WACRM",
+    "descJoin": "Create your login, then accept the invitation to join your team.",
     "fullNameLabel": "Full name",
     "fullNamePlaceholder": "John Doe",
     "emailLabel": "Email",
     "emailPlaceholder": "you@example.com",
     "passwordLabel": "Password",
-    "passwordPlaceholder": "At least 6 characters",
+    "passwordPlaceholder": "At least 8 characters",
     "confirmPasswordLabel": "Confirm password",
     "confirmPasswordPlaceholder": "Repeat your password",
     "creating": "Creating account...",
     "submit": "Create account",
     "haveAccount": "Already have an account?",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "closedTitle": "Sign-ups are closed",
+    "closedBody": "New accounts are created by the administrator. If you were invited to a team, open the invitation link you received."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Check your email",
@@ -2977,7 +2975,13 @@
     },
     "invitations": {
       "redeemFailed": "Failed to redeem invitation",
-      "missingToken": "Missing invitation token"
+      "missingToken": "Missing invitation token",
+      "inviteInvalid": "This invitation is invalid, expired or already used",
+      "nameInvalid": "Enter your full name ({max} characters or fewer)",
+      "emailInvalid": "Enter a valid email address",
+      "passwordTooShort": "Password must be at least {min} characters",
+      "emailExists": "An account with this email already exists. Sign in instead.",
+      "signupFailed": "Could not create your account"
     },
     "ai": {
       "pausedRequired": "paused (boolean) is required",

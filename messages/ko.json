@@ -2379,26 +2379,24 @@
   },
   "SignupPage": {
     "passwordsMismatch": "비밀번호가 일치하지 않습니다",
-    "passwordTooShort": "비밀번호는 6자 이상이어야 합니다",
-    "checkEmailTitle": "이메일을 확인하세요",
-    "checkEmailDesc": "<strong>{email}</strong>로 확인 링크를 보냈습니다. 받은 편지함에서 링크를 클릭해 계정을 인증하세요.",
+    "passwordTooShort": "비밀번호는 {min}자 이상이어야 합니다",
     "backToSignIn": "로그인으로 돌아가기",
     "titleJoin": "계정 만들고 참여하기",
-    "title": "계정 만들기",
-    "descJoin": "이메일을 인증한 뒤 초대를 수락해 팀에 참여하세요.",
-    "desc": "WACRM 시작하기",
+    "descJoin": "계정을 만든 뒤 초대를 수락해 팀에 참여하세요.",
     "fullNameLabel": "이름",
     "fullNamePlaceholder": "홍길동",
     "emailLabel": "이메일",
     "emailPlaceholder": "you@example.com",
     "passwordLabel": "비밀번호",
-    "passwordPlaceholder": "6자 이상",
+    "passwordPlaceholder": "8자 이상",
     "confirmPasswordLabel": "비밀번호 확인",
     "confirmPasswordPlaceholder": "비밀번호를 다시 입력하세요",
     "creating": "계정 만드는 중...",
     "submit": "계정 만들기",
     "haveAccount": "이미 계정이 있으신가요?",
-    "signIn": "로그인"
+    "signIn": "로그인",
+    "closedTitle": "회원가입이 닫혀 있습니다",
+    "closedBody": "새 계정은 관리자가 만듭니다. 팀에 초대받았다면 받은 초대 링크를 여세요."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "이메일을 확인하세요",
@@ -2977,7 +2975,13 @@
     },
     "invitations": {
       "redeemFailed": "초대를 수락하지 못했습니다",
-      "missingToken": "초대 토큰이 없습니다"
+      "missingToken": "초대 토큰이 없습니다",
+      "inviteInvalid": "유효하지 않거나 만료되었거나 이미 사용된 초대입니다",
+      "nameInvalid": "이름을 입력하세요({max}자 이하)",
+      "emailInvalid": "올바른 이메일 주소를 입력하세요",
+      "passwordTooShort": "비밀번호는 {min}자 이상이어야 합니다",
+      "emailExists": "이 이메일로 된 계정이 이미 있습니다. 로그인하세요.",
+      "signupFailed": "계정을 만들지 못했습니다"
     },
     "ai": {
       "pausedRequired": "paused(불리언)는 필수입니다",
