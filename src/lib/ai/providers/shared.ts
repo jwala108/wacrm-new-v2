@@ -64,13 +64,20 @@ export async function providerHttpError(
 ): Promise<AiError> {
   let detail = ''
   try {
-    const body = (await res.json()) as { error?: { message?: string } | string }
-    detail =
-      typeof body?.error === 'string'
-        ? body.error
-        : (body?.error?.message ?? '')
+    const raw = await res.text()
+    try {
+      const body = JSON.parse(raw) as { error?: { message?: string } | string }
+      detail =
+        typeof body?.error === 'string'
+          ? body.error
+          : (body?.error?.message ?? '')
+    } catch {
+      // Non-JSON error body (e.g. a proxy 404 page): keep a short excerpt
+      // so a wrong Base URL / model is diagnosable instead of a bare 404.
+      detail = raw.replace(/\s+/g, ' ').trim().slice(0, 200)
+    }
   } catch {
-    // Non-JSON error body — fall back to the status line.
+    // Unreadable body — fall back to the status line.
   }
 
   const { status } = res

@@ -78,8 +78,18 @@ export function defaultModelFor(choice: AiProviderChoice): string {
   return choice === 'openai_compatible' ? '' : AI_PROVIDER_DEFAULT_MODEL[choice]
 }
 
+/**
+ * Default models from earlier releases that providers now reject (404).
+ * Treated as defaults so the form swaps them for the current model.
+ */
+export const RETIRED_DEFAULT_MODELS: readonly string[] = [
+  'gemini-2.5-flash',
+  'openai/gpt-5.4-mini',
+]
+
 /** Every default model, so a provider switch can tell a typed model apart. */
 export const ALL_DEFAULT_MODELS: readonly string[] = [
   ...Object.values(AI_PROVIDER_DEFAULT_MODEL),
   ...Object.values(AI_HOSTED_PRESETS).map((p) => p.model),
+  ...RETIRED_DEFAULT_MODELS,
 ]

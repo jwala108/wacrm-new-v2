@@ -29,6 +29,7 @@ import { AiKnowledgeCard } from './ai-knowledge';
 import {
   AI_HOSTED_PRESETS,
   ALL_DEFAULT_MODELS,
+  RETIRED_DEFAULT_MODELS,
   choiceFromConfig,
   configFromChoice,
   defaultModelFor,
@@ -111,7 +112,11 @@ export function AiConfig() {
         const choice = choiceFromConfig(data.provider, data.base_url);
         setProvider(choice);
         setLoadedProvider(choice);
-        setModel(data.model);
+        setModel(
+          RETIRED_DEFAULT_MODELS.includes(data.model)
+            ? defaultModelFor(choice)
+            : data.model,
+        );
         setBaseUrl(choice === 'openai_compatible' ? (data.base_url ?? '') : '');
         setSystemPrompt(data.system_prompt ?? '');
         setIsActive(data.is_active);
