@@ -17,7 +17,9 @@
  * each of the three fields above. There is no API to do this for
  * Cloud API apps — it's a one-time manual step per app. Until that's
  * done, status updates only land via the manual "Sync from Meta"
- * button (the legacy fallback, intentionally preserved).
+ * button (the legacy fallback, intentionally preserved). Exception: a
+ * client that connects its own Meta App in Settings gets these fields
+ * subscribed via `/{app_id}/subscriptions` (META_WEBHOOK_FIELDS).
  *
  * ─── Unknown templates (issue #534) ───────────────────────────────
  * A template created directly in Meta Business Manager has no local
@@ -46,6 +48,9 @@ const TEMPLATE_WEBHOOK_FIELDS = new Set([
   'message_template_quality_update',
   'message_template_components_update',
 ])
+
+/** Fields a client's own Meta App subscribes to (see subscribeAppWebhook). */
+export const META_WEBHOOK_FIELDS: readonly string[] = ['messages', ...TEMPLATE_WEBHOOK_FIELDS]
 
 export function isTemplateWebhookField(field: string): boolean {
   return TEMPLATE_WEBHOOK_FIELDS.has(field)

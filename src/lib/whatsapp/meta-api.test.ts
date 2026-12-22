@@ -3,6 +3,7 @@ import {
   INTERACTIVE_LIMITS,
   sendInteractiveButtons,
   sendInteractiveList,
+  subscribeAppWebhook,
 } from "./meta-api";
 
 // All assertions in this file run BEFORE the network call. We stub fetch
@@ -265,5 +266,65 @@ describe("sendInteractiveList — validation", () => {
         },
       },
     });
+  });
+});
+
+describe("subscribeAppWebhook", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const ARGS = {
+    appId: "123",
+    appSecret: "shh-secret",
+    callbackUrl: "https://crm.example.com/api/whatsapp/webhook",
+    verifyToken: "verify-me",
+    fields: ["messages", "message_template_status_update"],
+  } as const;
+
+  it("posts the form fields to /{app_id}/subscriptions, secret only in the body", async () => {
+    let captured: { url: string; method: string; body: string; contentType: string | null } | null =
+      null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        captured = {
+          url,
+          method: init.method ?? "GET",
+          body: String(init.body),
+          contentType: new Headers(init.headers).get("content-type"),
+        };
+        return new Response(JSON.stringify({ success: true }), { status: 200 });
+      }),
+    );
+
+    await subscribeAppWebhook(ARGS);
+
+    expect(captured).not.toBeNull();
+    expect(captured!.method).toBe("POST");
+    expect(new URL(captured!.url).pathname).toMatch(/\/123\/subscriptions$/);
+    expect(captured!.url).not.toContain("shh-secret");
+    expect(captured!.contentType).toContain("application/x-www-form-urlencoded");
+    const form = new URLSearchParams(captured!.body);
+    expect(form.get("object")).toBe("whatsapp_business_account");
+    expect(form.get("callback_url")).toBe(ARGS.callbackUrl);
+    expect(form.get("verify_token")).toBe("verify-me");
+    expect(form.get("fields")).toBe("messages,message_template_status_update");
+    expect(form.get("access_token")).toBe("123|shh-secret");
+  });
+
+  it("throws Meta's error when the call fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ error: { message: "Callback verification failed", code: 2200 } }),
+            { status: 400 },
+          ),
+      ),
+    );
+
+    await expect(subscribeAppWebhook(ARGS)).rejects.toThrow(/Callback verification failed/);
   });
 });

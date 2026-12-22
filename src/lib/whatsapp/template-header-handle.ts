@@ -31,6 +31,8 @@ export async function ensureMediaHeaderHandle(
   payload: TemplatePayload,
   accessToken: string,
   accountId: string,
+  /** The account's own Meta App (whatsapp_config.meta_app_id), if any. */
+  appId: string | null,
 ): Promise<void> {
   const kind = payload.header_type
   if (!isMediaHeaderKind(kind)) return
@@ -39,8 +41,8 @@ export async function ensureMediaHeaderHandle(
 
   const spec = MEDIA_HEADER_SPECS[kind]
 
-  const appId = process.env.META_APP_ID
-  if (!appId) {
+  const uploadAppId = appId ?? process.env.META_APP_ID
+  if (!uploadAppId) {
     throw new Error(t('metaAppIdRequired'))
   }
 
@@ -98,7 +100,7 @@ export async function ensureMediaHeaderHandle(
   const fileName = `header.${spec.extensions[mimeType]}`
 
   const { handle } = await uploadResumableMedia({
-    appId,
+    appId: uploadAppId,
     accessToken,
     fileName,
     mimeType,

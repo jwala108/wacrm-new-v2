@@ -53,6 +53,9 @@ type MetaErrorMeta = {
   message?: string | null;
 };
 type MetaFailure = { message: string; meta: MetaErrorMeta | null };
+// POST answers this when Meta refused /{app_id}/subscriptions: the values
+// to paste into the Meta App by hand.
+type WebhookSetupFailure = { error: string; callback_url: string; verify_token: string };
 type WabaSubscription = {
   checked: boolean;
   subscribed: boolean | null;
@@ -105,6 +108,13 @@ export function WhatsAppConfig() {
   const [pin, setPin] = useState('');
   const [tokenEdited, setTokenEdited] = useState(false);
   const [verifyEdited, setVerifyEdited] = useState(false);
+  // The client's own Meta App. The secret is write-only: the browser
+  // only learns whether one is saved (GET has_meta_app_secret).
+  const [metaAppId, setMetaAppId] = useState('');
+  const [metaAppSecret, setMetaAppSecret] = useState('');
+  const [hasMetaAppSecret, setHasMetaAppSecret] = useState(false);
+  const [webhookSetupFailure, setWebhookSetupFailure] =
+    useState<WebhookSetupFailure | null>(null);
 
   // Inbound-media mirror (issue #466). Unlike everything else on this
   // page it is NOT part of handleSave: that path insists on re-entering
@@ -171,6 +181,8 @@ export function WhatsAppConfig() {
         setVerifyEdited(false);
         setPin('');
         setTokenEdited(false);
+        setMetaAppId(data.meta_app_id || '');
+        setMetaAppSecret('');
         // Undefined on a row read before migration 039 — treat that as
         // on, matching the webhook's own default.
         setMirrorMedia(data.mirror_inbound_media !== false);
@@ -184,6 +196,9 @@ export function WhatsAppConfig() {
         setTokenEdited(false);
         setVerifyEdited(false);
         setMirrorMedia(true);
+        setMetaAppId('');
+        setMetaAppSecret('');
+        setHasMetaAppSecret(false);
       }
       // Clear any stale probe result when reloading the row.
       setRegistrationProbe(null);
@@ -193,6 +208,7 @@ export function WhatsAppConfig() {
         try {
           const res = await fetch('/api/whatsapp/config', { method: 'GET' });
           const payload = await res.json();
+          setHasMetaAppSecret(payload.has_meta_app_secret === true);
 
           if (payload.connected) {
             setConnectionStatus('connected');
@@ -283,6 +299,17 @@ export function WhatsAppConfig() {
       toast.error(t('accessTokenRequired'));
       return;
     }
+    const appIdValue = metaAppId.trim();
+    const appSecretValue = metaAppSecret.trim();
+    if (appIdValue && !META_ID_RE.test(appIdValue)) {
+      toast.error(t('metaAppIdNotNumeric'));
+      return;
+    }
+    const appIdChanged = appIdValue !== (config?.meta_app_id ?? '');
+    if (appIdValue && !appSecretValue && (appIdChanged || !hasMetaAppSecret)) {
+      toast.error(t('metaAppSecretRequired'));
+      return;
+    }
 
     try {
       setSaving(true);
@@ -306,6 +333,10 @@ export function WhatsAppConfig() {
         // requires it on first save or when changing numbers; for a
         // simple token rotation, leaving it blank skips re-register.
         pin: pin.trim() || null,
+        // Always sent: empty clears the App ID (back to the platform's
+        // app). The secret only when typed; blank keeps the stored one.
+        meta_app_id: appIdValue,
+        ...(appIdValue && appSecretValue ? { meta_app_secret: appSecretValue } : {}),
       };
 
       if (tokenEdited && accessToken !== MASKED_TOKEN && accessToken.trim()) {
@@ -341,6 +372,22 @@ export function WhatsAppConfig() {
         return;
       }
       setSaveFailure(null);
+      setMetaAppSecret('');
+      const webhookSetup = data.webhook_setup as
+        | ({ ok: true } | ({ ok: false } & WebhookSetupFailure))
+        | undefined;
+      setWebhookSetupFailure(
+        webhookSetup && webhookSetup.ok === false
+          ? {
+              error: webhookSetup.error,
+              callback_url: webhookSetup.callback_url,
+              verify_token: webhookSetup.verify_token,
+            }
+          : null,
+      );
+      if (webhookSetup && webhookSetup.ok === false) {
+        toast.error(t('appWebhookFailedToast'), { duration: 12000 });
+      }
 
       // The route now returns a structured outcome:
       //   * registered=true   → number is live, events will flow
@@ -393,6 +440,7 @@ export function WhatsAppConfig() {
       setTesting(true);
       const res = await fetch('/api/whatsapp/config', { method: 'GET' });
       const payload = await res.json();
+      setHasMetaAppSecret(payload.has_meta_app_secret === true);
 
       if (payload.connected) {
         setConnectionStatus('connected');
@@ -477,6 +525,10 @@ export function WhatsAppConfig() {
       setStatusMeta(null);
       setSaveFailure(null);
       setWabaSubscription(null);
+      setMetaAppId('');
+      setMetaAppSecret('');
+      setHasMetaAppSecret(false);
+      setWebhookSetupFailure(null);
     } catch (err) {
       console.error('Reset error:', err);
       toast.error(t('resetFailed'));
@@ -488,6 +540,11 @@ export function WhatsAppConfig() {
   function handleCopyWebhookUrl() {
     navigator.clipboard.writeText(webhookUrl);
     toast.success(t('webhookCopied'));
+  }
+
+  function handleCopyValue(value: string) {
+    navigator.clipboard.writeText(value);
+    toast.success(t('valueCopied'));
   }
 
   if (loading) {
@@ -594,6 +651,55 @@ export function WhatsAppConfig() {
                   {saveFailure.message}
                 </AlertDescription>
                 {saveFailure.meta && renderMetaDetails(saveFailure.meta)}
+              </div>
+            </div>
+          </Alert>
+        )}
+
+        {/* Saved, but Meta refused /{app_id}/subscriptions — the two
+            values to paste into the client's Meta App by hand. */}
+        {webhookSetupFailure && (
+          <Alert className="bg-amber-950/30 border-amber-700/50">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="size-5 text-amber-400 mt-0.5 shrink-0" />
+              <div className="flex-1 min-w-0 space-y-3">
+                <div>
+                  <AlertTitle className="text-amber-200 mb-1">
+                    {t('appWebhookFailedTitle')}
+                  </AlertTitle>
+                  <AlertDescription className="text-amber-100/80 text-sm">
+                    {webhookSetupFailure.error}
+                  </AlertDescription>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t('appWebhookFailedDesc')}
+                  </p>
+                </div>
+                {(
+                  [
+                    ['callbackUrl', 'copyCallbackUrl', webhookSetupFailure.callback_url],
+                    ['webhookVerifyToken', 'copyVerifyToken', webhookSetupFailure.verify_token],
+                  ] as const
+                ).map(([label, copyLabel, value]) => (
+                  <div key={label} className="space-y-1">
+                    <Label className="text-muted-foreground text-xs">{t(label)}</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        readOnly
+                        value={value}
+                        className="bg-muted border-border text-muted-foreground font-mono text-sm"
+                      />
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => handleCopyValue(value)}
+                        aria-label={t(copyLabel)}
+                        className="shrink-0 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                      >
+                        <Copy className="size-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </Alert>
@@ -844,6 +950,42 @@ export function WhatsAppConfig() {
               />
               <p className="text-xs text-muted-foreground leading-relaxed">
                 <span dangerouslySetInnerHTML={{ __html: t('pinHint') }} />
+              </p>
+            </div>
+
+            <div className="space-y-4 border-t border-border pt-4">
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  {t('metaAppTitle')}
+                  <span className="ml-1 font-normal text-muted-foreground">{t('optional')}</span>
+                </p>
+                <p className="text-xs text-muted-foreground">{t('metaAppHint')}</p>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-muted-foreground">{t('metaAppId')}</Label>
+                <Input
+                  inputMode="numeric"
+                  placeholder={t('metaAppIdPlaceholder')}
+                  value={metaAppId}
+                  onChange={(e) => setMetaAppId(e.target.value)}
+                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-muted-foreground">{t('metaAppSecret')}</Label>
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder={
+                    hasMetaAppSecret ? t('metaAppSecretSaved') : t('metaAppSecretPlaceholder')
+                  }
+                  value={metaAppSecret}
+                  onChange={(e) => setMetaAppSecret(e.target.value)}
+                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
+                />
+              </div>
+              <p className="text-xs text-amber-600 dark:text-amber-500">
+                {t('metaAppOnlyThisApp')}
               </p>
             </div>
           </CardContent>

@@ -176,7 +176,7 @@ export async function POST(request: Request) {
     } else {
       const creds = await loadWabaCredentials(supabase, accountId)
       if (!creds.ok) return creds.response
-      const { wabaId, accessToken } = creds
+      const { wabaId, accessToken, metaAppId } = creds
 
       // Media headers (image/video/document) need a Resumable-Upload
       // handle (Meta rejects a plain URL at creation). Derive it from
@@ -184,7 +184,7 @@ export async function POST(request: Request) {
       // an actionable message (missing META_APP_ID, unreachable URL,
       // wrong type/size).
       try {
-        await ensureMediaHeaderHandle(payload, accessToken, accountId)
+        await ensureMediaHeaderHandle(payload, accessToken, accountId, metaAppId)
       } catch (e) {
         return NextResponse.json(
           { error: e instanceof Error ? e.message : t('templates.headerUploadFailed') },

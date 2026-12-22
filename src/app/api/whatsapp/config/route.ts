@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import {
@@ -7,9 +8,11 @@ import {
   toErrorResponse,
 } from '@/lib/auth/account'
 import {
+  checkAppSecretOwnsToken,
   getSubscribedApps,
   listWabaPhoneNumbers,
   registerPhoneNumber,
+  subscribeAppWebhook,
   subscribeWabaToApp,
   verifyPhoneNumber,
 } from '@/lib/whatsapp/meta-api'
@@ -30,6 +33,8 @@ import { resolveVerifyTokenForSave } from '@/lib/whatsapp/verify-token'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
 import { getSessionUser, resolveProfileAccountId } from '@/lib/auth/session-user'
+import { META_WEBHOOK_FIELDS } from '@/lib/whatsapp/template-webhook'
+import { siteBaseUrl } from '@/lib/site-url'
 
 const t = getT('Api')
 
@@ -45,6 +50,95 @@ function supabaseAdmin() {
     )
   }
   return _adminClient
+}
+
+// Same bounds as the whatsapp_config_meta_app_id_format check (077).
+const META_APP_ID_MAX_DIGITS = 32
+const META_APP_ID_MIN_DIGITS = 5
+
+/**
+ * Read `meta_app_id` from the request: `undefined` = field omitted (keep
+ * what is stored), `null` = sent empty (clear it), a string = set it,
+ * `false` = not a valid App ID.
+ */
+function parseMetaAppId(value: unknown): string | null | undefined | false {
+  if (value === undefined) return undefined
+  if (value === null) return null
+  if (typeof value !== 'string') return false
+  const trimmed = value.trim()
+  if (trimmed === '') return null
+  if (!isNumericMetaId(trimmed)) return false
+  if (trimmed.length < META_APP_ID_MIN_DIGITS || trimmed.length > META_APP_ID_MAX_DIGITS) {
+    return false
+  }
+  return trimmed
+}
+
+function decryptOrNull(encrypted: string | null | undefined): string | null {
+  if (!encrypted) return null
+  try {
+    return decrypt(encrypted)
+  } catch {
+    return null
+  }
+}
+
+async function hasStoredAppSecret(accountId: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin()
+    .from('account_meta_app_secrets')
+    .select('account_id')
+    .eq('account_id', accountId)
+    .maybeSingle()
+  if (error) {
+    console.error('[whatsapp/config] account_meta_app_secrets lookup failed:', error.message)
+    return false
+  }
+  return data != null
+}
+
+async function loadStoredAppSecret(accountId: string): Promise<string | null> {
+  const { data, error } = await supabaseAdmin()
+    .from('account_meta_app_secrets')
+    .select('meta_app_secret')
+    .eq('account_id', accountId)
+    .maybeSingle()
+  if (error) {
+    console.error('[whatsapp/config] account_meta_app_secrets lookup failed:', error.message)
+    return null
+  }
+  return decryptOrNull(data?.meta_app_secret)
+}
+
+type WebhookSetup =
+  | { ok: true }
+  | { ok: false; error: string; callback_url: string; verify_token: string }
+
+/**
+ * Point the client's own Meta App at our webhook. Never fatal: the
+ * config is already saved, so on failure hand back what the user needs
+ * to paste into Meta by hand (the verify token appears only here).
+ */
+async function setUpAppWebhook(args: {
+  request: Request
+  appId: string
+  appSecret: string
+  verifyToken: string
+}): Promise<WebhookSetup> {
+  const callbackUrl = `${siteBaseUrl(args.request)}/api/whatsapp/webhook`
+  try {
+    await subscribeAppWebhook({
+      appId: args.appId,
+      appSecret: args.appSecret,
+      callbackUrl,
+      verifyToken: args.verifyToken,
+      fields: META_WEBHOOK_FIELDS,
+    })
+    return { ok: true }
+  } catch (err) {
+    const message = err instanceof Error && err.message ? err.message : t('whatsappConfig.appWebhookFailed')
+    console.error('[whatsapp/config] Meta app_subscriptions failed:', message)
+    return { ok: false, error: message, callback_url: callbackUrl, verify_token: args.verifyToken }
+  }
 }
 
 /**
@@ -101,7 +195,7 @@ export async function GET() {
 
     const { data: config, error: configError } = await supabase
       .from('whatsapp_config')
-      .select('phone_number_id, waba_id, access_token, status')
+      .select('phone_number_id, waba_id, access_token, status, meta_app_id')
       .eq('account_id', accountId)
       .maybeSingle()
 
@@ -124,6 +218,13 @@ export async function GET() {
       )
     }
 
+    // The client's own Meta App, if any. The secret itself never
+    // leaves the server — only whether one is saved.
+    const appFields = {
+      meta_app_id: config.meta_app_id ?? null,
+      has_meta_app_secret: await hasStoredAppSecret(accountId),
+    }
+
     // Try to decrypt the stored token with the current ENCRYPTION_KEY.
     // If this fails, the key changed (or was never consistent across envs).
     let accessToken: string
@@ -136,6 +237,7 @@ export async function GET() {
           connected: false,
           reason: 'token_corrupted',
           needs_reset: true,
+          ...appFields,
           message:
             t('whatsappConfig.tokenCorrupted'),
         },
@@ -162,6 +264,7 @@ export async function GET() {
           reason: 'meta_api_error',
           message: explained.summary,
           meta: metaErrorPayload(explained),
+          ...appFields,
         },
         { status: 200 }
       )
@@ -181,7 +284,7 @@ export async function GET() {
     if (config.waba_id) {
       try {
         const subs = await getSubscribedApps({ wabaId: config.waba_id, accessToken })
-        const state = appSubscriptionState(subs, process.env.META_APP_ID)
+        const state = appSubscriptionState(subs, config.meta_app_id ?? process.env.META_APP_ID)
         wabaSubscription = {
           checked: true,
           subscribed: state.subscribed,
@@ -202,6 +305,7 @@ export async function GET() {
       connected: true,
       phone_info: phoneInfo,
       waba_subscription: wabaSubscription,
+      ...appFields,
     })
   } catch (error) {
     console.error('Error in WhatsApp config GET:', error)
@@ -231,7 +335,8 @@ export async function POST(request: Request) {
     if (!limit.success) return rateLimitResponse(limit)
 
     const body = await request.json()
-    const { phone_number_id, waba_id, access_token, verify_token, pin } = body
+    const { phone_number_id, waba_id, access_token, verify_token, pin, meta_app_id, meta_app_secret } =
+      body
 
     if (!access_token || !phone_number_id) {
       return NextResponse.json(
@@ -274,6 +379,18 @@ export async function POST(request: Request) {
         )
       }
     }
+
+    // The client's own Meta App (optional). Omitted = keep what is
+    // stored; empty = go back to the deployment's app.
+    const requestedAppId = parseMetaAppId(meta_app_id)
+    if (requestedAppId === false) {
+      return NextResponse.json(
+        { error: t('whatsappConfig.metaAppIdDigits'), field: 'meta_app_id' },
+        { status: 400 }
+      )
+    }
+    const appSecretInput =
+      requestedAppId !== null && typeof meta_app_secret === 'string' ? meta_app_secret.trim() : ''
 
     // Reject if another account has already claimed this phone_number_id.
     // wacrm is single-tenant-per-WhatsApp-number — letting two accounts
@@ -359,19 +476,69 @@ export async function POST(request: Request) {
     // rather than null it out.
     const { data: existing } = await supabase
       .from('whatsapp_config')
-      .select('id, registered_at, phone_number_id, verify_token')
+      .select('id, registered_at, phone_number_id, verify_token, meta_app_id')
       .eq('account_id', accountId)
       .maybeSingle()
+
+    // Which Meta App this account will use after the save, and its
+    // secret. A new App ID needs a secret; re-saving the same one may
+    // reuse the stored secret.
+    const effectiveAppId: string | null =
+      requestedAppId === undefined ? existing?.meta_app_id ?? null : requestedAppId
+    let appSecret: string | null = appSecretInput || null
+    if (appSecretInput && !effectiveAppId) {
+      return NextResponse.json(
+        { error: t('whatsappConfig.metaAppIdRequired'), field: 'meta_app_id' },
+        { status: 400 }
+      )
+    }
+    if (effectiveAppId && !appSecret && existing?.meta_app_id === effectiveAppId) {
+      appSecret = await loadStoredAppSecret(accountId)
+    }
+    if (effectiveAppId && !appSecret) {
+      return NextResponse.json(
+        { error: t('whatsappConfig.metaAppSecretRequired'), field: 'meta_app_secret' },
+        { status: 400 }
+      )
+    }
+    if (effectiveAppId && appSecretInput) {
+      const ownership = await checkAppSecretOwnsToken({
+        accessToken: access_token,
+        appSecret: appSecretInput,
+      })
+      if (ownership === 'not_owner') {
+        return NextResponse.json(
+          { error: t('whatsappConfig.metaAppSecretMismatch'), field: 'meta_app_secret' },
+          { status: 400 }
+        )
+      }
+    }
+
+    // Meta's /{app_id}/subscriptions handshake needs a verify token in
+    // plaintext and already saved. Use the typed one, else the stored
+    // one, else generate one.
+    let webhookVerifyToken: string | null = null
+    let verifyTokenToSave: unknown = verify_token
+    if (effectiveAppId) {
+      const typed = typeof verify_token === 'string' ? verify_token.trim() : ''
+      webhookVerifyToken = typed || decryptOrNull(existing?.verify_token)
+      if (!webhookVerifyToken) {
+        webhookVerifyToken = crypto.randomBytes(24).toString('base64url')
+        verifyTokenToSave = webhookVerifyToken
+      }
+    }
 
     // Encrypt sensitive tokens before storing
     let encryptedAccessToken: string
     let encryptedVerifyToken: string | null
+    let encryptedAppSecret: string | null = null
     try {
       encryptedAccessToken = encrypt(access_token)
       encryptedVerifyToken = resolveVerifyTokenForSave(
-        verify_token,
+        typeof verifyTokenToSave === 'string' ? verifyTokenToSave : null,
         existing?.verify_token ?? null
       )
+      if (appSecretInput) encryptedAppSecret = encrypt(appSecretInput)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown encryption error'
       console.error('Encryption failed:', message)
@@ -475,6 +642,7 @@ export async function POST(request: Request) {
       subscribed_apps_at: subscribedAppsAt ?? null,
       last_registration_error: registrationError,
       updated_at: new Date().toISOString(),
+      ...(requestedAppId !== undefined ? { meta_app_id: requestedAppId } : {}),
     }
 
     if (existing) {
@@ -512,6 +680,48 @@ export async function POST(request: Request) {
       }
     }
 
+    // The secret goes to its own service-only table, after the row so
+    // the App ID it belongs to is on file.
+    if (encryptedAppSecret) {
+      const { error: secretError } = await supabaseAdmin()
+        .from('account_meta_app_secrets')
+        .upsert(
+          {
+            account_id: accountId,
+            meta_app_secret: encryptedAppSecret,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'account_id' }
+        )
+      if (secretError) {
+        console.error('Error saving account_meta_app_secrets:', secretError.message)
+        return NextResponse.json({ error: t('whatsappConfig.saveFailed') }, { status: 500 })
+      }
+    } else if (requestedAppId === null) {
+      const { error: secretError } = await supabaseAdmin()
+        .from('account_meta_app_secrets')
+        .delete()
+        .eq('account_id', accountId)
+      if (secretError) {
+        console.error('Error deleting account_meta_app_secrets:', secretError.message)
+        return NextResponse.json({ error: t('whatsappConfig.updateFailed') }, { status: 500 })
+      }
+    }
+
+    // Last: point the client's app at our webhook (needs the saved
+    // verify token for Meta's handshake). Absent without an App ID.
+    const webhookSetupField =
+      effectiveAppId && appSecret && webhookVerifyToken
+        ? {
+            webhook_setup: await setUpAppWebhook({
+              request,
+              appId: effectiveAppId,
+              appSecret,
+              verifyToken: webhookVerifyToken,
+            }),
+          }
+        : {}
+
     if (registrationError) {
       // Save succeeded but the number isn't actually live. Return
       // 200 with a structured error so the UI can show the specific
@@ -524,6 +734,7 @@ export async function POST(request: Request) {
         error: registrationError,
         meta: registrationMeta,
         phone_info: phoneInfo,
+        ...webhookSetupField,
       })
     }
 
@@ -537,6 +748,7 @@ export async function POST(request: Request) {
       // rather than claiming the number is fully live.
       registration_skipped: registrationSkipped,
       phone_info: phoneInfo,
+      ...webhookSetupField,
     })
   } catch (error) {
     if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {

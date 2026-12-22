@@ -327,6 +327,38 @@ export async function subscribeWabaToApp(
   }
 }
 
+export interface SubscribeAppWebhookArgs {
+  appId: string
+  appSecret: string
+  callbackUrl: string
+  verifyToken: string
+  fields: readonly string[]
+}
+
+/**
+ * Point a client's own Meta App at this deployment's webhook
+ * (`POST /{app_id}/subscriptions`). Meta calls the GET handshake with
+ * `verifyToken` before answering, so the token must already be saved.
+ * The app access token goes in the form body, never the URL.
+ */
+export async function subscribeAppWebhook(args: SubscribeAppWebhookArgs): Promise<void> {
+  const { appId, appSecret, callbackUrl, verifyToken, fields } = args
+  const response = await fetch(`${META_API_BASE}/${appId}/subscriptions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      object: 'whatsapp_business_account',
+      callback_url: callbackUrl,
+      verify_token: verifyToken,
+      fields: fields.join(','),
+      access_token: `${appId}|${appSecret}`,
+    }).toString(),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+}
+
 export interface ListWabaPhoneNumbersArgs {
   wabaId: string
   accessToken: string

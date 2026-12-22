@@ -2057,7 +2057,24 @@
       "phoneNumberIdNotNumeric": "Phone Number ID must contain only digits. Copy the numeric id from Meta → WhatsApp → API Setup, not the phone number itself.",
       "wabaIdNotNumeric": "WhatsApp Business Account ID must contain only digits. Copy it from Meta → WhatsApp → API Setup.",
       "wabaSubscribed": "The WhatsApp Business Account is subscribed to this app — inbound webhooks can be delivered.",
-      "wabaNotSubscribed": "The WhatsApp Business Account is not subscribed to this app, so Meta will not deliver inbound webhooks. Re-enter the access token and save again to subscribe it."
+      "wabaNotSubscribed": "The WhatsApp Business Account is not subscribed to this app, so Meta will not deliver inbound webhooks. Re-enter the access token and save again to subscribe it.",
+      "metaAppTitle": "Your Meta App",
+      "metaAppId": "Meta App ID",
+      "metaAppIdPlaceholder": "e.g. 123456789012345",
+      "metaAppSecret": "Meta App Secret",
+      "metaAppSecretPlaceholder": "Paste your App Secret",
+      "metaAppSecretSaved": "Saved",
+      "metaAppHint": "Find both in your Meta App → App settings → Basic. Leave empty to use this platform's app.",
+      "metaAppOnlyThisApp": "After you save, messages come only through this app. Make sure your WhatsApp number is set up under this app in Meta.",
+      "metaAppIdNotNumeric": "Meta App ID must contain only digits.",
+      "metaAppSecretRequired": "Enter the App Secret for this App ID.",
+      "appWebhookFailedTitle": "Saved, but the webhook could not be set up in your Meta App",
+      "appWebhookFailedDesc": "Set it up by hand: Meta App → WhatsApp → Configuration → Webhook. Paste these two values, then subscribe to the \"messages\" field.",
+      "appWebhookFailedToast": "Saved, but the webhook setup in your Meta App failed. See the steps on this page.",
+      "callbackUrl": "Callback URL",
+      "valueCopied": "Copied to clipboard",
+      "copyCallbackUrl": "Copy callback URL",
+      "copyVerifyToken": "Copy verify token"
     },
     "sections": {
       "overview": "Overview",
@@ -3059,7 +3076,12 @@
       "phoneCheckFailed": "Phone metadata check failed: {message}",
       "wabaNoApps": "WABA has no subscribed apps. Re-save the configuration to subscribe.",
       "wabaCheckFailed": "WABA subscription check failed: {message}",
-      "noWabaId": "No WABA ID on file — webhooks can't be wired without it. Add it in the form and re-save."
+      "noWabaId": "No WABA ID on file — webhooks can't be wired without it. Add it in the form and re-save.",
+      "metaAppIdDigits": "Meta App ID must be 5 to 32 digits — copy it from Meta App → App settings → Basic.",
+      "metaAppIdRequired": "Enter the Meta App ID that this App Secret belongs to.",
+      "metaAppSecretRequired": "Enter the App Secret for this Meta App ID (Meta App → App settings → Basic).",
+      "metaAppSecretMismatch": "This App Secret does not belong to the app that issued the access token. Copy the secret of that same app from Meta App → App settings → Basic.",
+      "appWebhookFailed": "Meta did not accept the webhook setup for your app."
     },
     "media": {
       "idRequired": "Media ID is required",

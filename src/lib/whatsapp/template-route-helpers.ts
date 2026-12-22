@@ -78,7 +78,9 @@ export function templatePayloadColumns(payload: TemplatePayload) {
 export async function loadWabaCredentials(
   supabase: SupabaseClient,
   accountId: string
-): Promise<{ ok: true; wabaId: string; accessToken: string } | Failure> {
+): Promise<
+  { ok: true; wabaId: string; accessToken: string; metaAppId: string | null } | Failure
+> {
   const { data: config, error: configError } = await supabase
     .from('whatsapp_config')
     .select('*')
@@ -109,5 +111,6 @@ export async function loadWabaCredentials(
     ok: true,
     wabaId: config.waba_id,
     accessToken: decrypt(config.access_token),
+    metaAppId: config.meta_app_id ?? null,
   };
 }

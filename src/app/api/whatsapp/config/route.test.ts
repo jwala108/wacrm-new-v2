@@ -8,6 +8,10 @@ const configUpdates: Record<string, unknown>[] = []
 const serviceRoleConfigScopes: [string, unknown][] = []
 let userClientConfigWrites = 0
 let configDeletes = 0
+const secretUpserts: Record<string, unknown>[] = []
+const secretUpsertOptions: unknown[] = []
+let secretDeletes = 0
+let storedSecret: { meta_app_secret: string } | null = null
 
 const STORED_CONFIG = {
   id: 'cfg-1',
@@ -16,7 +20,8 @@ const STORED_CONFIG = {
   access_token: 'enc-token',
   status: 'connected',
   registered_at: null,
-  verify_token: null,
+  verify_token: null as string | null,
+  meta_app_id: null as string | null,
 }
 
 let storedConfig: Omit<typeof STORED_CONFIG, 'registered_at'> & {
@@ -100,7 +105,21 @@ vi.mock('@supabase/supabase-js', () => ({
         if (table === 'whatsapp_config') configUpdates.push(patch)
         return b
       })
-      b.maybeSingle = vi.fn(async () => ({ data: null, error: null }))
+      b.upsert = vi.fn((row: Record<string, unknown>, options: unknown) => {
+        if (table === 'account_meta_app_secrets') {
+          secretUpserts.push(row)
+          secretUpsertOptions.push(options)
+        }
+        return b
+      })
+      b.delete = vi.fn(() => {
+        if (table === 'account_meta_app_secrets') secretDeletes += 1
+        return b
+      })
+      b.maybeSingle = vi.fn(async () => ({
+        data: table === 'account_meta_app_secrets' ? storedSecret : null,
+        error: null,
+      }))
       b.then = (resolve: (v: unknown) => unknown) => resolve({ data: null, error: null })
       return b
     }),
@@ -117,7 +136,9 @@ const meta = vi.hoisted(() => ({
   listWabaPhoneNumbers: vi.fn(async () => [{ id: '111222333' }]),
   registerPhoneNumber: vi.fn(async () => ({ success: true })),
   subscribeWabaToApp: vi.fn(async () => ({ success: true })),
-  getSubscribedApps: vi.fn(async () => []),
+  getSubscribedApps: vi.fn(async (): Promise<unknown[]> => []),
+  checkAppSecretOwnsToken: vi.fn(async (): Promise<string> => 'owner'),
+  subscribeAppWebhook: vi.fn(async (): Promise<void> => undefined),
 }))
 vi.mock('@/lib/whatsapp/meta-api', () => meta)
 
@@ -160,6 +181,10 @@ beforeEach(() => {
   configDeletes = 0
   serviceRoleConfigScopes.length = 0
   userClientConfigWrites = 0
+  secretUpserts.length = 0
+  secretUpsertOptions.length = 0
+  secretDeletes = 0
+  storedSecret = null
   serviceRole.lookups = 0
   supabaseMock = makeSupabaseMock()
   for (const fn of Object.values(meta)) fn.mockClear()
@@ -268,6 +293,148 @@ describe('POST /api/whatsapp/config registration state', () => {
   })
 })
 
+describe('POST /api/whatsapp/config with the client\'s own Meta app', () => {
+  const APP_ID = '123456789'
+  const APP_SECRET = 'app-secret-plain'
+
+  it('rejects a non-numeric App ID before any Meta call', async () => {
+    const res = await saveConfig({ meta_app_id: 'my-app', meta_app_secret: APP_SECRET })
+    const body = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(body.field).toBe('meta_app_id')
+    expect(metaCallCount()).toBe(0)
+    expect(configInserts).toHaveLength(0)
+  })
+
+  it('asks for the secret when a new App ID comes without one', async () => {
+    const res = await saveConfig({ meta_app_id: APP_ID })
+    const body = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(body.field).toBe('meta_app_secret')
+    expect(configInserts).toHaveLength(0)
+  })
+
+  it('refuses a secret that does not own the token, naming the secret field', async () => {
+    meta.checkAppSecretOwnsToken.mockResolvedValueOnce('not_owner')
+
+    const res = await saveConfig({ meta_app_id: APP_ID, meta_app_secret: APP_SECRET })
+    const body = await res.json()
+
+    expect(res.status).toBe(400)
+    expect(body.field).toBe('meta_app_secret')
+    expect(meta.subscribeWabaToApp).not.toHaveBeenCalled()
+    expect(configInserts).toHaveLength(0)
+    expect(secretUpserts).toHaveLength(0)
+  })
+
+  it('saves the App ID, stores the secret encrypted and registers the app webhook', async () => {
+    const res = await saveConfig({ meta_app_id: APP_ID, meta_app_secret: APP_SECRET })
+    const body = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(body.webhook_setup).toEqual({ ok: true })
+    expect(configInserts[0]).toMatchObject({ meta_app_id: APP_ID })
+    expect(secretUpserts).toHaveLength(1)
+    expect(secretUpserts[0]).toMatchObject({ account_id: 'acct-1' })
+    expect(secretUpserts[0].meta_app_secret).toEqual(expect.any(String))
+    expect(secretUpserts[0].meta_app_secret).not.toBe(APP_SECRET)
+    expect(secretUpsertOptions[0]).toMatchObject({ onConflict: 'account_id' })
+    expect(meta.subscribeAppWebhook).toHaveBeenCalledTimes(1)
+    const args = meta.subscribeAppWebhook.mock.calls[0] as unknown as [
+      { appId: string; appSecret: string; callbackUrl: string; verifyToken: string; fields: string[] },
+    ]
+    expect(args[0].appId).toBe(APP_ID)
+    expect(args[0].appSecret).toBe(APP_SECRET)
+    expect(args[0].callbackUrl).toMatch(/\/api\/whatsapp\/webhook$/)
+    expect(args[0].verifyToken.length).toBeGreaterThan(0)
+    expect(args[0].fields).toContain('messages')
+    expect(args[0].fields).toContain('message_template_status_update')
+    expect(JSON.stringify(body)).not.toContain(APP_SECRET)
+  })
+
+  it("allows a secret Meta can't confirm either way", async () => {
+    meta.checkAppSecretOwnsToken.mockResolvedValueOnce('unknown')
+
+    const res = await saveConfig({ meta_app_id: APP_ID, meta_app_secret: APP_SECRET })
+
+    expect(res.status).toBe(200)
+    expect(secretUpserts).toHaveLength(1)
+  })
+
+  it('still saves when Meta refuses the app webhook, and returns the manual setup values', async () => {
+    meta.subscribeAppWebhook.mockRejectedValueOnce(new Error('Callback verification failed'))
+
+    const res = await saveConfig({ meta_app_id: APP_ID, meta_app_secret: APP_SECRET })
+    const body = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(body.saved).toBe(true)
+    expect(configInserts).toHaveLength(1)
+    expect(secretUpserts).toHaveLength(1)
+    expect(body.webhook_setup.ok).toBe(false)
+    expect(body.webhook_setup.error).toEqual(expect.any(String))
+    expect(body.webhook_setup.callback_url).toMatch(/\/api\/whatsapp\/webhook$/)
+    expect(body.webhook_setup.verify_token).toEqual(expect.any(String))
+    expect(body.webhook_setup.verify_token.length).toBeGreaterThan(0)
+  })
+
+  it('reuses the stored secret when the same App ID is saved again without one', async () => {
+    storedConfig = { ...STORED_CONFIG, meta_app_id: APP_ID, verify_token: 'enc-verify' }
+    storedSecret = { meta_app_secret: 'enc-secret' }
+
+    const res = await saveConfig({ meta_app_id: APP_ID })
+    const body = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(meta.checkAppSecretOwnsToken).not.toHaveBeenCalled()
+    expect(secretUpserts).toHaveLength(0)
+    expect(body.webhook_setup).toEqual({ ok: true })
+    const args = meta.subscribeAppWebhook.mock.calls[0] as unknown as [{ appSecret: string }]
+    expect(args[0].appSecret).toBe('plaintext-token')
+  })
+
+  it('keeps the App ID and secret when the fields are omitted', async () => {
+    storedConfig = { ...STORED_CONFIG, meta_app_id: APP_ID }
+    storedSecret = { meta_app_secret: 'enc-secret' }
+
+    const res = await saveConfig()
+    const body = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(configUpdates[0]).not.toHaveProperty('meta_app_id')
+    expect(secretDeletes).toBe(0)
+    expect(body.webhook_setup).toEqual({ ok: true })
+  })
+
+  it('clears the App ID and deletes the secret when an empty App ID is sent', async () => {
+    storedConfig = { ...STORED_CONFIG, meta_app_id: APP_ID }
+    storedSecret = { meta_app_secret: 'enc-secret' }
+
+    const res = await saveConfig({ meta_app_id: '' })
+    const body = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(configUpdates[0]).toMatchObject({ meta_app_id: null })
+    expect(secretDeletes).toBe(1)
+    expect(meta.subscribeAppWebhook).not.toHaveBeenCalled()
+    expect(body).not.toHaveProperty('webhook_setup')
+  })
+
+  it('without an App ID: no webhook_setup, no app webhook call, no secret write', async () => {
+    const res = await saveConfig()
+    const body = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(body).not.toHaveProperty('webhook_setup')
+    expect(meta.subscribeAppWebhook).not.toHaveBeenCalled()
+    expect(meta.checkAppSecretOwnsToken).not.toHaveBeenCalled()
+    expect(secretUpserts).toHaveLength(0)
+    expect(secretDeletes).toBe(0)
+  })
+})
+
 describe('DELETE /api/whatsapp/config', () => {
   it.each(['viewer', 'agent'])('refuses the %s role and deletes nothing', async (role) => {
     callerRole = role
@@ -302,5 +469,33 @@ describe('GET /api/whatsapp/config', () => {
     expect(body.connected).toBe(true)
     expect(JSON.stringify(body)).not.toContain('plaintext-token')
     expect(JSON.stringify(body)).not.toContain('enc-token')
+  })
+})
+
+describe('GET /api/whatsapp/config with the client\'s own Meta app', () => {
+  it('reports the App ID, whether a secret is saved, and checks the WABA against that app', async () => {
+    storedConfig = { ...STORED_CONFIG, meta_app_id: '123456789' }
+    storedSecret = { meta_app_secret: 'enc-secret' }
+    meta.getSubscribedApps.mockResolvedValueOnce([
+      { whatsapp_business_api_data: { id: '123456789' } },
+    ])
+
+    const res = await GET()
+    const body = await res.json()
+
+    expect(body.meta_app_id).toBe('123456789')
+    expect(body.has_meta_app_secret).toBe(true)
+    expect(body.waba_subscription.app_id_match).toBe(true)
+    expect(JSON.stringify(body)).not.toContain('enc-secret')
+  })
+
+  it('reports no App ID and no secret for an account on the owner app', async () => {
+    storedConfig = STORED_CONFIG
+
+    const res = await GET()
+    const body = await res.json()
+
+    expect(body.meta_app_id).toBeNull()
+    expect(body.has_meta_app_secret).toBe(false)
   })
 })

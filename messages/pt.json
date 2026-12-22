@@ -2057,7 +2057,24 @@
       "phoneNumberIdNotNumeric": "O Phone Number ID deve conter apenas dígitos. Copie o id numérico em Meta → WhatsApp → Configuração da API, não o número de telefone em si.",
       "wabaIdNotNumeric": "O ID da conta do WhatsApp Business deve conter apenas dígitos. Copie-o em Meta → WhatsApp → Configuração da API.",
       "wabaSubscribed": "A conta do WhatsApp Business está inscrita neste app — os webhooks de entrada podem ser entregues.",
-      "wabaNotSubscribed": "A conta do WhatsApp Business não está inscrita neste app, então a Meta não entregará webhooks de entrada. Informe novamente o token de acesso e salve de novo para inscrevê-la."
+      "wabaNotSubscribed": "A conta do WhatsApp Business não está inscrita neste app, então a Meta não entregará webhooks de entrada. Informe novamente o token de acesso e salve de novo para inscrevê-la.",
+      "metaAppTitle": "Seu app da Meta",
+      "metaAppId": "ID do app da Meta",
+      "metaAppIdPlaceholder": "ex.: 123456789012345",
+      "metaAppSecret": "Chave secreta do app da Meta",
+      "metaAppSecretPlaceholder": "Cole a chave secreta do seu app",
+      "metaAppSecretSaved": "Salva",
+      "metaAppHint": "Encontre os dois no seu App da Meta → Configurações do app → Básico. Deixe em branco para usar o app desta plataforma.",
+      "metaAppOnlyThisApp": "Depois de salvar, as mensagens chegam somente por este app. Verifique se o seu número do WhatsApp está configurado neste app na Meta.",
+      "metaAppIdNotNumeric": "O ID do app da Meta deve conter apenas dígitos.",
+      "metaAppSecretRequired": "Informe a chave secreta deste ID de app.",
+      "appWebhookFailedTitle": "Salvo, mas não foi possível configurar o webhook no seu app da Meta",
+      "appWebhookFailedDesc": "Configure manualmente: App da Meta → WhatsApp → Configuração → Webhook. Cole estes dois valores e assine o campo \"messages\".",
+      "appWebhookFailedToast": "Salvo, mas a configuração do webhook no seu app da Meta falhou. Veja os passos nesta página.",
+      "callbackUrl": "URL de retorno de chamada",
+      "valueCopied": "Copiado para a área de transferência",
+      "copyCallbackUrl": "Copiar URL de retorno de chamada",
+      "copyVerifyToken": "Copiar token de verificação"
     },
     "sections": {
       "overview": "Visão geral",
@@ -3059,7 +3076,12 @@
       "phoneCheckFailed": "Falha na verificação dos dados do número: {message}",
       "wabaNoApps": "O WABA não tem apps inscritos. Salve a configuração novamente para inscrevê-lo.",
       "wabaCheckFailed": "Falha na verificação da inscrição do WABA: {message}",
-      "noWabaId": "Nenhum WABA ID registrado — os webhooks não podem ser conectados sem ele. Adicione-o no formulário e salve novamente."
+      "noWabaId": "Nenhum WABA ID registrado — os webhooks não podem ser conectados sem ele. Adicione-o no formulário e salve novamente.",
+      "metaAppIdDigits": "O ID do app da Meta deve ter de 5 a 32 dígitos — copie-o em App da Meta → Configurações do app → Básico.",
+      "metaAppIdRequired": "Informe o ID do app da Meta ao qual esta chave secreta pertence.",
+      "metaAppSecretRequired": "Informe a chave secreta deste ID de app da Meta (App da Meta → Configurações do app → Básico).",
+      "metaAppSecretMismatch": "Esta chave secreta não pertence ao app que emitiu o token de acesso. Copie a chave secreta desse mesmo app em App da Meta → Configurações do app → Básico.",
+      "appWebhookFailed": "A Meta não aceitou a configuração do webhook do seu app."
     },
     "media": {
       "idRequired": "O ID da mídia é obrigatório",
