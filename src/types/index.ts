@@ -228,7 +228,9 @@ export type NotificationType =
   | 'ai_handover'
   | 'ai_failed'
   | 'task_due'
-  | 'task_assigned';
+  | 'task_assigned'
+  | 'needs_you'
+  | 'drip_problem';
 
 export interface Notification {
   id: string;

@@ -44,7 +44,8 @@
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
     "admin": "Admin",
-    "tasks": "Tarefas"
+    "tasks": "Tarefas",
+    "dripCampaigns": "Campanhas de gotejamento"
   },
   "Header": {
     "dashboard": "Painel",
@@ -62,7 +63,8 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
-    "tasks": "Tarefas"
+    "tasks": "Tarefas",
+    "dripCampaigns": "Campanhas de gotejamento"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -452,7 +454,8 @@
         "document": "documento",
         "audio": "áudio"
       },
-      "uploadFailed": "Falha ao enviar o arquivo."
+      "uploadFailed": "Falha ao enviar o arquivo.",
+      "scheduleFollowUp": "Agendar acompanhamento"
     },
     "bubble": {
       "photo": "Foto",
@@ -2541,7 +2544,11 @@
     "failedTitle": "O agente de IA não conseguiu responder",
     "failedBody": "{contact} está esperando uma resposta",
     "taskDueTitle": "Tarefa a fazer",
-    "taskAssignedTitle": "Nova tarefa para si"
+    "taskAssignedTitle": "Nova tarefa para si",
+    "needsYouTitle": "Um lead precisa de você",
+    "needsYouBody": "{contact} precisa de uma resposta, uma data ou uma decisão",
+    "needsYouCount": "{count, plural, one {# pessoa ainda espera} other {# pessoas ainda esperam}} na lista Precisam de você",
+    "dripProblemTitle": "Uma campanha de gotejamento não está enviando"
   },
   "Agents": {
     "title": "Agentes de IA",
@@ -3647,5 +3654,284 @@
     "edit": "Alterar \"{title}\"",
     "delete": "Eliminar \"{title}\"",
     "deleteConfirm": "Eliminar a tarefa \"{title}\"?"
+  },
+  "Drip": {
+    "page": {
+      "title": "Campanhas de gotejamento",
+      "text": "Acompanham sozinhas quem parou de responder.",
+      "new": "Nova campanha",
+      "newName": "Acompanhar leads sem resposta",
+      "createFailed": "Não foi possível criar a campanha",
+      "loadFailed": "Não foi possível carregar as campanhas de gotejamento",
+      "none": "Nenhuma campanha ainda. Crie uma para acompanhar quem para de responder.",
+      "summary": "{messages, plural, one {# mensagem} other {# mensagens}} em {days, plural, one {# dia} other {# dias}}",
+      "for": "para {stages}",
+      "notSending": "Não está enviando agora. Abra para ver o motivo.",
+      "standsStill": "A verificação de acompanhamentos não roda há mais de 10 minutos, então as mensagens não estão saindo. Acompanhe manualmente até isso ser resolvido.",
+      "status": {
+        "draft": "Rascunho",
+        "on": "Ativa",
+        "off": "Pausada"
+      }
+    },
+    "template": {
+      "choose": "Escolha um modelo",
+      "fillWith": "Preencher o espaço com",
+      "fillWithNamed": "Preencher {blank} com",
+      "textFor": "Texto para {blank}",
+      "textPlaceholder": "O mesmo texto para todos",
+      "name": "Nome do cliente",
+      "company": "Empresa do cliente",
+      "date": "Data do acompanhamento",
+      "sameText": "O mesmo texto para todos",
+      "stopped": "\"{name}\" não pode ser enviado: {reason}. Escolha outro modelo.",
+      "problem": {
+        "not_approved": "não aprovado pelo WhatsApp",
+        "needs_header_text": "tem um espaço no título",
+        "needs_media": "não tem imagem nem arquivo",
+        "needs_button_value": "tem um espaço em um botão",
+        "gone": "não existe mais"
+      }
+    },
+    "calendar": {
+      "back": "Mês anterior",
+      "next": "Próximo mês",
+      "closed": "Fechado: {days}"
+    },
+    "form": {
+      "message": "Mensagem",
+      "noTemplates": "Ainda não há modelos que possam ser enviados.",
+      "makeOne": "Crie um nas Configurações",
+      "day": "Dia",
+      "time": "Hora",
+      "cancel": "Cancelar",
+      "schedule": "Agendar para {day}",
+      "pickDay": "Escolha um dia",
+      "saved": "A mensagem sai em {when}",
+      "optedOut": "Este cliente pediu para não receber mais mensagens de marketing",
+      "closed": "Este lead está fechado. Reabra-o primeiro.",
+      "past": "Escolha um horário futuro",
+      "failed": "Não foi possível agendar a mensagem"
+    },
+    "needsYou": {
+      "title": "Precisam de você",
+      "text": "Aqui uma mensagem não resolveu. Responda, defina uma data ou feche o lead.",
+      "loadFailed": "Não foi possível carregar esta lista",
+      "empty": "Ninguém precisa de você agora.",
+      "more": "E mais {count}. Eles sobem conforme você avança na lista.",
+      "openChat": "Abrir conversa",
+      "openChatFor": "Abrir conversa com {name}",
+      "setDate": "Definir data",
+      "setDateFor": "Definir data para {name}",
+      "close": "Fechar lead",
+      "closeFor": "Fechar o lead {name}",
+      "closed": "{name} agora está em {stage}",
+      "theySaid": "Disse \"{words}\".",
+      "whatsappSays": "O WhatsApp diz: {reason}",
+      "missingValue": "A mensagem não pôde sair porque falta o nome ou outro dado deste cliente.",
+      "uncertain": "Não é certo que a mensagem saiu. Veja a conversa antes de enviar de novo.",
+      "reason": {
+        "no_reply": "Recebeu todas as mensagens e não respondeu.",
+        "unanswered": "Escreveu há mais de uma hora e ninguém respondeu.",
+        "not_delivered": "A mensagem não pôde ser entregue.",
+        "opted_out": "Pediu para não receber mais mensagens de marketing. Ligue ou feche o lead.",
+        "taken_out": "Foi retirado da campanha.",
+        "quiet_again": "Parou de responder de novo, cedo demais para repetir a campanha.",
+        "no_contact": "Sem contato há 14 dias.",
+        "date_no_reply": "Recebeu a mensagem no dia combinado e não respondeu.",
+        "already_chatting": "O acompanhamento é hoje e a pessoa já está escrevendo, então nenhuma mensagem saiu.",
+        "other_date": "Você definiu uma data, mas a pessoa falou em outra."
+      }
+    },
+    "dayMessage": {
+      "title": "No dia que o cliente pedir",
+      "text": "A IA lê a resposta, define a data e envia esta mensagem nesse dia.",
+      "template": "Modelo para o dia que o cliente pedir",
+      "chooseFirst": "Escolha um modelo para ativar.",
+      "saveFailed": "Não foi possível salvar",
+      "sampleName": "Ana",
+      "sampleDate": "30 de dezembro"
+    },
+    "stopped": {
+      "title": "Pessoas que pediram para parar",
+      "text": "Nenhuma campanha ou transmissão envia mensagens de marketing para elas.",
+      "empty": "Ninguém por enquanto. A lista se preenche sozinha.",
+      "blocked": "Sem marketing",
+      "more": "E mais {count}."
+    },
+    "campaign": {
+      "notFound": "Não foi possível abrir esta campanha.",
+      "name": "Nome da campanha",
+      "sections": "Seções da campanha",
+      "tab": {
+        "messages": "Mensagens",
+        "who": "Quem recebe",
+        "rules": "Regras",
+        "results": "Resultados"
+      },
+      "review": "Revisar e ativar",
+      "pause": "Pausar",
+      "delete": "Excluir",
+      "deleteConfirm": "Excluir \"{name}\" e seus resultados? Quem está esperando nela não recebe mais mensagens.",
+      "deleteFailed": "Não foi possível excluir a campanha",
+      "saveFailed": "Não foi possível salvar a alteração",
+      "turnedOn": "A campanha está ativa",
+      "paused": "A campanha está pausada",
+      "problem": "As mensagens não estão saindo. O WhatsApp diz: {reason}. Uma nova tentativa é feita a cada hora.",
+      "unsaved": "Ainda não salvo. A campanha continua como antes até não faltar nada."
+    },
+    "messages": {
+      "title": "Mensagens",
+      "text": "Cada uma só sai se o cliente ainda não respondeu.",
+      "firstWait": "Se não responder por",
+      "nextWait": "Se continuar sem responder por mais",
+      "waitFor": "Espera antes da mensagem {n}",
+      "days": "{count, plural, one {# dia} other {# dias}}",
+      "send": "Enviar",
+      "templateFor": "Modelo da mensagem {n}",
+      "approved": "Aprovado",
+      "needsTemplate": "Falta o modelo",
+      "needsWork": "Pendente",
+      "look": "Ver como fica",
+      "remove": "Remover",
+      "removeFor": "Remover a mensagem {n}",
+      "add": "Adicionar mensagem",
+      "total": "A última mensagem sai {days, plural, one {# dia} other {# dias}} depois da última conversa. Você pode ter até {max}. Se ainda não responder, vai para Precisam de você.",
+      "preview": "Mensagem {n} no WhatsApp",
+      "sampleName": "Ana",
+      "fillFirst": "Preencha primeiro todos os espaços.",
+      "noPreview": "Escolha um modelo para ver esta mensagem aqui.",
+      "whereTemplates": "O WhatsApp precisa aprovar cada modelo antes.",
+      "openTemplates": "Abrir modelos"
+    },
+    "who": {
+      "stages": "Etapas do lead",
+      "stagesText": "Só leads nestas etapas recebem as mensagens. Elas vêm das suas Configurações.",
+      "noStage": "Escolha pelo menos uma etapa.",
+      "quiet": "Pessoas que já não respondem",
+      "quietText": "Escolha o que acontece com elas quando você ativar.",
+      "leaveQuiet": "Deixar de fora e começar com as novas",
+      "includeQuiet": "Incluir os últimos 30 dias",
+      "leftOut": "Sempre ficam de fora",
+      "out": {
+        "stopped": "Pessoas que pediram para parar",
+        "waiting": "Pessoas esperando sua resposta. Elas escreveram por último, então precisam de resposta, não de lembrete.",
+        "otherDrip": "Pessoas que já estão em outra campanha de gotejamento",
+        "date": "Pessoas que deram uma data. Recebem a mensagem nesse dia."
+      }
+    },
+    "rules": {
+      "stops": "Quando para para uma pessoa",
+      "stopsText": "Verificado de novo logo antes de cada mensagem.",
+      "always": "Sempre",
+      "stop": {
+        "reply": "A pessoa responde. A conversa vai para seu agente de IA ou sua equipe. Se ninguém responder em uma hora, vai para Precisam de você.",
+        "stop": "A pessoa pede para parar",
+        "team": "Sua equipe escreve para ela. Não para, mas a espera recomeça a partir dessa mensagem.",
+        "stage": "A etapa dela deixa de ser uma das que você escolheu"
+      },
+      "hours": "Horário de envio",
+      "hoursText": "Uma mensagem fora deste horário espera a próxima hora aberta.",
+      "noDay": "Escolha pelo menos um dia.",
+      "from": "Das",
+      "to": "às",
+      "start": "Hora de início",
+      "end": "Hora de término",
+      "timezone": "Fuso horário",
+      "again": "Se parar de responder de novo",
+      "againText": "Em quanto tempo a mesma pessoa pode começar esta campanha outra vez. Antes disso, vai para Precisam de você.",
+      "never": "Nunca mais",
+      "after": "Depois de {days} dias"
+    },
+    "results": {
+      "loadFailed": "Não foi possível carregar os resultados",
+      "people": "Pessoas nesta campanha",
+      "filter": {
+        "all": "Todas",
+        "waiting": "Esperando",
+        "replied": "Respondeu",
+        "ended": "Terminou"
+      },
+      "nobody": "Ninguém aqui ainda.",
+      "more": "E mais {count}.",
+      "takeOut": "Retirar",
+      "takeOutFor": "Retirar {name}",
+      "takeOutFailed": "Não funcionou. Tente de novo.",
+      "note": {
+        "first": "A mensagem 1 sai em {when}.",
+        "next": "Recebeu a mensagem {n}. A mensagem {next} sai em {when} se não responder.",
+        "last": "Recebeu todas as mensagens. Se não responder até {when}, vai para Precisam de você.",
+        "retry": "A mensagem {n} não foi entregue. Nova tentativa em {when}, depois vai para Precisam de você.",
+        "paused": "Recebeu {n, plural, one {# mensagem} other {# mensagens}}. O resto espera até você ativar a campanha de novo.",
+        "replied": "Respondeu depois da mensagem {n}, então o resto foi cancelado.",
+        "no_reply": "Recebeu todas as mensagens e não respondeu. Agora está em Precisam de você.",
+        "opted_out": "Pediu para parar.",
+        "stage": "A etapa do lead mudou.",
+        "taken_out": "Retirada pela sua equipe.",
+        "failed": "Uma mensagem não pôde ser entregue. Agora está em Precisam de você.",
+        "date_set": "Recebe uma mensagem em um dia escolhido.",
+        "deleted": "O contato foi excluído."
+      },
+      "which": "Qual mensagem recebe respostas",
+      "whichText": "O número de respostas é o que importa. Reescreva a mensagem que as pessoas ignoram.",
+      "nothingSent": "Nenhuma mensagem saiu ainda.",
+      "message": "Mensagem {n}",
+      "sent": "{count} enviadas",
+      "delivered": "{count} entregues",
+      "read": "{count} lidas",
+      "replied": "{count} responderam"
+    },
+    "check": {
+      "title": "Verifique antes de ativar",
+      "isOn": "Está ativa. Você pode pausar quando quiser.",
+      "finish": "Termine o que está marcado como Pendente.",
+      "ready": "Está tudo pronto.",
+      "messages": "Mensagens",
+      "messagesTodo": "{count, plural, one {# mensagem não está pronta} other {# mensagens não estão prontas}}. Escolha um modelo ou remova.",
+      "messagesReady": "{count, plural, one {# mensagem} other {# mensagens}}, com modelo aprovado.",
+      "who": "Quem recebe",
+      "whoTodo": "Escolha pelo menos uma etapa.",
+      "whoReady": "Leads em {stages}.",
+      "hours": "Horário de envio",
+      "hoursTodo": "Escolha pelo menos um dia.",
+      "hoursReady": "{days}, das {from} às {to}.",
+      "start": "Quando você ativar",
+      "startSome": "{count, plural, one {# pessoa começa} other {# pessoas começam}} na hora, no máximo 200 por dia.",
+      "startNobody": "Ninguém recebe mensagem na hora. As pessoas entram conforme param de responder.",
+      "readyPill": "Pronto",
+      "todoPill": "Pendente",
+      "fix": "Corrigir",
+      "fixFor": "Corrigir: {title}",
+      "cost": "O WhatsApp cobra por cada mensagem de marketing entregue.",
+      "test": "Enviar um teste para mim",
+      "testPhone": "Seu número com código do país",
+      "testSend": "Enviar teste",
+      "testSent": "{count, plural, one {# mensagem de teste enviada} other {# mensagens de teste enviadas}}",
+      "testFailed": "Não foi possível enviar o teste",
+      "turnOn": "Ativar"
+    },
+    "test": {
+      "badPhone": "Digite o número com o código do país, por exemplo 55 11 91234 5678",
+      "noMessage": "Esta campanha ainda não tem mensagens",
+      "notConnected": "O WhatsApp não está conectado",
+      "badTemplate": "O modelo \"{name}\" não pode ser enviado. Escolha outro."
+    },
+    "next": {
+      "title": "Próximo acompanhamento",
+      "schedule": "Agendar acompanhamento",
+      "byAi": "Definido pela IA",
+      "byTeam": "Definido pela equipe",
+      "byDrip": "Campanha de gotejamento",
+      "needsYou": "Precisam de você",
+      "theySaid": "Disse \"{words}\". A mensagem sai sozinha.",
+      "goesByItself": "Sua mensagem sai sozinha.",
+      "dripStep": "Mensagem {n} de {campaign}, se não responder.",
+      "dripLast": "Recebeu todas as mensagens de {campaign}. Se não responder até lá, vai para Precisam de você.",
+      "none": "Nada planejado.",
+      "closed": "Nenhum, o lead está fechado.",
+      "change": "Alterar",
+      "setDate": "Definir data",
+      "cancel": "Remover data"
+    }
   }
 }

@@ -22,6 +22,8 @@ const KIND_OF: Record<Notification['type'], PushKind> = {
   conversation_assigned: 'assigned',
   task_assigned: 'assigned',
   task_due: 'task_due',
+  needs_you: 'task_due',
+  drip_problem: 'task_due',
 }
 
 interface VapidKeys {
@@ -148,7 +150,11 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
   return sendPush(db, [notification.user_id], KIND_OF[notification.type], {
     title,
     body,
-    url: notification.conversation_id ? `/inbox?c=${notification.conversation_id}` : '/tasks',
+    url: notification.conversation_id
+      ? `/inbox?c=${notification.conversation_id}`
+      : notification.type === 'needs_you' || notification.type === 'drip_problem'
+        ? '/drip-campaigns'
+        : '/tasks',
     tag: notification.task_id ?? notification.conversation_id ?? notification.id,
   })
 }

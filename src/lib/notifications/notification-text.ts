@@ -24,6 +24,18 @@ export function notificationText(
       body: notification.body ? `${contact}: ${notification.body}` : contact,
     };
   }
+  if (notification.type === 'needs_you') {
+    // One lead, with the reason in `body`; or the daily count of them.
+    return {
+      title: t('needsYouTitle'),
+      body: names.contact
+        ? t('needsYouBody', { contact: names.contact })
+        : t('needsYouCount', { count: Number(notification.body) || 1 }),
+    };
+  }
+  if (notification.type === 'drip_problem') {
+    return { title: t('dripProblemTitle'), body: notification.body };
+  }
   return {
     title: t('assignedTitle'),
     body: t('assignedBody', {

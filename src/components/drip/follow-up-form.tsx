@@ -1,0 +1,170 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+
+import { DayCalendar, dayInZone } from "@/components/drip/day-calendar";
+import { Pick } from "@/components/drip/parts";
+import { BlankFields, MessagePreview, TemplatePick } from "@/components/drip/template-message";
+import type { FollowUpSetup } from "@/components/drip/use-follow-up-setup";
+import { Button } from "@/components/ui/button";
+import { fromWallClock } from "@/lib/automations/schedule";
+import { emptyBlanks, findTemplate, templateProblem, type DripMessage, type FillContext } from "@/lib/drip/message";
+import { createClient } from "@/lib/supabase/client";
+
+/** "2026-12-30" and "11:00" on the business's clock, as a moment. */
+export function momentOf(day: string, time: string, timeZone: string): Date {
+  return new Date(fromWallClock(Date.parse(`${day}T${time}:00Z`), timeZone));
+}
+
+/** Every half hour of the working day, and `extra` if it is not among them. */
+function timesBetween(from: string, to: string, extra: string): string[] {
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  const times = [];
+  for (let m = minutes(from); m < minutes(to); m += 30) {
+    times.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+  }
+  return times.includes(extra) ? times : [...times, extra].sort();
+}
+
+/**
+ * Plan a message to one customer. With `quick` and a message already chosen
+ * on the Drip campaigns page, picking a day on the calendar is all it takes.
+ */
+export function FollowUpForm({
+  contact,
+  setup,
+  current,
+  quick,
+  onSaved,
+  onCancel,
+}: {
+  contact: FillContext["contact"] & { id: string };
+  setup: FollowUpSetup;
+  /** What is planned now, to change it. */
+  current?: { at: string; message: DripMessage };
+  quick?: boolean;
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  const t = useTranslations("Drip.form");
+  const locale = useLocale();
+  const { hours, templates, customFields, settings } = setup;
+  const usable = (message: DripMessage | null | undefined) => {
+    const template = findTemplate(templates, message);
+    return template && !templateProblem(template) ? message! : null;
+  };
+  const [message, setMessage] = useState<DripMessage | null>(
+    () => usable(current?.message) ?? usable(settings?.message),
+  );
+  const [day, setDay] = useState<string | null>(() => (current ? dayInZone(new Date(current.at), hours.timezone) : null));
+  const [time, setTime] = useState(() =>
+    current
+      ? new Date(current.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: hours.timezone })
+      : hours.usual,
+  );
+  const [saving, setSaving] = useState(false);
+  const [onlyDay] = useState(Boolean(quick && message));
+
+  const template = findTemplate(templates, message);
+  const at = day ? momentOf(day, time, hours.timezone) : null;
+  const show = (date: Date, options: Intl.DateTimeFormatOptions) =>
+    date.toLocaleString(locale, { ...options, timeZone: hours.timezone });
+  const clock = (value: string) =>
+    new Date(`2026-01-05T${value}:00Z`).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+  const ready = at !== null && message !== null && template !== undefined && emptyBlanks(template, message).length === 0;
+
+  async function save(when: Date) {
+    setSaving(true);
+    const { error } = await createClient().rpc("schedule_follow_up", {
+      p_contact_id: contact.id,
+      p_send_at: when.toISOString(),
+      p_message: message,
+    });
+    setSaving(false);
+    if (error) {
+      const known = { "opted out": "optedOut", "lead closed": "closed", "the time must be in the future": "past" }[error.message];
+      toast.error(t(known ?? "failed"));
+      return;
+    }
+    toast.success(t("saved", { when: show(when, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }) }));
+    onSaved();
+  }
+
+  const calendar = (
+    <DayCalendar
+      value={day}
+      timezone={hours.timezone}
+      openDays={hours.send_days}
+      disabled={saving}
+      onPick={(picked) => {
+        setDay(picked);
+        if (onlyDay) void save(momentOf(picked, time, hours.timezone));
+      }}
+    />
+  );
+  const cancel = (
+    <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>
+      {t("cancel")}
+    </Button>
+  );
+  if (onlyDay) {
+    return (
+      <div className="w-full max-w-xs space-y-2" data-testid="follow-up-form">
+        {calendar}
+        <div className="flex justify-end">{cancel}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4" data-testid="follow-up-form">
+      <div className="space-y-2">
+        <p className="text-sm">{t("message")}</p>
+        <TemplatePick aria-label={t("message")} className="w-full" templates={templates} message={message} onChange={setMessage} />
+        {!templates.some((o) => !templateProblem(o)) && (
+          <p className="text-sm text-muted-foreground">
+            {t("noTemplates")}{" "}
+            <Link href="/settings?tab=templates" className="text-primary hover:underline">
+              {t("makeOne")}
+            </Link>
+          </p>
+        )}
+        {template && message && (
+          <>
+            <MessagePreview
+              template={template}
+              message={message}
+              context={{ contact, followUpDate: at ? show(at, { day: "numeric", month: "long" }) : undefined }}
+            />
+            <BlankFields template={template} message={message} customFields={customFields} withDate onChange={setMessage} />
+          </>
+        )}
+      </div>
+      <div className="space-y-2">
+        <p className="text-sm">{t("day")}</p>
+        {calendar}
+      </div>
+      <label className="block space-y-2 text-sm">
+        <span>{t("time")}</span>
+        <Pick className="w-full" value={time} onChange={(e) => setTime(e.target.value)}>
+          {timesBetween(hours.from, hours.to, time).map((value) => (
+            <option key={value} value={value}>
+              {clock(value)}
+            </option>
+          ))}
+        </Pick>
+      </label>
+      <div className="flex justify-end gap-2">
+        {cancel}
+        <Button type="button" disabled={!ready || saving} onClick={() => at && void save(at)}>
+          {saving && <Loader2 className="animate-spin" />}
+          {at ? t("schedule", { day: show(at, { weekday: "short", day: "numeric", month: "short" }) }) : t("pickDay")}
+        </Button>
+      </div>
+    </div>
+  );
+}

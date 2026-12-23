@@ -9,6 +9,7 @@ import {
 } from "react";
 import {
   Send,
+  AlarmClock,
   LayoutTemplate,
   Paperclip,
   Image as ImageIcon,
@@ -116,6 +117,7 @@ interface MessageComposerProps {
   onSendMedia: (payload: SendMediaPayload) => void;
   onSendInteractive: (payload: InteractiveMessagePayload, replyToId?: string) => void;
   onOpenTemplates: () => void;
+  onScheduleFollowUp: () => void;
   replyTo?: ReplyDraft | null;
   onClearReply?: () => void;
 }
@@ -138,6 +140,7 @@ export function MessageComposer({
   onSendMedia,
   onSendInteractive,
   onOpenTemplates,
+  onScheduleFollowUp,
   replyTo,
   onClearReply,
 }: MessageComposerProps) {
@@ -728,6 +731,20 @@ export function MessageComposer({
             onClick={onOpenTemplates}
           >
             <LayoutTemplate className="h-4 w-4" />
+          </GatedButton>
+
+          <GatedButton
+            variant="ghost"
+            size="sm"
+            canAct={!readOnly}
+            gateReason={tGate("reasons.sendMessages")}
+            title={readOnly ? undefined : t("scheduleFollowUp")}
+            aria-label={t("scheduleFollowUp")}
+            className="h-9 shrink-0 px-2 text-muted-foreground hover:text-foreground"
+            onClick={onScheduleFollowUp}
+          >
+            <AlarmClock className="h-4 w-4" />
+            <span className="hidden 2xl:inline">{t("scheduleFollowUp")}</span>
           </GatedButton>
 
           <GatedButton

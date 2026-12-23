@@ -44,7 +44,8 @@
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
     "admin": "관리자",
-    "tasks": "할 일"
+    "tasks": "할 일",
+    "dripCampaigns": "드립 캠페인"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -62,7 +63,8 @@
     "menuProfile": "프로필",
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
-    "tasks": "할 일"
+    "tasks": "할 일",
+    "dripCampaigns": "드립 캠페인"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -452,7 +454,8 @@
         "document": "문서",
         "audio": "오디오"
       },
-      "uploadFailed": "업로드에 실패했습니다."
+      "uploadFailed": "업로드에 실패했습니다.",
+      "scheduleFollowUp": "후속 연락 예약"
     },
     "bubble": {
       "photo": "사진",
@@ -2541,7 +2544,11 @@
     "failedTitle": "AI 에이전트가 답변하지 못했습니다",
     "failedBody": "{contact}님이 답변을 기다리고 있습니다",
     "taskDueTitle": "할 일 시간이 되었습니다",
-    "taskAssignedTitle": "새 할 일이 배정되었습니다"
+    "taskAssignedTitle": "새 할 일이 배정되었습니다",
+    "needsYouTitle": "확인이 필요한 리드가 있습니다",
+    "needsYouBody": "{contact}님에게 답장, 날짜 또는 결정이 필요합니다",
+    "needsYouCount": "{count}명이 아직 확인을 기다리고 있습니다",
+    "dripProblemTitle": "드립 캠페인이 발송되지 않고 있습니다"
   },
   "Agents": {
     "title": "AI 에이전트",
@@ -3647,5 +3654,284 @@
     "edit": "\"{title}\" 수정",
     "delete": "\"{title}\" 삭제",
     "deleteConfirm": "할 일 \"{title}\"을(를) 삭제할까요?"
+  },
+  "Drip": {
+    "page": {
+      "title": "드립 캠페인",
+      "text": "답장이 끊긴 고객에게 자동으로 다시 연락합니다.",
+      "new": "새 캠페인",
+      "newName": "답장 없는 리드에게 다시 연락",
+      "createFailed": "캠페인을 만들지 못했습니다",
+      "loadFailed": "드립 캠페인을 불러오지 못했습니다",
+      "none": "아직 캠페인이 없습니다. 답장이 끊긴 고객에게 다시 연락할 캠페인을 만드세요.",
+      "summary": "{days}일 동안 메시지 {messages}개",
+      "for": "대상: {stages}",
+      "notSending": "지금 발송되지 않고 있습니다. 열어서 이유를 확인하세요.",
+      "standsStill": "후속 연락 확인이 10분 넘게 실행되지 않아 메시지가 나가지 않고 있습니다. 해결될 때까지 직접 연락하세요.",
+      "status": {
+        "draft": "초안",
+        "on": "켜짐",
+        "off": "일시 중지"
+      }
+    },
+    "template": {
+      "choose": "템플릿 선택",
+      "fillWith": "빈칸에 넣을 내용",
+      "fillWithNamed": "{blank}에 넣을 내용",
+      "textFor": "{blank}에 넣을 텍스트",
+      "textPlaceholder": "모두에게 같은 텍스트",
+      "name": "고객 이름",
+      "company": "고객 회사",
+      "date": "후속 연락 날짜",
+      "sameText": "모두에게 같은 텍스트",
+      "stopped": "\"{name}\"은(는) 보낼 수 없습니다: {reason}. 다른 템플릿을 선택하세요.",
+      "problem": {
+        "not_approved": "WhatsApp 승인 안 됨",
+        "needs_header_text": "제목에 빈칸이 있음",
+        "needs_media": "사진이나 파일이 없음",
+        "needs_button_value": "버튼에 빈칸이 있음",
+        "gone": "더 이상 존재하지 않음"
+      }
+    },
+    "calendar": {
+      "back": "이전 달",
+      "next": "다음 달",
+      "closed": "휴무: {days}"
+    },
+    "form": {
+      "message": "메시지",
+      "noTemplates": "아직 보낼 수 있는 템플릿이 없습니다.",
+      "makeOne": "설정에서 만들기",
+      "day": "날짜",
+      "time": "시간",
+      "cancel": "취소",
+      "schedule": "{day}로 예약",
+      "pickDay": "날짜를 선택하세요",
+      "saved": "메시지가 {when}에 발송됩니다",
+      "optedOut": "이 고객은 마케팅 메시지를 더 이상 원하지 않습니다",
+      "closed": "종료된 리드입니다. 먼저 다시 여세요.",
+      "past": "앞으로의 시간을 선택하세요",
+      "failed": "메시지를 예약하지 못했습니다"
+    },
+    "needsYou": {
+      "title": "확인이 필요한 고객",
+      "text": "메시지만으로는 해결되지 않았습니다. 답장하거나, 날짜를 정하거나, 리드를 종료하세요.",
+      "loadFailed": "목록을 불러오지 못했습니다",
+      "empty": "지금은 확인할 고객이 없습니다.",
+      "more": "{count}명이 더 있습니다. 목록을 처리하면 차례로 표시됩니다.",
+      "openChat": "채팅 열기",
+      "openChatFor": "{name}님과의 채팅 열기",
+      "setDate": "날짜 정하기",
+      "setDateFor": "{name}님의 날짜 정하기",
+      "close": "리드 종료",
+      "closeFor": "{name}님의 리드 종료",
+      "closed": "{name}님이 {stage} 단계로 이동했습니다",
+      "theySaid": "고객의 말: \"{words}\"",
+      "whatsappSays": "WhatsApp 안내: {reason}",
+      "missingValue": "고객의 이름이나 다른 정보가 없어 메시지를 보낼 수 없었습니다.",
+      "uncertain": "메시지가 발송되었는지 확실하지 않습니다. 다시 보내기 전에 채팅을 확인하세요.",
+      "reason": {
+        "no_reply": "모든 메시지를 받았지만 답장하지 않았습니다.",
+        "unanswered": "한 시간 넘게 전에 메시지를 보냈지만 아무도 답하지 않았습니다.",
+        "not_delivered": "메시지를 전달하지 못했습니다.",
+        "opted_out": "마케팅 메시지를 원하지 않습니다. 전화하거나 리드를 종료하세요.",
+        "taken_out": "캠페인에서 제외되었습니다.",
+        "quiet_again": "다시 답장이 끊겼지만 캠페인을 다시 시작하기에는 이릅니다.",
+        "no_contact": "14일 동안 연락이 없었습니다.",
+        "date_no_reply": "약속한 날에 메시지를 받았지만 답장하지 않았습니다.",
+        "already_chatting": "오늘이 후속 연락일인데 이미 고객이 메시지를 보내고 있어 발송하지 않았습니다.",
+        "other_date": "날짜를 정해 두셨지만 고객이 다른 날짜를 말했습니다."
+      }
+    },
+    "dayMessage": {
+      "title": "고객이 원하는 날에",
+      "text": "AI가 답장을 읽고 날짜를 정해 그날 이 메시지를 보냅니다.",
+      "template": "고객이 원하는 날에 보낼 템플릿",
+      "chooseFirst": "켜려면 템플릿을 선택하세요.",
+      "saveFailed": "저장하지 못했습니다",
+      "sampleName": "지민",
+      "sampleDate": "12월 30일"
+    },
+    "stopped": {
+      "title": "수신을 거부한 고객",
+      "text": "캠페인이나 브로드캐스트에서 마케팅 메시지를 보내지 않습니다.",
+      "empty": "아직 없습니다. 자동으로 채워집니다.",
+      "blocked": "마케팅 안 함",
+      "more": "{count}명이 더 있습니다."
+    },
+    "campaign": {
+      "notFound": "이 캠페인을 열 수 없습니다.",
+      "name": "캠페인 이름",
+      "sections": "캠페인 섹션",
+      "tab": {
+        "messages": "메시지",
+        "who": "받는 사람",
+        "rules": "규칙",
+        "results": "결과"
+      },
+      "review": "확인하고 켜기",
+      "pause": "일시 중지",
+      "delete": "삭제",
+      "deleteConfirm": "\"{name}\" 캠페인과 결과를 삭제할까요? 대기 중인 고객은 더 이상 메시지를 받지 않습니다.",
+      "deleteFailed": "캠페인을 삭제하지 못했습니다",
+      "saveFailed": "변경 내용을 저장하지 못했습니다",
+      "turnedOn": "캠페인이 켜졌습니다",
+      "paused": "캠페인이 일시 중지되었습니다",
+      "problem": "메시지가 나가지 않고 있습니다. WhatsApp 안내: {reason}. 한 시간마다 다시 시도합니다.",
+      "unsaved": "아직 저장되지 않았습니다. 빠진 항목이 없을 때까지 캠페인은 이전 상태로 계속됩니다."
+    },
+    "messages": {
+      "title": "메시지",
+      "text": "고객이 아직 답장하지 않은 경우에만 발송됩니다.",
+      "firstWait": "답장이 없는 기간",
+      "nextWait": "계속 답장이 없으면 추가로",
+      "waitFor": "메시지 {n} 전 대기 기간",
+      "days": "{count}일",
+      "send": "보내기",
+      "templateFor": "메시지 {n}의 템플릿",
+      "approved": "승인됨",
+      "needsTemplate": "템플릿 필요",
+      "needsWork": "할 일",
+      "look": "미리 보기",
+      "remove": "제거",
+      "removeFor": "메시지 {n} 제거",
+      "add": "메시지 추가",
+      "total": "마지막 메시지는 마지막 대화 {days}일 후에 발송됩니다. 최대 {max}개까지 가능합니다. 그래도 답장이 없으면 확인이 필요한 고객으로 이동합니다.",
+      "preview": "WhatsApp의 메시지 {n}",
+      "sampleName": "지민",
+      "fillFirst": "먼저 빈칸을 모두 채우세요.",
+      "noPreview": "템플릿을 선택하면 여기에 메시지가 표시됩니다.",
+      "whereTemplates": "모든 템플릿은 먼저 WhatsApp의 승인이 필요합니다.",
+      "openTemplates": "템플릿 열기"
+    },
+    "who": {
+      "stages": "리드 단계",
+      "stagesText": "이 단계의 리드만 메시지를 받습니다. 단계는 설정에서 가져옵니다.",
+      "noStage": "단계를 하나 이상 선택하세요.",
+      "quiet": "이미 답장이 끊긴 고객",
+      "quietText": "캠페인을 켤 때 어떻게 할지 선택하세요.",
+      "leaveQuiet": "제외하고 새 고객부터 시작",
+      "includeQuiet": "최근 30일 포함",
+      "leftOut": "항상 제외",
+      "out": {
+        "stopped": "수신을 거부한 고객",
+        "waiting": "답장을 기다리는 고객. 마지막으로 메시지를 보냈으므로 알림이 아니라 답장이 필요합니다.",
+        "otherDrip": "이미 다른 드립 캠페인에 있는 고객",
+        "date": "날짜를 알려 준 고객. 그날 메시지를 받습니다."
+      }
+    },
+    "rules": {
+      "stops": "고객별로 멈추는 경우",
+      "stopsText": "메시지를 보내기 직전에 매번 다시 확인합니다.",
+      "always": "항상",
+      "stop": {
+        "reply": "고객이 답장합니다. 채팅은 AI 에이전트나 팀으로 넘어갑니다. 한 시간 동안 아무도 답하지 않으면 확인이 필요한 고객으로 이동합니다.",
+        "stop": "고객이 수신을 거부합니다",
+        "team": "팀이 메시지를 보냅니다. 멈추지는 않지만 그 메시지부터 대기 기간이 다시 시작됩니다.",
+        "stage": "리드 단계가 선택한 단계에서 벗어납니다"
+      },
+      "hours": "발송 시간",
+      "hoursText": "이 시간 외의 메시지는 다음 영업시간까지 기다립니다.",
+      "noDay": "요일을 하나 이상 선택하세요.",
+      "from": "시작",
+      "to": "종료",
+      "start": "시작 시간",
+      "end": "종료 시간",
+      "timezone": "시간대",
+      "again": "나중에 다시 답장이 끊기면",
+      "againText": "같은 고객이 언제 이 캠페인을 다시 시작할 수 있는지 정합니다. 그 전에는 확인이 필요한 고객으로 이동합니다.",
+      "never": "다시 안 함",
+      "after": "{days}일 후"
+    },
+    "results": {
+      "loadFailed": "결과를 불러오지 못했습니다",
+      "people": "이 캠페인의 고객",
+      "filter": {
+        "all": "전체",
+        "waiting": "대기 중",
+        "replied": "답장함",
+        "ended": "종료"
+      },
+      "nobody": "아직 아무도 없습니다.",
+      "more": "{count}명이 더 있습니다.",
+      "takeOut": "제외",
+      "takeOutFor": "{name}님 제외",
+      "takeOutFailed": "실패했습니다. 다시 시도하세요.",
+      "note": {
+        "first": "메시지 1이 {when}에 발송됩니다.",
+        "next": "메시지 {n}을 받았습니다. 답장이 없으면 {when}에 메시지 {next}이 발송됩니다.",
+        "last": "모든 메시지를 받았습니다. {when}까지 답장이 없으면 확인이 필요한 고객으로 이동합니다.",
+        "retry": "메시지 {n}이 전달되지 않았습니다. {when}에 다시 시도하고, 그 후 확인이 필요한 고객으로 이동합니다.",
+        "paused": "메시지 {n}개를 받았습니다. 나머지는 캠페인을 다시 켤 때까지 기다립니다.",
+        "replied": "메시지 {n} 후 답장하여 나머지는 취소되었습니다.",
+        "no_reply": "모든 메시지를 받았지만 답장하지 않았습니다. 확인이 필요한 고객에 있습니다.",
+        "opted_out": "수신을 거부했습니다.",
+        "stage": "리드 단계가 바뀌었습니다.",
+        "taken_out": "팀이 제외했습니다.",
+        "failed": "메시지를 전달하지 못했습니다. 확인이 필요한 고객에 있습니다.",
+        "date_set": "대신 정해진 날에 메시지를 받습니다.",
+        "deleted": "연락처가 삭제되었습니다."
+      },
+      "which": "답장을 받는 메시지",
+      "whichText": "가장 중요한 숫자는 답장입니다. 반응이 없는 메시지는 다시 써 보세요.",
+      "nothingSent": "아직 발송된 메시지가 없습니다.",
+      "message": "메시지 {n}",
+      "sent": "발송 {count}",
+      "delivered": "전달 {count}",
+      "read": "읽음 {count}",
+      "replied": "답장 {count}"
+    },
+    "check": {
+      "title": "켜기 전에 확인하세요",
+      "isOn": "켜져 있습니다. 언제든지 일시 중지할 수 있습니다.",
+      "finish": "할 일로 표시된 항목을 마무리하세요.",
+      "ready": "모두 준비되었습니다.",
+      "messages": "메시지",
+      "messagesTodo": "준비되지 않은 메시지가 {count}개 있습니다. 템플릿을 선택하거나 제거하세요.",
+      "messagesReady": "메시지 {count}개, 모두 승인된 템플릿입니다.",
+      "who": "받는 사람",
+      "whoTodo": "단계를 하나 이상 선택하세요.",
+      "whoReady": "{stages} 단계의 리드.",
+      "hours": "발송 시간",
+      "hoursTodo": "요일을 하나 이상 선택하세요.",
+      "hoursReady": "{days}, {from}~{to}.",
+      "start": "켜면",
+      "startSome": "{count}명이 바로 시작합니다. 하루 최대 200명입니다.",
+      "startNobody": "바로 메시지를 받는 사람은 없습니다. 답장이 끊기는 고객부터 시작됩니다.",
+      "readyPill": "준비됨",
+      "todoPill": "할 일",
+      "fix": "수정",
+      "fixFor": "수정: {title}",
+      "cost": "WhatsApp은 전달된 마케팅 메시지마다 요금을 부과합니다.",
+      "test": "나에게 테스트 보내기",
+      "testPhone": "국가 번호를 포함한 내 번호",
+      "testSend": "테스트 보내기",
+      "testSent": "테스트 메시지 {count}개를 보냈습니다",
+      "testFailed": "테스트를 보내지 못했습니다",
+      "turnOn": "켜기"
+    },
+    "test": {
+      "badPhone": "국가 번호를 포함해 입력하세요. 예: 82 10 1234 5678",
+      "noMessage": "이 캠페인에는 아직 메시지가 없습니다",
+      "notConnected": "WhatsApp이 연결되지 않았습니다",
+      "badTemplate": "\"{name}\" 템플릿은 보낼 수 없습니다. 다른 템플릿을 선택하세요."
+    },
+    "next": {
+      "title": "다음 후속 연락",
+      "schedule": "후속 연락 예약",
+      "byAi": "AI가 설정",
+      "byTeam": "팀이 설정",
+      "byDrip": "드립 캠페인",
+      "needsYou": "확인 필요",
+      "theySaid": "고객의 말: \"{words}\" 메시지가 자동으로 발송됩니다.",
+      "goesByItself": "메시지가 자동으로 발송됩니다.",
+      "dripStep": "답장이 없으면 {campaign}의 메시지 {n}이 발송됩니다.",
+      "dripLast": "{campaign}의 모든 메시지를 받았습니다. 그때까지 답장이 없으면 확인이 필요한 고객으로 이동합니다.",
+      "none": "예정된 연락이 없습니다.",
+      "closed": "없음. 리드가 종료되었습니다.",
+      "change": "변경",
+      "setDate": "날짜 정하기",
+      "cancel": "날짜 삭제"
+    }
   }
 }
