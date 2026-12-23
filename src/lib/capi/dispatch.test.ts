@@ -23,7 +23,12 @@ vi.mock('@/lib/whatsapp/meta-api', async () => {
 vi.mock('@/lib/whatsapp/encryption', () => ({ decrypt: (s: string) => `dec:${s}` }));
 
 import { MetaApiError } from '@/lib/whatsapp/meta-api';
-import { claimLoggedEvent, dispatchLeadStageEvent, previewLeadStageEvent } from './dispatch';
+import {
+  claimLoggedEvent,
+  dispatchLeadStageEvent,
+  hasSentPurchase,
+  previewLeadStageEvent,
+} from './dispatch';
 
 // ---- tiny in-memory PostgREST fake --------------------------------
 type Row = Record<string, unknown>;
@@ -276,8 +281,25 @@ describe('dispatchLeadStageEvent', () => {
       meta_capi_config: [{ account_id: ACCOUNT, dataset_id: '999999', is_enabled: true, value_mode: 'lead_value' }],
       deals: [{ account_id: ACCOUNT, contact_id: CONTACT, value: 1200, currency: 'INR', status: 'open', updated_at: '2026-12-20' }],
     });
-    await go(fakeDb(t), 'st-c');
-    expect(sendConversionEvents.mock.calls[0][0].events[0].custom_data).toEqual({ currency: 'INR', value: 0 });
+    expect(await go(fakeDb(t), 'st-c')).toEqual({ result: 'needs_value' });
+  });
+
+  it('holds a Purchase back until it has an amount, then sends it', async () => {
+    const t = seed();
+    expect(await go(fakeDb(t), 'st-c')).toEqual({ result: 'needs_value' });
+    expect(sendConversionEvents).not.toHaveBeenCalled();
+    expect(t.capi_events_log).toHaveLength(0);
+
+    t.contacts[0].lead_value = 5000;
+    expect((await go(fakeDb(t), 'st-c')).result).toBe('sent');
+    expect(sendConversionEvents.mock.calls[0][0].events[0].custom_data.value).toBe(5000);
+  });
+
+  it('respects a fixed amount of 0', async () => {
+    const t = seed({
+      meta_capi_config: [{ account_id: ACCOUNT, dataset_id: '999999', is_enabled: true, value_mode: 'fixed', fixed_value: 0 }],
+    });
+    expect((await go(fakeDb(t), 'st-c')).result).toBe('sent');
   });
 });
 
@@ -289,9 +311,29 @@ describe('previewLeadStageEvent', () => {
     const t = seed({
       meta_capi_config: [{ account_id: ACCOUNT, dataset_id: '999999', is_enabled: true, confirm_before_send: true }],
     });
-    expect(await preview(t, 'st-q')).toEqual({ event: 'QualifiedLead', confirm: true });
+    expect(await preview(t, 'st-q')).toEqual({
+      event: 'QualifiedLead',
+      confirm: true,
+      needsValue: false,
+    });
     expect(t.capi_events_log).toHaveLength(0);
     expect(sendConversionEvents).not.toHaveBeenCalled();
+  });
+
+  it('says when a Purchase still needs its amount', async () => {
+    const at = (leadValue?: number | null) =>
+      previewLeadStageEvent({ db: fakeDb(seed()), accountId: ACCOUNT, contactId: CONTACT, stageId: 'st-c', leadValue });
+    expect((await at())?.needsValue).toBe(true);
+    expect((await at(900))?.needsValue).toBe(false);
+  });
+
+  it('knows whether a Purchase already went out', async () => {
+    const t = seed();
+    expect(await hasSentPurchase(fakeDb(t), ACCOUNT, CONTACT)).toBe(false);
+    t.capi_events_log.push({ id: 'e', account_id: ACCOUNT, contact_id: CONTACT, event_name: 'Purchase', status: 'failed' });
+    expect(await hasSentPurchase(fakeDb(t), ACCOUNT, CONTACT)).toBe(false);
+    t.capi_events_log[0].status = 'sent';
+    expect(await hasSentPurchase(fakeDb(t), ACCOUNT, CONTACT)).toBe(true);
   });
 
   it('is null when nothing would be sent', async () => {

@@ -43,7 +43,9 @@ export function LeadStageCell({
         confirmText: (event) => t('confirmSend', { event }),
         failMessage: t('changeFailed'),
       });
-      if (result === 'ok') onChanged(contactId, next);
+      if (result === 'cancelled') return;
+      onChanged(contactId, next);
+      if (result === 'needs_value') toast.warning(t('amountMissing', { count: 1 }));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('changeFailed'));
     } finally {

@@ -441,7 +441,7 @@ function StagesCard() {
                           variant="ghost"
                           size="icon"
                           aria-label={t('testEvent')}
-                          title={t('testEvent')}
+                          title={t('testEventHint')}
                           disabled={busy || dirty || testingId === stage.id}
                           onClick={() => testEvent(stage)}
                         >

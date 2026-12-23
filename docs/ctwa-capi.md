@@ -25,8 +25,10 @@ the log as "skipped (not from an ad)".
   delivered* (with the reason and a **Retry** button), or *not from an ad*.
 - For a stage mapped to `Purchase`, an amount field appears. That amount
   is the purchase value. If it is empty, the contact's latest non-lost
-  deal value is used, then `0`. Currency is the account default
-  (Settings → Deals & currency).
+  deal value is used. With neither, the event **waits**: the panel says so,
+  and saving the amount sends it. If the amount is added to a deal instead,
+  use **Send to Meta** in the contacts bulk bar. Currency is the account
+  default (Settings → Deals & currency).
 
 ## One-time setup (admin)
 
@@ -138,7 +140,11 @@ the "don't send when a lead moves back" rule: choosing it means "send".
 4. Set the stage to **Qualified**. It should show _QualifiedLead sent to Meta_.
 5. In Events Manager → your dataset → **Test events**, the event appears
    within a minute.
-6. Clear the test code and save. Real events now count toward your ads.
+6. Clear the test code and save.
+
+Meta [counts test events too](https://developers.facebook.com/documentation/ads-commerce/conversions-api/using-the-api):
+the test code only makes them visible in Test events. The **Test event**
+button uses your newest ad lead's click, so press it sparingly.
 
 ## Rules that are enforced for you
 

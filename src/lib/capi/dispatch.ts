@@ -26,6 +26,7 @@ export type DispatchOutcome =
   | { result: 'disabled' } //     CAPI off / not configured for this account
   | { result: 'skipped_backward' } // moved back to an earlier stage (072 rule)
   | { result: 'skipped_no_clid'; logId: string }
+  | { result: 'needs_value' } //  a Purchase waits until it has an amount
   | { result: 'duplicate' } //    already sent (or in flight) for this click
   | { result: 'sent'; logId: string }
   | { result: 'failed'; logId: string; error: string };
@@ -279,6 +280,15 @@ export interface DispatchInput {
   force?: boolean;
 }
 
+/**
+ * A Purchase without an amount is not sent: Meta would record a sale worth
+ * 0, and the once-per-click rule means it could never be corrected. A fixed
+ * amount is the account's own choice, so 0 is respected there.
+ */
+function lacksPurchaseValue(event: MetaEvent, value: number, mode: ValueMode): boolean {
+  return event === 'Purchase' && mode !== 'fixed' && value <= 0;
+}
+
 interface SendingRules {
   is_enabled: boolean;
   dataset_id: string | null;
@@ -331,11 +341,13 @@ async function isBackwardMove(
  * anything, plus whether the account wants agents to confirm it first.
  * Null when nothing would go to Meta (unmapped stage, CAPI off, organic
  * lead, backward move). Duplicates are not checked: that happens at send.
+ * `needsValue`: the event is a Purchase that will wait for its amount.
+ * Pass `leadValue` when it is about to change along with the stage.
  */
 export async function previewLeadStageEvent(
-  input: DispatchInput
-): Promise<{ event: MetaEvent; confirm: boolean } | null> {
-  const { db, accountId, contactId, stageId, previousStageId, force } = input;
+  input: DispatchInput & { leadValue?: number | null }
+): Promise<{ event: MetaEvent; confirm: boolean; needsValue: boolean } | null> {
+  const { db, accountId, contactId, stageId, previousStageId, force, leadValue } = input;
   const { data: stage } = await db
     .from('lead_stages')
     .select('id, meta_event, meta_event_enabled')
@@ -349,7 +361,7 @@ export async function previewLeadStageEvent(
 
   const { data: contact } = await db
     .from('contacts')
-    .select('ctwa_clid')
+    .select('ctwa_clid, lead_value')
     .eq('id', contactId)
     .eq('account_id', accountId)
     .maybeSingle();
@@ -363,7 +375,42 @@ export async function previewLeadStageEvent(
   ) {
     return null;
   }
-  return { event: stage.meta_event, confirm: rules.confirm_before_send };
+
+  let needsValue = false;
+  if (stage.meta_event === 'Purchase') {
+    const amount = leadValue === undefined ? contact.lead_value : leadValue;
+    const { value } = await resolvePurchaseValue(
+      db,
+      accountId,
+      contactId,
+      amount == null ? null : Number(amount),
+      rules.value_mode,
+      rules.fixed_value
+    );
+    needsValue = lacksPurchaseValue(stage.meta_event, value, rules.value_mode);
+  }
+  return { event: stage.meta_event, confirm: rules.confirm_before_send, needsValue };
+}
+
+/**
+ * True when a Purchase already went out (or is on its way) for the contact,
+ * so correcting the amount later must not report a second sale.
+ */
+export async function hasSentPurchase(
+  db: SupabaseClient,
+  accountId: string,
+  contactId: string
+): Promise<boolean> {
+  const { data, error } = await db
+    .from('capi_events_log')
+    .select('id')
+    .eq('account_id', accountId)
+    .eq('contact_id', contactId)
+    .eq('event_name', 'Purchase')
+    .in('status', ['sent', 'pending'])
+    .limit(1);
+  // When unsure, don't risk counting a sale twice.
+  return Boolean(error) || (data ?? []).length > 0;
 }
 
 /** Entry point: a contact just moved into `stageId`. */
@@ -431,6 +478,9 @@ export async function dispatchLeadStageEvent(
       capi.value_mode,
       capi.fixed_value
     );
+    if (lacksPurchaseValue(eventName, resolved.value, capi.value_mode)) {
+      return { result: 'needs_value' };
+    }
     value = resolved.value;
     currency = resolved.currency;
   }

@@ -99,6 +99,7 @@ export default function ContactsPage() {
   const t = useTranslations('Contacts.page');
   const locale = useLocale();
   const tGate = useTranslations('GatedButton');
+  const tLead = useTranslations('LeadStages');
   const supabase = createClient();
   const canEdit = useCan('send-messages');
   // Owner and admin; also the ones who may delete and export.
@@ -474,7 +475,7 @@ export default function ContactsPage() {
       if (r.disabled) {
         toast.error(t('sendToMetaDisabled'));
       } else {
-        const skipped = (r.no_event ?? 0) + (r.skipped_no_clid ?? 0) + (r.duplicate ?? 0);
+        const skipped = (r.no_event ?? 0) + (r.skipped_no_clid ?? 0) + (r.duplicate ?? 0) + (r.needs_value ?? 0);
         const summary = t('sendToMetaResult', {
           sent: r.sent ?? 0,
           failed: r.failed ?? 0,
@@ -482,6 +483,7 @@ export default function ContactsPage() {
         });
         if (r.failed) toast.warning(summary);
         else toast.success(summary);
+        if (r.needs_value) toast.warning(tLead('amountMissing', { count: r.needs_value }));
       }
       fetchContacts();
     } catch (error) {

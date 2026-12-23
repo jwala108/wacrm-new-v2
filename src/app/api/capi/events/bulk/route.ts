@@ -45,6 +45,7 @@ export async function POST(request: Request) {
       disabled: 0,
       skipped_backward: 0,
       skipped_no_clid: 0,
+      needs_value: 0,
       duplicate: 0,
       sent: 0,
       failed: 0,

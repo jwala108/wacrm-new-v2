@@ -28,6 +28,9 @@ learns which ad leads were qualified or bought.
 - **Fetch from Meta creates the dataset when there is none.** A new
   WhatsApp Business Account has no dataset, so setup stopped at "No dataset
   is linked".
+- **A Purchase is no longer sent to Meta with the value 0.** It waits until
+  the lead has an amount and goes out when the amount is saved.
+- **Test events: the settings now say that Meta counts them for your ads.**
 - **Conversions sent 7+ days after the ad click are flagged.** Meta
   accepts them but credits no ad. The contact panel shows how many days
   are left to mark an ad lead, the event line and Settings say when an
