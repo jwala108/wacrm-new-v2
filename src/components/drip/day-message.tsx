@@ -23,6 +23,7 @@ export function DayMessage({
   onSaved: () => void;
 }) {
   const t = useTranslations("Drip.dayMessage");
+  const tMessages = useTranslations("Drip.messages");
   const { accountId } = useAuth();
   const { settings, templates, customFields, hours } = setup;
   const [message, setMessage] = useState<DripMessage | null>(settings?.message ?? null);
@@ -92,6 +93,7 @@ export function DayMessage({
               disabled={!canEdit}
               onChange={(next) => void save({ message: next })}
             />
+            {emptyBlanks(template, message).length > 0 && <Hint>{tMessages("fillFirst")}</Hint>}
           </div>
         </div>
       ) : (

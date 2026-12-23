@@ -119,7 +119,7 @@ export function NeedsYou({ setup, canEdit }: { setup: FollowUpSetup; canEdit: bo
                 )}
                 {dating === need.id && (
                   <div className="flex basis-full justify-end">
-                    <div className="w-full max-w-sm">
+                    <div className="w-full max-w-xs">
                       <FollowUpForm contact={need.contact} setup={setup} quick onSaved={done} onCancel={() => setDating(null)} />
                     </div>
                   </div>

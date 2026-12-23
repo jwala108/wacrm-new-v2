@@ -51,7 +51,19 @@ export function CampaignResults({ campaign, canEdit }: Pick<TabProps, "campaign"
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
-  }, [load]);
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`drip-enrollments:${campaign.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "drip_enrollments", filter: `campaign_id=eq.${campaign.id}` },
+        () => void load(),
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [campaign.id, load]);
 
   async function takeOut(id: string) {
     const { error } = await createClient().rpc("take_out_of_drip", { p_enrollment_id: id });

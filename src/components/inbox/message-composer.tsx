@@ -738,20 +738,6 @@ export function MessageComposer({
             size="sm"
             canAct={!readOnly}
             gateReason={tGate("reasons.sendMessages")}
-            title={readOnly ? undefined : t("scheduleFollowUp")}
-            aria-label={t("scheduleFollowUp")}
-            className="h-9 shrink-0 px-2 text-muted-foreground hover:text-foreground"
-            onClick={onScheduleFollowUp}
-          >
-            <AlarmClock className="h-4 w-4" />
-            <span className="hidden 2xl:inline">{t("scheduleFollowUp")}</span>
-          </GatedButton>
-
-          <GatedButton
-            variant="ghost"
-            size="sm"
-            canAct={!readOnly}
-            gateReason={tGate("reasons.sendMessages")}
             disabled={drafting}
             title={readOnly ? undefined : t("draftWithAI")}
             className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-primary"
@@ -806,9 +792,20 @@ export function MessageComposer({
           `items-end` buttons below the textarea. Indented to line up
           under the textarea left edge. */}
       {!draft && !recording && (
-        <p className="mt-1 pl-1 text-[10px] text-muted-foreground sm:pl-[5.5rem]">
-          {t("draftHint")}
-        </p>
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <GatedButton
+            variant="ghost"
+            size="sm"
+            canAct={!readOnly}
+            gateReason={tGate("reasons.sendMessages")}
+            className="h-7 shrink-0 px-2 text-xs text-primary hover:text-primary"
+            onClick={onScheduleFollowUp}
+          >
+            <AlarmClock className="h-3.5 w-3.5" />
+            {t("scheduleFollowUp")}
+          </GatedButton>
+          <p className="text-right text-[10px] text-muted-foreground">{t("draftHint")}</p>
+        </div>
       )}
 
       {/* Interactive-message builder dialog. */}

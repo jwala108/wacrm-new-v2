@@ -33,13 +33,17 @@ export function templateProblem(template: MessageTemplate): TemplateProblem | nu
   return null
 }
 
-/** The message for a freshly chosen template: every blank starts as the name. */
+/** The message for a freshly chosen template: the first blank starts as the
+ *  name, a person says what goes in the others. */
 export function messageFor(template: MessageTemplate): DripMessage {
   return {
     template: template.name,
     language: template.language ?? 'en_US',
     variables: Object.fromEntries(
-      extractTemplateVariables(template.body_text).map((key) => [key, { type: 'field', value: 'name' }]),
+      extractTemplateVariables(template.body_text).map((key, i): [string, DripVariable] => [
+        key,
+        i === 0 ? { type: 'field', value: 'name' } : { type: 'static', value: '' },
+      ]),
     ),
   }
 }

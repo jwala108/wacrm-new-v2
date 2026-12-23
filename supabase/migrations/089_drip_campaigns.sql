@@ -726,7 +726,9 @@ BEGIN
   -- The customer wrote and nobody answered for an hour of opening time.
   FOR r IN
     WITH followed AS (
-      SELECT c.id AS contact_id, k2.turned_on_at AS since,
+      -- "Include the last 30 days" also covers people still waiting for us.
+      SELECT c.id AS contact_id,
+             k2.turned_on_at - CASE WHEN k2.include_quiet THEN INTERVAL '30 days' ELSE INTERVAL '0' END AS since,
              k2.send_days, k2.send_from, k2.send_to, k2.timezone
       FROM drip_campaigns k2
       JOIN accounts a ON a.id = k2.account_id AND a.disabled_at IS NULL
@@ -746,6 +748,10 @@ BEGIN
       AND next_open_time(v.last_inbound_at, f.send_days, f.send_from, f.send_to, f.timezone)
           <= now() - INTERVAL '1 hour'
       AND chat_waits_for_us(v)
+      -- Somebody saw it and chose a day instead of an answer.
+      AND NOT EXISTS (SELECT 1 FROM follow_ups p
+                      WHERE p.contact_id = c.id AND p.status IN ('waiting', 'sending')
+                        AND p.set_by = 'member' AND p.created_at >= v.last_inbound_at)
       AND NOT EXISTS (SELECT 1 FROM needs_you n WHERE n.contact_id = c.id AND n.resolved_at IS NULL)
   LOOP
     PERFORM raise_need(r.contact_id, 'unanswered');

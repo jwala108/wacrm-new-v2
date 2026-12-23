@@ -68,10 +68,11 @@ describe('filling a template', () => {
   const template = {
     name: 'nudge', language: 'en', status: 'APPROVED', body_text: 'Hi {{1}}, about {{2}}',
   } as MessageTemplate
-  it('starts every blank with the name', () => {
+  it('starts the first blank with the name and leaves the others to a person', () => {
     expect(messageFor(template).variables).toEqual({
-      '1': { type: 'field', value: 'name' }, '2': { type: 'field', value: 'name' },
+      '1': { type: 'field', value: 'name' }, '2': { type: 'static', value: '' },
     })
+    expect(emptyBlanks(template, messageFor(template))).toEqual(['2'])
   })
   it('reports what is missing', () => {
     const message = {

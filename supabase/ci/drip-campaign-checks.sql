@@ -69,7 +69,7 @@ DO $$
 DECLARE
   a UUID := pg_temp.acct();
   msg JSONB := '{"template":"nudge","language":"en","variables":{"1":{"type":"field","value":"name"}}}';
-  k UUID; c UUID; d UUID; e UUID; old_lead UUID; n INT; t TEXT;
+  k UUID; c UUID; d UUID; e UUID; old_lead UUID; old_waiting UUID; n INT; t TEXT;
 BEGIN
   INSERT INTO message_templates (user_id, account_id, name, language, body_text, status) VALUES
     ('a8900000-0000-4000-8000-000000000001', a, 'nudge', 'en', 'Hi {{1}}', 'APPROVED'),
@@ -96,6 +96,7 @@ BEGIN
     jsonb_build_object('wait_days', 1, 'message', msg), jsonb_build_object('wait_days', 3, 'message', msg)) WHERE id = k;
 
   old_lead := pg_temp.lead('old'); PERFORM pg_temp.say(old_lead, 'customer'); PERFORM pg_temp.say(old_lead, 'agent');
+  old_waiting := pg_temp.lead('old waiting'); PERFORM pg_temp.say(old_waiting, 'customer');
   PERFORM pg_temp.go_on('5 days');
   UPDATE drip_campaigns SET status = 'on' WHERE id = k;
 
@@ -127,6 +128,15 @@ BEGIN
   PERFORM pg_temp.eq('closed ends it', pg_temp.state(c), 'ended:1:stage');
   PERFORM pg_temp.eq('closed needs nobody', pg_temp.need(c), NULL);
 
+  -- ---- waiting for an answer since before it was turned on ----
+  UPDATE contacts SET lead_stage_id = pg_temp.stage('Lost') WHERE id = old_lead;
+  PERFORM pg_temp.run(); PERFORM pg_temp.eq('left out', pg_temp.need(old_waiting), NULL);
+  UPDATE drip_campaigns SET include_quiet = TRUE WHERE id = k;
+  PERFORM pg_temp.run(); PERFORM pg_temp.eq('included', pg_temp.need(old_waiting), 'unanswered');
+  PERFORM pg_temp.eq('gets no message', pg_temp.state(old_waiting), NULL);
+  UPDATE drip_campaigns SET include_quiet = FALSE WHERE id = k;
+  UPDATE contacts SET lead_stage_id = pg_temp.stage('Lost') WHERE id = old_waiting;
+
   -- ---- a reply stops it, and an unanswered one is flagged ----
   c := pg_temp.lead('replier'); PERFORM pg_temp.say(c, 'customer'); PERFORM pg_temp.say(c, 'agent');
   PERFORM pg_temp.go_on('25 hours'); PERFORM pg_temp.run(); PERFORM pg_temp.say(c, 'customer');
@@ -135,6 +145,13 @@ BEGIN
   PERFORM pg_temp.go_on('61 minutes'); PERFORM pg_temp.run();
   PERFORM pg_temp.eq('unanswered', pg_temp.need(c), 'unanswered');
   PERFORM pg_temp.say(c, 'customer'); PERFORM pg_temp.eq('writing again does not hide it', pg_temp.need(c), 'unanswered');
+  -- Choosing a day settles it, taking the day away brings it back.
+  INSERT INTO follow_ups (account_id, contact_id, send_at, message, set_by, created_at)
+  VALUES (a, c, now() + interval '9 days', msg, 'member', clock_timestamp());
+  PERFORM pg_temp.go_on('61 minutes');
+  PERFORM pg_temp.run(); PERFORM pg_temp.eq('a day settles it', pg_temp.need(c), NULL);
+  UPDATE follow_ups SET status = 'cancelled' WHERE contact_id = c;
+  PERFORM pg_temp.run(); PERFORM pg_temp.eq('no day, back again', pg_temp.need(c), 'unanswered');
   PERFORM pg_temp.say(c, 'bot'); PERFORM pg_temp.run(); PERFORM pg_temp.eq('answered', pg_temp.need(c), NULL);
 
   -- ---- a team message restarts the wait ----

@@ -67,15 +67,16 @@ export function FollowUpForm({
       : hours.usual,
   );
   const [saving, setSaving] = useState(false);
-  const [onlyDay] = useState(Boolean(quick && message));
 
   const template = findTemplate(templates, message);
+  const filled = message !== null && template !== undefined && emptyBlanks(template, message).length === 0;
+  const [onlyDay] = useState(Boolean(quick && filled));
   const at = day ? momentOf(day, time, hours.timezone) : null;
   const show = (date: Date, options: Intl.DateTimeFormatOptions) =>
     date.toLocaleString(locale, { ...options, timeZone: hours.timezone });
   const clock = (value: string) =>
     new Date(`2026-01-05T${value}:00Z`).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
-  const ready = at !== null && message !== null && template !== undefined && emptyBlanks(template, message).length === 0;
+  const ready = at !== null && filled;
 
   async function save(when: Date) {
     setSaving(true);
