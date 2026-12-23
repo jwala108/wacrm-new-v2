@@ -68,9 +68,11 @@ export interface DispatchInput {
  *
  * Must never throw — callers use fire-and-forget from the webhook.
  * All errors are caught and logged; per-automation failures are
- * recorded into automation_logs with status='failed'.
+ * recorded into automation_logs with status='failed'. Resolves to whether
+ * any automation matched.
  */
-export async function runAutomationsForTrigger(input: DispatchInput): Promise<void> {
+export async function runAutomationsForTrigger(input: DispatchInput): Promise<boolean> {
+  let matched = false
   try {
     const db = supabaseAdmin()
 
@@ -90,11 +92,11 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
         .maybeSingle()
       if (ownErr) {
         console.error('[automations] contact ownership check failed:', ownErr)
-        return
+        return false
       }
       if (!owned) {
         console.warn('[automations] contact not in account, refusing dispatch', input.contactId)
-        return
+        return false
       }
     }
 
@@ -113,14 +115,14 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
         .maybeSingle()
       if (convErr) {
         console.error('[automations] conversation ownership check failed:', convErr)
-        return
+        return false
       }
       if (!conv) {
         console.warn(
           '[automations] conversation not in account, refusing dispatch',
           input.context.conversation_id,
         )
-        return
+        return false
       }
     }
 
@@ -133,12 +135,13 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
 
     if (error) {
       console.error('[automations] fetch failed:', error)
-      return
+      return false
     }
-    if (!automations || automations.length === 0) return
+    if (!automations || automations.length === 0) return false
 
     for (const automation of automations as Automation[]) {
       if (!triggerMatches(automation, input.context)) continue
+      matched = true
       try {
         await executeAutomation(automation, input)
       } catch (err) {
@@ -148,6 +151,7 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
   } catch (err) {
     console.error('[automations] dispatch failed:', err)
   }
+  return matched
 }
 
 /**

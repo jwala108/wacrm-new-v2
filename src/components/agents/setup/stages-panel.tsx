@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, Loader2 } from 'lucide-react';
@@ -44,12 +44,17 @@ export function StagesPanel({
   const { stages, pending, recent } = data.stages;
   const [editing, setEditing] = useState<string | null>(null);
   const [showRecent, setShowRecent] = useState(false);
+  // True while the open rule has changes that are not saved.
+  const [dirty, setDirty] = useState(false);
+  const mayLeave = () => !dirty || window.confirm(t('unsaved'));
 
   return (
     <PanelFrame
       title={t('stages.title')}
       description={t('stages.description')}
-      onBack={onBack}
+      onBack={() => {
+        if (mayLeave()) onBack();
+      }}
       canEdit={canEdit}
     >
       {pending.length > 0 && (
@@ -80,6 +85,7 @@ export function StagesPanel({
                   onClose={() =>
                     setEditing((id) => (id === stage.id ? null : id))
                   }
+                  onDirty={setDirty}
                   reload={reload}
                 />
               ) : (
@@ -98,7 +104,11 @@ export function StagesPanel({
                     <Button
                       variant="outline"
                       aria-label={t('stages.setRuleFor', { name: stage.name })}
-                      onClick={() => setEditing(stage.id)}
+                      onClick={() => {
+                        if (!mayLeave()) return;
+                        setDirty(false);
+                        setEditing(stage.id);
+                      }}
                     >
                       {t('stages.setRule')}
                     </Button>
@@ -192,16 +202,22 @@ function StageName({
 function RuleForm({
   stage,
   onClose,
+  onDirty,
   reload,
 }: {
   stage: StageRow;
   onClose: () => void;
+  onDirty: (dirty: boolean) => void;
   reload: () => Promise<void>;
 }) {
   const t = useTranslations('Agents.setup');
   const [mode, setMode] = useState<StageMode>(stage.mode);
   const [rule, setRule] = useState(stage.rule);
   const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    onDirty(mode !== stage.mode || rule.trim() !== stage.rule.trim());
+    return () => onDirty(false);
+  }, [mode, rule, stage.mode, stage.rule, onDirty]);
   const needsRule = mode !== 'manual' && !rule.trim();
 
   const save = async () => {

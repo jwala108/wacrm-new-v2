@@ -8,6 +8,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption'
 import { validateAiCredentials } from '@/lib/ai/validate'
 import { embedTexts } from '@/lib/ai/embeddings'
+import { MAX_PAUSE_HOURS } from '@/lib/ai/defaults'
 import { AiError, type AiProvider } from '@/lib/ai/types'
 import { normalizeOpenAiCompatibleBaseUrl } from '@/lib/ai/providers/openai-compatible'
 import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
@@ -40,7 +41,7 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, handoff_message, draft_enabled, api_key, embeddings_api_key',
+        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, handoff_message, draft_enabled, resume_after_hours, reply_count_reset_hours, api_key, embeddings_api_key',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -251,6 +252,8 @@ export async function POST(request: Request) {
  *   draft_enabled                    "Draft with AI" in the inbox
  *   auto_reply_max_per_conversation  1 to 20
  *   handoff_agent_id                 a member, or null for the shared queue
+ *   resume_after_hours               0 to 720, 0 = never by itself
+ *   reply_count_reset_hours          0 to 720, 0 = never
  */
 export async function PATCH(request: Request) {
   try {
@@ -292,6 +295,15 @@ export async function PATCH(request: Request) {
         MAX_REPLIES_LIMIT,
         Math.max(1, Math.floor(max)),
       )
+    }
+
+    for (const field of ['resume_after_hours', 'reply_count_reset_hours'] as const) {
+      if (!(field in body)) continue
+      const hours = body[field]
+      if (!Number.isInteger(hours) || Number(hours) < 0 || Number(hours) > MAX_PAUSE_HOURS) {
+        return bad(t('common.invalidRequestBody'))
+      }
+      update[field] = hours
     }
 
     if ('handoff_agent_id' in body) {

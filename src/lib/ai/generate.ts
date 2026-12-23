@@ -97,6 +97,78 @@ export async function generateReplyWithRetry(
   }
 }
 
+const REPEAT_MIN_WORDS = 8
+const REPEAT_SHARE = 0.7
+
+function words(text: string): string[] {
+  return text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+    .trim()
+    .split(' ')
+}
+
+const triples = (list: string[]): string[] =>
+  list.slice(2).map((_, i) => `${list[i]} ${list[i + 1]} ${list[i + 2]}`)
+
+/**
+ * True when most of `text` already stood in one earlier message of the
+ * business. Short replies ("Yes, sure!") may come back, so they never count.
+ */
+export function repeatsEarlierReply(text: string, messages: ChatMessage[]): boolean {
+  const list = words(text)
+  if (list.length < REPEAT_MIN_WORDS) return false
+  const wanted = triples(list)
+  return messages.some((m) => {
+    if (m.role !== 'assistant') return false
+    const earlier = new Set(triples(words(m.content)))
+    return wanted.filter((t) => earlier.has(t)).length / wanted.length >= REPEAT_SHARE
+  })
+}
+
+const REPEAT_NOTE =
+  'Your draft for this reply was almost the same as a message the business already sent in this chat, so it was not sent. ' +
+  'Write a different reply that answers the newest customer message and moves the chat on. ' +
+  'If the customer asked for that information again, give it again, but only the part they need and in new words.'
+
+function addUsage(a: AiUsage | null, b: AiUsage | null): AiUsage | null {
+  if (!a || !b) return a ?? b
+  return {
+    promptTokens: a.promptTokens + b.promptTokens,
+    completionTokens: a.completionTokens + b.completionTokens,
+    totalTokens: a.totalTokens + b.totalTokens,
+  }
+}
+
+/**
+ * `generateReplyWithRetry` for a customer chat: a reply that repeats an
+ * earlier business message is written once more. If that is not possible
+ * in time, the first reply is used, because an answer beats none.
+ */
+export async function generateFreshReply(
+  args: GenerateArgs,
+  budgetMs = 42_000,
+): Promise<GenerateResult> {
+  const deadline = Date.now() + budgetMs
+  const first = await generateReplyWithRetry(args, budgetMs)
+  if (first.handoff || !repeatsEarlierReply(first.text, args.messages)) return first
+  const left = deadline - Date.now()
+  if (left < MIN_ATTEMPT_MS) return first
+  try {
+    const second = await generateReply({
+      ...args,
+      systemPrompt: `${args.systemPrompt}\n\n${REPEAT_NOTE}`,
+      timeoutMs: Math.min(args.timeoutMs ?? aiRequestTimeoutMs(), left),
+    })
+    const best = second.handoff || second.text ? second : first
+    return { ...best, usage: addUsage(first.usage, second.usage) }
+  } catch (err) {
+    console.warn('[ai] could not rewrite a repeated reply:', err)
+    return first
+  }
+}
+
 const UNANSWERED_PATTERN = /\[\[UNANSWERED:([^\]]*)(?:\]\]|\]|$)/gi
 const MAX_QUESTION_LENGTH = 300
 

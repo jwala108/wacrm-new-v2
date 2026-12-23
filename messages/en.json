@@ -2412,14 +2412,18 @@
     "unknownActor": "Someone",
     "unknownContact": "a contact",
     "title": "Notifications",
-    "description": "Conversations other teammates assign to you show up here.",
+    "description": "Chats assigned to you, and chats where the AI agent needs your team, show up here.",
     "markAllRead": "Mark all as read",
     "markReadFailed": "Failed to mark notification as read",
     "markAllFailed": "Failed to mark all as read",
     "retry": "Retry",
     "emptyTitle": "No notifications yet",
-    "emptyDesc": "You'll see an alert here when someone assigns you a conversation.",
-    "unread": "Unread"
+    "emptyDesc": "You'll see an alert here when someone assigns you a conversation or the AI agent needs your team.",
+    "unread": "Unread",
+    "handoverTitle": "A chat needs your team",
+    "handoverBody": "The AI agent passed the chat with {contact} to the team",
+    "failedTitle": "The AI agent could not reply",
+    "failedBody": "{contact} is waiting for an answer"
   },
   "Agents": {
     "title": "AI Agents",
@@ -2601,14 +2605,18 @@
       },
       "handover": {
         "title": "Handover to your team",
-        "description": "When the agent cannot help, or the customer asks for a person.",
+        "description": "When the agent cannot help, or the customer asks for a person. The agent also stops in a chat as soon as someone from your team writes there.",
         "to": "Send the chat to",
         "queue": "Unassigned queue (anyone can take it)",
         "after": "Also hand over after this many replies",
         "afterHint": "In one chat, 1 to 20",
         "message": "Message the customer gets",
         "drafts": "Draft with AI in the inbox",
-        "draftsHint": "Suggests a reply when your team is chatting. You decide what to send."
+        "draftsHint": "Suggests a reply when your team is chatting. You decide what to send.",
+        "resume": "Agent takes a chat back after (hours)",
+        "resumeHint": "Counted from your team's last message in the chat. The agent then answers the customer's next message. 0 = never by itself.",
+        "reset": "Start counting replies again after (hours)",
+        "resetHint": "Counted from the agent's last reply in the chat. 0 = never."
       },
       "connection": {
         "title": "AI connection",
@@ -2629,7 +2637,8 @@
         "searchKey": "OpenAI key for smarter search (optional)",
         "searchKeyHint": "Only helps when your knowledge base is very large.",
         "removeTitle": "Remove the connection",
-        "removeHint": "The agent stops, and the key, your selling instructions and handover settings are deleted. The knowledge base and lead stage rules stay."
+        "removeHint": "The agent stops, and the key, your selling instructions and handover settings are deleted. The knowledge base and lead stage rules stay.",
+        "typeModel": "Type another name"
       }
     }
   },

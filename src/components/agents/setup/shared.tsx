@@ -23,6 +23,8 @@ export interface AgentConfig {
   handoff_agent_id?: string | null;
   handoff_message?: string | null;
   draft_enabled?: boolean;
+  resume_after_hours?: number;
+  reply_count_reset_hours?: number;
 }
 
 export interface StageRow {

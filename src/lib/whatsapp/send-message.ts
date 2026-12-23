@@ -34,6 +34,7 @@ import {
   interactivePayloadPreviewText,
   type InteractiveMessagePayload,
 } from '@/lib/whatsapp/interactive';
+import { pauseForTeamReply } from '@/lib/ai/pause';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
@@ -549,6 +550,12 @@ export async function sendMessageToConversation(
       '[flows] pause-on-agent-send threw:',
       err instanceof Error ? err.message : err
     );
+  }
+
+  // A person typing in the inbox also quiets the AI agent in this chat.
+  // Templates and public API sends (no sender) are not someone chatting.
+  if (senderId && messageType !== 'template') {
+    await pauseForTeamReply(supabaseAdmin(), accountId, conversationId);
   }
 
   return { messageId: messageRecord.id, whatsappMessageId: waMessageId };

@@ -13,6 +13,11 @@ const h = vi.hoisted(() => ({
   engineSendText: vi.fn(),
   loadAccountMetaCredentials: vi.fn(),
   sendTypingIndicator: vi.fn(),
+  notifyTeam: vi.fn(),
+  broadcastTextFor: vi.fn(),
+  takeBackIfQuiet: vi.fn(),
+  currentReplyCount: vi.fn(),
+  lastAiMessageAt: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
     autoResponders: [] as { id: string }[],
@@ -26,14 +31,25 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('./config', () => ({ loadAiConfig: h.loadAiConfig }))
-vi.mock('./context', () => ({ buildConversationContext: h.buildConversationContext }))
+vi.mock('./context', async (original) => ({
+  ...(await original<typeof import('./context')>()),
+  buildConversationContext: h.buildConversationContext,
+}))
+vi.mock('./notify-team', () => ({ notifyTeam: h.notifyTeam }))
+vi.mock('./broadcast-text', () => ({ broadcastTextFor: h.broadcastTextFor }))
+vi.mock('./pause', async (original) => ({
+  ...(await original<typeof import('./pause')>()),
+  takeBackIfQuiet: h.takeBackIfQuiet,
+  currentReplyCount: h.currentReplyCount,
+  lastAiMessageAt: h.lastAiMessageAt,
+}))
 vi.mock('./sections', () => ({
   buildKnowledgeBlock: h.buildKnowledgeBlock,
   recordUnanswered: h.recordUnanswered,
 }))
 vi.mock('./customer', () => ({ loadCustomerContext: h.loadCustomerContext }))
 vi.mock('./stage-marking', () => ({ markLeadStage: h.markLeadStage }))
-vi.mock('./generate', () => ({ generateReplyWithRetry: h.generateReply }))
+vi.mock('./generate', () => ({ generateFreshReply: h.generateReply }))
 vi.mock('@/lib/flows/meta-send', () => ({
   engineSendText: h.engineSendText,
   loadAccountMetaCredentials: h.loadAccountMetaCredentials,
@@ -127,6 +143,8 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
     embeddingsApiKey: null,
     handoffMessage: null,
     draftEnabled: true,
+    resumeAfterHours: 24,
+    replyCountResetHours: 24,
     ...overrides,
   }
 }
@@ -158,6 +176,11 @@ beforeEach(() => {
     accessToken: 'tok',
   })
   h.sendTypingIndicator.mockResolvedValue(undefined)
+  h.notifyTeam.mockResolvedValue(undefined)
+  h.broadcastTextFor.mockResolvedValue(null)
+  h.takeBackIfQuiet.mockResolvedValue(false)
+  h.currentReplyCount.mockImplementation(async (_db, _id, count) => count)
+  h.lastAiMessageAt.mockResolvedValue(null)
 })
 
 describe('dispatchInboundToAiReply — eligibility gates', () => {
@@ -429,5 +452,160 @@ describe('dispatchInboundToAiReply — handoff', () => {
     expect(pause?.isNull).toEqual(['assigned_agent_id'])
     expect(assign?.payload).toEqual({ assigned_agent_id: 'agent-7' })
     expect(assign?.isNull).toEqual(['assigned_agent_id'])
+  })
+})
+
+describe('dispatchInboundToAiReply — taking a chat back', () => {
+  const paused = {
+    assigned_agent_id: 'agent-9',
+    ai_autoreply_disabled: true,
+    ai_reply_count: 3,
+    ai_paused_at: '2026-01-01T00:00:00Z',
+  }
+
+  it('answers again, with a fresh count, once the team has been quiet long enough', async () => {
+    h.state.conv = paused
+    h.takeBackIfQuiet.mockResolvedValue(true)
+    h.loadAiConfig.mockResolvedValue(aiConfig({ resumeAfterHours: 6 }))
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.takeBackIfQuiet).toHaveBeenCalledWith(
+      expect.anything(),
+      'conv-1',
+      '2026-01-01T00:00:00Z',
+      6,
+    )
+    expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'Hello!' }))
+  })
+
+  it('never takes a chat from the person it was assigned to', async () => {
+    h.state.conv = { ...paused, ai_autoreply_disabled: false }
+    h.takeBackIfQuiet.mockResolvedValue(true)
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.takeBackIfQuiet).not.toHaveBeenCalled()
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('replies instead of handing over when the count started again', async () => {
+    h.state.conv = { assigned_agent_id: null, ai_autoreply_disabled: false, ai_reply_count: 3 }
+    h.currentReplyCount.mockResolvedValue(0)
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({ text: 'Hello!' }))
+  })
+})
+
+describe('dispatchInboundToAiReply — when the provider fails', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    h.generateReply.mockRejectedValue(new Error('down'))
+  })
+
+  it('tells the customer and the team, and stays on', async () => {
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalledWith(
+      expect.objectContaining({ text: READY_MADE_HANDOFF_MESSAGE }),
+    )
+    expect(h.notifyTeam).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ type: 'ai_failed', conversationId: 'conv-1' }),
+    )
+    expect(h.state.updates).toHaveLength(0)
+  })
+
+  it('does not tell the customer the same thing twice in a row', async () => {
+    h.buildConversationContext.mockResolvedValue([
+      { role: 'user', content: 'hi' },
+      { role: 'assistant', content: READY_MADE_HANDOFF_MESSAGE },
+      { role: 'user', content: 'hello?' },
+    ])
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).not.toHaveBeenCalled()
+    expect(h.notifyTeam).toHaveBeenCalledTimes(1)
+  })
+
+  it('says nothing when a person took over in the meantime', async () => {
+    h.state.claim = false
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('leaves it to the run of a newer message', async () => {
+    h.state.latestInbound = [{ message_id: 'wamid.inbound-2' }]
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).not.toHaveBeenCalled()
+    expect(h.notifyTeam).not.toHaveBeenCalled()
+  })
+})
+
+describe('dispatchInboundToAiReply — handover notification', () => {
+  beforeEach(() => {
+    h.generateReply.mockResolvedValue({ text: '', handoff: true, unanswered: [] })
+  })
+
+  it('notifies the owners and admins when nobody is chosen', async () => {
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.notifyTeam).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ type: 'ai_handover', userId: null }),
+    )
+  })
+
+  it('leaves it to the assignment when someone is chosen', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-9' }))
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.notifyTeam).not.toHaveBeenCalled()
+  })
+})
+
+describe('dispatchInboundToAiReply — photos, voice notes and taps', () => {
+  const asked = [
+    { role: 'user', content: '[Voice note]' },
+    { role: 'assistant', content: 'Please write it.' },
+    { role: 'user', content: '[Photo]' },
+  ]
+
+  it('asks the customer to write only once', async () => {
+    h.buildConversationContext.mockResolvedValue(asked)
+    h.lastAiMessageAt.mockResolvedValue(new Date().toISOString())
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.generateReply).not.toHaveBeenCalled()
+  })
+
+  it('asks again when that was a while ago', async () => {
+    h.buildConversationContext.mockResolvedValue(asked)
+    h.lastAiMessageAt.mockResolvedValue(new Date(Date.now() - 2 * 3_600_000).toISOString())
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the model the broadcast a tap answers', async () => {
+    h.buildConversationContext.mockResolvedValue([{ role: 'user', content: 'Yes, interested' }])
+    h.broadcastTextFor.mockResolvedValue('Free site visit this week?')
+    await dispatchInboundToAiReply({ ...ARGS, repliedToMessageId: 'wamid.BROADCAST1' })
+    expect(h.generateReply.mock.calls[0][0].messages).toEqual([
+      { role: 'assistant', content: 'Free site visit this week?' },
+      { role: 'user', content: 'Yes, interested' },
+    ])
+  })
+})
+
+describe('dispatchInboundToAiReply — greeting', () => {
+  const prompt = () => h.generateReply.mock.calls[0][0].systemPrompt as string
+
+  it('lets the opening message through in a new chat only', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ systemPrompt: 'HIGHEST PRIORITY: greet.' }))
+    await dispatchInboundToAiReply(ARGS)
+    expect(prompt()).toContain('This is the first message of the business')
+
+    h.generateReply.mockClear()
+    h.buildConversationContext.mockResolvedValue([
+      { role: 'assistant', content: 'Welcome' },
+      { role: 'user', content: 'hi' },
+    ])
+    await dispatchInboundToAiReply(ARGS)
+    expect(prompt()).toContain('This chat is already running')
+    // After the account's instructions, so it has the last word.
+    expect(prompt().indexOf('This chat is already running')).toBeGreaterThan(
+      prompt().indexOf('HIGHEST PRIORITY'),
+    )
   })
 })

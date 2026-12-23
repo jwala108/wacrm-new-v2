@@ -4,7 +4,13 @@ vi.mock('@/lib/webhooks/pinned-fetch', () => ({
   pinnedFetch: (url: string, init: RequestInit) => globalThis.fetch(url, init),
   isBlockedDestinationError: () => false,
 }))
-import { generateReply, generateReplyWithRetry, parseGeneration } from './generate'
+import {
+  generateFreshReply,
+  generateReply,
+  generateReplyWithRetry,
+  parseGeneration,
+  repeatsEarlierReply,
+} from './generate'
 import { AiError, type AiConfig } from './types'
 
 function config(overrides: Partial<AiConfig> = {}): AiConfig {
@@ -21,6 +27,8 @@ function config(overrides: Partial<AiConfig> = {}): AiConfig {
     embeddingsApiKey: null,
     handoffMessage: null,
     draftEnabled: true,
+    resumeAfterHours: 24,
+    replyCountResetHours: 24,
     ...overrides,
   }
 }
@@ -386,5 +394,47 @@ describe('generateReply — OpenAI-compatible', () => {
     ).rejects.toMatchObject({ code: 'provider_error' })
 
     expect(fetchMock.mock.calls[0][1].redirect).toBe('manual')
+  })
+})
+
+describe('repeated replies', () => {
+  const OPENING =
+    'Hello! How are you? We install solar panels for homes and shops. If you are interested I can tell you more. What is your name?'
+  const chat = [
+    { role: 'user' as const, content: 'hi' },
+    { role: 'assistant' as const, content: OPENING },
+    { role: 'user' as const, content: 'hi' },
+  ]
+  const answer = (content: string) =>
+    okResponse({
+      choices: [{ message: { content } }],
+      usage: { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12 },
+    })
+  const args = { config: config(), systemPrompt: 'P', messages: chat }
+
+  it('spots the same message, also with small changes, but not a short one', () => {
+    expect(repeatsEarlierReply(OPENING, chat)).toBe(true)
+    expect(repeatsEarlierReply(`${OPENING.replace('Hello!', 'Hey,')} 😊`, chat)).toBe(true)
+    expect(repeatsEarlierReply('Hello! How are you?', chat)).toBe(false)
+    expect(
+      repeatsEarlierReply('Good to hear from you. Is the roof for a home or a shop?', chat),
+    ).toBe(false)
+    // The customer's own words are no earlier reply.
+    expect(repeatsEarlierReply(OPENING, [{ role: 'user', content: OPENING }])).toBe(false)
+  })
+
+  it('writes a repeated reply once more and counts both calls', async () => {
+    const fetchMock = vi.mocked(globalThis.fetch)
+    fetchMock.mockResolvedValueOnce(answer(OPENING)).mockResolvedValueOnce(answer('Home or shop?'))
+    const res = await generateFreshReply(args)
+    expect(res.text).toBe('Home or shop?')
+    expect(res.usage?.totalTokens).toBe(24)
+  })
+
+  it('uses the first reply when writing it again fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const fetchMock = vi.mocked(globalThis.fetch)
+    fetchMock.mockResolvedValueOnce(answer(OPENING)).mockResolvedValueOnce(errResponse(500, {}))
+    expect((await generateFreshReply(args)).text).toBe(OPENING)
   })
 })

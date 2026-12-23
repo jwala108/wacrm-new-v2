@@ -113,6 +113,7 @@ export async function POST(request: Request) {
       mode: 'draft',
       knowledge: knowledge.text,
       customer,
+      chatStarted: messages.some((m) => m.role === 'assistant'),
     })
 
     const { text, usage } = await generateReply({ config, systemPrompt, messages })

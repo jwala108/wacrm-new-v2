@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -26,6 +26,9 @@ import {
 } from '@/lib/ai/presets';
 
 import { api, errorText, type AgentConfig } from './shared';
+
+/** The item of the model list that switches to typing a name. */
+const TYPE_IT = '__type__';
 
 const CHOICES: AiProviderChoice[] = [
   'gemini',
@@ -94,6 +97,10 @@ export function ConnectionForm({
   );
   const [apiKey, setApiKey] = useState('');
   const [busy, setBusy] = useState<'test' | 'save' | null>(null);
+  // The models the key can use. Empty: not loaded, so the name is typed.
+  const [models, setModels] = useState<string[]>([]);
+  const [typing, setTyping] = useState(false);
+  const modelsRun = useRef(0);
 
   const isOther = choice === 'openai_compatible';
   // A stored key only belongs to the provider it was saved for.
@@ -103,11 +110,35 @@ export function ConnectionForm({
     (!isOther || baseUrl.trim() !== '') &&
     (apiKey.trim() !== '' || hasStoredKey);
 
+  // A list that cannot be loaded is no error to show: typing still works.
+  const loadModels = useCallback(
+    async (of: AiProviderChoice, url: string, key: string) => {
+      const run = ++modelsRun.current;
+      const found = await api<{ models: string[] }>('/api/ai/models', 'POST', {
+        ...configFromChoice(of, url),
+        api_key: key || undefined,
+      })
+        .then((res) => res.models)
+        .catch(() => []);
+      if (run === modelsRun.current) setModels(found);
+    },
+    []
+  );
+  const canLoadSaved = !short && canEdit && Boolean(config.has_key);
+  useEffect(() => {
+    if (canLoadSaved) void loadModels(savedChoice, config.base_url ?? '', '');
+  }, [canLoadSaved, savedChoice, config.base_url, loadModels]);
+
   const pick = (next: AiProviderChoice) => {
     setChoice(next);
     if (model.trim() === '' || ALL_DEFAULT_MODELS.includes(model))
       setModel(defaultModelFor(next));
     setApiKey('');
+    setTyping(false);
+    modelsRun.current += 1;
+    setModels([]);
+    if (next === savedChoice && canLoadSaved)
+      void loadModels(next, config.base_url ?? '', '');
   };
 
   const run = async (kind: 'test' | 'save') => {
@@ -167,12 +198,40 @@ export function ConnectionForm({
         {showModel && (
           <div className="space-y-1.5">
             <Label htmlFor="ai-model">{t('connection.model')}</Label>
-            <Input
-              id="ai-model"
-              value={model}
-              disabled={!canEdit}
-              onChange={(e) => setModel(e.target.value)}
-            />
+            {models.length > 0 && !typing ? (
+              <Select
+                value={model}
+                onValueChange={(v) => {
+                  if (v === TYPE_IT) setTyping(true);
+                  else if (v) setModel(v);
+                }}
+                disabled={!canEdit}
+              >
+                <SelectTrigger id="ai-model" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(model && !models.includes(model)
+                    ? [model, ...models]
+                    : models
+                  ).map((id) => (
+                    <SelectItem key={id} value={id}>
+                      {id}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value={TYPE_IT}>
+                    {t('connection.typeModel')}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input
+                id="ai-model"
+                value={model}
+                disabled={!canEdit}
+                onChange={(e) => setModel(e.target.value)}
+              />
+            )}
           </div>
         )}
         {isOther && (
@@ -202,6 +261,10 @@ export function ConnectionForm({
               hasStoredKey ? t('connection.keySaved') : KEY_PLACEHOLDER[choice]
             }
             onChange={(e) => setApiKey(e.target.value)}
+            onBlur={() => {
+              if (!short && apiKey.trim() && (!isOther || baseUrl.trim()))
+                void loadModels(choice, baseUrl, apiKey.trim());
+            }}
           />
         </div>
       </div>

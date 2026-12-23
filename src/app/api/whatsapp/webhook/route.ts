@@ -967,8 +967,9 @@ async function processMessage(
   // logging zero steps. `runAutomationsForTrigger` owns its own try/catch
   // and never throws; the `.catch` is belt-and-braces so one trigger
   // type's failure can't skip the rest of the loop.
+  let tapAnswered = false
   for (const triggerType of automationTriggers) {
-    await runAutomationsForTrigger({
+    const matched = await runAutomationsForTrigger({
       accountId,
       triggerType,
       contactId: contactRecord.id,
@@ -979,15 +980,25 @@ async function processMessage(
         // trigger's exact-id match.
         interactive_reply_id: interactiveReplyId ?? undefined,
       },
-    }).catch((err) => console.error('[automations] dispatch failed:', err))
+    }).catch((err) => {
+      console.error('[automations] dispatch failed:', err)
+      return false
+    })
+    if (matched && triggerType === 'interactive_reply') tapAnswered = true
   }
 
-  // AI auto-reply. Runs only for plain-text inbound the deterministic
-  // flow runner did NOT consume (flows win over the LLM), and only when
-  // the account has enabled it. Awaited inside `after()` (same reason as
-  // the webhook dispatch below); `dispatchInboundToAiReply` owns its
-  // eligibility gates + try/catch and never throws.
-  if (!contentConsumed && !interactiveReplyId && inboundText.trim()) {
+  // AI auto-reply. Runs for what the deterministic flow runner did NOT
+  // consume (flows win over the LLM), and only when the account has
+  // enabled it. A button tap reads like typed text, unless an automation
+  // is set up for that button. A photo, video or voice note without words
+  // goes there too: the agent asks the customer to write. Awaited inside
+  // `after()` (same reason as the webhook dispatch below);
+  // `dispatchInboundToAiReply` owns its eligibility gates + try/catch and
+  // never throws.
+  const aiCanAnswer =
+    inboundText.trim() !== '' ||
+    ['image', 'video', 'audio', 'sticker'].includes(message.type)
+  if (!contentConsumed && !tapAnswered && aiCanAnswer) {
     await dispatchInboundToAiReply({
       accountId,
       conversationId: conversation.id,
@@ -996,6 +1007,7 @@ async function processMessage(
       // Lets the bot show "typing…" (and mark the message read) while
       // the reply is generated.
       inboundMessageId: message.id,
+      repliedToMessageId: message.context?.id,
     })
   }
 
