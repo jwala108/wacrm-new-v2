@@ -127,9 +127,14 @@ app reads it from a header your proxy sets. Choose that header with
   `SUPABASE_SERVICE_ROLE_KEY` must be set. Don't switch these buckets
   back to public in the Supabase dashboard: anyone with a link could
   then read every customer attachment.
-- Nothing inside the container is scheduled. If you use automation
-  Wait steps or flows, point an external scheduler at
-  `GET /api/automations/cron` and `GET /api/flows/cron` on this
-  deployment, sending the shared secret in the `x-cron-secret` header
-  (`AUTOMATION_CRON_SECRET`, see `.env.example`). Both return
-  503 until that variable is set.
+- The database runs a timer every minute (migrations 080 to 088, using
+  the `pg_cron` and `pg_net` extensions). It resumes Wait steps, sends
+  scheduled broadcasts, starts time-based automations, reminds people
+  of due tasks and empties the Trash after 30 days. Tell it once where
+  the app lives, with no trailing slash, in the Supabase SQL editor:
+  `UPDATE app_runtime SET app_url = 'https://crm.example.com';`
+  The database must be able to reach that address. Until it is set,
+  nothing that needs the timer goes out.
+- An external scheduler still works with
+  `GET /api/automations/cron` and `GET /api/flows/cron` and the shared
+  secret in the `x-cron-secret` header (`AUTOMATION_CRON_SECRET`).

@@ -61,7 +61,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "tasks": "Tasks"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import webpush from 'web-push'
+import { generateVAPIDKeys, sendNotification } from 'web-push'
 
 import { getT } from '@/lib/i18n/translate'
 import { notificationText } from '@/lib/notifications/notification-text'
@@ -42,7 +42,7 @@ export async function vapidKeys(db: SupabaseClient): Promise<VapidKeys> {
   }
   let row = await read()
   if (!row.vapid_public_key) {
-    const made = webpush.generateVAPIDKeys()
+    const made = generateVAPIDKeys()
     // Two first uses at once: one pair wins, and both read that one back.
     await db
       .from('app_runtime')
@@ -97,7 +97,7 @@ export async function sendPush(
   const results = await Promise.all(
     targets.map(async (device) => {
       try {
-        await webpush.sendNotification(
+        await sendNotification(
           { endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
           payload,
           {

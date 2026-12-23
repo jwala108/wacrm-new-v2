@@ -61,7 +61,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "tasks": "Tarefas"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"

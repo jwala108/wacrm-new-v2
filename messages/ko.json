@@ -61,7 +61,8 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "tasks": "할 일"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"

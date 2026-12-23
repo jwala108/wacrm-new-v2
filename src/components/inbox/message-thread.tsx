@@ -440,35 +440,55 @@ export function MessageThread({
   const [markedId, setMarkedId] = useState<string | null>(null);
   const jumpId =
     jumpTo && jumpTo.conversationId === conversationId && !loading ? jumpTo.messageId : null;
-  const jumpLoadingRef = useRef(false);
+  const messagesReady = messages.length > 0;
+  const messagesRef = useRef(messages);
   useEffect(() => {
-    if (!jumpId || !conversationId || messages.length === 0) return;
-    const found = document.getElementById(`message-${jumpId}`);
-    if (found) {
-      found.scrollIntoView({ block: "center" });
-       
-      setMarkedId(jumpId);
-      onJumped?.();
-      return;
-    }
-    const oldest = messages.find((m) => !isTempMessage(m));
-    if (!oldest || jumpLoadingRef.current) return;
-    jumpLoadingRef.current = true;
-    void fetchOlderMessagePage(createClient(), conversationId, oldest, JUMP_PAGE_SIZE).then(
-      ({ data, error }) => {
-        jumpLoadingRef.current = false;
+    messagesRef.current = messages;
+  });
+  useEffect(() => {
+    const oldest = messagesRef.current.find((m) => !isTempMessage(m));
+    if (!jumpId || !conversationId || !messagesReady || !oldest) return;
+    if (messagesRef.current.some((m) => m.id === jumpId)) return;
+    let cancelled = false;
+    void (async () => {
+      // Page by page back to the message, then into the thread in one go.
+      let older: Message[] = [];
+      let hasOlder = true;
+      while (hasOlder && !older.some((m) => m.id === jumpId)) {
+        const { data, error } = await fetchOlderMessagePage(
+          createClient(),
+          conversationId,
+          older[0] ?? oldest,
+          JUMP_PAGE_SIZE,
+        );
+        if (cancelled) return;
+        if (error) break;
         const page = ((data ?? []) as Message[]).slice().reverse();
-        if (error || page.length === 0) {
-          toast.error(t("jumpFailed"));
-          onJumped?.();
-          return;
-        }
-        setOlderPages({ conversationId, hasOlder: page.length === JUMP_PAGE_SIZE });
-        // Runs this effect again, with the longer list.
-        onOlderMessagesLoaded?.(page);
-      },
-    );
-  }, [jumpId, conversationId, messages, onJumped, onOlderMessagesLoaded, t]);
+        older = [...page, ...older];
+        hasOlder = page.length === JUMP_PAGE_SIZE;
+      }
+      if (!older.some((m) => m.id === jumpId)) {
+        toast.error(t("jumpFailed"));
+        onJumped?.();
+        return;
+      }
+      setOlderPages({ conversationId, hasOlder });
+      onOlderMessagesLoaded?.(older);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [jumpId, conversationId, messagesReady, onJumped, onOlderMessagesLoaded, t]);
+
+  // After the scroll to the bottom that new messages cause.
+  useEffect(() => {
+    if (!jumpId) return;
+    const found = document.getElementById(`message-${jumpId}`);
+    if (!found) return;
+    found.scrollIntoView({ block: "center" });
+    setMarkedId(jumpId);
+    onJumped?.();
+  }, [jumpId, messages, onJumped]);
 
   useEffect(() => {
     if (!markedId) return;

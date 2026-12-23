@@ -226,6 +226,8 @@ export default function ContactsPage() {
         .from('contacts')
         .select('*', { count: 'exact' })
         .order('created_at', { ascending: false })
+        // Imported contacts share a time; without this, pages overlap.
+        .order('id')
         .range(from, to);
 
       const searchFilter = contactSearchFilter(term, { includeEmail: true });
