@@ -42,6 +42,9 @@ export function applyInboxFilter(
   conversations: Conversation[],
   filter: InboxFilter,
   now: number,
+  /** Since when a chat waits for our answer. */
+  waitingSince: (c: Conversation) => string | null = (c) =>
+    isAwaitingReply(c) ? (c.last_inbound_at ?? null) : null,
 ): Conversation[] {
   switch (filter) {
     case "all":
@@ -49,7 +52,9 @@ export function applyInboxFilter(
     case "unread":
       return conversations.filter((c) => c.unread_count > 0);
     case "waiting":
-      return conversations.filter(isAwaitingReply).sort(byOldestInbound);
+      return conversations
+        .filter((c) => waitingSince(c) !== null)
+        .sort((a, b) => Date.parse(waitingSince(a)!) - Date.parse(waitingSince(b)!));
     case "expiring":
       return conversations.filter((c) => isWindowClosing(c, now)).sort(byOldestInbound);
     case "unassigned":

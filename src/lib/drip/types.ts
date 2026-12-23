@@ -74,6 +74,7 @@ export type NextFollowUp =
   | { kind: 'none' | 'closed' }
   | { kind: 'date'; at: string; set_by: 'ai' | 'member'; words: string | null; message: DripMessage }
   | { kind: 'needs_you'; reason: NeedReason; detail: string | null }
+  | { kind: 'task'; at: string; title: string; late: boolean }
   | { kind: 'drip'; at: string; campaign: string; step: number; last: boolean }
 
 export const MAX_STEPS = 5

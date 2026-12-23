@@ -364,7 +364,8 @@
       "searching": "Searching…",
       "searchFailed": "The message search did not work",
       "noMessagesFound": "No messages with these words",
-      "us": "Us"
+      "us": "Us",
+      "unreadCount": "{count} unread"
     },
     "messageThread": {
       "backToConversations": "Back to conversations",
@@ -403,7 +404,8 @@
       "networkError": "network error",
       "documentFallback": "Document",
       "you": "You",
-      "jumpFailed": "That message could not be opened"
+      "jumpFailed": "That message could not be opened",
+      "setDate": "Set date"
     },
     "sessionTimer": {
       "expired": "Expired",
@@ -572,6 +574,53 @@
       "resumed": "AI resumed.",
       "updateError": "Couldn’t update the AI assistant.",
       "networkError": "Couldn’t reach the server."
+    },
+    "rowStatus": {
+      "reply": "Reply pending · {age}",
+      "late": "Follow-up late · {age}",
+      "needed": "Follow-up needed · {age}",
+      "date": "Follow-up · {day}",
+      "today": "Today",
+      "none": "No follow-up planned",
+      "closed": "Closed"
+    },
+    "rowIcons": {
+      "source": {
+        "meta": "From a Meta ad",
+        "direct": "Wrote to you directly",
+        "added": "Added or imported"
+      },
+      "event": {
+        "sent": "Event sent to Meta",
+        "failed": "Event did not reach Meta"
+      },
+      "ai": "AI is replying",
+      "team": "Your team is replying",
+      "sent": {
+        "sending": "Sending",
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read",
+        "failed": "Not delivered"
+      }
+    },
+    "call": {
+      "callName": "Call {name}",
+      "title": "How did the call go?",
+      "talked": "Talked",
+      "noAnswer": "No answer",
+      "next": "Next follow-up",
+      "save": "Save",
+      "copy": "Copy number",
+      "copied": "Number copied",
+      "copyFailed": "The number could not be copied",
+      "done": "Done with this call",
+      "task": "Call back",
+      "noteTalked": "Phone call: talked",
+      "noteNoAnswer": "Phone call: no answer",
+      "saved": "Saved. Next follow-up on {day}",
+      "failed": "The call could not be saved",
+      "loadFailed": "The calendar could not be loaded"
     }
   },
   "PhoneCountrySelect": {
@@ -3931,7 +3980,8 @@
       "closed": "None, the lead is closed.",
       "change": "Change",
       "setDate": "Set a date",
-      "cancel": "Remove date"
+      "cancel": "Remove date",
+      "late": "Late"
     }
   }
 }

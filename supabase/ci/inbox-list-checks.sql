@@ -1,0 +1,118 @@
+-- ============================================================
+-- Behaviour checks for migration 090 (inbox_rows, save_call). Runs in
+-- one transaction and rolls back.
+-- ============================================================
+BEGIN;
+
+INSERT INTO auth.users (id, email) VALUES
+  ('a9000000-0000-4000-8000-000000000001', 'inbox-a@ci.test'),
+  ('a9000000-0000-4000-8000-000000000002', 'inbox-b@ci.test');
+
+CREATE FUNCTION pg_temp.me(p_user TEXT DEFAULT 'a9000000-0000-4000-8000-000000000001') RETURNS VOID LANGUAGE sql AS
+  $$ SELECT set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true) $$;
+CREATE FUNCTION pg_temp.acct() RETURNS UUID LANGUAGE sql AS
+  $$ SELECT account_id FROM profiles WHERE user_id = 'a9000000-0000-4000-8000-000000000001' $$;
+CREATE FUNCTION pg_temp.stage(p_kind TEXT) RETURNS UUID LANGUAGE sql AS
+  $$ SELECT id FROM lead_stages WHERE account_id = pg_temp.acct() AND kind = p_kind ORDER BY position LIMIT 1 $$;
+CREATE SEQUENCE pg_temp.n START 15559000000;
+CREATE FUNCTION pg_temp.lead(p_name TEXT) RETURNS UUID LANGUAGE plpgsql AS $$
+DECLARE c UUID;
+BEGIN
+  INSERT INTO contacts (user_id, account_id, phone, name, lead_stage_id)
+  VALUES ('a9000000-0000-4000-8000-000000000001', pg_temp.acct(), nextval('pg_temp.n')::text, p_name, pg_temp.stage('open'))
+  RETURNING id INTO c;
+  INSERT INTO conversations (user_id, account_id, contact_id)
+  VALUES ('a9000000-0000-4000-8000-000000000001', pg_temp.acct(), c);
+  RETURN c;
+END $$;
+CREATE FUNCTION pg_temp.say(p UUID, p_who TEXT, p_ago INTERVAL, p_status TEXT DEFAULT 'delivered') RETURNS VOID LANGUAGE sql AS $$
+  INSERT INTO messages (conversation_id, sender_type, content_type, content_text, status, created_at)
+  SELECT id, p_who, 'text', 'x', p_status, now() - p_ago FROM conversations WHERE contact_id = p $$;
+CREATE FUNCTION pg_temp.r(p UUID) RETURNS JSONB LANGUAGE sql AS
+  $$ SELECT inbox_rows()->(SELECT id::text FROM conversations WHERE contact_id = p) $$;
+CREATE FUNCTION pg_temp.waits(p UUID) RETURNS TEXT LANGUAGE sql AS
+  $$ SELECT (now() - (pg_temp.r(p)->>'waiting_since')::timestamptz)::text $$;
+CREATE FUNCTION pg_temp.nxt(p UUID) RETURNS TEXT LANGUAGE sql AS $$ SELECT pg_temp.r(p)->'next'->>'kind' $$;
+CREATE FUNCTION pg_temp.eq(p_what TEXT, p_got TEXT, p_want TEXT) RETURNS VOID LANGUAGE plpgsql AS $$
+BEGIN
+  IF p_got IS DISTINCT FROM p_want THEN RAISE EXCEPTION '%: got %, want %', p_what, p_got, p_want; END IF;
+END $$;
+
+DO $$
+DECLARE
+  c UUID; d UUID; k UUID; t UUID; v JSONB;
+BEGIN
+  PERFORM pg_temp.me();
+
+  -- ---- waiting: since the first message after our answer ----
+  c := pg_temp.lead('waits');
+  PERFORM pg_temp.eq('nothing said', pg_temp.waits(c), NULL);
+  PERFORM pg_temp.eq('added by hand', pg_temp.r(c)->>'source', 'added');
+  PERFORM pg_temp.say(c, 'customer', '5 hours'); PERFORM pg_temp.say(c, 'agent', '4 hours');
+  PERFORM pg_temp.eq('answered', pg_temp.waits(c), NULL);
+  PERFORM pg_temp.eq('our tick', pg_temp.r(c)->>'last_sent', 'delivered');
+  PERFORM pg_temp.eq('wrote first', pg_temp.r(c)->>'source', 'direct');
+  PERFORM pg_temp.say(c, 'customer', '3 hours'); PERFORM pg_temp.say(c, 'customer', '1 hour');
+  PERFORM pg_temp.eq('waiting', pg_temp.waits(c), '03:00:00');
+  PERFORM pg_temp.eq('their message last', pg_temp.r(c)->>'last_sent', NULL);
+  PERFORM pg_temp.say(c, 'agent', '30 minutes', 'failed');
+  PERFORM pg_temp.eq('a failed answer is no answer', pg_temp.waits(c), '03:00:00');
+
+  -- ---- a closed chat: only what came after ----
+  d := pg_temp.lead('closed'); PERFORM pg_temp.say(d, 'customer', '2 hours');
+  UPDATE conversations SET status = 'closed' WHERE contact_id = d;
+  UPDATE conversations SET closed_at = now() - INTERVAL '1 hour' WHERE contact_id = d;
+  PERFORM pg_temp.eq('closed', pg_temp.waits(d), NULL);
+  PERFORM pg_temp.say(d, 'customer', '10 minutes');
+  PERFORM pg_temp.eq('wrote after closing', (pg_temp.waits(d) IS NOT NULL)::text, 'true');
+
+  -- ---- handover: "the team will reply" is no answer ----
+  d := pg_temp.lead('handover'); PERFORM pg_temp.say(d, 'customer', '2 hours'); PERFORM pg_temp.say(d, 'bot', '119 minutes');
+  UPDATE conversations SET ai_autoreply_disabled = TRUE, ai_handoff_summary = 'x', ai_paused_at = now() - INTERVAL '119 minutes' WHERE contact_id = d;
+  PERFORM pg_temp.eq('handover waits', pg_temp.waits(d), '02:00:00');
+
+  -- ---- source and Meta event ----
+  UPDATE contacts SET referral_source = '{"source_type":"ad"}', capi_last_status = 'pending' WHERE id = d;
+  PERFORM pg_temp.eq('from an ad', pg_temp.r(d)->>'source', 'meta');
+  PERFORM pg_temp.eq('event under way', pg_temp.r(d)->>'meta_event', NULL);
+  UPDATE contacts SET capi_last_status = 'failed' WHERE id = d;
+  PERFORM pg_temp.eq('event failed', pg_temp.r(d)->>'meta_event', 'failed');
+
+  -- ---- next step ----
+  PERFORM pg_temp.eq('nothing planned', pg_temp.nxt(d), 'none');
+  PERFORM raise_need(d, 'no_contact');
+  PERFORM pg_temp.eq('needs you', pg_temp.nxt(d), 'needs_you');
+  INSERT INTO tasks (account_id, contact_id, title, due_at) VALUES (pg_temp.acct(), d, 'late one', now() - INTERVAL '1 day') RETURNING id INTO t;
+  PERFORM pg_temp.eq('late', pg_temp.nxt(d), 'late');
+  PERFORM pg_temp.eq('late in the chat too', next_follow_up(d)->>'late', 'true');
+
+  -- ---- a call without an answer ----
+  PERFORM save_call(d, FALSE, 'Called, no answer', 'Call back', now() + INTERVAL '2 days', ARRAY[t]);
+  PERFORM pg_temp.eq('new day', pg_temp.nxt(d), 'date');
+  PERFORM pg_temp.eq('box shows the task', next_follow_up(d)->>'title', 'Call back');
+  PERFORM pg_temp.eq('old task done', (SELECT (completed_by IS NOT NULL)::text FROM tasks WHERE id = t), 'true');
+  PERFORM pg_temp.eq('noted', (SELECT note_text FROM contact_notes WHERE contact_id = d), 'Called, no answer');
+  PERFORM pg_temp.eq('off the list', (SELECT count(*) FROM needs_you WHERE contact_id = d AND resolved_at IS NULL)::text, '0');
+  PERFORM pg_temp.eq('still waits', (pg_temp.waits(d) IS NOT NULL)::text, 'true');
+  -- ---- and one where we talked ----
+  PERFORM save_call(d, TRUE, 'Called, talked', 'Call back', now() + INTERVAL '3 days');
+  PERFORM pg_temp.eq('talking answers', pg_temp.waits(d), NULL);
+  PERFORM pg_temp.eq('not raised again', (SELECT chat_waits_for_us(x)::text FROM conversations x WHERE contact_id = d), 'false');
+  UPDATE conversations SET last_call_at = now() - INTERVAL '20 minutes', last_reply_at = now() - INTERVAL '20 minutes' WHERE contact_id = d;
+  PERFORM pg_temp.say(d, 'customer', '5 minutes');
+  PERFORM pg_temp.eq('writes after the call', pg_temp.waits(d), '00:05:00');
+  BEGIN PERFORM save_call(d, TRUE, 'x', 'x', now() - INTERVAL '1 day'); RAISE EXCEPTION 'took a day in the past';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+
+  -- ---- a closed lead has no next step ----
+  UPDATE contacts SET lead_stage_id = pg_temp.stage('closed') WHERE id = d;
+  PERFORM pg_temp.eq('closed lead', pg_temp.nxt(d), 'closed');
+
+  -- ---- other accounts ----
+  PERFORM pg_temp.me('a9000000-0000-4000-8000-000000000002');
+  PERFORM pg_temp.eq('another account sees nothing', inbox_rows()::text, '{}');
+  BEGIN PERFORM save_call(c, TRUE, 'x', 'x', now() + INTERVAL '1 day'); RAISE EXCEPTION 'another account saved a call';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  RAISE NOTICE 'inbox list checks passed';
+END $$;
+ROLLBACK;

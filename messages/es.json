@@ -364,7 +364,8 @@
       "searching": "Buscando…",
       "searchFailed": "La búsqueda de mensajes no funcionó",
       "noMessagesFound": "Ningún mensaje con estas palabras",
-      "us": "Nosotros"
+      "us": "Nosotros",
+      "unreadCount": "{count} sin leer"
     },
     "messageThread": {
       "backToConversations": "Volver a las conversaciones",
@@ -403,7 +404,8 @@
       "networkError": "error de red",
       "documentFallback": "Documento",
       "you": "Tú",
-      "jumpFailed": "No se pudo abrir ese mensaje"
+      "jumpFailed": "No se pudo abrir ese mensaje",
+      "setDate": "Fijar fecha"
     },
     "sessionTimer": {
       "expired": "Expirada",
@@ -572,6 +574,53 @@
       "resumed": "IA reanudada.",
       "updateError": "No se pudo actualizar el asistente de IA.",
       "networkError": "No se pudo conectar con el servidor."
+    },
+    "rowStatus": {
+      "reply": "Falta responder · {age}",
+      "late": "Seguimiento atrasado · {age}",
+      "needed": "Falta seguimiento · {age}",
+      "date": "Seguimiento · {day}",
+      "today": "Hoy",
+      "none": "Sin seguimiento previsto",
+      "closed": "Cerrado"
+    },
+    "rowIcons": {
+      "source": {
+        "meta": "De un anuncio de Meta",
+        "direct": "Te escribió directamente",
+        "added": "Añadido o importado"
+      },
+      "event": {
+        "sent": "Evento enviado a Meta",
+        "failed": "El evento no llegó a Meta"
+      },
+      "ai": "Responde la IA",
+      "team": "Responde tu equipo",
+      "sent": {
+        "sending": "Enviando",
+        "sent": "Enviado",
+        "delivered": "Entregado",
+        "read": "Leído",
+        "failed": "No entregado"
+      }
+    },
+    "call": {
+      "callName": "Llamar a {name}",
+      "title": "¿Cómo fue la llamada?",
+      "talked": "Hablamos",
+      "noAnswer": "Sin respuesta",
+      "next": "Próximo seguimiento",
+      "save": "Guardar",
+      "copy": "Copiar número",
+      "copied": "Número copiado",
+      "copyFailed": "No se pudo copiar el número",
+      "done": "Hecho con esta llamada",
+      "task": "Volver a llamar",
+      "noteTalked": "Llamada: hablamos",
+      "noteNoAnswer": "Llamada: sin respuesta",
+      "saved": "Guardado. Próximo seguimiento el {day}",
+      "failed": "No se pudo guardar la llamada",
+      "loadFailed": "No se pudo cargar el calendario"
     }
   },
   "PhoneCountrySelect": {
@@ -3931,7 +3980,8 @@
       "closed": "Ninguno, el lead está cerrado.",
       "change": "Cambiar",
       "setDate": "Poner fecha",
-      "cancel": "Quitar fecha"
+      "cancel": "Quitar fecha",
+      "late": "Atrasado"
     }
   }
 }

@@ -41,9 +41,11 @@ import { LeadStageControl } from "@/components/contacts/lead-stage-control";
 
 interface ContactSidebarProps {
   contact: Contact | null;
+  /** Increment to load everything again. */
+  resyncToken?: number;
 }
 
-export function ContactSidebar({ contact }: ContactSidebarProps) {
+export function ContactSidebar({ contact, resyncToken }: ContactSidebarProps) {
   const tSidebar = useTranslations("Inbox.sidebar");
   const dateLocale = getDateLocale(useLocale());
   const tThread = useTranslations("Inbox.messageThread");
@@ -102,7 +104,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchContactData();
-  }, [fetchContactData]);
+  }, [fetchContactData, resyncToken]);
 
   const handleToggleTag = useCallback(async (tagId: string) => {
     if (!contact || savingTags) return;

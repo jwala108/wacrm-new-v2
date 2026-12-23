@@ -364,7 +364,8 @@
       "searching": "A procurar…",
       "searchFailed": "A pesquisa de mensagens não resultou",
       "noMessagesFound": "Nenhuma mensagem com estas palavras",
-      "us": "Nós"
+      "us": "Nós",
+      "unreadCount": "{count} não lidas"
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -403,7 +404,8 @@
       "networkError": "erro de rede",
       "documentFallback": "Documento",
       "you": "Você",
-      "jumpFailed": "Não foi possível abrir essa mensagem"
+      "jumpFailed": "Não foi possível abrir essa mensagem",
+      "setDate": "Definir data"
     },
     "sessionTimer": {
       "expired": "Expirada",
@@ -572,6 +574,53 @@
       "resumed": "IA retomada.",
       "updateError": "Não foi possível atualizar o assistente de IA.",
       "networkError": "Não foi possível conectar ao servidor."
+    },
+    "rowStatus": {
+      "reply": "Falta responder · {age}",
+      "late": "Acompanhamento atrasado · {age}",
+      "needed": "Falta acompanhamento · {age}",
+      "date": "Acompanhamento · {day}",
+      "today": "Hoje",
+      "none": "Nenhum acompanhamento previsto",
+      "closed": "Fechado"
+    },
+    "rowIcons": {
+      "source": {
+        "meta": "De um anúncio da Meta",
+        "direct": "Escreveu diretamente para você",
+        "added": "Adicionado ou importado"
+      },
+      "event": {
+        "sent": "Evento enviado à Meta",
+        "failed": "O evento não chegou à Meta"
+      },
+      "ai": "A IA responde",
+      "team": "Sua equipe responde",
+      "sent": {
+        "sending": "Enviando",
+        "sent": "Enviada",
+        "delivered": "Entregue",
+        "read": "Lida",
+        "failed": "Não entregue"
+      }
+    },
+    "call": {
+      "callName": "Ligar para {name}",
+      "title": "Como foi a ligação?",
+      "talked": "Conversamos",
+      "noAnswer": "Sem resposta",
+      "next": "Próximo acompanhamento",
+      "save": "Salvar",
+      "copy": "Copiar número",
+      "copied": "Número copiado",
+      "copyFailed": "Não foi possível copiar o número",
+      "done": "Resolvido com esta ligação",
+      "task": "Ligar de volta",
+      "noteTalked": "Ligação: conversamos",
+      "noteNoAnswer": "Ligação: sem resposta",
+      "saved": "Salvo. Próximo acompanhamento: {day}",
+      "failed": "Não foi possível salvar a ligação",
+      "loadFailed": "Não foi possível carregar o calendário"
     }
   },
   "PhoneCountrySelect": {
@@ -3931,7 +3980,8 @@
       "closed": "Nenhum, o lead está fechado.",
       "change": "Alterar",
       "setDate": "Definir data",
-      "cancel": "Remover data"
+      "cancel": "Remover data",
+      "late": "Atrasado"
     }
   }
 }

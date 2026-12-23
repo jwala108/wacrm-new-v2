@@ -21,7 +21,7 @@ import { createClient } from "@/lib/supabase/client";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import type { Contact } from "@/types";
 
-const TABLES = ["follow_ups", "needs_you", "drip_enrollments"];
+const TABLES = ["follow_ups", "needs_you", "drip_enrollments", "tasks"];
 
 function useNextFollowUp(contactId: string) {
   // Carries its contact: a slow answer must not show under the next one.
@@ -123,6 +123,14 @@ export function NextFollowUpBox({ contact }: { contact: Contact }) {
         pill: <Pill>{t("byDrip")}</Pill>,
         title: when(drip.at),
         note: drip.last ? t("dripLast", { campaign: drip.campaign }) : t("dripStep", { n: drip.step, campaign: drip.campaign }),
+      };
+    },
+    task: () => {
+      const task = next as Extract<NextFollowUp, { kind: "task" }>;
+      return {
+        pill: task.late ? <Pill tone="todo">{t("late")}</Pill> : <Pill>{t("byTeam")}</Pill>,
+        title: when(task.at),
+        note: task.title,
       };
     },
     needs_you: () => ({

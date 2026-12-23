@@ -9,11 +9,23 @@ import {
 } from "@/lib/inbox/conversations";
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
-import type { Conversation, ConversationStatus, Tag } from "@/types";
+import {
+  byUrgency,
+  handledByAi,
+  rowStatus,
+  rowTime,
+  waitingSince,
+  type InboxRow,
+  type InboxRows,
+} from "@/lib/inbox/row-status";
+import { fetchAiAccountStatus } from "@/lib/ai/account-status-cache";
+import { contactHandle } from "@/lib/whatsapp/wa-identity";
+import type { Contact, Conversation, Tag } from "@/types";
 import { Search, ChevronDown, X, SquarePen } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
-import { getDateLocale } from "@/i18n/date-locale";
+import { CallButton } from "@/components/inbox/call-button";
+import { HandlerIcon, SentTicks, SourceIcon } from "@/components/inbox/row-icons";
+import { RowStatusText } from "@/components/inbox/row-status-text";
 import { MessageSearchResults } from "@/components/inbox/message-search-results";
 import { Input } from "@/components/ui/input";
 import {
@@ -25,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { GatedButton } from "@/components/ui/gated-button";
+import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
 
 interface ConversationListProps {
@@ -43,14 +56,11 @@ interface ConversationListProps {
   onNewConversation?: () => void;
   /** Opens the chat at a message found by the search. */
   onOpenMessage: (conversationId: string, messageId: string) => void;
+  /** Status, source and next step by chat. null while they load. */
+  rows: InboxRows | null;
+  now: number;
+  onCall: (contact: Contact) => void;
 }
-
-const STATUS_COLORS: Record<ConversationStatus, string> = {
-  open: "bg-primary",
-  pending: "bg-amber-500",
-  closed: "bg-muted-foreground",
-};
-
 
 export function ConversationList({
   activeConversationId,
@@ -61,6 +71,9 @@ export function ConversationList({
   initialFilter = "all",
   onNewConversation,
   onOpenMessage,
+  rows,
+  now,
+  onCall,
 }: ConversationListProps) {
   const t = useTranslations("Inbox.conversationList");
   const tGate = useTranslations("GatedButton");
@@ -79,12 +92,18 @@ export function ConversationList({
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<InboxFilter>(initialFilter);
-  const [now, setNow] = useState(() => Date.now());
-
+  const { accountId } = useAuth();
+  const [autoReplyOn, setAutoReplyOn] = useState(false);
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(id);
-  }, []);
+    if (!accountId) return;
+    let cancelled = false;
+    void fetchAiAccountStatus(accountId).then((status) => {
+      if (!cancelled) setAutoReplyOn(status.autoReplyOn);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [accountId, resyncToken]);
   const [loading, setLoading] = useState(true);
   // Contact-based filters (issue #272). Tags use OR logic (a conversation
   // matches if its contact carries any selected tag), consistent with
@@ -179,7 +198,9 @@ export function ConversationList({
   }, [tags]);
 
   const filtered = useMemo(() => {
-    let result = applyInboxFilter(conversations, filter, now);
+    let result = applyInboxFilter(conversations, filter, now, (c) =>
+      waitingSince(c, rows?.[c.id]),
+    );
 
     // Contact-based filters (tags via OR logic, exact company match).
     if (selectedTagIds.length > 0 || selectedCompany !== null) {
@@ -201,8 +222,11 @@ export function ConversationList({
       });
     }
 
-    return result;
-  }, [conversations, filter, now, search, selectedTagIds, selectedCompany]);
+    // These two are already sorted by who waits longest.
+    return filter === "waiting" || filter === "expiring"
+      ? result
+      : [...result].sort(byUrgency(rows ?? {}));
+  }, [conversations, rows, filter, now, search, selectedTagIds, selectedCompany]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -235,9 +259,9 @@ export function ConversationList({
 
   return (
     // w-full on mobile so the list occupies the whole viewport when it's
-    // the single pane showing; fixed 320px on desktop where it shares the
+    // the single pane showing; a fixed width on desktop where it shares the
     // row with the thread + contact sidebar.
-    <div className="flex h-full w-full flex-col border-r border-border bg-card lg:w-80">
+    <div className="flex h-full w-full flex-col border-r border-border bg-card lg:w-80 xl:w-96">
       {/* Search + Filter */}
       <div className="space-y-2 border-b border-border p-3">
         <div className="flex items-center gap-2">
@@ -427,7 +451,7 @@ export function ConversationList({
           space — the list then overflows and gets clipped by the
           parent's overflow-hidden with no scrollbar (issue #229). */}
       <ScrollArea className="min-h-0 flex-1">
-        {loading ? (
+        {loading || rows === null ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           </div>
@@ -441,8 +465,12 @@ export function ConversationList({
               <ConversationItem
                 key={conv.id}
                 conversation={conv}
+                row={rows[conv.id]}
+                now={now}
+                autoReplyOn={autoReplyOn}
                 isActive={conv.id === activeConversationId}
                 onSelect={handleSelect}
+                onCall={canSend ? onCall : undefined}
                 t={t}
               />
             ))}
@@ -456,82 +484,84 @@ export function ConversationList({
 
 interface ConversationItemProps {
   conversation: Conversation;
+  row: InboxRow | undefined;
+  now: number;
+  autoReplyOn: boolean;
   isActive: boolean;
   onSelect: (conversation: Conversation) => void;
+  onCall?: (contact: Contact) => void;
   t: ReturnType<typeof useTranslations>;
 }
 
 function ConversationItem({
   conversation,
+  row,
+  now,
+  autoReplyOn,
   isActive,
   onSelect,
+  onCall,
   t,
 }: ConversationItemProps) {
-  const dateLocale = getDateLocale(useLocale());
+  const locale = useLocale();
   const contact = conversation.contact;
-  const displayName = contact?.name || contact?.phone || t("unknown");
-  const initials = displayName.charAt(0).toUpperCase();
-
-  const handleClick = useCallback(() => {
-    onSelect(conversation);
-  }, [onSelect, conversation]);
-
-  const timeAgo = conversation.last_message_at
-    ? formatDistanceToNow(new Date(conversation.last_message_at), {
-        locale: dateLocale,
-        addSuffix: false,
-      })
-    : "";
+  const displayName = (contact && (contact.name || contactHandle(contact))) || t("unknown");
+  const unread = conversation.unread_count;
 
   return (
-    <button
-      onClick={handleClick}
+    <div
+      data-testid="conversation-row"
       className={cn(
-        "flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50",
-        isActive && "border-l-2 border-primary bg-muted/70"
+        "flex w-full items-center border-b border-border/60 pr-3 transition-colors hover:bg-muted/50",
+        isActive && "bg-muted/70",
       )}
     >
-      {/* Avatar */}
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
-        {contact?.avatar_url ? (
-          <img
-            src={contact.avatar_url}
-            alt={displayName}
-            className="h-10 w-10 rounded-full object-cover"
-          />
-        ) : (
-          initials
-        )}
-      </div>
+      <button
+        type="button"
+        onClick={() => onSelect(conversation)}
+        aria-current={isActive || undefined}
+        className="flex min-w-0 flex-1 items-start gap-3 py-3 pr-2 pl-3 text-left"
+      >
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
+          {contact?.avatar_url ? (
+            <img src={contact.avatar_url} alt="" className="size-10 rounded-full object-cover" />
+          ) : (
+            displayName.charAt(0).toUpperCase()
+          )}
+        </span>
 
-      {/* Content */}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
-            {displayName}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline gap-1.5">
+            <span className="truncate text-sm font-semibold text-foreground">{displayName}</span>
+            {row?.stage && (
+              <span className="min-w-10 shrink-[999] truncate text-xs text-muted-foreground">{row.stage}</span>
+            )}
+            <span className="ml-auto shrink-0 pl-1 text-xs text-muted-foreground">
+              {conversation.last_message_at && rowTime(conversation.last_message_at, now, locale)}
+            </span>
           </span>
-          <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo}</span>
-        </div>
-        <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="truncate text-xs text-muted-foreground">
-            {conversation.last_message_text || t("noMessagesYet")}
-          </p>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {conversation.unread_count > 0 && (
-              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
-                {conversation.unread_count}
+          <span className="mt-0.5 flex items-center gap-1 text-[13px] text-muted-foreground">
+            {row?.last_sent && unread === 0 && <SentTicks status={row.last_sent} />}
+            <span className="truncate">{conversation.last_message_text || t("noMessagesYet")}</span>
+            {unread > 0 && (
+              <span
+                aria-label={t("unreadCount", { count: unread })}
+                className="ml-auto flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground"
+              >
+                {unread}
               </span>
             )}
-            <span
-              className={cn(
-                "h-2 w-2 rounded-full",
-                STATUS_COLORS[conversation.status]
-              )}
-              title={conversation.status}
-            />
-          </div>
-        </div>
-      </div>
-    </button>
+          </span>
+          <span className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+            <RowStatusText status={rowStatus(conversation, row)} now={now} />
+            <span className="ml-auto flex shrink-0 items-center gap-2">
+              {row && <SourceIcon source={row.source} metaEvent={row.meta_event} />}
+              <HandlerIcon ai={handledByAi(conversation, autoReplyOn)} />
+            </span>
+          </span>
+        </span>
+      </button>
+      <CallButton contact={contact} name={displayName} onCall={onCall} className="size-9 lg:size-8 xl:size-9" />
+    </div>
   );
 }
