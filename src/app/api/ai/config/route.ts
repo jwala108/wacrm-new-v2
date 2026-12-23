@@ -15,6 +15,11 @@ import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
 
+/** The most replies the agent may send in one chat before a handover. */
+const MAX_REPLIES_LIMIT = 20
+const MAX_INSTRUCTIONS_LENGTH = 40_000
+const MAX_HANDOFF_MESSAGE_LENGTH = 1_000
+
 function bad(message: string) {
   return NextResponse.json({ error: message }, { status: 400 })
 }
@@ -35,7 +40,7 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key',
+        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, handoff_message, draft_enabled, api_key, embeddings_api_key',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -66,7 +71,8 @@ export async function GET() {
 /**
  * POST /api/ai/config  (admin+)
  *
- * Upsert the account's AI config. Validates the key with the provider
+ * Connect the account's AI provider: provider, model, base URL and keys.
+ * How the agent behaves is saved by PATCH below. Validates the key with the provider
  * before persisting (mirrors the WhatsApp config verifying with Meta
  * first), then stores the key AES-256-GCM-encrypted. When `api_key` is
  * omitted the existing stored key is reused (the form sends it only
@@ -91,36 +97,6 @@ export async function POST(request: Request) {
 
     const baseUrlProvided = 'base_url' in body
     const requestedBaseUrl = typeof body.base_url === 'string' ? body.base_url.trim() : ''
-
-    const systemPrompt =
-      typeof body.system_prompt === 'string' && body.system_prompt.trim()
-        ? body.system_prompt.trim()
-        : null
-    const isActive = body.is_active === true
-    const autoReplyEnabled = body.auto_reply_enabled === true
-
-    let maxPer = Number(body.auto_reply_max_per_conversation)
-    if (!Number.isFinite(maxPer)) maxPer = 3
-    maxPer = Math.min(20, Math.max(1, Math.floor(maxPer)))
-
-    // Handoff routing target for auto-reply. A non-empty string must be a
-    // member of this account (else the conversation would be assigned to a
-    // stranger); an empty string / null means "leave unassigned" (the
-    // shared queue). Absent → left unchanged on update below.
-    const rawHandoff =
-      typeof body.handoff_agent_id === 'string' ? body.handoff_agent_id.trim() : ''
-    const handoffProvided = 'handoff_agent_id' in body
-    let handoffAgentId: string | null = null
-    if (rawHandoff) {
-      const { data: member } = await supabase
-        .from('profiles')
-        .select('user_id')
-        .eq('account_id', accountId)
-        .eq('user_id', rawHandoff)
-        .maybeSingle()
-      if (!member) return bad(t('ai.handoffNotMember'))
-      handoffAgentId = rawHandoff
-    }
 
     const rawKey = typeof body.api_key === 'string' ? body.api_key.trim() : ''
 
@@ -169,9 +145,7 @@ export async function POST(request: Request) {
     }
 
     // Only spend a provider round-trip when the credentials that affect
-    // reachability actually changed. A save that just flips a toggle or
-    // edits the system prompt on an existing, already-validated config
-    // skips the call — no wasted token/latency on the account's key.
+    // reachability actually changed.
     const credentialsChanged =
       !existing ||
       rawKey !== '' ||
@@ -186,12 +160,6 @@ export async function POST(request: Request) {
           model,
           apiKey: apiKeyPlain,
           baseUrl,
-          systemPrompt,
-          isActive,
-          autoReplyEnabled,
-          autoReplyMaxPerConversation: maxPer,
-          handoffAgentId: null,
-          embeddingsApiKey: null,
         })
       } catch (err) {
         if (err instanceof AiError) {
@@ -227,14 +195,7 @@ export async function POST(request: Request) {
       provider,
       model,
       base_url: baseUrl,
-      system_prompt: systemPrompt,
-      is_active: isActive,
-      auto_reply_enabled: autoReplyEnabled,
-      auto_reply_max_per_conversation: maxPer,
     }
-    // Only touch the handoff target when the form actually sent the field,
-    // so a partial save (e.g. flipping a toggle) doesn't wipe it.
-    if (handoffProvided) shared.handoff_agent_id = handoffAgentId
     if (rawEmbeddingsKey) {
       shared.embeddings_api_key = encrypt(rawEmbeddingsKey)
     } else if (clearEmbeddingsKey) {
@@ -257,6 +218,11 @@ export async function POST(request: Request) {
       const { error: insErr } = await supabase.from('ai_configs').insert({
         account_id: accountId,
         created_by: userId,
+        // Drafts for the team work at once; customers get no replies until
+        // the agent is switched on.
+        is_active: true,
+        auto_reply_enabled: false,
+        auto_reply_max_per_conversation: MAX_REPLIES_LIMIT,
         api_key: encryptedKey, // guaranteed non-null: rawKey required when no existing row
         ...shared,
       })
@@ -269,6 +235,102 @@ export async function POST(request: Request) {
       }
     }
 
+    return NextResponse.json({ success: true })
+  } catch (err) {
+    return toErrorResponse(err)
+  }
+}
+
+/**
+ * PATCH /api/ai/config  (admin+)
+ *
+ * Change how the agent behaves. Only the fields that are sent are
+ * touched, so each box in Setup saves by itself:
+ *   system_prompt, handoff_message   text, or null for the ready-made one
+ *   auto_reply_enabled               the agent answers customers
+ *   draft_enabled                    "Draft with AI" in the inbox
+ *   auto_reply_max_per_conversation  1 to 20
+ *   handoff_agent_id                 a member, or null for the shared queue
+ */
+export async function PATCH(request: Request) {
+  try {
+    const { supabase, accountId, userId } = await requireRole('admin')
+
+    const limit = checkRateLimit(`ai-config:${userId}`, RATE_LIMITS.adminAction)
+    if (!limit.success) return rateLimitResponse(limit)
+
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+    if (!body || typeof body !== 'object') return bad(t('common.invalidRequestBody'))
+
+    const { data: existing, error: loadErr } = await supabase
+      .from('ai_configs')
+      .select('is_active, auto_reply_enabled, draft_enabled')
+      .eq('account_id', accountId)
+      .maybeSingle()
+    if (loadErr) {
+      console.error('[ai/config PATCH] fetch error:', loadErr)
+      return NextResponse.json({ error: t('ai.loadConfigFailed') }, { status: 500 })
+    }
+    if (!existing) return bad(t('ai.noAgentConfigured'))
+
+    const update: Record<string, unknown> = {}
+
+    for (const [field, max] of [
+      ['system_prompt', MAX_INSTRUCTIONS_LENGTH],
+      ['handoff_message', MAX_HANDOFF_MESSAGE_LENGTH],
+    ] as const) {
+      if (!(field in body)) continue
+      const text = typeof body[field] === 'string' ? body[field].trim() : ''
+      if (text.length > max) return bad(t('ai.textTooLong', { max }))
+      update[field] = text || null
+    }
+
+    if ('auto_reply_max_per_conversation' in body) {
+      const max = Number(body.auto_reply_max_per_conversation)
+      if (!Number.isFinite(max)) return bad(t('common.invalidRequestBody'))
+      update.auto_reply_max_per_conversation = Math.min(
+        MAX_REPLIES_LIMIT,
+        Math.max(1, Math.floor(max)),
+      )
+    }
+
+    if ('handoff_agent_id' in body) {
+      const target =
+        typeof body.handoff_agent_id === 'string' ? body.handoff_agent_id.trim() : ''
+      if (target) {
+        // Must be a member, else the chat would go to a stranger.
+        const { data: member } = await supabase
+          .from('profiles')
+          .select('user_id')
+          .eq('account_id', accountId)
+          .eq('user_id', target)
+          .maybeSingle()
+        if (!member) return bad(t('ai.handoffNotMember'))
+      }
+      update.handoff_agent_id = target || null
+    }
+
+    const switches = ['auto_reply_enabled', 'draft_enabled'] as const
+    if (switches.some((field) => field in body)) {
+      // `is_active` is the master switch behind both: with it off, neither
+      // was working, whatever its own value says.
+      for (const field of switches) {
+        update[field] =
+          field in body ? body[field] === true : existing.is_active && existing[field] !== false
+      }
+      update.is_active = update.auto_reply_enabled === true || update.draft_enabled === true
+    }
+
+    if (Object.keys(update).length === 0) return bad(t('common.invalidRequestBody'))
+
+    const { error } = await supabase
+      .from('ai_configs')
+      .update(update)
+      .eq('account_id', accountId)
+    if (error) {
+      console.error('[ai/config PATCH] update error:', error)
+      return NextResponse.json({ error: t('ai.saveConfigFailed') }, { status: 500 })
+    }
     return NextResponse.json({ success: true })
   } catch (err) {
     return toErrorResponse(err)

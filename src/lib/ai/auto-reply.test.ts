@@ -5,7 +5,10 @@ import type { AiConfig } from './types'
 const h = vi.hoisted(() => ({
   loadAiConfig: vi.fn(),
   buildConversationContext: vi.fn(),
-  retrieveKnowledge: vi.fn(),
+  buildKnowledgeBlock: vi.fn(),
+  recordUnanswered: vi.fn(),
+  loadCustomerContext: vi.fn(),
+  markLeadStage: vi.fn(),
   generateReply: vi.fn(),
   engineSendText: vi.fn(),
   loadAccountMetaCredentials: vi.fn(),
@@ -14,6 +17,7 @@ const h = vi.hoisted(() => ({
     conv: null as Record<string, unknown> | null,
     autoResponders: [] as { id: string }[],
     claim: true as boolean,
+    pauseWins: true as boolean,
     updatePayload: null as Record<string, unknown> | null,
     updates: [] as { payload: Record<string, unknown>; isNull: string[] }[],
     rpcCalls: [] as { name: string; args: unknown }[],
@@ -23,8 +27,13 @@ const h = vi.hoisted(() => ({
 
 vi.mock('./config', () => ({ loadAiConfig: h.loadAiConfig }))
 vi.mock('./context', () => ({ buildConversationContext: h.buildConversationContext }))
-vi.mock('./knowledge', () => ({ retrieveKnowledge: h.retrieveKnowledge }))
-vi.mock('./generate', () => ({ generateReply: h.generateReply }))
+vi.mock('./sections', () => ({
+  buildKnowledgeBlock: h.buildKnowledgeBlock,
+  recordUnanswered: h.recordUnanswered,
+}))
+vi.mock('./customer', () => ({ loadCustomerContext: h.loadCustomerContext }))
+vi.mock('./stage-marking', () => ({ markLeadStage: h.markLeadStage }))
+vi.mock('./generate', () => ({ generateReplyWithRetry: h.generateReply }))
 vi.mock('@/lib/flows/meta-send', () => ({
   engineSendText: h.engineSendText,
   loadAccountMetaCredentials: h.loadAccountMetaCredentials,
@@ -68,14 +77,21 @@ vi.mock('./admin-client', () => ({
           h.state.updatePayload = { ...h.state.updatePayload, ...payload }
           const record = { payload, isNull: [] as string[] }
           h.state.updates.push(record)
-          const result = Promise.resolve({ error: null })
-          const filter = Object.assign(result, {
+          // Awaitable like a PostgREST filter: .eq()/.is() chain, .select()
+          // returns the rows that matched.
+          const filter = Object.assign(Promise.resolve({ error: null }), {
+            eq: () => filter,
             is: (column: string) => {
               record.isNull.push(column)
-              return result
+              return filter
             },
+            select: () =>
+              Promise.resolve({
+                data: h.state.pauseWins ? [{ id: 'conv-1' }] : [],
+                error: null,
+              }),
           })
-          return { eq: () => filter }
+          return filter
         },
       }
     },
@@ -87,6 +103,7 @@ vi.mock('./admin-client', () => ({
 }))
 
 import { dispatchInboundToAiReply } from './auto-reply'
+import { READY_MADE_HANDOFF_MESSAGE, READY_MADE_INSTRUCTIONS } from './instructions'
 
 const ARGS = {
   accountId: 'acct-1',
@@ -108,11 +125,14 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
     autoReplyMaxPerConversation: 3,
     handoffAgentId: null,
     embeddingsApiKey: null,
+    handoffMessage: null,
+    draftEnabled: true,
     ...overrides,
   }
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   h.state.conv = {
     assigned_agent_id: null,
     ai_autoreply_disabled: false,
@@ -120,14 +140,18 @@ beforeEach(() => {
   }
   h.state.autoResponders = []
   h.state.claim = true
+  h.state.pauseWins = true
   h.state.updatePayload = null
   h.state.updates = []
   h.state.rpcCalls = []
   h.state.latestInbound = [{ message_id: 'wamid.inbound-1' }]
   h.loadAiConfig.mockResolvedValue(aiConfig())
   h.buildConversationContext.mockResolvedValue([{ role: 'user', content: 'hi' }])
-  h.retrieveKnowledge.mockResolvedValue([])
-  h.generateReply.mockResolvedValue({ text: 'Hello!', handoff: false })
+  h.buildKnowledgeBlock.mockResolvedValue({ text: '', sections: [] })
+  h.loadCustomerContext.mockResolvedValue('')
+  h.markLeadStage.mockResolvedValue('none')
+  h.recordUnanswered.mockResolvedValue(undefined)
+  h.generateReply.mockResolvedValue({ text: 'Hello!', handoff: false, unanswered: [] })
   h.engineSendText.mockResolvedValue({ whatsapp_message_id: 'm1' })
   h.loadAccountMetaCredentials.mockResolvedValue({
     phoneNumberId: 'pn-1',
@@ -150,12 +174,35 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     )
   })
 
-  it('grounds the reply in retrieved knowledge', async () => {
-    h.retrieveKnowledge.mockResolvedValue(['Returns accepted within 30 days.'])
+  it('gives the model the knowledge base, the customer and the ready-made instructions', async () => {
+    h.buildKnowledgeBlock.mockResolvedValue({
+      text: 'Returns accepted within 30 days.',
+      sections: [],
+    })
+    h.loadCustomerContext.mockResolvedValue('First came from this ad: Free site visit')
     await dispatchInboundToAiReply(ARGS)
-    expect(h.retrieveKnowledge).toHaveBeenCalled()
     const systemPrompt = h.generateReply.mock.calls[0][0].systemPrompt as string
     expect(systemPrompt).toContain('Returns accepted within 30 days.')
+    expect(systemPrompt).toContain('First came from this ad: Free site visit')
+    expect(systemPrompt).toContain(READY_MADE_INSTRUCTIONS)
+  })
+
+  it("uses the account's own instructions instead when it wrote some", async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ systemPrompt: 'Be brief.' }))
+    await dispatchInboundToAiReply(ARGS)
+    const systemPrompt = h.generateReply.mock.calls[0][0].systemPrompt as string
+    expect(systemPrompt).toContain('Be brief.')
+    expect(systemPrompt).not.toContain(READY_MADE_INSTRUCTIONS)
+  })
+
+  it('keeps unanswered questions and checks the lead stage after the send', async () => {
+    const unanswered = [{ question: 'EMI?', section: 'Solar' }]
+    h.generateReply.mockResolvedValue({ text: 'I will check.', handoff: false, unanswered })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.recordUnanswered).toHaveBeenCalledWith(expect.anything(), 'acct-1', [], unanswered)
+    expect(h.markLeadStage).toHaveBeenCalledTimes(1)
+    const sent = h.engineSendText.mock.invocationCallOrder[0]
+    expect(sent).toBeLessThan(h.markLeadStage.mock.invocationCallOrder[0])
   })
 
   it('stands down when an active message-level automation exists', async () => {
@@ -229,14 +276,19 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(h.engineSendText).not.toHaveBeenCalled()
   })
 
-  it('skips when the per-conversation cap is reached', async () => {
+  it('hands over instead of going silent when the reply cap is reached', async () => {
     h.state.conv = {
       assigned_agent_id: null,
       ai_autoreply_disabled: false,
       ai_reply_count: 3,
     }
     await dispatchInboundToAiReply(ARGS)
-    expect(h.engineSendText).not.toHaveBeenCalled()
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.engineSendText).toHaveBeenCalledWith(
+      expect.objectContaining({ text: READY_MADE_HANDOFF_MESSAGE }),
+    )
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
   })
 
   it('skips when there is nothing to reply to', async () => {
@@ -313,10 +365,41 @@ describe('dispatchInboundToAiReply — typing indicator (#527)', () => {
 })
 
 describe('dispatchInboundToAiReply — handoff', () => {
-  it('disables auto-reply, writes a summary, and does not send on handoff', async () => {
+  it("sends the account's own handover message", async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffMessage: 'One moment please.' }))
+    h.generateReply.mockResolvedValue({ text: '', handoff: true })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'One moment please.' }),
+    )
+  })
+
+  it('says and assigns nothing when another run or a person got there first', async () => {
+    h.state.pauseWins = false
+    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }))
     h.generateReply.mockResolvedValue({ text: '', handoff: true })
     await dispatchInboundToAiReply(ARGS)
     expect(h.engineSendText).not.toHaveBeenCalled()
+    expect(h.state.updatePayload).not.toHaveProperty('assigned_agent_id')
+  })
+
+  it('still assigns the chat when the handover message fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }))
+    h.generateReply.mockResolvedValue({ text: '', handoff: true })
+    h.engineSendText.mockRejectedValue(new Error('Meta is down'))
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.updatePayload).toMatchObject({ assigned_agent_id: 'agent-7' })
+    error.mockRestore()
+  })
+
+  it('pauses the agent, leaves a note and tells the customer', async () => {
+    h.generateReply.mockResolvedValue({ text: '', handoff: true })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.engineSendText).toHaveBeenCalledWith(
+      expect.objectContaining({ text: READY_MADE_HANDOFF_MESSAGE }),
+    )
     expect(h.state.rpcCalls).toHaveLength(0)
     expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
     expect(h.state.updatePayload?.ai_handoff_summary).toContain(
@@ -343,7 +426,7 @@ describe('dispatchInboundToAiReply — handoff', () => {
     const pause = h.state.updates.find((u) => 'ai_autoreply_disabled' in u.payload)
     const assign = h.state.updates.find((u) => 'assigned_agent_id' in u.payload)
     expect(pause?.payload).not.toHaveProperty('assigned_agent_id')
-    expect(pause?.isNull).toEqual([])
+    expect(pause?.isNull).toEqual(['assigned_agent_id'])
     expect(assign?.payload).toEqual({ assigned_agent_id: 'agent-7' })
     expect(assign?.isNull).toEqual(['assigned_agent_id'])
   })

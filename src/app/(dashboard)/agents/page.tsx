@@ -6,7 +6,7 @@ import { Bot, Sparkles, Settings2, BarChart3 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { AiPlayground } from '@/components/agents/ai-playground';
 import { AiUsageCard } from '@/components/agents/ai-usage';
-import { AiConfig } from '@/components/settings/ai-config';
+import { AgentSetup } from '@/components/agents/setup/agent-setup';
 import { useAuth } from '@/hooks/use-auth';
 import { canEditSettings } from '@/lib/auth/roles';
 
@@ -41,14 +41,12 @@ export default function AgentsPage() {
   return (
     <div>
       <div className="flex items-center gap-2">
-        <Bot className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        <Bot className="text-primary h-6 w-6" />
+        <h1 className="text-foreground text-2xl font-bold tracking-tight">
           {t('title')}
         </h1>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {t('description')}
-      </p>
+      <p className="text-muted-foreground mt-1 text-sm">{t('description')}</p>
 
       {decided && (
         <Tabs
@@ -74,8 +72,10 @@ export default function AgentsPage() {
             <AiPlayground onGoToSetup={() => setTab('setup')} />
           </TabsContent>
 
-          <TabsContent value="setup" className="mt-4">
-            <AiConfig />
+          {/* Stays mounted, so text that is not saved yet survives a look at
+              the Playground. */}
+          <TabsContent value="setup" className="mt-4" keepMounted>
+            <AgentSetup onTest={() => setTab('playground')} />
           </TabsContent>
 
           {canViewUsage && (

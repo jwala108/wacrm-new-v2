@@ -220,8 +220,8 @@ BEGIN
     RAISE EXCEPTION 'authenticated can write lead_stage_history — migration 072 did not revoke it';
   END IF;
   IF to_regclass('public.contact_views') IS NULL
-     OR to_regprocedure('public.filter_contacts(uuid[],text,text,uuid[],boolean,text,integer,integer)') IS NULL THEN
-    RAISE EXCEPTION 'contact views / filter_contacts are missing — migration 073 did not apply';
+     OR to_regprocedure('public.filter_contacts(uuid[],text,text,uuid[],boolean,text,text,integer,integer)') IS NULL THEN
+    RAISE EXCEPTION 'contact views / filter_contacts are missing — migration 073 or 076 did not apply';
   END IF;
   IF (
     SELECT COUNT(*) FROM information_schema.columns
@@ -289,6 +289,19 @@ BEGIN
       )
   ) <> 4 THEN
     RAISE EXCEPTION 'normalize_storage_media_urls triggers are missing — migration 069 did not apply';
+  END IF;
+
+  IF to_regclass('public.ai_knowledge_questions') IS NULL
+     OR to_regclass('public.ai_stage_rules') IS NULL
+     OR to_regclass('public.ai_stage_suggestions') IS NULL THEN
+    RAISE EXCEPTION 'AI agent tables are missing — migration 078 did not apply';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.ai_stage_suggestions', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.ai_stage_suggestions', 'UPDATE') THEN
+    RAISE EXCEPTION 'authenticated can write ai_stage_suggestions — migration 078 did not revoke it';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.record_ai_unanswered_question(uuid,uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated can execute record_ai_unanswered_question — migration 078 grants are wrong';
   END IF;
 
   RAISE NOTICE 'schema verification passed';

@@ -60,7 +60,7 @@ vi.mock('@/lib/ai/embeddings', () => ({
   embedTexts: async () => [],
 }))
 
-import { POST } from './route'
+import { PATCH, POST } from './route'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 
 function post(body: Record<string, unknown>) {
@@ -133,5 +133,48 @@ describe('POST /api/ai/config stored key reuse', () => {
       { provider: 'openai_compatible', apiKey: 'new-key', baseUrl: 'https://1.1.1.1/v1' },
     ])
     expect(h.updates[0]).toMatchObject({ base_url: 'https://1.1.1.1/v1', api_key: 'enc:new-key' })
+  })
+})
+
+describe('PATCH /api/ai/config', () => {
+  const patch = (body: Record<string, unknown>) =>
+    PATCH(
+      new Request('http://t/api/ai/config', { method: 'PATCH', body: JSON.stringify(body) }),
+    ) as unknown as Promise<{ status: number; body: Record<string, unknown> }>
+
+  it('touches only the fields that were sent', async () => {
+    h.stored = { is_active: true, auto_reply_enabled: true, draft_enabled: true }
+    expect((await patch({ handoff_message: ' One moment. ' })).status).toBe(200)
+    expect(h.updates).toEqual([{ handoff_message: 'One moment.' }])
+  })
+
+  it('stores null for the ready-made instructions', async () => {
+    h.stored = { is_active: true }
+    await patch({ system_prompt: null })
+    expect(h.updates).toEqual([{ system_prompt: null }])
+  })
+
+  it('keeps drafts working when the agent is switched off', async () => {
+    h.stored = { is_active: true, auto_reply_enabled: true, draft_enabled: true }
+    await patch({ auto_reply_enabled: false })
+    expect(h.updates).toEqual([
+      { auto_reply_enabled: false, draft_enabled: true, is_active: true },
+    ])
+  })
+
+  it('does not wake up a part that the old master switch had off', async () => {
+    h.stored = { is_active: false, auto_reply_enabled: true, draft_enabled: true }
+    await patch({ draft_enabled: true })
+    expect(h.updates).toEqual([
+      { auto_reply_enabled: false, draft_enabled: true, is_active: true },
+    ])
+  })
+
+  it('needs a connection first and something to change', async () => {
+    h.stored = null
+    expect((await patch({ draft_enabled: true })).status).toBe(400)
+    h.stored = { is_active: true }
+    expect((await patch({})).status).toBe(400)
+    expect(h.updates).toEqual([])
   })
 })

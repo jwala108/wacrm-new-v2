@@ -20,13 +20,7 @@ vi.mock('@/lib/auth/account', () => ({
     accountId: 'acc-1',
     userId: 'user-1',
     role: 'admin',
-    supabase: {
-      from: () => ({
-        select: () => ({
-          eq: async () => ({ data: h.docs, error: null }),
-        }),
-      }),
-    },
+    supabase: {},
   }),
   toErrorResponse: (err: unknown) => ({
     body: { error: err instanceof Error ? err.message : 'error' },
@@ -38,7 +32,10 @@ vi.mock('@/lib/ai/config', () => ({
   loadEmbeddingsKey: async () => ({ key: 'sk-embed', corrupt: h.corrupt }),
 }))
 
-vi.mock('@/lib/ai/knowledge', () => ({ ingestDocument: h.ingest }))
+vi.mock('@/lib/ai/sections', () => ({
+  loadKnowledgeSections: async () => h.docs,
+  indexSection: h.ingest,
+}))
 
 import { POST } from './route'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
@@ -73,7 +70,7 @@ describe('POST /api/ai/knowledge/reindex', () => {
   })
 
   it('keeps going past a failing document and reports it', async () => {
-    h.ingest.mockImplementation(async (_db, _acct, _cfg, id: string) => {
+    h.ingest.mockImplementation(async (_db, _acct, _cfg, { id }: { id: string }) => {
       if (id === 'doc-1') throw new Error('insert failed')
       return { keywordOnly: false, embedError: null }
     })
@@ -88,7 +85,7 @@ describe('POST /api/ai/knowledge/reindex', () => {
   })
 
   it('reports keyword-only documents separately from failures', async () => {
-    h.ingest.mockImplementation(async (_db, _acct, _cfg, id: string) =>
+    h.ingest.mockImplementation(async (_db, _acct, _cfg, { id }: { id: string }) =>
       id === 'doc-2'
         ? { keywordOnly: true, embedError: new Error('rate limited') }
         : { keywordOnly: false, embedError: null },

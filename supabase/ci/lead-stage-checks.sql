@@ -173,24 +173,24 @@ DECLARE
   v_a UUID := current_setting('ci.account')::uuid;
   v_n BIGINT;
 BEGIN
-  SELECT count(*) INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, TRUE, NULL, 25, 0);
+  SELECT count(*) INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, TRUE, NULL, NULL, 25, 0);
   IF v_n <> 1 THEN RAISE EXCEPTION 'from_ad filter returned % rows, expected 1', v_n; END IF;
 
-  SELECT count(*) INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, FALSE, NULL, 25, 0);
+  SELECT count(*) INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, FALSE, NULL, NULL, 25, 0);
   IF v_n <> 1 THEN RAISE EXCEPTION 'organic filter returned % rows, expected 1', v_n; END IF;
 
-  SELECT count(*) INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, NULL, 'sent', 25, 0);
+  SELECT count(*) INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, NULL, 'sent', NULL, 25, 0);
   IF v_n <> 1 THEN RAISE EXCEPTION 'meta_status sent returned % rows, expected 1', v_n; END IF;
 
-  SELECT count(*) INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, NULL, 'not_sent', 25, 0);
+  SELECT count(*) INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, NULL, 'not_sent', NULL, 25, 0);
   IF v_n <> 0 THEN RAISE EXCEPTION 'meta_status not_sent returned % rows, expected 0', v_n; END IF;
 
   SELECT count(*) INTO v_n FROM filter_contacts(
     NULL, NULL, NULL,
-    ARRAY(SELECT id FROM lead_stages WHERE account_id = v_a AND name = 'Enquiry'), NULL, NULL, 25, 0);
+    ARRAY(SELECT id FROM lead_stages WHERE account_id = v_a AND name = 'Enquiry'), NULL, NULL, NULL, 25, 0);
   IF v_n <> 1 THEN RAISE EXCEPTION 'lead stage filter returned % rows, expected 1', v_n; END IF;
 
-  SELECT total_count INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, NULL, NULL, 1, 0);
+  SELECT total_count INTO v_n FROM filter_contacts(NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0);
   IF v_n <> 2 THEN RAISE EXCEPTION 'total_count is %, expected 2 with a page size of 1', v_n; END IF;
 
   INSERT INTO contact_views (account_id, name, filters) VALUES (v_a, 'Ad leads', '{"from_ad":true}');

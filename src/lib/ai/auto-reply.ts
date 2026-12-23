@@ -1,12 +1,16 @@
 import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
 import { buildConversationContext } from './context'
-import { retrieveKnowledge } from './knowledge'
-import { generateReply } from './generate'
+import { buildKnowledgeBlock, recordUnanswered } from './sections'
+import { loadCustomerContext } from './customer'
+import { generateReplyWithRetry } from './generate'
 import { buildSystemPrompt } from './defaults'
+import { effectiveHandoffMessage, effectiveInstructions } from './instructions'
 import { buildHandoffSummary } from './handoff'
+import { markLeadStage } from './stage-marking'
 import { logAiUsage } from './usage'
-import { latestUserMessage } from './query'
+import { recentCustomerText } from './query'
+import type { AiConfig, ChatMessage } from './types'
 import {
   engineSendText,
   loadAccountMetaCredentials,
@@ -28,6 +32,9 @@ interface DispatchArgs {
   inboundMessageId?: string
 }
 
+/** The webhook has 60 s in all; nothing new starts after this much. */
+const TIME_BUDGET_MS = 50_000
+
 /**
  * AI auto-reply for a freshly-arrived inbound message.
  *
@@ -40,8 +47,10 @@ interface DispatchArgs {
  *   - AI off / auto-reply disabled for the account
  *   - a human agent is assigned (they own the thread)
  *   - auto-reply was disabled for this conversation (prior handoff)
- *   - the per-conversation reply cap is reached
  *   - there's nothing to reply to
+ *
+ * Reaching the per-conversation reply cap is not silent: the chat is
+ * handed to the team and the customer is told.
  *
  * The 24h WhatsApp session window is inherently open here — we're
  * reacting to a customer message that just landed — so no separate
@@ -57,6 +66,8 @@ export async function dispatchInboundToAiReply(
     configOwnerUserId,
     inboundMessageId,
   } = args
+
+  const deadline = Date.now() + TIME_BUDGET_MS
 
   try {
     const db = supabaseAdmin()
@@ -89,12 +100,15 @@ export async function dispatchInboundToAiReply(
     if (convErr || !conv) return
     if (conv.assigned_agent_id) return // a human owns this thread
     if (conv.ai_autoreply_disabled) return // handed off / turned off here
-    // Cheap early-out; the authoritative cap check is the atomic claim
-    // below (this read can race a concurrent inbound).
-    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return
-
     const messages = await buildConversationContext(db, conversationId)
     if (messages.length === 0) return
+
+    // Cheap early-out; the authoritative cap check is the atomic claim
+    // below (this read can race a concurrent inbound).
+    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) {
+      await handOver(db, args, config, messages, conv.ai_reply_count)
+      return
+    }
 
     // Account-wide throttle on the shared BYO key. The per-conversation
     // cap bounds one thread; this bounds a burst across many threads (a
@@ -122,21 +136,19 @@ export async function dispatchInboundToAiReply(
       await showTypingIndicator(db, accountId, inboundMessageId)
     }
 
-    // Ground the reply in the account's knowledge base (best-effort).
-    const knowledge = await retrieveKnowledge(
-      db,
-      accountId,
-      config,
-      latestUserMessage(messages),
-    )
+    const [knowledge, customer] = await Promise.all([
+      buildKnowledgeBlock(db, accountId, config, recentCustomerText(messages)),
+      loadCustomerContext(db, accountId, contactId),
+    ])
 
     const systemPrompt = buildSystemPrompt({
-      userPrompt: config.systemPrompt,
+      userPrompt: effectiveInstructions(config.systemPrompt),
       mode: 'auto_reply',
-      knowledge,
+      knowledge: knowledge.text,
+      customer,
     })
 
-    const { text, handoff, usage } = await generateReply({
+    const { text, handoff, unanswered, usage } = await generateReplyWithRetry({
       config,
       systemPrompt,
       messages,
@@ -156,31 +168,12 @@ export async function dispatchInboundToAiReply(
       usage,
     })
 
+    const markStage = () =>
+      markLeadStage({ db, config, accountId, conversationId, contactId, messages, deadline })
+
     if (handoff || !text) {
-      // The model can't (or shouldn't) answer — stop auto-replying on
-      // this thread and hand it to a human. We (a) pause the bot here
-      // (sticky until re-enabled), (b) route the conversation to the
-      // configured handoff agent — null leaves it in the shared queue —
-      // and (c) leave a short internal note so whoever picks it up has
-      // context. Assigning fires the `on_conversation_assigned` trigger,
-      // which notifies the agent.
-      const summary = buildHandoffSummary({
-        messages,
-        replyCount: conv.ai_reply_count ?? 0,
-      })
-      await db
-        .from('conversations')
-        .update({ ai_autoreply_disabled: true, ai_handoff_summary: summary })
-        .eq('id', conversationId)
-      // Only set the assignee when a target is configured AND the thread
-      // isn't already owned — never stomp an existing human assignment.
-      if (config.handoffAgentId) {
-        await db
-          .from('conversations')
-          .update({ assigned_agent_id: config.handoffAgentId })
-          .eq('id', conversationId)
-          .is('assigned_agent_id', null)
-      }
+      await handOver(db, args, config, messages, conv.ai_reply_count ?? 0)
+      await markStage()
       return
     }
 
@@ -221,8 +214,65 @@ export async function dispatchInboundToAiReply(
       text,
       aiGenerated: true,
     })
+
+    // After the send, so the customer never waits for either of these.
+    await recordUnanswered(db, accountId, knowledge.sections, unanswered)
+    await markStage()
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
+  }
+}
+
+/**
+ * Give the chat to the team: pause the agent here (sticky until someone
+ * resumes it), leave an internal note, tell the customer, and route the
+ * chat to the chosen person. No person chosen leaves it in the shared
+ * queue. Assigning fires `on_conversation_assigned`, which notifies them.
+ *
+ * The pause is conditional, so two messages arriving together tell the
+ * customer once, and a person who already took over is not talked over.
+ */
+async function handOver(
+  db: ReturnType<typeof supabaseAdmin>,
+  args: DispatchArgs,
+  config: AiConfig,
+  messages: ChatMessage[],
+  replyCount: number,
+): Promise<void> {
+  const { data: paused, error } = await db
+    .from('conversations')
+    .update({
+      ai_autoreply_disabled: true,
+      ai_handoff_summary: buildHandoffSummary({ messages, replyCount }),
+    })
+    .eq('id', args.conversationId)
+    .eq('ai_autoreply_disabled', false)
+    .is('assigned_agent_id', null)
+    .select('id')
+  if (error) throw error
+  if (!paused || paused.length === 0) return
+
+  try {
+    await engineSendText({
+      accountId: args.accountId,
+      userId: args.configOwnerUserId,
+      conversationId: args.conversationId,
+      contactId: args.contactId,
+      text: effectiveHandoffMessage(config.handoffMessage),
+      aiGenerated: true,
+    })
+  } catch (err) {
+    // The team must get the chat even when the message fails.
+    console.error('[ai auto-reply] handover message failed:', err)
+  }
+
+  if (config.handoffAgentId) {
+    const { error: assignError } = await db
+      .from('conversations')
+      .update({ assigned_agent_id: config.handoffAgentId })
+      .eq('id', args.conversationId)
+      .is('assigned_agent_id', null)
+    if (assignError) console.error('[ai auto-reply] could not assign the chat:', assignError)
   }
 }
 

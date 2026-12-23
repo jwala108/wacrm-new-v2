@@ -95,12 +95,6 @@ export async function POST(request: Request) {
         model,
         apiKey: apiKeyPlain,
         baseUrl,
-        systemPrompt: null,
-        isActive: true,
-        autoReplyEnabled: false,
-        autoReplyMaxPerConversation: 3,
-        handoffAgentId: null,
-        embeddingsApiKey: null,
       })
     } catch (err) {
       if (err instanceof AiError) {

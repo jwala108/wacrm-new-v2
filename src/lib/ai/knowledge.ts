@@ -32,8 +32,10 @@ export async function ingestDocument(
   config: Pick<AiConfig, 'embeddingsApiKey'>,
   documentId: string,
   content: string,
+  /** Put on top of every chunk, so a match says which service it is about. */
+  title = '',
 ): Promise<IngestResult> {
-  const chunks = chunkText(content)
+  const chunks = chunkText(content).map((chunk) => (title ? `${title}\n${chunk}` : chunk))
 
   // Embed if a key is set, but DON'T let an embedding failure stop the
   // chunks from being stored: a failed embed must still leave the

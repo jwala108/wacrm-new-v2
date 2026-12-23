@@ -4,7 +4,7 @@ vi.mock('@/lib/webhooks/pinned-fetch', () => ({
   pinnedFetch: (url: string, init: RequestInit) => globalThis.fetch(url, init),
   isBlockedDestinationError: () => false,
 }))
-import { generateReply, parseGeneration } from './generate'
+import { generateReply, generateReplyWithRetry, parseGeneration } from './generate'
 import { AiError, type AiConfig } from './types'
 
 function config(overrides: Partial<AiConfig> = {}): AiConfig {
@@ -19,6 +19,8 @@ function config(overrides: Partial<AiConfig> = {}): AiConfig {
     autoReplyMaxPerConversation: 3,
     handoffAgentId: null,
     embeddingsApiKey: null,
+    handoffMessage: null,
+    draftEnabled: true,
     ...overrides,
   }
 }
@@ -49,6 +51,7 @@ describe('parseGeneration', () => {
     expect(parseGeneration('Hello there')).toEqual({
       text: 'Hello there',
       handoff: false,
+      unanswered: [],
       usage: null,
     })
   })
@@ -57,11 +60,13 @@ describe('parseGeneration', () => {
     expect(parseGeneration('[[HANDOFF]]')).toEqual({
       text: '',
       handoff: true,
+      unanswered: [],
       usage: null,
     })
     expect(parseGeneration('Let me get a human [[HANDOFF]]')).toEqual({
       text: 'Let me get a human',
       handoff: true,
+      unanswered: [],
       usage: null,
     })
   })
@@ -71,8 +76,75 @@ describe('parseGeneration', () => {
     expect(parseGeneration('Hi', usage)).toEqual({
       text: 'Hi',
       handoff: false,
+      unanswered: [],
       usage,
     })
+  })
+})
+
+describe('parseGeneration: unanswered questions', () => {
+  it('takes the marker out of the text and keeps the question', () => {
+    expect(
+      parseGeneration('I will check and tell you.\n[[UNANSWERED: Is EMI available? | Rooftop solar]]'),
+    ).toMatchObject({
+      text: 'I will check and tell you.',
+      handoff: false,
+      unanswered: [{ question: 'Is EMI available?', section: 'Rooftop solar' }],
+    })
+  })
+
+  it('never shows the customer a marker that was cut off', () => {
+    const out = parseGeneration('Let me check.\n[[UNANSWERED: Is EMI avail')
+    expect(out.text).toBe('Let me check.')
+    expect(out.unanswered).toEqual([{ question: 'Is EMI avail', section: null }])
+  })
+
+  it('ignores an empty marker', () => {
+    expect(parseGeneration('Ok [[UNANSWERED: | x]]')).toMatchObject({ text: 'Ok', unanswered: [] })
+  })
+})
+
+describe('generateReplyWithRetry', () => {
+  const ARGS = { systemPrompt: 'sys', messages: [{ role: 'user' as const, content: 'Hi' }] }
+  const good = () => okResponse({ choices: [{ message: { content: 'Hello' } }] })
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('tries once more after a passing failure', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(errResponse(503, {}))
+      .mockResolvedValueOnce(good())
+    vi.stubGlobal('fetch', fetchMock)
+    const reply = generateReplyWithRetry({ config: config(), ...ARGS })
+    await vi.runAllTimersAsync()
+    expect((await reply).text).toBe('Hello')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not retry a wrong key', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(errResponse(401, {}))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(generateReplyWithRetry({ config: config(), ...ARGS })).rejects.toMatchObject({
+      code: 'invalid_key',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not start a second try without enough time left', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(errResponse(503, {}))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(
+      generateReplyWithRetry({ config: config(), ...ARGS }, 3_000),
+    ).rejects.toBeInstanceOf(AiError)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -95,6 +167,7 @@ describe('generateReply — OpenAI', () => {
     expect(res).toEqual({
       text: 'Sure — happy to help!',
       handoff: false,
+      unanswered: [],
       usage: { promptTokens: 42, completionTokens: 8, totalTokens: 50 },
     })
     const [url, opts] = fetchMock.mock.calls[0]
@@ -154,6 +227,7 @@ describe('generateReply — Anthropic', () => {
     expect(res).toEqual({
       text: 'Hi there!',
       handoff: false,
+      unanswered: [],
       usage: { promptTokens: 30, completionTokens: 6, totalTokens: 36 },
     })
     const [url, opts] = fetchMock.mock.calls[0]
@@ -226,6 +300,7 @@ describe('generateReply — OpenAI-compatible', () => {
     expect(result).toEqual({
       text: 'Gateway reply',
       handoff: false,
+      unanswered: [],
       usage: { promptTokens: 12, completionTokens: 4, totalTokens: 16 },
     })
     const [url, opts] = fetchMock.mock.calls[0]

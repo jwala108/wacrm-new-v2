@@ -1,13 +1,9 @@
 import { NextResponse } from 'next/server'
-import {
-  getCurrentAccount,
-  requireRole,
-  toErrorResponse,
-} from '@/lib/auth/account'
+import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
-import { loadEmbeddingsKey } from '@/lib/ai/config'
-import { ingestDocument, type IngestResult } from '@/lib/ai/knowledge'
-import { AiError } from '@/lib/ai/types'
+import { ensureBusinessSection } from '@/lib/ai/sections'
+import { MAX_SECTION_CONTENT, MAX_SECTION_TITLE } from '@/lib/ai/section-limits'
+import { refreshSectionIndex } from '@/lib/ai/section-index'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -15,32 +11,10 @@ const t = getT('Api')
 type Params = { params: Promise<{ id: string }> }
 
 /**
- * GET /api/ai/knowledge/[id] — full document (any member).
- */
-export async function GET(_request: Request, { params }: Params) {
-  try {
-    const { supabase, accountId } = await getCurrentAccount()
-    const { id } = await params
-    const { data, error } = await supabase
-      .from('ai_knowledge_documents')
-      .select('id, title, content, updated_at')
-      .eq('account_id', accountId)
-      .eq('id', id)
-      .maybeSingle()
-    if (error) {
-      console.error('[ai/knowledge/[id] GET] error:', error)
-      return NextResponse.json({ error: t('ai.knowledge.loadDocFailed') }, { status: 500 })
-    }
-    if (!data) return NextResponse.json({ error: t('common.notFound') }, { status: 404 })
-    return NextResponse.json(data)
-  } catch (err) {
-    return toErrorResponse(err)
-  }
-}
-
-/**
- * PATCH /api/ai/knowledge/[id]  (admin+) — update title/content and
- * re-index when the content changed.
+ * PATCH /api/ai/knowledge/[id]  (admin+)
+ *
+ * Body: any of { title, content, is_active }. The id `business` stands for
+ * the account's business section and creates it when it does not exist yet.
  */
 export async function PATCH(request: Request, { params }: Params) {
   try {
@@ -49,28 +23,36 @@ export async function PATCH(request: Request, { params }: Params) {
     if (!limit.success) return rateLimitResponse(limit)
 
     const { id } = await params
+    const isBusiness = id === 'business'
     const body = await request.json().catch(() => null)
-    const title = typeof body?.title === 'string' ? body.title.trim() : undefined
-    const content = typeof body?.content === 'string' ? body.content.trim() : undefined
-    if (title === undefined && content === undefined) {
+
+    const update: Record<string, string | boolean> = {}
+    if (typeof body?.content === 'string') update.content = body.content.trim()
+    // The business section keeps its name and cannot be switched off.
+    if (!isBusiness && typeof body?.title === 'string') {
+      update.title = body.title.replace(/\s+/g, ' ').trim()
+    }
+    if (!isBusiness && typeof body?.is_active === 'boolean') update.is_active = body.is_active
+
+    if (Object.keys(update).length === 0) {
       return NextResponse.json({ error: t('ai.knowledge.nothingToUpdate') }, { status: 400 })
     }
-    if (title !== undefined && !title) {
+    if (update.title === '') {
       return NextResponse.json({ error: t('common.titleEmpty') }, { status: 400 })
     }
-    if (content !== undefined && !content) {
-      return NextResponse.json({ error: t('ai.knowledge.contentEmpty') }, { status: 400 })
+    if (String(update.title ?? '').length > MAX_SECTION_TITLE) {
+      return NextResponse.json({ error: t('ai.textTooLong', { max: MAX_SECTION_TITLE }) }, { status: 400 })
+    }
+    if (String(update.content ?? '').length > MAX_SECTION_CONTENT) {
+      return NextResponse.json({ error: t('ai.textTooLong', { max: MAX_SECTION_CONTENT }) }, { status: 400 })
     }
 
-    const update: Record<string, string> = {}
-    if (title !== undefined) update.title = title
-    if (content !== undefined) update.content = content
-
+    const sectionId = isBusiness ? await ensureBusinessSection(supabase, accountId, userId) : id
     const { data: updated, error } = await supabase
       .from('ai_knowledge_documents')
       .update(update)
       .eq('account_id', accountId)
-      .eq('id', id)
+      .eq('id', sectionId)
       .select('id')
       .maybeSingle()
     if (error) {
@@ -79,54 +61,18 @@ export async function PATCH(request: Request, { params }: Params) {
     }
     if (!updated) return NextResponse.json({ error: t('common.notFound') }, { status: 404 })
 
-    if (content !== undefined) {
-      const { key: embeddingsApiKey, corrupt } = await loadEmbeddingsKey(
-        supabase,
-        accountId,
-      )
-      let ingest: IngestResult
-      try {
-        ingest = await ingestDocument(supabase, accountId, { embeddingsApiKey }, id, content)
-      } catch (err) {
-        const message = err instanceof AiError ? err.message : t('ai.knowledge.indexingFailed')
-        console.error('[ai/knowledge/[id] PATCH] ingest error:', err)
-        return NextResponse.json(
-          {
-            success: true,
-            warning: t('ai.knowledge.updatedNotIndexed', { message }),
-          },
-          { status: 200 },
-        )
-      }
-      if (ingest.keywordOnly) {
-        const message =
-          ingest.embedError instanceof AiError
-            ? ingest.embedError.message
-            : t('ai.knowledge.indexingFailed')
-        console.error('[ai/knowledge/[id] PATCH] embedding error:', ingest.embedError)
-        return NextResponse.json({
-          success: true,
-          keyword_only: true,
-          warning: t('ai.knowledge.updatedIndexFailed', { message }),
-        })
-      }
-      if (corrupt) {
-        return NextResponse.json({
-          success: true,
-          warning:
-            t('ai.knowledge.updatedKeywordOnly'),
-        })
-      }
+    if ('content' in update || 'title' in update) {
+      await refreshSectionIndex(supabase, accountId, sectionId)
     }
-
-    return NextResponse.json({ success: true })
+    return NextResponse.json({ success: true, id: sectionId })
   } catch (err) {
     return toErrorResponse(err)
   }
 }
 
 /**
- * DELETE /api/ai/knowledge/[id]  (admin+) — chunks cascade.
+ * DELETE /api/ai/knowledge/[id]  (admin+) — a service with its questions,
+ * answers and search index. The business section cannot be deleted.
  */
 export async function DELETE(_request: Request, { params }: Params) {
   try {
@@ -137,6 +83,7 @@ export async function DELETE(_request: Request, { params }: Params) {
       .delete()
       .eq('account_id', accountId)
       .eq('id', id)
+      .eq('kind', 'service')
     if (error) {
       console.error('[ai/knowledge/[id] DELETE] error:', error)
       return NextResponse.json({ error: t('ai.knowledge.deleteDocFailed') }, { status: 500 })
