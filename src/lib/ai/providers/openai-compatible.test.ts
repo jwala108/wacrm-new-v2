@@ -98,6 +98,7 @@ describe('generateOpenAiCompatible', () => {
           systemPrompt: 'sys',
           messages: [{ role: 'user', content: 'Hi' }],
           timeoutMs: 1000,
+          maxTokens: 1024,
           baseUrl: 'https://127.0.0.1:11434/v1',
         }),
       ).rejects.toMatchObject({ code: 'blocked_url', status: 400 })
@@ -129,6 +130,7 @@ describe('generateOpenAiCompatible', () => {
         systemPrompt: 'sys',
         messages: [{ role: 'user', content: 'Hi' }],
         timeoutMs: 1000,
+        maxTokens: 1024,
         baseUrl: 'http://127.0.0.1:11434/v1',
       })
       expect(result).toEqual({
@@ -153,6 +155,7 @@ describe('generateOpenAiCompatible', () => {
         systemPrompt: 'sys',
         messages: [{ role: 'user', content: 'Hi' }],
         timeoutMs: 1000,
+        maxTokens: 1024,
         baseUrl: 'https://8.8.8.8/v1',
       }),
     ).rejects.toMatchObject({ code: 'provider_error' })

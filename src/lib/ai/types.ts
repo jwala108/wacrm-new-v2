@@ -31,7 +31,14 @@ export interface AiConfig {
    *  knowledge base is embedded and semantic retrieval turns on; when
    *  null, retrieval falls back to lexical full-text search. */
   embeddingsApiKey: string | null
+  /** Sent to the customer at handover; null = the ready-made message. */
+  handoffMessage: string | null
+  /** Whether "Draft with AI" is offered in the inbox. */
+  draftEnabled: boolean
 }
+
+/** The part of the setup a provider call needs. */
+export type ProviderConfig = Pick<AiConfig, 'provider' | 'model' | 'baseUrl' | 'apiKey'>
 
 /** A single conversation turn in the shape both providers accept. */
 export interface ChatMessage {
@@ -56,12 +63,21 @@ export interface ProviderResult {
   usage: AiUsage | null
 }
 
+/** Something a customer asked that the agent had no answer for. */
+export interface UnansweredQuestion {
+  question: string
+  /** Section name the model picked, when it named one. */
+  section: string | null
+}
+
 /** Outcome of a generation call. */
 export interface GenerateResult {
   /** The reply text, with any handoff sentinel stripped. */
   text: string
   /** True when the model asked to hand off to a human (auto-reply mode). */
   handoff: boolean
+  /** Questions the model could not answer, stripped from the text. */
+  unanswered: UnansweredQuestion[]
   /** Provider token usage for this call, or null when unavailable. */
   usage: AiUsage | null
 }

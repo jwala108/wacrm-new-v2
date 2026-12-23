@@ -1,5 +1,4 @@
 import { AiError, type ProviderResult } from '../types'
-import { MAX_OUTPUT_TOKENS } from '../defaults'
 import {
   mergeConsecutive,
   normalizeUsage,
@@ -100,7 +99,7 @@ interface OpenAiCompatibleResponse {
 export async function generateOpenAiCompatible(
   args: ProviderArgs,
 ): Promise<ProviderResult> {
-  const { apiKey, model, systemPrompt, messages, timeoutMs, baseUrl } = args
+  const { apiKey, model, systemPrompt, messages, timeoutMs, maxTokens, baseUrl } = args
   const endpoint = normalizeOpenAiCompatibleBaseUrl(baseUrl ?? '')
 
   let deliverable = false
@@ -126,7 +125,7 @@ export async function generateOpenAiCompatible(
       body: JSON.stringify({
         model,
         messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(messages)],
-        max_tokens: MAX_OUTPUT_TOKENS,
+        max_tokens: maxTokens,
       }),
       signal: AbortSignal.timeout(timeoutMs),
     }, { allowPrivateHosts: allowedPrivateHosts() })

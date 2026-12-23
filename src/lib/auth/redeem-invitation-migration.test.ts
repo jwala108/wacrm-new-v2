@@ -29,6 +29,12 @@ const tablesWithoutDomainData = new Set([
   "account_meta_app_secrets",
   // 077: platform-admin audit trail, not the client's business data.
   "admin_access_log",
+  // 078: a question belongs to a knowledge section and a suggestion to a
+  // contact, both already guarded.
+  "ai_knowledge_questions",
+  "ai_stage_suggestions",
+  // 078: only meaningful next to an ai_configs row, already guarded.
+  "ai_stage_rules",
 ]);
 
 function accountScopedTables(): Set<string> {

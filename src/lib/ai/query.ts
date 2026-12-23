@@ -12,3 +12,17 @@ export function latestUserMessage(messages: ChatMessage[]): string {
   }
   return messages.length > 0 ? messages[messages.length - 1].content : ''
 }
+
+/**
+ * The last few customer turns joined, newest first. A short reply such as
+ * "yes, how much?" only finds the right service together with what the
+ * customer said before it.
+ */
+export function recentCustomerText(messages: ChatMessage[], turns = 3): string {
+  const recent = messages
+    .filter((m) => m.role === 'user')
+    .slice(-turns)
+    .reverse()
+    .map((m) => m.content)
+  return recent.length > 0 ? recent.join('\n') : latestUserMessage(messages)
+}

@@ -3,10 +3,12 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { loadAiConfig } from '@/lib/ai/config'
 import { buildConversationContext } from '@/lib/ai/context'
-import { retrieveKnowledge } from '@/lib/ai/knowledge'
+import { buildKnowledgeBlock } from '@/lib/ai/sections'
+import { loadCustomerContext } from '@/lib/ai/customer'
+import { effectiveInstructions } from '@/lib/ai/instructions'
 import { generateReply } from '@/lib/ai/generate'
 import { buildSystemPrompt } from '@/lib/ai/defaults'
-import { latestUserMessage } from '@/lib/ai/query'
+import { recentCustomerText } from '@/lib/ai/query'
 import { logAiUsage } from '@/lib/ai/usage'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { AiError } from '@/lib/ai/types'
@@ -50,7 +52,7 @@ export async function POST(request: Request) {
     // row means "not yours / not found" either way.
     const { data: conversation, error: convErr } = await supabase
       .from('conversations')
-      .select('id')
+      .select('id, contact_id')
       .eq('id', conversationId)
       .maybeSingle()
     if (convErr) {
@@ -79,6 +81,13 @@ export async function POST(request: Request) {
       )
     }
 
+    if (!config.draftEnabled) {
+      return NextResponse.json(
+        { error: t('ai.draftOff'), code: 'draft_off' },
+        { status: 400 },
+      )
+    }
+
     const messages = await buildConversationContext(supabase, conversationId)
     // Nothing to draft from — a brand-new thread with no customer text
     // would otherwise produce a nonsensical reply-to-nothing.
@@ -92,19 +101,18 @@ export async function POST(request: Request) {
       )
     }
 
-    // Ground the draft in the account's knowledge base (best-effort —
-    // returns [] when there's no KB or retrieval fails).
-    const knowledge = await retrieveKnowledge(
-      supabase,
-      accountId,
-      config,
-      latestUserMessage(messages),
-    )
+    const [knowledge, customer] = await Promise.all([
+      buildKnowledgeBlock(supabase, accountId, config, recentCustomerText(messages)),
+      conversation.contact_id
+        ? loadCustomerContext(supabase, accountId, conversation.contact_id)
+        : '',
+    ])
 
     const systemPrompt = buildSystemPrompt({
-      userPrompt: config.systemPrompt,
+      userPrompt: effectiveInstructions(config.systemPrompt),
       mode: 'draft',
-      knowledge,
+      knowledge: knowledge.text,
+      customer,
     })
 
     const { text, usage } = await generateReply({ config, systemPrompt, messages })

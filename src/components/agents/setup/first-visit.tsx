@@ -1,0 +1,117 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
+import { Check } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+import { ConnectionForm } from './connection-form';
+import { NewServiceForm } from './new-service-form';
+import { Box } from './shared';
+import type { HomeProps } from './setup-home';
+
+/** Setup before the agent has anything to work with: three steps. */
+export function FirstVisit({
+  data,
+  canEdit,
+  reload,
+  onOpen,
+  onTest,
+}: HomeProps) {
+  const t = useTranslations('Agents.setup');
+  const connected = data.config.configured;
+  const [skipped, setSkipped] = useState(false);
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-foreground text-xl font-semibold tracking-tight">
+          {t('first.title')}
+        </h2>
+        <p className="text-muted-foreground mt-0.5 text-sm">
+          {canEdit ? t('first.description') : t('adminOnly')}
+        </p>
+      </div>
+
+      <Step
+        number={1}
+        title={t('first.connect')}
+        hint={t('first.connectHint')}
+        done={connected}
+        open={!connected && canEdit}
+      >
+        <ConnectionForm
+          config={data.config}
+          canEdit={canEdit}
+          onSaved={reload}
+          short
+        />
+      </Step>
+
+      <Step
+        number={2}
+        title={t('first.service')}
+        hint={t('first.serviceHint')}
+        open={connected && canEdit && !skipped}
+      >
+        <NewServiceForm
+          onDone={async () => {
+            await reload();
+            onOpen('knowledge');
+          }}
+          onCancel={() => setSkipped(true)}
+          cancelLabel={t('first.later')}
+        />
+      </Step>
+
+      <Step
+        number={3}
+        title={t('first.test')}
+        hint={t('first.testHint')}
+        open={connected}
+      >
+        <Button variant="outline" size="lg" onClick={onTest}>
+          {t('testIt')}
+        </Button>
+      </Step>
+    </div>
+  );
+}
+
+function Step({
+  number,
+  title,
+  hint,
+  done,
+  open,
+  children,
+}: {
+  number: number;
+  title: string;
+  hint: string;
+  done?: boolean;
+  open: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Box tone={open ? 'active' : 'plain'} className="flex gap-3">
+      <span
+        className={cn(
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
+          open || done
+            ? 'bg-primary text-primary-foreground'
+            : 'bg-muted text-muted-foreground'
+        )}
+      >
+        {done ? <Check className="h-4 w-4" /> : number}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="text-foreground text-base font-semibold">{title}</h3>
+        <p className="text-muted-foreground">{hint}</p>
+        {open && <div className="mt-4">{children}</div>}
+      </div>
+    </Box>
+  );
+}

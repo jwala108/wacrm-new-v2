@@ -1,0 +1,119 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/use-auth';
+import { canEditSettings } from '@/lib/auth/roles';
+import { invalidateAiAccountStatus } from '@/lib/ai/account-status-cache';
+import type { KnowledgeSection } from '@/lib/ai/sections';
+
+import { ConnectionPanel } from './connection-panel';
+import { FirstVisit } from './first-visit';
+import { HandoverPanel } from './handover-panel';
+import { KnowledgePanel } from './knowledge-panel';
+import { SetupHome } from './setup-home';
+import { StagesPanel } from './stages-panel';
+import { TalksPanel } from './talks-panel';
+import {
+  api,
+  errorText,
+  isAgentOn,
+  type AgentConfig,
+  type AgentSetupData,
+  type StagesData,
+} from './shared';
+
+export type SetupView =
+  'home' | 'knowledge' | 'talks' | 'stages' | 'handover' | 'connection';
+
+/** The Setup tab: one overview, one screen per feature. */
+export function AgentSetup({ onTest }: { onTest: () => void }) {
+  const t = useTranslations('Agents.setup');
+  const { accountId, accountRole, profileLoading } = useAuth();
+  const canEdit = accountRole ? canEditSettings(accountRole) : false;
+  const [data, setData] = useState<AgentSetupData | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<SetupView>('home');
+  const loadedAccount = useRef<string | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      const [config, knowledge, stages] = await Promise.all([
+        api<AgentConfig>('/api/ai/config'),
+        api<{ sections: KnowledgeSection[] }>('/api/ai/knowledge'),
+        api<StagesData>('/api/ai/lead-stages'),
+      ]);
+      setData({ config, sections: knowledge.sections, stages });
+      setFailed(false);
+      invalidateAiAccountStatus();
+    } catch (err) {
+      toast.error(errorText(err, t('loadFailed')));
+      setFailed(true);
+    }
+  }, [t]);
+
+  useEffect(() => {
+    if (!accountId || loadedAccount.current === accountId) return;
+    loadedAccount.current = accountId;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void reload();
+  }, [accountId, reload]);
+
+  if (!data || profileLoading) {
+    return failed ? (
+      <div className="text-muted-foreground flex flex-col items-center gap-3 py-16 text-sm">
+        {t('loadFailed')}
+        <Button variant="outline" onClick={() => void reload()}>
+          {t('tryAgain')}
+        </Button>
+      </div>
+    ) : (
+      <div className="text-muted-foreground flex items-center justify-center py-16 text-sm">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('loading')}
+      </div>
+    );
+  }
+
+  const panel = { data, canEdit, reload, onBack: () => setView('home') };
+  switch (view) {
+    case 'knowledge':
+      return <KnowledgePanel {...panel} />;
+    case 'talks':
+      return <TalksPanel {...panel} onTest={onTest} />;
+    case 'stages':
+      return <StagesPanel {...panel} canDecide={accountRole !== 'viewer'} />;
+    case 'handover':
+      return <HandoverPanel {...panel} />;
+    case 'connection':
+      return <ConnectionPanel {...panel} />;
+  }
+
+  // An account that is already running, or wrote its own instructions, has
+  // been here before.
+  const isNew =
+    !data.config.configured ||
+    (!data.sections.some((s) => s.kind === 'service') &&
+      !data.config.system_prompt &&
+      !isAgentOn(data.config));
+  return isNew ? (
+    <FirstVisit
+      data={data}
+      canEdit={canEdit}
+      reload={reload}
+      onOpen={setView}
+      onTest={onTest}
+    />
+  ) : (
+    <SetupHome
+      data={data}
+      canEdit={canEdit}
+      reload={reload}
+      onOpen={setView}
+      onTest={onTest}
+    />
+  );
+}
