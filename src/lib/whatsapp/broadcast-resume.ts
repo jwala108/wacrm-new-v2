@@ -1,19 +1,10 @@
 // ============================================================
-// Broadcast resume / retry (issue #472).
+// Broadcast delivery on the server.
 //
-// The dashboard wizard drives its own send loop from the browser tab
-// that started the campaign, so closing the tab abandons the campaign
-// mid-flight: the remaining recipients stay 'pending' and the
-// broadcast sits in 'sending' forever. This module is the recovery —
-// and the same machinery answers the reporter's other two asks,
-// "reprocess pending" and "reprocess failed".
-//
-// It deliberately reuses `deliverBroadcast` rather than growing a
-// second fan-out loop: same phone-variant retry, same per-recipient
-// stamping, same trigger-owned counts.
-//
-// What it does NOT do is move the *initial* send server-side. The
-// wizard still owns that; this makes an abandoned one recoverable.
+// Plans one pass over the recipients of an existing broadcast that
+// still need sending ('pending'), or that failed and are being retried.
+// `broadcast-runner.ts` uses it for the broadcasts the server sends by
+// itself, the resume route (issue #472) when a person asks.
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -144,7 +135,7 @@ export async function planBroadcastResume(
 ): Promise<ResumePlan> {
   const { data: broadcast, error: bcError } = await db
     .from('broadcasts')
-    .select('id, template_name, template_language')
+    .select('id, template_name, template_language, header_media_url')
     .eq('id', broadcastId)
     .eq('account_id', accountId)
     .maybeSingle();
@@ -260,6 +251,7 @@ export async function planBroadcastResume(
     phoneNumberId: config.phone_number_id,
     accessToken: decrypt(config.access_token),
     templateRow: resolvedTemplate.row,
+    headerMediaUrl: broadcast.header_media_url,
     planned: slice.map((row) => ({
       recipientRowId: row.id,
       phone: sanitizePhoneForMeta(contactPhone(row) ?? ''),

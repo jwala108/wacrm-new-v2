@@ -10,6 +10,7 @@ import {
   findExistingContact,
   isExactMatch,
   isUniqueViolation,
+  normalizeKey,
   type ExistingContact,
 } from '@/lib/contacts/dedupe';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
@@ -56,7 +57,6 @@ export function ContactForm({
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
-  const [followUpDate, setFollowUpDate] = useState('');
   const [saving, setSaving] = useState(false);
 
   // Duplicate-phone detection for NEW contacts. `exact` (same digits)
@@ -78,7 +78,6 @@ export function ContactForm({
       setPhone(contact?.phone ?? '');
       setEmail(contact?.email ?? '');
       setCompany(contact?.company ?? '');
-      setFollowUpDate(contact?.follow_up_date ?? '');
       setSelectedTagIds(contactTags.map((ct) => ct.tag_id));
       setDupMatch(null);
       fetchTags();
@@ -164,7 +163,30 @@ export function ContactForm({
 
       let contactId = contact?.id;
 
-      if (isEdit && contactId) {
+      // A number in the Trash comes back with its chat instead of failing
+      // as a duplicate nobody can see.
+      let restored = false;
+      if (!contactId) {
+        const { data: count, error } = await supabase.rpc('restore_contacts_by_phone', {
+          p_phones: [normalizeKey(phone)],
+        });
+        if (error) throw error;
+        if (count) {
+          contactId = (await findExistingContact(supabase, accountId, phone.trim()))?.id;
+          restored = Boolean(contactId);
+        }
+      }
+
+      if (restored) {
+        const typed = {
+          ...(name.trim() && { name: name.trim() }),
+          ...(email.trim() && { email: email.trim() }),
+          ...(company.trim() && { company: company.trim() }),
+          updated_at: new Date().toISOString(),
+        };
+        const { error } = await supabase.from('contacts').update(typed).eq('id', contactId!);
+        if (error) throw error;
+      } else if (isEdit && contactId) {
         const { error } = await supabase
           .from('contacts')
           .update({
@@ -172,7 +194,6 @@ export function ContactForm({
             phone: phone.trim(),
             email: email.trim() || null,
             company: company.trim() || null,
-            follow_up_date: followUpDate || null,
             updated_at: new Date().toISOString(),
           })
           .eq('id', contactId);
@@ -187,7 +208,6 @@ export function ContactForm({
             phone: phone.trim(),
             email: email.trim() || null,
             company: company.trim() || null,
-            follow_up_date: followUpDate || null,
           })
           .select('id')
           .single();
@@ -210,7 +230,9 @@ export function ContactForm({
         }
       }
 
-      toast.success(isEdit ? t('toastSuccessEdit') : t('toastSuccessAdd'));
+      toast.success(
+        restored ? t('toastRestored') : isEdit ? t('toastSuccessEdit') : t('toastSuccessAdd'),
+      );
       onOpenChange(false);
       onSaved();
     } catch (err: unknown) {
@@ -337,19 +359,6 @@ export function ContactForm({
               onChange={(e) => setCompany(e.target.value)}
               placeholder={t('companyPlaceholder')}
               className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="cf-follow-up" className="text-muted-foreground">
-              {t('followUpLabel')}
-            </Label>
-            <Input
-              id="cf-follow-up"
-              type="date"
-              value={followUpDate}
-              onChange={(e) => setFollowUpDate(e.target.value)}
-              className="bg-muted border-border text-foreground"
             />
           </div>
 

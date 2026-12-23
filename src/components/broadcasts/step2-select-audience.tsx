@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
-  countAudience,
+  measureAudience,
   type AudienceConfig,
   type AudienceType,
   type CustomFieldFilter,
@@ -138,7 +138,7 @@ export function Step2SelectAudience({
     setLoadingCount(true);
     let count: number | null;
     try {
-      count = await countAudience(createClient(), {
+      const size = await measureAudience(createClient(), {
         type: audience.type,
         tagIds: audience.tagIds,
         customField: audience.customField,
@@ -146,6 +146,7 @@ export function Step2SelectAudience({
         excludeTagIds: audience.excludeTagIds,
         countryCode: audience.countryCode,
       });
+      count = size?.reach ?? null;
     } catch {
       count = null;
     }

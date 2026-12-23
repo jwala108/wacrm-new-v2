@@ -76,6 +76,7 @@ import {
 } from "@/lib/inbox/optimistic-messages";
 
 const MESSAGE_PAGE_SIZE = 200;
+const JUMP_PAGE_SIZE = 1000;
 
 interface ReplyDraft {
   id: string;
@@ -84,6 +85,9 @@ interface ReplyDraft {
 }
 
 interface MessageThreadProps {
+  /** A search result to show: scrolled to and marked once it is loaded. */
+  jumpTo?: { conversationId: string; messageId: string } | null;
+  onJumped?: () => void;
   conversation: Conversation | null;
   contact: Contact | null;
   messages: Message[];
@@ -187,6 +191,8 @@ export function MessageThread({
   onRefresh,
   contactPanelOpen,
   onToggleContactPanel,
+  jumpTo,
+  onJumped,
 }: MessageThreadProps) {
   const t = useTranslations("Inbox.messageThread");
   const locale = useLocale();
@@ -429,6 +435,46 @@ export function MessageThread({
       setLoadingOlder(false);
     }
   }, [conversationId, loadingOlder, messages, onOlderMessagesLoaded, t]);
+
+  // A search result: load back to it, then show it.
+  const [markedId, setMarkedId] = useState<string | null>(null);
+  const jumpId =
+    jumpTo && jumpTo.conversationId === conversationId && !loading ? jumpTo.messageId : null;
+  const jumpLoadingRef = useRef(false);
+  useEffect(() => {
+    if (!jumpId || !conversationId || messages.length === 0) return;
+    const found = document.getElementById(`message-${jumpId}`);
+    if (found) {
+      found.scrollIntoView({ block: "center" });
+       
+      setMarkedId(jumpId);
+      onJumped?.();
+      return;
+    }
+    const oldest = messages.find((m) => !isTempMessage(m));
+    if (!oldest || jumpLoadingRef.current) return;
+    jumpLoadingRef.current = true;
+    void fetchOlderMessagePage(createClient(), conversationId, oldest, JUMP_PAGE_SIZE).then(
+      ({ data, error }) => {
+        jumpLoadingRef.current = false;
+        const page = ((data ?? []) as Message[]).slice().reverse();
+        if (error || page.length === 0) {
+          toast.error(t("jumpFailed"));
+          onJumped?.();
+          return;
+        }
+        setOlderPages({ conversationId, hasOlder: page.length === JUMP_PAGE_SIZE });
+        // Runs this effect again, with the longer list.
+        onOlderMessagesLoaded?.(page);
+      },
+    );
+  }, [jumpId, conversationId, messages, onJumped, onOlderMessagesLoaded, t]);
+
+  useEffect(() => {
+    if (!markedId) return;
+    const timer = window.setTimeout(() => setMarkedId(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [markedId]);
 
   // Reactions fetch — pulls the current state from the DB. Kept separate
   // from the channel subscription below so a `resyncToken` bump just
@@ -943,12 +989,10 @@ export function MessageThread({
       if (!conversation) return;
 
       const supabase = createClient();
-      const { data, error } = await supabase
-        .from("conversations")
-        .update({ assigned_agent_id: agentId })
-        .eq("id", conversation.id)
-        .select("assigned_agent_id")
-        .single();
+      const { data, error } = await supabase.rpc("assign_conversation", {
+        p_conversation_id: conversation.id,
+        p_agent_id: agentId,
+      });
 
       if (error) {
         console.error("Failed to update assignment:", error);
@@ -958,7 +1002,7 @@ export function MessageThread({
 
       const { assignedAgentId, rejected } = resolveAssignmentResult(
         agentId,
-        data?.assigned_agent_id,
+        data as string | null,
       );
       if (rejected) {
         toast.error(t("assigneeNoLongerMember"));
@@ -1249,8 +1293,15 @@ export function MessageThread({
                       void postReaction(msg.id, next);
                     };
                     return (
-                      <MessageActions
+                      <div
                         key={msg.id}
+                        id={`message-${msg.id}`}
+                        className={cn(
+                          "rounded-lg transition-colors duration-500",
+                          markedId === msg.id && "bg-primary/20",
+                        )}
+                      >
+                      <MessageActions
                         message={msg}
                         onReply={() => handleStartReply(msg)}
                         onReact={(emoji) => {
@@ -1270,6 +1321,7 @@ export function MessageThread({
                           onOpenMedia={handleMediaChange}
                         />
                       </MessageActions>
+                      </div>
                     );
                   })}
                 </div>

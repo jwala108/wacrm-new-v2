@@ -46,6 +46,7 @@ import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { ContactReferralSourceLine } from '@/components/contacts/contact-referral-source';
+import { ContactCare } from '@/components/contacts/contact-care';
 import { LeadStageControl } from '@/components/contacts/lead-stage-control';
 
 interface ContactDetailViewProps {
@@ -81,7 +82,6 @@ export function ContactDetailView({
   const [editPhone, setEditPhone] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [editCompany, setEditCompany] = useState('');
-  const [editFollowUp, setEditFollowUp] = useState('');
   const [savingDetails, setSavingDetails] = useState(false);
 
   // Tags tab
@@ -121,7 +121,6 @@ export function ContactDetailView({
       setEditPhone(data.phone);
       setEditEmail(data.email ?? '');
       setEditCompany(data.company ?? '');
-      setEditFollowUp(data.follow_up_date ?? '');
     }
     setLoading(false);
   }, [contactId, supabase]);
@@ -230,7 +229,6 @@ export function ContactDetailView({
         phone: editPhone.trim(),
         email: editEmail.trim() || null,
         company: editCompany.trim() || null,
-        follow_up_date: editFollowUp || null,
         updated_at: new Date().toISOString(),
       })
       .eq('id', contactId);
@@ -494,6 +492,8 @@ export function ContactDetailView({
               {/* Details Tab */}
               <TabsContent value="details" className="flex-1 overflow-y-auto px-4 py-3">
                 <div className="space-y-3">
+                  <ContactCare contactId={contact.id} onUpdated={onUpdated} />
+                  <div className="border-t border-border" />
                   <div className="space-y-1.5">
                     <Label className="text-muted-foreground text-xs">{t('name')}</Label>
                     <Input
@@ -525,18 +525,6 @@ export function ContactDetailView({
                     <Input
                       value={editCompany}
                       onChange={(e) => setEditCompany(e.target.value)}
-                      className="bg-muted border-border text-foreground h-8 text-sm"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="detail-follow-up" className="text-muted-foreground text-xs">
-                      {t('followUpDate')}
-                    </Label>
-                    <Input
-                      id="detail-follow-up"
-                      type="date"
-                      value={editFollowUp}
-                      onChange={(e) => setEditFollowUp(e.target.value)}
                       className="bg-muted border-border text-foreground h-8 text-sm"
                     />
                   </div>

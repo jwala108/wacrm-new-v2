@@ -27,6 +27,8 @@ import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
 import { isBlockedDestinationError, pinnedFetch } from '@/lib/webhooks/pinned-fetch'
 import { getT } from '@/lib/i18n/translate'
 import { isWithinTimeWindow } from './time-of-day'
+import { resolveTemplateRow } from '@/lib/whatsapp/template-body'
+import { findOrCreateConversationRow } from '@/lib/whatsapp/resolve-conversation'
 
 /** Step errors land in automation_logs and are shown on the logs page. */
 const tErr = getT('LibErrors.engine')
@@ -89,6 +91,7 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<bo
         .select('id')
         .eq('id', input.contactId)
         .eq('account_id', input.accountId)
+        .is('deleted_at', null)
         .maybeSingle()
       if (ownErr) {
         console.error('[automations] contact ownership check failed:', ownErr)
@@ -154,6 +157,28 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<bo
   return matched
 }
 
+/** Run one automation for one contact: a time_based automation's turn. */
+export async function runAutomation(automationId: string, input: DispatchInput): Promise<void> {
+  const db = supabaseAdmin()
+  const { data: automation } = await db
+    .from('automations')
+    .select('*')
+    .eq('id', automationId)
+    .eq('account_id', input.accountId)
+    .eq('is_active', true)
+    .maybeSingle()
+  if (!automation) return
+  const { data: contact } = await db
+    .from('contacts')
+    .select('id')
+    .eq('id', input.contactId ?? '')
+    .eq('account_id', input.accountId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!contact) return
+  await executeAutomation(automation as Automation, input)
+}
+
 /**
  * Resume a run that was parked at a wait step. Called from the cron
  * endpoint after it grabs a due `automation_pending_executions` row.
@@ -195,6 +220,18 @@ export async function resumePendingExecution(pending: {
   }
 
   try {
+    if (pending.contact_id) {
+      const { data: contact } = await db
+        .from('contacts')
+        .select('deleted_at')
+        .eq('id', pending.contact_id)
+        .maybeSingle()
+      if (contact?.deleted_at) {
+        await markPending(pending.id, 'expired')
+        await setLogError(pending.log_id, tErr('contactDeletedWhileWaiting'))
+        return
+      }
+    }
     const resumePoint = await resolveResumePoint(pending, pending.automation_id)
     if (!resumePoint) {
       await markPending(pending.id, 'expired')
@@ -587,6 +624,19 @@ async function executeStepsFrom(args: ExecuteArgs): Promise<ScopeOutcome> {
         continue
       }
 
+      if (await optOutForbids(step, args)) {
+        results.push({
+          step_id: step.id,
+          step_type: step.step_type,
+          status: 'skipped',
+          detail: tErr('optedOut'),
+        })
+        // What follows a menu builds on its answer; without the menu
+        // there will not be one.
+        if (waitsForReply(step)) break
+        continue
+      }
+
       const detail = await runStep(step, args)
       if (waitsForReply(step)) {
         await parkForReply(step, args)
@@ -768,6 +818,38 @@ async function parkForReply(step: AutomationStep, args: ExecuteArgs): Promise<vo
   if (error) throw new Error(tErr('parkForReplyFailed', { message: error.message }))
 }
 
+const SEND_STEPS = new Set(['send_message', 'send_buttons', 'send_list', 'send_template'])
+
+/** Runs the customer did not just cause by writing to us. */
+const PROACTIVE_EVENTS = new Set(['resumed_wait', 'time_based', 'tag_added', 'conversation_assigned'])
+
+/**
+ * Whether a send must not go to this contact because they opted out.
+ * Marketing templates never do. Anything else still may as the answer to
+ * their own message, but not out of the blue, except for templates Meta
+ * approved as non-marketing, such as an order update.
+ */
+async function optOutForbids(step: AutomationStep, args: ExecuteArgs): Promise<boolean> {
+  if (!SEND_STEPS.has(step.step_type) || !args.contactId) return false
+  const db = supabaseAdmin()
+  const { data: contact } = await db
+    .from('contacts')
+    .select('opted_out_at')
+    .eq('id', args.contactId)
+    .eq('account_id', args.automation.account_id)
+    .maybeSingle()
+  if (!contact?.opted_out_at) return false
+  if (step.step_type !== 'send_template') return PROACTIVE_EVENTS.has(args.triggerEvent)
+  const cfg = step.step_config as SendTemplateStepConfig
+  const { row } = await resolveTemplateRow(
+    db,
+    args.automation.account_id,
+    cfg.template_name,
+    cfg.language,
+  )
+  return !row || row.category === 'Marketing'
+}
+
 async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string> {
   const db = supabaseAdmin()
 
@@ -896,24 +978,36 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
     case 'assign_conversation': {
       const cfg = step.step_config as AssignConversationStepConfig
       if (!args.contactId) throw new Error(tErr('needsContact', { step: 'assign_conversation' }))
-      let agentId = cfg.agent_id
+      let agentId: string | null = cfg.agent_id ?? null
       if (cfg.mode === 'round_robin') {
-        // Pick any member of the account. The existing implementation
-        // only ever returned the automation's author; preserving that
-        // shape until a real round-robin algorithm replaces it.
-        const { data: profiles } = await db
-          .from('profiles')
-          .select('user_id')
+        const { data: chat, error: chatErr } = await db
+          .from('conversations')
+          .select('assigned_agent_id, contact:contacts(owner_id)')
           .eq('account_id', args.automation.account_id)
-          .limit(1)
-        agentId = profiles?.[0]?.user_id
+          .eq('contact_id', args.contactId)
+          .maybeSingle()
+        if (chatErr) throw new Error(chatErr.message)
+        // Turns are for new leads. Someone's chat or lead stays theirs.
+        if (chat?.assigned_agent_id) return `already assigned to ${chat.assigned_agent_id}`
+        const contact = chat?.contact as unknown as { owner_id: string | null } | null
+        agentId = contact?.owner_id ?? null
+        if (!agentId) {
+          const { data, error } = await db.rpc('next_in_line', {
+            p_automation_id: args.automation.id,
+            p_user_ids: cfg.agent_ids ?? null,
+          })
+          if (error) throw new Error(error.message)
+          agentId = (data as string | null) ?? null
+        }
       }
       if (!agentId) return 'no agent resolved'
-      await db
-        .from('conversations')
-        .update({ assigned_agent_id: agentId })
-        .eq('account_id', args.automation.account_id)
-        .eq('contact_id', args.contactId)
+      const { error } = await db.rpc('assign_contact_chat', {
+        p_account_id: args.automation.account_id,
+        p_contact_id: args.contactId,
+        p_agent_id: agentId,
+        p_from_assignment: args.automation.trigger_type === 'conversation_assigned',
+      })
+      if (error) throw new Error(error.message)
       return `assigned to ${agentId}`
     }
 
@@ -1076,6 +1170,16 @@ async function resolveConversationId(args: ExecuteArgs): Promise<string> {
     .eq('contact_id', args.contactId)
     .maybeSingle()
   if (error) throw new Error(getT('LibErrors.send')('conversationLookupFailed', { message: error.message }))
+  // A timed run is the first word to many of its contacts.
+  if (!data?.id && args.automation.trigger_type === 'time_based') {
+    const created = await findOrCreateConversationRow(
+      supabaseAdmin(),
+      args.automation.account_id,
+      args.contactId,
+      args.automation.user_id,
+    )
+    return created.id
+  }
   if (!data?.id) {
     throw new Error(
       tErr(args.triggerEvent === 'tag_added' ? 'tagAddedNoConversation' : 'noConversation'),

@@ -7,6 +7,7 @@ import { Bookmark, Megaphone, X } from 'lucide-react';
 
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { memberName, type Member } from '@/hooks/use-members';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -17,6 +18,8 @@ import {
   filtersToJson,
   hasAnyLeadFilter,
   sameFilters,
+  OWNER_ME,
+  OWNER_NONE,
   STAGE_KIND_FILTERS,
   type LeadFilters,
   type MetaStatusFilter,
@@ -39,10 +42,12 @@ interface SavedViewRow {
 export function LeadFilterPopover({
   filters,
   stages,
+  members,
   onChange,
 }: {
   filters: LeadFilters;
   stages: LeadStage[];
+  members: Member[];
   onChange: (next: LeadFilters) => void;
 }) {
   const t = useTranslations('Contacts.leadFilters');
@@ -50,7 +55,9 @@ export function LeadFilterPopover({
     filters.leadStageIds.length +
     (filters.fromAd !== null ? 1 : 0) +
     (filters.metaStatus ? 1 : 0) +
-    (filters.stageKind ? 1 : 0);
+    (filters.stageKind ? 1 : 0) +
+    (filters.owner ? 1 : 0) +
+    (filters.optedOut !== null ? 1 : 0);
 
   const toggleStage = (id: string) =>
     onChange({
@@ -75,7 +82,7 @@ export function LeadFilterPopover({
           </span>
         )}
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 space-y-3 p-3">
+      <PopoverContent align="start" className="max-h-[70vh] w-72 space-y-3 overflow-y-auto p-3">
         <div className="space-y-1">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t('stage')}</p>
           <div className="max-h-48 overflow-y-auto">
@@ -109,6 +116,44 @@ export function LeadFilterPopover({
                 {t(`stageKinds.${k}`)}
               </option>
             ))}
+          </select>
+        </div>
+
+        <div className="space-y-1">
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t('owner')}</p>
+          <select
+            aria-label={t('owner')}
+            className={SELECT_CLASS}
+            value={filters.owner ?? ''}
+            onChange={(e) => onChange({ ...filters, owner: e.target.value || null })}
+          >
+            <option value="">{t('ownerAny')}</option>
+            <option value={OWNER_ME}>{t('ownerMe')}</option>
+            <option value={OWNER_NONE}>{t('ownerNone')}</option>
+            {members.map((m) => (
+              <option key={m.user_id} value={m.user_id}>
+                {memberName(m)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="space-y-1">
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t('offers')}</p>
+          <select
+            aria-label={t('offers')}
+            className={SELECT_CLASS}
+            value={filters.optedOut === null ? '' : filters.optedOut ? 'out' : 'in'}
+            onChange={(e) =>
+              onChange({
+                ...filters,
+                optedOut: e.target.value === '' ? null : e.target.value === 'out',
+              })
+            }
+          >
+            <option value="">{t('offersAny')}</option>
+            <option value="out">{t('offersOut')}</option>
+            <option value="in">{t('offersIn')}</option>
           </select>
         </div>
 
@@ -161,6 +206,8 @@ export function LeadFilterPopover({
                 fromAd: null,
                 metaStatus: null,
                 stageKind: null,
+                owner: null,
+                optedOut: null,
               })
             }
           >

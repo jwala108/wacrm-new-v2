@@ -72,6 +72,7 @@ import {
   type StepPath,
 } from "@/lib/automations/builder-tree"
 import { cn } from "@/lib/utils"
+import { TimeBasedConfig } from "./time-based-config"
 import {
   Select,
   SelectContent,
@@ -239,6 +240,7 @@ interface AutomationResources {
   customFields: CustomField[]
   pipelines: PipelineOption[]
   stages: PipelineStageOption[]
+  leadStages: { id: string; name: string }[]
 }
 
 interface PipelineOption {
@@ -260,6 +262,7 @@ const ResourcesContext = createContext<AutomationResources>({
   customFields: [],
   pipelines: [],
   stages: [],
+  leadStages: [],
 })
 
 function useResources(): AutomationResources {
@@ -273,6 +276,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
   const [customFields, setCustomFields] = useState<CustomField[]>([])
   const [pipelines, setPipelines] = useState<PipelineOption[]>([])
   const [stages, setStages] = useState<PipelineStageOption[]>([])
+  const [leadStages, setLeadStages] = useState<{ id: string; name: string }[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -283,7 +287,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
     // actually be sent (anything else 400s at send time), matching the
     // broadcast picker.
     void (async () => {
-      const [tagsRes, templatesRes, customFieldsRes, pipelinesRes, stagesRes] =
+      const [tagsRes, templatesRes, customFieldsRes, pipelinesRes, stagesRes, leadStagesRes] =
         await Promise.all([
           supabase.from("tags").select("*").order("name"),
           supabase
@@ -297,6 +301,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
             .from("pipeline_stages")
             .select("id, name, pipeline_id, position")
             .order("position"),
+          supabase.from("lead_stages").select("id, name").order("position"),
         ])
       if (cancelled) return
       setTags((tagsRes.data as TagRecord[] | null) ?? [])
@@ -304,6 +309,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
       setCustomFields((customFieldsRes.data as CustomField[] | null) ?? [])
       setPipelines((pipelinesRes.data as PipelineOption[] | null) ?? [])
       setStages((stagesRes.data as PipelineStageOption[] | null) ?? [])
+      setLeadStages((leadStagesRes.data as { id: string; name: string }[] | null) ?? [])
     })()
 
     // Members go through the API so we inherit its email-visibility
@@ -327,7 +333,7 @@ function ResourcesProvider({ children }: { children: ReactNode }) {
 
   return (
     <ResourcesContext.Provider
-      value={{ tags, members, templates, customFields, pipelines, stages }}
+      value={{ tags, members, templates, customFields, pipelines, stages, leadStages }}
     >
       {children}
     </ResourcesContext.Provider>
@@ -469,6 +475,43 @@ function AgentSelect({
         <option value={value}>{t("agents.unknown", { id: value })}</option>
       )}
     </select>
+  )
+}
+
+/** Who takes turns in a round-robin. Nobody ticked = everyone. */
+function TurnPicker({
+  value,
+  onChange,
+  t,
+}: {
+  value: string[]
+  onChange: (v: string[]) => void
+  t: ReturnType<typeof useTranslations>
+}) {
+  const members = useResources().members.filter((m) => m.role !== "viewer")
+  return (
+    <div className="space-y-1.5">
+      {members.map((m) => (
+        <label key={m.user_id} className="flex items-center gap-2 text-sm text-foreground">
+          <input
+            type="checkbox"
+            checked={value.includes(m.user_id)}
+            onChange={(e) =>
+              onChange(
+                e.target.checked
+                  ? [...value, m.user_id]
+                  : value.filter((id) => id !== m.user_id),
+              )
+            }
+            className="h-3.5 w-3.5 accent-primary"
+          />
+          {m.full_name || m.email || m.user_id}
+        </label>
+      ))}
+      <p className="text-[11px] text-muted-foreground">
+        {t(value.length === 0 ? "config.turnsEveryone" : "config.turnsChosen")}
+      </p>
+    </div>
   )
 }
 
@@ -825,6 +868,7 @@ function TriggerCard({
   t: ReturnType<typeof useTranslations>
 }) {
   const [open, setOpen] = useState(false)
+  const { leadStages } = useResources()
   return (
     // Card width: full on mobile, fixed 320px on sm+. The canvas wrapper
     // (max-w-2xl + px-4) keeps this tidy on tablet/desktop.
@@ -892,22 +936,15 @@ function TriggerCard({
               </div>
             )}
             {type === "time_based" && (
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                  {t("schedule")}
-                </label>
-                <Input
-                  placeholder={t("schedulePlaceholder")}
-                  value={(config.schedule as string) ?? ""}
-                  onChange={(e) =>
-                    onConfigChange({ ...config, schedule: e.target.value })
-                  }
-                  className="bg-muted text-foreground"
-                />
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  {t("scheduleHint")}
-                </p>
-              </div>
+              <TimeBasedConfig
+                config={config}
+                onChange={onConfigChange}
+                stages={leadStages}
+                tagSelect={(value, onChange) => (
+                  <TagSelect value={value} onChange={onChange} t={t} />
+                )}
+                t={t}
+              />
             )}
           </div>
         )}
@@ -1481,6 +1518,15 @@ function StepEditor({
               <option value="specific">{t("config.modes.specific")}</option>
             </select>
           </FieldBlock>
+          {cfg.mode !== "specific" && (
+            <FieldBlock label={t("config.turnsLabel")}>
+              <TurnPicker
+                value={(cfg.agent_ids as string[] | undefined) ?? []}
+                onChange={(agent_ids) => set({ agent_ids })}
+                t={t}
+              />
+            </FieldBlock>
+          )}
           {cfg.mode === "specific" && (
             <FieldBlock label={t("config.agentLabel")}>
               <AgentSelect

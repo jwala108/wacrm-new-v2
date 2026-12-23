@@ -45,6 +45,10 @@ export const broadcastStatusConfig: Record<BroadcastStatus, StatusDisplay> = {
     label: "failed",
     classes: "bg-red-500/10 text-red-400 border-red-500/20",
   },
+  cancelled: {
+    label: "cancelled",
+    classes: "bg-slate-500/10 text-muted-foreground border-slate-500/20",
+  },
 };
 
 export const recipientStatusConfig: Record<RecipientStatus, StatusDisplay> = {
@@ -71,6 +75,10 @@ export const recipientStatusConfig: Record<RecipientStatus, StatusDisplay> = {
   failed: {
     label: "failed",
     classes: "bg-red-500/10 text-red-400 border-red-500/20",
+  },
+  skipped: {
+    label: "skipped",
+    classes: "bg-slate-500/10 text-muted-foreground border-slate-500/20",
   },
 };
 
@@ -100,6 +108,7 @@ export const RECIPIENT_STATUSES: readonly RecipientStatus[] = [
   "read",
   "replied",
   "failed",
+  "skipped",
 ];
 
 const RECIPIENT_SUCCESS_LADDER: readonly RecipientStatus[] = [
@@ -126,7 +135,7 @@ export function isValidRecipientTransition(
   if (incoming === "failed") {
     return RECIPIENT_STATUSES_THAT_CAN_FAIL.includes(current);
   }
-  if (current === "failed") return false;
+  if (current === "failed" || current === "skipped" || incoming === "skipped") return false;
   return (
     RECIPIENT_SUCCESS_LADDER.indexOf(incoming) >
     RECIPIENT_SUCCESS_LADDER.indexOf(current)

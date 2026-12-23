@@ -74,6 +74,7 @@ import {
 } from '@/components/presence/presence-dot';
 import { InviteMemberDialog } from './invite-member-dialog';
 import { LeaveAccountCard } from './leave-account-card';
+import { LeadVisibilityCard } from './lead-visibility-card';
 import { SettingsPanelHead } from './settings-panel-head';
 import { ROLE_META } from './role-meta';
 
@@ -560,6 +561,8 @@ export function MembersTab() {
           )}
         </div>
       </RequireRole>
+
+      <LeadVisibilityCard />
 
       <LeaveAccountCard memberCount={members.length} />
 

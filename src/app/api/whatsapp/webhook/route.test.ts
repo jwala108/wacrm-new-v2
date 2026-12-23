@@ -48,6 +48,8 @@ const h = vi.hoisted(() => ({
     broadcastRecipient: null as { id: string; status: string } | null,
     /** Patches applied to that broadcast_recipients row. */
     recipientUpdates: [] as Record<string, unknown>[],
+    /** Patches applied to the contact's open tasks. */
+    taskUpdates: [] as Record<string, unknown>[],
   },
 }))
 
@@ -240,6 +242,14 @@ vi.mock('@supabase/supabase-js', () => ({
               }
             },
           }
+        case 'tasks': {
+          const chain = {
+            update: (patch: Record<string, unknown>) => (h.state.taskUpdates.push(patch), chain),
+            eq: () => chain,
+            is: () => Promise.resolve({ error: null }),
+          }
+          return chain
+        }
         default:
           throw new Error(`unexpected table: ${table}`)
       }
@@ -284,6 +294,13 @@ vi.mock('@/lib/contacts/dedupe', () => ({
   isUniqueViolation: () => false,
 }))
 
+vi.mock('@/lib/contacts/opt-out', async (original) => ({
+  ...(await original<typeof import('@/lib/contacts/opt-out')>()),
+  setOptOut: vi.fn(),
+}))
+vi.mock('@/lib/automations/meta-send', () => ({ engineSendText: vi.fn() }))
+vi.mock('@/lib/push/send', () => ({ pushInboundMessage: vi.fn() }))
+
 vi.mock('@/lib/whatsapp/webhook-signature', () => ({
   verifyMetaWebhookSignature: () => ({ secret: 'app-secret', hasOtherApps: false, source: 'env' }),
 }))
@@ -315,9 +332,13 @@ vi.mock('@/lib/admin/account-blocked', () => ({
 import { POST } from './route'
 import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api'
 import { findExistingContact } from '@/lib/contacts/dedupe'
+import { setOptOut } from '@/lib/contacts/opt-out'
+import { engineSendText } from '@/lib/automations/meta-send'
 import { handleTemplateWebhookChange } from '@/lib/whatsapp/template-webhook'
 import { MAX_WEBHOOK_BODY_BYTES } from '@/lib/whatsapp/webhook-body'
 
+const mockSetOptOut = vi.mocked(setOptOut)
+const mockSendText = vi.mocked(engineSendText)
 const mockGetMediaUrl = vi.mocked(getMediaUrl)
 const mockDownloadMedia = vi.mocked(downloadMedia)
 const mockFindExistingContact = vi.mocked(findExistingContact)
@@ -419,6 +440,8 @@ beforeEach(() => {
   h.state.configUpdates = []
   h.state.broadcastRecipient = null
   h.state.recipientUpdates = []
+  h.state.taskUpdates = []
+  mockSetOptOut.mockResolvedValue(true)
   mockFindExistingContact.mockResolvedValue({
     id: 'contact-1',
     name: 'Ada',
@@ -1548,5 +1571,81 @@ describe('inbound webhook: first_inbound_message fires once', () => {
     h.state.messageUpsertResult = []
     await runWebhook()
     expect(h.state.firstInboundClaims).toBe(0)
+  })
+})
+
+describe('inbound webhook: opting out of offers', () => {
+  const text = (body: string) => ({ ...TEXT_MESSAGE, text: { body } })
+  async function runPreferences(value: string, category = 'marketing_messages') {
+    h.state.afterCallbacks = []
+    const res = await POST(
+      signedPost(
+        JSON.stringify({
+          entry: [
+            {
+              changes: [
+                {
+                  field: 'user_preferences',
+                  value: {
+                    metadata: { phone_number_id: 'pn-1' },
+                    user_preferences: [{ wa_id: '15551230000', category, value }],
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    )
+    for (const cb of h.state.afterCallbacks) await cb()
+    return res
+  }
+
+  it('STOP opts out, is confirmed, and no bot answers it', async () => {
+    await runWebhook(text('Stop'))
+
+    expect(mockSetOptOut).toHaveBeenCalledWith(expect.anything(), 'acc-1', 'contact-1', 'keyword')
+    expect(mockSendText).toHaveBeenCalledTimes(1)
+    expect(h.dispatchInboundToFlows).not.toHaveBeenCalled()
+    expect(h.runAutomationsForTrigger).not.toHaveBeenCalled()
+    expect(h.dispatchInboundToAiReply).not.toHaveBeenCalled()
+    // Integrations still hear about the message.
+    expect(h.dispatchWebhookEvent).toHaveBeenCalledTimes(1)
+  })
+
+  it('a second STOP is not confirmed again', async () => {
+    mockSetOptOut.mockResolvedValue(false)
+    await runWebhook(text('STOP'))
+    expect(mockSendText).not.toHaveBeenCalled()
+    expect(h.dispatchInboundToAiReply).not.toHaveBeenCalled()
+  })
+
+  it('"start" from someone who never left is an ordinary message', async () => {
+    mockSetOptOut.mockResolvedValue(false)
+    await runWebhook(text('start'))
+    expect(mockSendText).not.toHaveBeenCalled()
+    expect(h.dispatchInboundToFlows).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves a sentence with the word in it to the bots', async () => {
+    await runWebhook(text('please stop the order'))
+    expect(mockSetOptOut).not.toHaveBeenCalled()
+    expect(h.dispatchInboundToFlows).toHaveBeenCalledTimes(1)
+  })
+
+  it("follows WhatsApp's own switch without writing to the customer", async () => {
+    await runPreferences('stop')
+    expect(mockSetOptOut).toHaveBeenLastCalledWith(expect.anything(), 'acc-1', 'contact-1', 'whatsapp')
+    await runPreferences('resume')
+    expect(mockSetOptOut).toHaveBeenLastCalledWith(expect.anything(), 'acc-1', 'contact-1', null)
+    mockSetOptOut.mockClear()
+    await runPreferences('stop', 'something_else')
+    expect(mockSetOptOut).not.toHaveBeenCalled()
+    expect(mockSendText).not.toHaveBeenCalled()
+  })
+
+  it("marks the contact's open tasks with the reply", async () => {
+    await runWebhook()
+    expect(h.state.taskUpdates).toEqual([{ customer_replied_at: expect.any(String) }])
   })
 })

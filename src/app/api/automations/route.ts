@@ -8,6 +8,7 @@ import {
   validateStepsForActivation,
   validateTriggerForActivation,
 } from '@/lib/automations/validate'
+import { nextRunFor } from '@/lib/automations/schedule'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -97,6 +98,7 @@ export async function POST(request: Request) {
       ...validateTriggerForActivation(effectiveTriggerType, effectiveTriggerConfig ?? {}),
       ...validateStepsForActivation(
         (effectiveSteps ?? []) as unknown as { step_type: string; step_config: Record<string, unknown> }[],
+        effectiveTriggerType,
       ),
     ]
     if (issues.length > 0) {
@@ -118,6 +120,7 @@ export async function POST(request: Request) {
       trigger_type: effectiveTriggerType,
       trigger_config: effectiveTriggerConfig ?? {},
       is_active: !!is_active,
+      next_run_at: nextRunFor(effectiveTriggerType, effectiveTriggerConfig, !!is_active),
     })
     .select()
     .single()

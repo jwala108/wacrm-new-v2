@@ -1,5 +1,5 @@
-import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
+import { refuseUnlessCron } from '@/lib/cron/auth'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 import {
   claimPendingExecution,
@@ -8,36 +8,22 @@ import {
   resumePendingExecution,
 } from '@/lib/automations/engine'
 import type { AutomationContext } from '@/lib/automations/engine'
+import { queueTimeBasedRuns, runAutomationEvents } from '@/lib/automations/events'
 import { blockedAccountIds } from '@/lib/admin/account-blocked'
+
+export const maxDuration = 300
 
 const BATCH_SIZE = 50
 const BLOCKED_RELOAD_ROUNDS = 3
 
 /**
- * Drain due `automation_pending_executions` rows. Meant to be hit
- * on a schedule (Vercel Cron / external pinger) — requires a shared
- * secret via the `x-cron-secret` header to match
- * `AUTOMATION_CRON_SECRET`.
- *
- * The claim step (status = 'running') serves as a simple lock so
- * overlapping invocations don't double-process rows. Best-effort
- * only; expensive SELECT ... FOR UPDATE is avoided in favor of a
- * two-step UPDATE-by-id.
+ * Everything automations do on a clock: waits that are over, time_based
+ * runs, and the events the database queued. Called by the timer
+ * (migration 088), or by an outside scheduler with the same secret.
  */
 export async function GET(request: Request) {
-  const expected = process.env.AUTOMATION_CRON_SECRET
-  if (!expected) {
-    return NextResponse.json({ error: 'cron not configured' }, { status: 503 })
-  }
-  const supplied = request.headers.get('x-cron-secret') ?? ''
-  const suppliedBuf = Buffer.from(supplied)
-  const expectedBuf = Buffer.from(expected)
-  if (
-    suppliedBuf.length !== expectedBuf.length ||
-    !timingSafeEqual(suppliedBuf, expectedBuf)
-  ) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const refused = await refuseUnlessCron(request, supabaseAdmin())
+  if (refused) return refused
 
   // Close out wait_for_reply runs whose 24h reply window lapsed. The
   // webhook already refuses to resume them; this just settles their
@@ -74,7 +60,6 @@ export async function GET(request: Request) {
     for (const id of found) blocked.add(id)
   }
   due = due.filter((r) => !blocked.has(r.account_id as string))
-  if (due.length === 0) return NextResponse.json({ processed: 0, expired, requeued })
 
   let processed = 0
   for (const row of due) {
@@ -98,5 +83,8 @@ export async function GET(request: Request) {
     processed++
   }
 
-  return NextResponse.json({ processed, expired, requeued })
+  const queued = await queueTimeBasedRuns()
+  const events = await runAutomationEvents()
+
+  return NextResponse.json({ processed, expired, requeued, queued, events })
 }

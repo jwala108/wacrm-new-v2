@@ -1,0 +1,175 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import webpush from 'web-push'
+
+import { getT } from '@/lib/i18n/translate'
+import { notificationText } from '@/lib/notifications/notification-text'
+import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
+import type { Notification } from '@/types'
+import { isPushEndpoint } from './endpoint'
+
+export type PushKind = 'handover' | 'assigned' | 'task_due' | 'every_message'
+
+const DEFAULTS: Record<PushKind, boolean> = {
+  handover: true,
+  assigned: true,
+  task_due: true,
+  every_message: false,
+}
+
+const KIND_OF: Record<Notification['type'], PushKind> = {
+  ai_handover: 'handover',
+  ai_failed: 'handover',
+  conversation_assigned: 'assigned',
+  task_assigned: 'assigned',
+  task_due: 'task_due',
+}
+
+interface VapidKeys {
+  publicKey: string
+  privateKey: string
+  subject: string
+}
+
+/** The key pair that proves a push is ours. Made once, on first use. */
+export async function vapidKeys(db: SupabaseClient): Promise<VapidKeys> {
+  const read = async () => {
+    const { data, error } = await db
+      .from('app_runtime')
+      .select('app_url, vapid_public_key, vapid_private_key')
+      .single()
+    if (error) throw new Error(`push keys: ${error.message}`)
+    return data
+  }
+  let row = await read()
+  if (!row.vapid_public_key) {
+    const made = webpush.generateVAPIDKeys()
+    // Two first uses at once: one pair wins, and both read that one back.
+    await db
+      .from('app_runtime')
+      .update({
+        vapid_public_key: made.publicKey,
+        vapid_private_key: encrypt(made.privateKey),
+      })
+      .is('vapid_public_key', null)
+    row = await read()
+  }
+  return {
+    publicKey: row.vapid_public_key,
+    privateKey: decrypt(row.vapid_private_key),
+    // Apple refuses anything that is not a public address.
+    subject: row.app_url?.startsWith('https://') ? row.app_url : 'https://github.com/web-push-libs',
+  }
+}
+
+export interface PushMessage {
+  title: string
+  body?: string
+  /** Page to open on a tap. */
+  url: string
+  /** A newer push with the same tag replaces the older one. */
+  tag: string
+}
+
+/** Send to every device of these people, where they want this kind. */
+export async function sendPush(
+  db: SupabaseClient,
+  userIds: string[],
+  kind: PushKind,
+  message: PushMessage,
+): Promise<number> {
+  if (userIds.length === 0) return 0
+  const { data: devices, error } = await db
+    .from('push_subscriptions')
+    .select('id, user_id, endpoint, p256dh, auth')
+    .in('user_id', userIds)
+  if (error) throw new Error(`push devices: ${error.message}`)
+  if (!devices || devices.length === 0) return 0
+
+  const { data: preferences } = await db.from('push_preferences').select('*').in('user_id', userIds)
+  const wants = new Map((preferences ?? []).map((p) => [p.user_id as string, p[kind] as boolean]))
+  const targets = devices.filter(
+    (d) => (wants.get(d.user_id) ?? DEFAULTS[kind]) && isPushEndpoint(d.endpoint),
+  )
+  if (targets.length === 0) return 0
+
+  const { publicKey, privateKey, subject } = await vapidKeys(db)
+  const payload = JSON.stringify(message)
+  const results = await Promise.all(
+    targets.map(async (device) => {
+      try {
+        await webpush.sendNotification(
+          { endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
+          payload,
+          {
+            vapidDetails: { subject, publicKey, privateKey },
+            TTL: 24 * 60 * 60,
+            urgency: 'high',
+            timeout: 10_000,
+          },
+        )
+        return true
+      } catch (err) {
+        const status = (err as { statusCode?: number }).statusCode
+        // The browser threw the subscription away.
+        if (status === 404 || status === 410) {
+          await db.from('push_subscriptions').delete().eq('id', device.id)
+        } else {
+          console.error('[push] send failed:', status ?? (err as Error).message)
+        }
+        return false
+      }
+    }),
+  )
+  return results.filter(Boolean).length
+}
+
+/** The push for one row of `notifications`. */
+export async function pushNotification(db: SupabaseClient, notificationId: string): Promise<number> {
+  const { data } = await db
+    .from('notifications')
+    .select('*')
+    .eq('id', notificationId)
+    .maybeSingle()
+  const notification = data as Notification | null
+  if (!notification) return 0
+
+  const { actor_user_id: actorId, contact_id: contactId } = notification
+  const actor = actorId
+    ? (await db.from('profiles').select('full_name').eq('user_id', actorId).maybeSingle()).data
+    : null
+  const contact = contactId
+    ? (await db.from('contacts').select('name, phone').eq('id', contactId).maybeSingle()).data
+    : null
+  const { title, body } = notificationText(
+    notification,
+    { actor: actor?.full_name, contact: contact?.name || contact?.phone },
+    getT('Notifications'),
+  )
+  return sendPush(db, [notification.user_id], KIND_OF[notification.type], {
+    title,
+    body,
+    url: notification.conversation_id ? `/inbox?c=${notification.conversation_id}` : '/tasks',
+    tag: notification.task_id ?? notification.conversation_id ?? notification.id,
+  })
+}
+
+/** For people who want every customer message. Never throws. */
+export async function pushInboundMessage(
+  db: SupabaseClient,
+  args: { conversationId: string; contactName: string; text: string },
+): Promise<void> {
+  try {
+    const { data, error } = await db.rpc('people_to_push_message', {
+      p_conversation_id: args.conversationId,
+    })
+    if (error) throw new Error(error.message)
+    await sendPush(db, (data ?? []) as string[], 'every_message', {
+      title: args.contactName,
+      body: args.text.slice(0, 200),
+      url: `/inbox?c=${args.conversationId}`,
+      tag: args.conversationId,
+    })
+  } catch (err) {
+    console.error('[push] inbound message:', err instanceof Error ? err.message : err)
+  }
+}

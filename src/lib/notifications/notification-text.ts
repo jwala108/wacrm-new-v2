@@ -17,8 +17,12 @@ export function notificationText(
       body: t(`${key}Body`, { contact: names.contact || t('unknownContact') }),
     };
   }
-  if (notification.type !== 'conversation_assigned') {
-    return { title: notification.title, body: notification.body };
+  if (notification.type === 'task_due' || notification.type === 'task_assigned') {
+    const contact = names.contact || t('unknownContact');
+    return {
+      title: t(notification.type === 'task_due' ? 'taskDueTitle' : 'taskAssignedTitle'),
+      body: notification.body ? `${contact}: ${notification.body}` : contact,
+    };
   }
   return {
     title: t('assignedTitle'),

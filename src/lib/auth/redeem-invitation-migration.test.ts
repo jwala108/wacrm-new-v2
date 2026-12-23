@@ -35,6 +35,10 @@ const tablesWithoutDomainData = new Set([
   "ai_stage_suggestions",
   // 078: only meaningful next to an ai_configs row, already guarded.
   "ai_stage_rules",
+  // 082: a task belongs to a contact, already guarded.
+  "tasks",
+  // 085: a queue; a row only exists for an automation, already guarded.
+  "automation_events",
 ]);
 
 function accountScopedTables(): Set<string> {

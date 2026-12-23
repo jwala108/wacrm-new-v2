@@ -42,6 +42,7 @@ import {
   getRecipientStatus,
 } from '@/lib/broadcast-status';
 import { isBroadcastDeliveryInFlight } from '@/lib/whatsapp/broadcast-delivery-lease';
+import { BroadcastScheduleCard } from '@/components/broadcasts/broadcast-schedule-card';
 import { useTranslations } from 'next-intl';
 
 interface StatCardProps {
@@ -124,6 +125,7 @@ const RECIPIENT_STATUSES: readonly RecipientStatus[] = [
   'read',
   'replied',
   'failed',
+  'skipped',
 ];
 
 /**
@@ -202,6 +204,15 @@ export default function BroadcastDetailPage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Follow a running broadcast, and a scheduled one across its start.
+  const refreshMs =
+    broadcast?.status === 'sending' ? 10_000 : broadcast?.status === 'scheduled' ? 60_000 : null;
+  useEffect(() => {
+    if (refreshMs === null) return;
+    const timer = setInterval(fetchData, refreshMs);
+    return () => clearInterval(timer);
+  }, [refreshMs, fetchData]);
 
   const filteredRecipients = useMemo(
     () =>
@@ -331,7 +342,10 @@ export default function BroadcastDetailPage() {
   // A campaign whose tab went away sits in 'sending' with recipients
   // still pending and nothing left to move them. Name that state rather
   // than leaving a permanently pulsing "sending" badge.
-  const isStalled = broadcast.status === 'sending' && pendingCount > 0;
+  // Broadcasts the server sends carry on by themselves.
+  const isStalled =
+    broadcast.status === 'sending' && pendingCount > 0 && !broadcast.server_delivery;
+  const resumableCount = isStalled ? pendingCount : 0;
 
   const funnelSteps: FunnelStep[] = [
     { label: t('stats.sent'), value: broadcast.sent_count, color: 'bg-primary' },
@@ -416,9 +430,12 @@ export default function BroadcastDetailPage() {
         )}
       </div>
 
+      <BroadcastScheduleCard broadcast={broadcast} onChanged={fetchData} />
+
       {/* Resume / retry (issue #472). Only rendered when there is
           actually something outstanding. */}
-      {!deliveryInFlight && (pendingCount > 0 || retryableCount > 0) && (
+      {!deliveryInFlight &&
+        (isStalled || (retryableCount > 0 && ['sent', 'failed'].includes(broadcast.status))) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
           <div className="text-sm">
             <p className="font-medium text-foreground">
@@ -431,7 +448,7 @@ export default function BroadcastDetailPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {pendingCount > 0 && (
+            {resumableCount > 0 && (
               <Button
                 size="sm"
                 onClick={() => handleResume('pending')}
@@ -442,7 +459,7 @@ export default function BroadcastDetailPage() {
                 ) : (
                   <PlayCircle className="h-3.5 w-3.5" />
                 )}
-                {t('resumePending', { count: pendingCount })}
+                {t('resumePending', { count: resumableCount })}
               </Button>
             )}
             {retryableCount > 0 && (

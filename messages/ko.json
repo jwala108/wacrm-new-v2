@@ -43,7 +43,8 @@
     "menuProfile": "프로필",
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
-    "admin": "관리자"
+    "admin": "관리자",
+    "tasks": "할 일"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -355,7 +356,12 @@
       "noConversations": "대화를 찾을 수 없습니다",
       "noMessagesYet": "아직 메시지가 없습니다",
       "unknown": "알 수 없음",
-      "newMessage": "새 메시지"
+      "newMessage": "새 메시지",
+      "messagesFound": "메시지",
+      "searching": "검색 중…",
+      "searchFailed": "메시지를 검색하지 못했습니다",
+      "noMessagesFound": "해당 단어가 있는 메시지가 없습니다",
+      "us": "우리"
     },
     "messageThread": {
       "backToConversations": "대화 목록으로 돌아가기",
@@ -393,7 +399,8 @@
       "assigneeNoLongerMember": "해당 팀원은 더 이상 이 계정의 멤버가 아닙니다",
       "networkError": "네트워크 오류",
       "documentFallback": "문서",
-      "you": "나"
+      "you": "나",
+      "jumpFailed": "해당 메시지를 열지 못했습니다"
     },
     "sessionTimer": {
       "expired": "만료됨",
@@ -592,7 +599,8 @@
         "createdAt": "생성일",
         "leadStage": "리드 단계",
         "meta": "Meta",
-        "followUp": "후속 조치일"
+        "owner": "담당자",
+        "nextTask": "다음 할 일"
       },
       "loading": "연락처를 불러오는 중...",
       "noContactsMatch": "필터와 일치하는 연락처가 없습니다.",
@@ -604,16 +612,16 @@
       "showingPagination": "전체 {total}개 중 {start}-{end}",
       "pageCount": "{total} 중 {page}페이지",
       "deleteContactTitle": "연락처 삭제",
-      "deleteContactDesc": "{name}을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+      "deleteContactDesc": "{name} 및 채팅이 휴지통으로 이동합니다. 30일 동안 복원할 수 있습니다.",
       "cancel": "취소",
       "deleteBtn": "삭제",
       "deleteBulkTitle": "연락처 삭제",
-      "deleteBulkDesc": "선택한 연락처 {count}개를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+      "deleteBulkDesc": "연락처 {count}개와 채팅이 휴지통으로 이동합니다. 30일 동안 복원할 수 있습니다.",
       "toastFailedLoad": "연락처를 불러오지 못했습니다",
       "toastFailedDelete": "연락처를 삭제하지 못했습니다",
-      "toastDeleted": "연락처가 삭제되었습니다",
+      "toastDeleted": "휴지통으로 이동했습니다",
       "toastBulkFailedDelete": "연락처를 삭제하지 못했습니다",
-      "toastBulkDeleted": "연락처 {count}개가 삭제되었습니다",
+      "toastBulkDeleted": "연락처 {count}개를 휴지통으로 이동했습니다",
       "filterByTag": "{name}(으)로 필터링",
       "removeTagFilter": "{name} 필터 제거",
       "selectContact": "{name} 선택",
@@ -622,7 +630,18 @@
       "sendToMetaResult": "전송 {sent}, 실패 {failed}, 건너뜀 {skipped}",
       "sendToMetaFailed": "Meta로 보내지 못했습니다",
       "sendToMetaDisabled": "Meta Conversions가 꺼져 있습니다. 설정 → 리드 단계 및 Meta에서 켜세요.",
-      "sendToMetaLimit": "최대 100명까지 선택하세요"
+      "sendToMetaLimit": "최대 100명까지 선택하세요",
+      "trashBtn": "휴지통",
+      "exportBtn": "내보내기",
+      "exportAll": "모든 연락처를 CSV로 내려받기",
+      "exportFiltered": "필터된 연락처를 CSV로 내려받기",
+      "exportFailed": "내보내지 못했습니다",
+      "assignOwner": "담당자 지정",
+      "noOwner": "담당자 없음",
+      "ownerSaved": "연락처 {count}개의 담당자를 지정했습니다",
+      "ownerFailed": "담당자를 저장하지 못했습니다",
+      "optedOut": "수신 거부",
+      "optedOutHint": "단체 메시지와 자동 메시지를 받지 않습니다"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -659,7 +678,7 @@
       "phoneNeedsCountryCode": "국가 코드를 포함하세요. 번호는 +로 시작해야 합니다 (예: +14155550123)",
       "notAuthenticated": "인증되지 않았습니다",
       "notLinkedToAccount": "프로필이 계정에 연결되어 있지 않습니다.",
-      "followUpLabel": "후속 조치일"
+      "toastRestored": "휴지통에 있던 연락처와 채팅을 복원했습니다"
     },
     "detailView": {
       "tabs": {
@@ -729,8 +748,7 @@
       "toastCustomFieldsFailed": "커스텀 필드를 저장하지 못했습니다",
       "toastTemplateSent": "\"{name}\" 템플릿을 보냈습니다",
       "toastTemplateFailed": "템플릿을 보내지 못했습니다: {reason}",
-      "networkError": "네트워크 오류",
-      "followUpDate": "후속 조치일"
+      "networkError": "네트워크 오류"
     },
     "importModal": {
       "title": "연락처 가져오기",
@@ -824,7 +842,8 @@
         "ad_leads": "광고 리드",
         "follow_up": "후속 조치할 광고 리드",
         "meta_failed": "Meta 실패",
-        "customers": "고객"
+        "customers": "고객",
+        "my_leads": "내 리드"
       },
       "saveView": "보기 저장",
       "savePrompt": "보기 이름",
@@ -839,7 +858,47 @@
       "stageKinds": {
         "open": "진행 중",
         "closed": "종료"
+      },
+      "owner": "담당자",
+      "ownerAny": "전체",
+      "ownerMe": "나",
+      "ownerNone": "없음",
+      "offers": "혜택 메시지",
+      "offersAny": "모든 연락처",
+      "offersOut": "수신 거부",
+      "offersIn": "수신 중"
+    },
+    "care": {
+      "owner": "담당자",
+      "noOwner": "없음",
+      "ownerSaved": "담당자를 저장했습니다",
+      "ownerFailed": "담당자를 저장하지 못했습니다",
+      "optedOut": "수신 거부",
+      "getsOffers": "혜택 메시지 수신 중",
+      "optOut": "혜택 메시지 중단",
+      "optIn": "다시 허용",
+      "optOutConfirm": "이 연락처에 단체 메시지와 자동 메시지를 그만 보낼까요? 채팅은 계속할 수 있습니다.",
+      "optInConfirm": "고객이 요청한 경우에만 다시 허용하세요. 계속할까요?",
+      "optOutFailed": "저장하지 못했습니다",
+      "source": {
+        "keyword": "고객이 STOP을 보냈습니다.",
+        "whatsapp": "고객이 WhatsApp에서 혜택 메시지를 껐습니다.",
+        "manual": "팀에서 설정했습니다."
       }
+    },
+    "trash": {
+      "title": "휴지통",
+      "description": "삭제한 연락처는 채팅과 함께 30일 동안 보관된 뒤 영구 삭제됩니다.",
+      "empty": "휴지통이 비어 있습니다.",
+      "loadFailed": "휴지통을 불러오지 못했습니다",
+      "failed": "처리하지 못했습니다",
+      "deletedOn": "{date} 삭제, {by}",
+      "restore": "복원",
+      "purge": "{name} 영구 삭제",
+      "purgeConfirm": "{name} 및 전체 채팅을 영구 삭제할까요? 되돌릴 수 없습니다.",
+      "restored": "{name} 및 채팅을 복원했습니다",
+      "purged": "{name}을(를) 영구 삭제했습니다",
+      "more": "더 보기"
     }
   },
   "Pipelines": {
@@ -995,7 +1054,9 @@
       "delivered": "전달됨",
       "read": "읽음",
       "replied": "응답함",
-      "unknown": "알 수 없음"
+      "unknown": "알 수 없음",
+      "cancelled": "취소됨",
+      "skipped": "건너뜀"
     },
     "detail": {
       "backToBroadcasts": "브로드캐스트로 돌아가기",
@@ -1062,8 +1123,8 @@
       "toastFailedDraft": "초안 저장 실패: {error}",
       "toastDraftSaved": "초안이 저장되었습니다",
       "broadcastFailed": "브로드캐스트 실패",
-      "toastSendTakenOver": "다른 전송 작업이 이 브로드캐스트를 넘겨받아 이 탭에서는 전송을 중단했습니다. 브로드캐스트를 열어 진행 상황을 확인하세요.",
-      "toastSendInterrupted": "서버 연결이 끊겨 전송이 중단되었습니다. 브로드캐스트를 열고 이어서 발송을 눌러 남은 수신자에게 보내세요. 버튼은 5분 이내에 표시됩니다."
+      "toastSending": "브로드캐스트를 보내는 중입니다. 이 페이지를 닫아도 됩니다.",
+      "toastScheduled": "브로드캐스트가 예약되었습니다"
     },
     "wizard": {
       "next": "다음",
@@ -1157,7 +1218,7 @@
       },
       "scheduleSend": {
         "title": "검토 및 전송",
-        "subtitle": "브로드캐스트 이름을 입력하고 전송을 확인하세요.",
+        "subtitle": "브로드캐스트 이름을 정하고 언제 보낼지 선택하세요.",
         "broadcastName": "브로드캐스트 이름",
         "broadcastNamePlaceholder": "예: 여름 프로모션",
         "summary": "요약",
@@ -1171,14 +1232,20 @@
         "variablesMapped": "{count}개 매핑됨",
         "saveDraft": "초안으로 저장",
         "sendNow": "브로드캐스트 전송",
-        "sending": "전송 중...",
         "preparing": "준비 중...",
         "progressDesc": "수신자 {total}명 중 {current}명 처리 중...",
         "toastFailedPreview": "미리보기 데이터를 불러오지 못했습니다",
         "estimatedReach": "예상 도달 수",
         "language": "언어",
         "confirmTitle": "브로드캐스트 확인",
-        "confirmDesc": "<b>{template}</b> 템플릿으로 연락처 <b>{count, number}</b>명에게 이 브로드캐스트를 보내려고 합니다. 이 작업은 되돌릴 수 없습니다."
+        "confirmDesc": "<b>{template}</b> 템플릿으로 연락처 <b>{count, number}</b>명에게 이 브로드캐스트를 보내려고 합니다. 이 작업은 되돌릴 수 없습니다.",
+        "when": "언제 보낼까요?",
+        "whenNow": "지금",
+        "whenLater": "날짜와 시간 지정",
+        "whenHint": "내 시간대 기준입니다. 연락처는 지금 확정되며, 그 전에 수신 거부한 사람은 제외됩니다.",
+        "schedule": "브로드캐스트 예약",
+        "optedOut": "수신 거부한 연락처 {count, number}개는 제외됩니다",
+        "confirmDescLater": "이 브로드캐스트는 <b>{when}</b>에 <b>{template}</b> 템플릿으로 연락처 <b>{count, number}</b>개에 발송됩니다. 그 전에 변경하거나 취소할 수 있습니다."
       }
     },
     "sending": {
@@ -1190,10 +1257,24 @@
       "createBroadcastFailed": "브로드캐스트를 만들지 못했습니다: {error}",
       "unknownErrorLower": "알 수 없는 오류",
       "insertRecipientBatchFailed": "수신자 배치 {batch}을(를) 추가하지 못했습니다: {error}",
-      "fetchRecipientsFailed": "브로드캐스트 수신자를 가져오지 못했습니다",
-      "apiRequestFailed": "브로드캐스트 API 요청 실패",
-      "noPhoneOnContact": "연락처에 전화번호가 없습니다",
-      "unknownError": "알 수 없는 오류"
+      "apiRequestFailed": "브로드캐스트 API 요청 실패"
+    },
+    "schedule": {
+      "scheduledTitle": "{when}에 발송 예정",
+      "scheduledHint": "서버가 자동으로 보냅니다.",
+      "sendingTitle": "지금 발송 중",
+      "sendingHint": "서버가 보내고 있습니다. 이 페이지를 닫아도 됩니다.",
+      "newTime": "새 날짜와 시간",
+      "save": "저장",
+      "back": "뒤로",
+      "changeTime": "시간 변경",
+      "sendNow": "지금 보내기",
+      "cancel": "브로드캐스트 취소",
+      "stop": "발송 중지",
+      "moved": "새 시간이 저장되었습니다",
+      "started": "브로드캐스트를 보내는 중입니다",
+      "cancelled": "브로드캐스트가 취소되었습니다",
+      "failed": "실패했습니다. 다시 시도하세요."
     }
   },
   "Automations": {
@@ -1298,7 +1379,7 @@
         },
         "conversation_assigned": {
           "label": "대화 담당자 지정됨",
-          "hint": "상담원에게 배정되었을 때"
+          "hint": "채팅이 팀원에게 배정될 때"
         },
         "tag_added": {
           "label": "태그 추가됨",
@@ -1306,7 +1387,7 @@
         },
         "time_based": {
           "label": "시간 기반",
-          "hint": "반복 일정에 따라"
+          "hint": "선택한 요일과 시간에, 특정 태그나 리드 단계의 모든 연락처에 실행"
         }
       },
       "trigger": "트리거",
@@ -1316,9 +1397,6 @@
       "replyIds": "응답 ID",
       "replyIdsHint": "yes, no, more_info",
       "replyIdsHelp": "정확히 일치시킬 버튼/목록 행 id를 쉼표로 구분해 입력하세요. 버튼 보내기 / 목록 보내기 단계에서 설정한 것과 같은 id를 사용하세요.",
-      "schedule": "일정",
-      "scheduleHint": "Cron 표현식 (예: 0 9 * * 1-5)",
-      "schedulePlaceholder": "Cron 표현식 또는 HH:mm",
       "active": "활성",
       "activeAria": "활성",
       "save": "저장",
@@ -1384,7 +1462,7 @@
         "tagLabel": "태그",
         "modeLabel": "모드",
         "modes": {
-          "round_robin": "순차 배정",
+          "round_robin": "순서대로 배정(라운드 로빈)",
           "specific": "특정 상담원"
         },
         "agentLabel": "상담원",
@@ -1423,7 +1501,10 @@
         "matchExact": "정확히 일치",
         "waitForReply": "계속하기 전에 답장 기다리기",
         "waitForReplyHint": "고객이 버튼을 누르거나 답장할 때까지 여기서 멈춥니다(최대 24시간). 이후 단계(메시지 내용 조건 포함)는 그 답장을 사용합니다.",
-        "closeConversationHint": "대화 상태를 \"닫힘\"으로 설정합니다. 추가 설정이 필요 없습니다."
+        "closeConversationHint": "대화 상태를 \"닫힘\"으로 설정합니다. 추가 설정이 필요 없습니다.",
+        "turnsLabel": "순서에 포함할 팀원",
+        "turnsEveryone": "선택하지 않으면 답변할 수 있는 모든 팀원이 순서대로 받습니다. 모두 오프라인이 아니라면 오프라인 팀원은 건너뜁니다.",
+        "turnsChosen": "선택한 팀원만 순서대로 받습니다. 모두 오프라인이 아니라면 오프라인 팀원은 건너뜁니다."
       },
       "preview": {
         "noText": "아직 텍스트 없음",
@@ -1438,6 +1519,16 @@
         },
         "when": "{subject} 조건",
         "noUrl": "URL 없음"
+      },
+      "timeBased": {
+        "days": "요일",
+        "time": "시간",
+        "timezone": "시간대",
+        "audience": "어떤 연락처에 실행할까요?",
+        "audienceStage": "리드 단계",
+        "audienceTag": "태그",
+        "selectStage": "단계 선택",
+        "hint": "매번 각 연락처에 한 번씩 실행됩니다. 특정 사람에게 멈추려면 태그나 단계를 변경하세요. 첫 메시지는 템플릿이어야 합니다."
       }
     }
   },
@@ -2304,6 +2395,30 @@
       "textPlaceholder": "삽입할 메시지 텍스트",
       "cancel": "취소",
       "save": "저장"
+    },
+    "pushNotifications": {
+      "title": "휴대폰 알림",
+      "description": "CRM을 닫아 두어도 이 휴대폰이나 컴퓨터로 알림이 옵니다.",
+      "unsupported": "이 브라우저는 이런 알림을 지원하지 않습니다.",
+      "iphoneHint": "iPhone이나 iPad에서는 공유를 누른 다음 \"홈 화면에 추가\"를 선택하세요. 새 아이콘으로 CRM을 열고 거기서 켜세요.",
+      "thisDevice": "이 기기로 알림 받기",
+      "thisDeviceDesc": "휴대폰이나 컴퓨터마다 한 번씩 켜세요.",
+      "tellMe": "알림 받을 내용",
+      "kinds": {
+        "handover": "AI 에이전트가 넘긴 채팅",
+        "assigned": "나에게 배정된 채팅이나 할 일",
+        "task_due": "시간이 된 할 일",
+        "every_message": "모든 고객 메시지"
+      },
+      "denied": "이 사이트의 알림이 차단되어 있습니다. 브라우저 설정에서 허용한 뒤 다시 시도하세요.",
+      "failed": "처리하지 못했습니다. 다시 시도하세요."
+    },
+    "leadVisibility": {
+      "title": "리드 공개 범위",
+      "description": "기본적으로 팀 모두가 모든 연락처와 채팅을 볼 수 있습니다.",
+      "switch": "상담원과 뷰어는 자신의 리드만 봅니다",
+      "saved": "저장했습니다",
+      "failed": "저장하지 못했습니다"
     }
   },
   "SignupPage": {
@@ -2412,7 +2527,7 @@
     "unknownActor": "누군가",
     "unknownContact": "고객",
     "title": "알림",
-    "description": "나에게 배정된 채팅과 AI 에이전트가 팀의 도움을 필요로 하는 채팅이 여기에 표시됩니다.",
+    "description": "나에게 배정된 채팅과 할 일, 시간이 된 할 일, AI 에이전트가 팀의 도움을 필요로 하는 채팅이 여기에 표시됩니다.",
     "markAllRead": "모두 읽음으로 표시",
     "markReadFailed": "알림을 읽음으로 표시하지 못했습니다",
     "markAllFailed": "모두 읽음으로 표시하지 못했습니다",
@@ -2423,7 +2538,9 @@
     "handoverTitle": "팀의 도움이 필요한 채팅",
     "handoverBody": "AI 에이전트가 {contact}님과의 채팅을 팀에 넘겼습니다",
     "failedTitle": "AI 에이전트가 답변하지 못했습니다",
-    "failedBody": "{contact}님이 답변을 기다리고 있습니다"
+    "failedBody": "{contact}님이 답변을 기다리고 있습니다",
+    "taskDueTitle": "할 일 시간이 되었습니다",
+    "taskAssignedTitle": "새 할 일이 배정되었습니다"
   },
   "Agents": {
     "title": "AI 에이전트",
@@ -2872,7 +2989,9 @@
       "conversationNotInAccount": "대화가 이 계정에 속하지 않습니다",
       "noContactForConversation": "대화를 확인할 수 없습니다: 연락처 없음",
       "noConversation": "전송할 수 없습니다: 연락처에 기존 대화가 없습니다",
-      "tagAddedNoConversation": "tag_added 자동화가 전송할 수 없습니다: 연락처에 기존 대화가 없습니다"
+      "tagAddedNoConversation": "tag_added 자동화가 전송할 수 없습니다: 연락처에 기존 대화가 없습니다",
+      "optedOut": "보내지 않음: 연락처가 수신 거부함",
+      "contactDeletedWhileWaiting": "대기 중에 연락처가 삭제됨"
     }
   },
   "Validation": {
@@ -2958,9 +3077,10 @@
       "keywordRequired": "키워드가 하나 이상 필요합니다",
       "keywordsEmpty": "키워드는 빈 문자열일 수 없습니다",
       "matchTypeInvalid": "일치 유형은 \"exact\", \"contains\" 또는 \"word\"여야 합니다",
-      "scheduleRequired": "일정은 필수입니다",
+      "scheduleRequired": "요일, 시간, 대상 연락처를 선택하세요",
       "replyIdRequired": "응답 ID가 하나 이상 필요합니다",
-      "replyIdsEmpty": "응답 ID는 빈 문자열일 수 없습니다"
+      "replyIdsEmpty": "응답 ID는 빈 문자열일 수 없습니다",
+      "windowNeedsTemplate": "그때는 고객의 마지막 메시지 이후 24시간이 지날 수 있어 WhatsApp은 템플릿만 허용합니다. 여기서 \"템플릿 보내기\"를 사용하거나 대기 시간을 줄이세요."
     },
     "templates": {
       "nameRequired": "템플릿 이름은 필수입니다.",
@@ -3171,10 +3291,9 @@
     },
     "broadcast": {
       "alreadyRunning": "이 브로드캐스트의 발송이 이미 진행 중입니다. 완료될 때까지 기다린 후 다시 재개하세요.",
-      "recipientsRequired": "`recipients`(권장) 또는 `phone_numbers`를 제공하세요 — 비어 있지 않은 배열이어야 합니다",
-      "templateNameRequired": "템플릿 이름은 필수입니다",
-      "templateMalformed": "로컬 템플릿 데이터가 손상되었습니다 — 브로드캐스트 전에 설정에서 \"Meta에서 동기화\"를 실행해 복구하세요.",
-      "invalidPhoneFormat": "전화번호 형식이 올바르지 않습니다"
+      "badScheduleTime": "앞으로 1년 이내의 미래 시간을 선택하세요.",
+      "alreadyStarted": "이미 발송되었거나 취소된 브로드캐스트입니다.",
+      "nothingToCancel": "이미 완료된 브로드캐스트입니다."
     },
     "whatsappConfig": {
       "fetchFailed": "설정을 가져오지 못했습니다",
@@ -3491,5 +3610,41 @@
     "incognitoNote": "시크릿 창에서 여세요. 그렇지 않으면 내 CRM에서 로그아웃됩니다",
     "copyLink": "링크 복사",
     "openInNewTab": "새 탭에서 열기"
+  },
+  "Tasks": {
+    "title": "할 일",
+    "description": "어떤 고객에게 언제 무엇을 할지 적어 두세요. 시간이 되면 알려 드립니다.",
+    "scope": {
+      "mine": "내 할 일",
+      "all": "전체"
+    },
+    "showDone": "완료됨",
+    "groups": {
+      "overdue": "지난 할 일",
+      "today": "오늘",
+      "upcoming": "예정"
+    },
+    "none": "할 일이 없습니다. 연락처나 채팅에서 할 일을 추가하세요.",
+    "noneDone": "완료한 할 일이 아직 없습니다.",
+    "noneForContact": "남은 할 일이 없습니다.",
+    "add": "할 일 추가",
+    "newTitle": "새 할 일",
+    "editTitle": "할 일 수정",
+    "what": "무엇을 해야 하나요?",
+    "whatPlaceholder": "제안 관련 전화하기",
+    "when": "언제?",
+    "who": "누가 하나요?",
+    "nobody": "아직 없음",
+    "save": "저장",
+    "cancel": "취소",
+    "saved": "할 일을 저장했습니다",
+    "saveFailed": "할 일을 저장하지 못했습니다",
+    "loadFailed": "할 일을 불러오지 못했습니다",
+    "customerReplied": "고객이 답장했습니다",
+    "markDone": "\"{title}\" 완료로 표시",
+    "reopen": "\"{title}\" 다시 열기",
+    "edit": "\"{title}\" 수정",
+    "delete": "\"{title}\" 삭제",
+    "deleteConfirm": "할 일 \"{title}\"을(를) 삭제할까요?"
   }
 }
