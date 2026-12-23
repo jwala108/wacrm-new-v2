@@ -220,8 +220,8 @@ BEGIN
     RAISE EXCEPTION 'authenticated can write lead_stage_history — migration 072 did not revoke it';
   END IF;
   IF to_regclass('public.contact_views') IS NULL
-     OR to_regprocedure('public.filter_contacts(uuid[],text,text,uuid[],boolean,text,text,integer,integer)') IS NULL THEN
-    RAISE EXCEPTION 'contact views / filter_contacts are missing — migration 073 or 076 did not apply';
+     OR to_regprocedure('public.filter_contacts(uuid[],text,text,uuid[],boolean,text,text,integer,integer,uuid,boolean)') IS NULL THEN
+    RAISE EXCEPTION 'contact views / filter_contacts are missing — migration 073 or 086 did not apply';
   END IF;
   IF (
     SELECT COUNT(*) FROM information_schema.columns
@@ -302,6 +302,28 @@ BEGIN
   END IF;
   IF has_function_privilege('authenticated', 'public.record_ai_unanswered_question(uuid,uuid,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated can execute record_ai_unanswered_question — migration 078 grants are wrong';
+  END IF;
+  IF to_regclass('public.app_runtime') IS NULL
+     OR has_table_privilege('authenticated', 'public.app_runtime', 'SELECT')
+     OR has_function_privilege('authenticated', 'public.call_app(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'app_runtime is missing or readable by users — migration 080 did not apply';
+  END IF;
+  IF to_regclass('public.tasks') IS NULL
+     OR to_regclass('public.push_subscriptions') IS NULL
+     OR to_regclass('public.automation_events') IS NULL THEN
+    RAISE EXCEPTION 'tasks / push / automation event tables are missing — migration 082, 083 or 085 did not apply';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'contacts' AND cmd IN ('DELETE', 'ALL')
+  ) THEN
+    RAISE EXCEPTION 'users can delete contacts directly — migration 086 did not apply';
+  END IF;
+  IF has_function_privilege('anon', 'public.search_messages(text,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can search messages — migration 087 grants are wrong';
+  END IF;
+  IF (SELECT COUNT(*) FROM cron.job WHERE jobname LIKE 'wacrm-%') <> 2 THEN
+    RAISE EXCEPTION 'the timer jobs are missing — migration 088 did not apply';
   END IF;
 
   RAISE NOTICE 'schema verification passed';
