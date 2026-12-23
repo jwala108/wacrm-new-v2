@@ -326,6 +326,11 @@ BEGIN
     RAISE EXCEPTION 'the timer jobs are missing — migration 088 did not apply';
   END IF;
 
+  IF to_regclass('public.needs_you') IS NULL
+     OR has_function_privilege('authenticated', 'public.take_due_drips(integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'drip campaigns are missing or open to members — migration 089 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

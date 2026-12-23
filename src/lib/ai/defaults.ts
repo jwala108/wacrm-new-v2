@@ -69,8 +69,10 @@ export function buildSystemPrompt(args: {
   customer?: string
   /** True when the business has already written in this chat. */
   chatStarted?: boolean
+  /** What the CRM just planned because of the newest message. */
+  followUpNote?: string
 }): string {
-  const { userPrompt, mode, knowledge, customer, chatStarted } = args
+  const { userPrompt, mode, knowledge, customer, chatStarted, followUpNote } = args
   const parts: string[] = [
     'You are a customer-messaging assistant for a business that uses a WhatsApp CRM. ' +
       'You are shown the recent WhatsApp conversation between the business (assistant) and a customer (user). ' +
@@ -112,6 +114,8 @@ export function buildSystemPrompt(args: {
       "If the customer asks for a fact that is in neither the instructions nor the knowledge base, do not guess: say you'll check and follow up.",
     )
   }
+
+  if (followUpNote) parts.push(`About the newest message:\n${followUpNote}`)
 
   parts.push(
     'Two rules of the CRM. They always apply, and they win wherever the instructions from the business say something else.\n' +

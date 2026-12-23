@@ -53,6 +53,8 @@ interface SendTemplateArgs {
   templateName: string
   language?: string
   params?: string[]
+  /** Runs once WhatsApp has the message, also when saving it here fails. */
+  onAccepted?: (whatsappMessageId: string) => void
 }
 
 export async function engineSendText(args: SendTextArgs): Promise<{ whatsapp_message_id: string }> {
@@ -166,6 +168,7 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
   }
 
   const waMessageId = await sendWithPhoneVariants(db, recipient, attempt)
+  if (input.kind === 'template') input.onAccepted?.(waMessageId)
 
   const content_type = input.kind === 'template' ? 'template' : 'text'
   // Templates persist the substituted body, same as the manual and

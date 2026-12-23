@@ -36,6 +36,10 @@ interface DispatchArgs {
   /** Meta's wamid of the message the customer replied to or tapped a
    *  button on, when there is one. */
   repliedToMessageId?: string
+  /** What was just planned for this customer, see `planNamedDay`. */
+  followUpNote?: string | null
+  /** Epoch ms when work on this message began; the webhook has 60 s. */
+  startedAt?: number
 }
 
 /** The webhook has 60 s in all; nothing new starts after this much. */
@@ -77,7 +81,7 @@ export async function dispatchInboundToAiReply(
     inboundMessageId,
   } = args
 
-  const deadline = Date.now() + TIME_BUDGET_MS
+  const deadline = (args.startedAt ?? Date.now()) + TIME_BUDGET_MS
 
   try {
     const db = supabaseAdmin()
@@ -188,6 +192,7 @@ export async function dispatchInboundToAiReply(
       knowledge: knowledge.text,
       customer,
       chatStarted: messages.some((m) => m.role === 'assistant'),
+      followUpNote: args.followUpNote ?? undefined,
     })
 
     let result: GenerateResult
