@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { DEFAULT_PAUSE_HOURS } from './defaults'
 import type { AiConfig } from './types'
 
 interface AiConfigRow {
@@ -15,10 +16,12 @@ interface AiConfigRow {
   embeddings_api_key: string | null
   handoff_message: string | null
   draft_enabled: boolean
+  resume_after_hours: number
+  reply_count_reset_hours: number
 }
 
 const CONFIG_COLUMNS =
-  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, handoff_message, draft_enabled'
+  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, handoff_message, draft_enabled, resume_after_hours, reply_count_reset_hours'
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -85,6 +88,8 @@ export async function loadAiConfig(
     embeddingsApiKey,
     handoffMessage: row.handoff_message ?? null,
     draftEnabled: row.draft_enabled !== false,
+    resumeAfterHours: row.resume_after_hours ?? DEFAULT_PAUSE_HOURS,
+    replyCountResetHours: row.reply_count_reset_hours ?? DEFAULT_PAUSE_HOURS,
   }
 }
 

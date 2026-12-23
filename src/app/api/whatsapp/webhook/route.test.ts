@@ -639,8 +639,23 @@ describe('inbound webhook: template quick-reply buttons (#478)', () => {
       (call) => (call[0] as { triggerType: string }).triggerType,
     )
     expect(triggers).toContain('interactive_reply')
-    // The AI auto-reply must stay out of it — a button tap is not a
-    // free-text question.
+  })
+
+  it('lets the AI answer the tap, with the message it belongs to', async () => {
+    await runWebhook(templateButtonTap)
+    expect(h.dispatchInboundToAiReply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inboundMessageId: 'wamid.BTN1',
+        repliedToMessageId: 'wamid.BROADCAST1',
+      }),
+    )
+  })
+
+  it('keeps the AI out when an automation is set up for the button', async () => {
+    h.runAutomationsForTrigger.mockImplementation(
+      async (input: { triggerType: string }) => input.triggerType === 'interactive_reply',
+    )
+    await runWebhook(templateButtonTap)
     expect(h.dispatchInboundToAiReply).not.toHaveBeenCalled()
   })
 

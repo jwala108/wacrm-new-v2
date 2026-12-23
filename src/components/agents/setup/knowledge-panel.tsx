@@ -16,6 +16,7 @@ import {
   MAX_ANSWER,
   MAX_QUESTION,
   MAX_SECTION_CONTENT,
+  MAX_SECTION_TITLE,
 } from '@/lib/ai/section-limits';
 import { cn } from '@/lib/utils';
 
@@ -197,10 +198,14 @@ function SectionBox({
   const isBusiness = section.kind === 'business';
   const name = isBusiness ? t('knowledge.business') : section.title;
   const [text, setText] = useState(section.content);
+  const [title, setTitle] = useState(section.title);
   const [busy, setBusy] = useState(false);
   const waiting = section.questions.filter((q) => !q.answer);
   const answered = section.questions.filter((q) => q.answer);
-  const changed = text.trim() !== section.content.trim();
+  const isChanged = (nextTitle: string, nextText: string) =>
+    nextText.trim() !== section.content.trim() ||
+    (!isBusiness && nextTitle.trim() !== section.title);
+  const changed = isChanged(title, text);
   const url = `/api/ai/knowledge/${isBusiness ? 'business' : section.id}`;
 
   const run = async (work: () => Promise<unknown>, done?: string) => {
@@ -219,8 +224,8 @@ function SectionBox({
   };
 
   const save = async () => {
-    if (await run(() => api(url, 'PATCH', { content: text }), t('saved')))
-      onDirty(false);
+    const change = isBusiness ? { content: text } : { content: text, title };
+    if (await run(() => api(url, 'PATCH', change), t('saved'))) onDirty(false);
   };
 
   return (
@@ -276,6 +281,22 @@ function SectionBox({
         hidden={!open}
         className="border-border space-y-6 border-t p-4 sm:p-5"
       >
+        {!isBusiness && (
+          <div className="space-y-2">
+            <Label htmlFor={`title-${section.id}`}>{t('knowledge.name')}</Label>
+            <Input
+              id={`title-${section.id}`}
+              value={title}
+              maxLength={MAX_SECTION_TITLE}
+              disabled={!canEdit}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                onDirty(isChanged(e.target.value, text));
+              }}
+              className="h-9"
+            />
+          </div>
+        )}
         <div className="space-y-2">
           <Label htmlFor={`text-${section.id}`}>
             {isBusiness
@@ -291,7 +312,7 @@ function SectionBox({
             disabled={!canEdit}
             onChange={(e) => {
               setText(e.target.value);
-              onDirty(e.target.value.trim() !== section.content.trim());
+              onDirty(isChanged(title, e.target.value));
             }}
             placeholder={
               isBusiness
@@ -304,7 +325,11 @@ function SectionBox({
               <span className="text-muted-foreground">
                 {changed ? t('notSaved') : section.content ? t('saved') : ''}
               </span>
-              <Button size="lg" onClick={save} disabled={busy || !changed}>
+              <Button
+                size="lg"
+                onClick={save}
+                disabled={busy || !changed || (!isBusiness && !title.trim())}
+              >
                 {busy && changed && <Loader2 className="animate-spin" />}{' '}
                 {t('save')}
               </Button>

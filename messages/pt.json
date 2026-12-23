@@ -2412,14 +2412,18 @@
     "unknownActor": "Alguém",
     "unknownContact": "um contato",
     "title": "Notificações",
-    "description": "As conversas que outros colegas atribuem a você aparecem aqui.",
+    "description": "Aqui aparecem as conversas atribuídas a você e aquelas em que o agente de IA precisa da sua equipe.",
     "markAllRead": "Marcar todas como lidas",
     "markReadFailed": "Falha ao marcar a notificação como lida",
     "markAllFailed": "Falha ao marcar todas como lidas",
     "retry": "Tentar novamente",
     "emptyTitle": "Nenhuma notificação ainda",
-    "emptyDesc": "Você verá um alerta aqui quando alguém atribuir uma conversa a você.",
-    "unread": "Não lidas"
+    "emptyDesc": "Você verá um alerta aqui quando alguém atribuir uma conversa a você ou o agente de IA precisar da sua equipe.",
+    "unread": "Não lidas",
+    "handoverTitle": "Uma conversa precisa da sua equipe",
+    "handoverBody": "O agente de IA passou a conversa com {contact} para a equipe",
+    "failedTitle": "O agente de IA não conseguiu responder",
+    "failedBody": "{contact} está esperando uma resposta"
   },
   "Agents": {
     "title": "Agentes de IA",
@@ -2601,14 +2605,18 @@
       },
       "handover": {
         "title": "Transferência para sua equipe",
-        "description": "Quando o agente não consegue ajudar ou o cliente pede uma pessoa.",
+        "description": "Quando o agente não consegue ajudar ou o cliente pede uma pessoa. O agente também para em uma conversa assim que alguém da sua equipe escreve nela.",
         "to": "Enviar a conversa para",
         "queue": "Fila sem responsável (qualquer um pode assumir)",
         "after": "Transferir também após esta quantidade de respostas",
         "afterHint": "Em uma conversa, de 1 a 20",
         "message": "Mensagem que o cliente recebe",
         "drafts": "Rascunhos com IA na caixa de entrada",
-        "draftsHint": "Sugere uma resposta quando sua equipe conversa. Você decide o que enviar."
+        "draftsHint": "Sugere uma resposta quando sua equipe conversa. Você decide o que enviar.",
+        "resume": "O agente retoma a conversa após (horas)",
+        "resumeHint": "Contado a partir da última mensagem da sua equipe na conversa. O agente responde então à próxima mensagem do cliente. 0 = nunca sozinho.",
+        "reset": "Recomeçar a contagem de respostas após (horas)",
+        "resetHint": "Contado a partir da última resposta do agente na conversa. 0 = nunca."
       },
       "connection": {
         "title": "Conexão de IA",
@@ -2629,7 +2637,8 @@
         "searchKey": "Chave da OpenAI para uma busca mais inteligente (opcional)",
         "searchKeyHint": "Só ajuda quando sua base de conhecimento é muito grande.",
         "removeTitle": "Remover a conexão",
-        "removeHint": "O agente para, e a chave, suas instruções de venda e as configurações de transferência são excluídas. A base de conhecimento e as regras de etapas permanecem."
+        "removeHint": "O agente para, e a chave, suas instruções de venda e as configurações de transferência são excluídas. A base de conhecimento e as regras de etapas permanecem.",
+        "typeModel": "Digitar outro nome"
       }
     }
   },

@@ -2412,14 +2412,18 @@
     "unknownActor": "Alguien",
     "unknownContact": "un contacto",
     "title": "Notificaciones",
-    "description": "Las conversaciones que otros compañeros te asignan aparecen aquí.",
+    "description": "Aquí aparecen los chats que te asignan y los chats en los que el agente de IA necesita a tu equipo.",
     "markAllRead": "Marcar todas como leídas",
     "markReadFailed": "Error al marcar la notificación como leída",
     "markAllFailed": "Error al marcar todas como leídas",
     "retry": "Reintentar",
     "emptyTitle": "Aún no hay notificaciones",
-    "emptyDesc": "Verás una alerta aquí cuando alguien te asigne una conversación.",
-    "unread": "Sin leer"
+    "emptyDesc": "Verás una alerta aquí cuando alguien te asigne una conversación o el agente de IA necesite a tu equipo.",
+    "unread": "Sin leer",
+    "handoverTitle": "Un chat necesita a tu equipo",
+    "handoverBody": "El agente de IA pasó el chat con {contact} al equipo",
+    "failedTitle": "El agente de IA no pudo responder",
+    "failedBody": "{contact} está esperando una respuesta"
   },
   "Agents": {
     "title": "Agentes de IA",
@@ -2601,14 +2605,18 @@
       },
       "handover": {
         "title": "Traspaso a tu equipo",
-        "description": "Cuando el agente no puede ayudar o el cliente pide una persona.",
+        "description": "Cuando el agente no puede ayudar o el cliente pide una persona. El agente también se detiene en un chat en cuanto alguien de tu equipo escribe en él.",
         "to": "Enviar el chat a",
         "queue": "Cola sin asignar (cualquiera puede tomarlo)",
         "after": "Traspasar también tras esta cantidad de respuestas",
         "afterHint": "En un chat, de 1 a 20",
         "message": "Mensaje que recibe el cliente",
         "drafts": "Borradores con IA en la bandeja",
-        "draftsHint": "Sugiere una respuesta cuando tu equipo chatea. Tú decides qué enviar."
+        "draftsHint": "Sugiere una respuesta cuando tu equipo chatea. Tú decides qué enviar.",
+        "resume": "El agente retoma el chat después de (horas)",
+        "resumeHint": "Se cuenta desde el último mensaje de tu equipo en el chat. El agente responde entonces al siguiente mensaje del cliente. 0 = nunca por sí solo.",
+        "reset": "Volver a contar las respuestas después de (horas)",
+        "resetHint": "Se cuenta desde la última respuesta del agente en el chat. 0 = nunca."
       },
       "connection": {
         "title": "Conexión de IA",
@@ -2629,7 +2637,8 @@
         "searchKey": "Clave de OpenAI para una búsqueda más inteligente (opcional)",
         "searchKeyHint": "Solo ayuda si tu base de conocimiento es muy grande.",
         "removeTitle": "Quitar la conexión",
-        "removeHint": "El agente se detiene y se eliminan la clave, tus instrucciones de venta y los ajustes de traspaso. La base de conocimiento y las reglas de etapas se conservan."
+        "removeHint": "El agente se detiene y se eliminan la clave, tus instrucciones de venta y los ajustes de traspaso. La base de conocimiento y las reglas de etapas se conservan.",
+        "typeModel": "Escribir otro nombre"
       }
     }
   },

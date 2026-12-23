@@ -7,7 +7,11 @@ import {
   type ProviderArgs,
 } from './shared'
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
-import { isBlockedDestinationError, pinnedFetch } from '@/lib/webhooks/pinned-fetch'
+import {
+  isBlockedDestinationError,
+  pinnedFetch,
+  type PinnedFetchInit,
+} from '@/lib/webhooks/pinned-fetch'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('LibErrors')
@@ -96,12 +100,12 @@ interface OpenAiCompatibleResponse {
   }
 }
 
-export async function generateOpenAiCompatible(
-  args: ProviderArgs,
-): Promise<ProviderResult> {
-  const { apiKey, model, systemPrompt, messages, timeoutMs, maxTokens, baseUrl } = args
-  const endpoint = normalizeOpenAiCompatibleBaseUrl(baseUrl ?? '')
-
+/** Fetch an address on the account's own endpoint, after the check that it
+ *  is not a private one. */
+export async function fetchCompatible(
+  endpoint: string,
+  init: Omit<PinnedFetchInit, 'redirect'>,
+): Promise<Response> {
   let deliverable = false
   try {
     deliverable = await isDeliverableUrl(endpoint, {
@@ -113,26 +117,35 @@ export async function generateOpenAiCompatible(
 
   if (!deliverable) throw blockedUrlError()
 
-  let res: Response
   try {
-    res = await pinnedFetch(endpoint, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(messages)],
-        max_tokens: maxTokens,
-      }),
-      signal: AbortSignal.timeout(timeoutMs),
-    }, { allowPrivateHosts: allowedPrivateHosts() })
+    return await pinnedFetch(
+      endpoint,
+      { ...init, redirect: 'manual' },
+      { allowPrivateHosts: allowedPrivateHosts() },
+    )
   } catch (err) {
     if (isBlockedDestinationError(err)) throw blockedUrlError()
     throw toNetworkError(err)
   }
+}
+
+export async function generateOpenAiCompatible(
+  args: ProviderArgs,
+): Promise<ProviderResult> {
+  const { apiKey, model, systemPrompt, messages, timeoutMs, maxTokens, baseUrl } = args
+  const res = await fetchCompatible(normalizeOpenAiCompatibleBaseUrl(baseUrl ?? ''), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(messages)],
+      max_tokens: maxTokens,
+    }),
+    signal: AbortSignal.timeout(timeoutMs),
+  })
 
   if (!res.ok) throw await providerHttpError('OpenAI-compatible provider', res)
 

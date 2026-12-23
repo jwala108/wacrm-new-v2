@@ -5,7 +5,7 @@ import { loadAiConfig } from '@/lib/ai/config'
 import { buildKnowledgeBlock } from '@/lib/ai/sections'
 import { effectiveHandoffMessage, effectiveInstructions } from '@/lib/ai/instructions'
 import { readPlaygroundMessages } from '@/lib/ai/playground'
-import { generateReply } from '@/lib/ai/generate'
+import { generateFreshReply } from '@/lib/ai/generate'
 import { buildSystemPrompt } from '@/lib/ai/defaults'
 import { recentCustomerText } from '@/lib/ai/query'
 import { AiError } from '@/lib/ai/types'
@@ -72,9 +72,14 @@ export async function POST(request: Request) {
       userPrompt: effectiveInstructions(config.systemPrompt),
       mode: 'auto_reply',
       knowledge: knowledge.text,
+      chatStarted: messages.some((m) => m.role === 'assistant'),
     })
 
-    const { text, handoff, unanswered } = await generateReply({ config, systemPrompt, messages })
+    const { text, handoff, unanswered } = await generateFreshReply({
+      config,
+      systemPrompt,
+      messages,
+    })
     const handsOver = handoff || !text
     return NextResponse.json({
       // At handover the customer gets the account's handover message.

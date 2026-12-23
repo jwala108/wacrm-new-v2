@@ -35,6 +35,12 @@ export interface AiConfig {
   handoffMessage: string | null
   /** Whether "Draft with AI" is offered in the inbox. */
   draftEnabled: boolean
+  /** A paused chat goes back to the agent once the team has been quiet
+   *  this long. 0 = only when someone resumes it. */
+  resumeAfterHours: number
+  /** The reply count of a chat starts again after this long without an
+   *  agent reply. 0 = never. */
+  replyCountResetHours: number
 }
 
 /** The part of the setup a provider call needs. */
