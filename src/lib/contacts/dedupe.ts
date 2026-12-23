@@ -53,6 +53,19 @@ export async function findExistingContact(
   return pickBestPhoneMatch(data as ExistingContact[], phone);
 }
 
+/**
+ * Take a contact out of the Trash when it is written to or writes again.
+ * Needs the service-role client.
+ */
+export async function restoreIfTrashed(db: SupabaseClient, contact: ExistingContact): Promise<void> {
+  if (!contact.deleted_at) return;
+  const { error } = await db
+    .from("contacts")
+    .update({ deleted_at: null, deleted_by: null })
+    .eq("id", contact.id);
+  if (error) console.error("[contacts] restore failed:", error.message);
+}
+
 export function pickBestPhoneMatch<T extends { phone: string }>(
   candidates: T[],
   phone: string,

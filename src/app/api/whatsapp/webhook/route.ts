@@ -14,6 +14,9 @@ import {
   type WaIdentity,
 } from '@/lib/whatsapp/wa-identity'
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
+import { OPTED_IN_REPLY, OPTED_OUT_REPLY, optOutIntent, setOptOut } from '@/lib/contacts/opt-out'
+import { engineSendText } from '@/lib/automations/meta-send'
+import { pushInboundMessage } from '@/lib/push/send'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
 import {
@@ -132,6 +135,13 @@ interface MetaError {
   href?: string
 }
 
+interface UserPreference {
+  wa_id?: string
+  user_id?: string
+  category?: string
+  value?: string
+}
+
 interface WhatsAppWebhookEntry {
   id: string
   changes: Array<{
@@ -149,6 +159,7 @@ interface WhatsAppWebhookEntry {
         parent_user_id?: string
       }>
       messages?: WhatsAppMessage[]
+      user_preferences?: UserPreference[]
       statuses?: Array<{
         id: string
         status: string
@@ -368,6 +379,14 @@ async function processWebhook(
         for (const status of value.statuses) {
           await handleStatusUpdate(status, statusAccountId)
         }
+      }
+
+      if (value.user_preferences) {
+        const accountId = await resolveAccountForPhoneNumber(
+          value.metadata?.phone_number_id,
+          signer
+        )
+        if (accountId) await handleUserPreferences(value.user_preferences, accountId)
       }
 
       // Handle incoming messages
@@ -611,6 +630,68 @@ async function handleReaction(
     )
   if (upsertError) {
     console.error('[webhook] reaction upsert failed:', upsertError.message)
+  }
+}
+
+/**
+ * STOP opts the contact out of marketing, START back in; each is
+ * confirmed once. Returns whether the message was one of the two.
+ */
+async function handleOptOutKeyword(args: {
+  accountId: string
+  userId: string
+  conversationId: string
+  contactId: string
+  text: string | null
+}): Promise<boolean> {
+  const intent = optOutIntent(args.text)
+  if (!intent) return false
+  try {
+    const changed = await setOptOut(
+      supabaseAdmin(),
+      args.accountId,
+      args.contactId,
+      intent === 'stop' ? 'keyword' : null
+    )
+    // "Start" from someone who never left is an ordinary message.
+    if (!changed) return intent === 'stop'
+    await engineSendText({
+      accountId: args.accountId,
+      userId: args.userId,
+      conversationId: args.conversationId,
+      contactId: args.contactId,
+      text: intent === 'stop' ? OPTED_OUT_REPLY : OPTED_IN_REPLY,
+    })
+  } catch (err) {
+    console.error('[webhook] opt-out failed:', err instanceof Error ? err.message : err)
+  }
+  return true
+}
+
+/** WhatsApp's own "stop marketing messages from this business" switch. */
+async function handleUserPreferences(
+  preferences: UserPreference[],
+  accountId: string
+): Promise<void> {
+  for (const preference of preferences) {
+    if (preference.category !== 'marketing_messages') continue
+    if (preference.value !== 'stop' && preference.value !== 'resume') continue
+    const contact =
+      (preference.user_id ? await findContactByWaUserId(accountId, preference.user_id) : null) ??
+      (preference.wa_id
+        ? await findExistingContact(supabaseAdmin(), accountId, preference.wa_id)
+        : null)
+    if (!contact) continue
+    try {
+      await setOptOut(
+        supabaseAdmin(),
+        accountId,
+        contact.id,
+        preference.value === 'stop' ? 'whatsapp' : null
+      )
+    } catch (err) {
+      console.error('[webhook] preference failed:', err instanceof Error ? err.message : err)
+    }
   }
 }
 
@@ -860,8 +941,44 @@ async function processMessage(
   // trigger installed in migration 003).
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
 
+  // Open tasks stay open, and show that the customer wrote.
+  const { error: taskError } = await supabaseAdmin()
+    .from('tasks')
+    .update({ customer_replied_at: receivedAt })
+    .eq('contact_id', contactRecord.id)
+    .is('completed_at', null)
+  if (taskError) console.error('[webhook] task reply mark failed:', taskError.message)
+
   // Blocked account: everything below is a side effect (see `blocked`).
   if (blocked) return
+
+  // On its own, so a slow push service does not hold up the answer.
+  after(() =>
+    pushInboundMessage(supabaseAdmin(), {
+      conversationId: conversation.id,
+      contactName: contactRecord.name || contactRecord.phone,
+      text: contentText || `[${message.type}]`,
+    })
+  )
+
+  // STOP or START: the answer is a confirmation, and no bot reads on.
+  const optOut = await handleOptOutKeyword({
+    accountId,
+    userId: configOwnerUserId,
+    conversationId: conversation.id,
+    contactId: contactRecord.id,
+    text: contentText,
+  })
+  if (optOut) {
+    await dispatchWebhookEvent(supabaseAdmin(), accountId, 'message.received', {
+      conversation_id: conversation.id,
+      contact_id: contactRecord.id,
+      whatsapp_message_id: message.id,
+      content_type: contentType,
+      text: contentText,
+    })
+    return
+  }
 
   // ============================================================
   // Flow runner dispatch.
@@ -1354,6 +1471,11 @@ function contactIdentityPatch(
   // formatting differences are not a reason to rewrite it.
   if (identity.phone && !normalizePhone(existing.phone ?? '')) {
     patch.phone = identity.phone
+  }
+  // Someone who writes again comes out of the Trash, chat included.
+  if (existing.deleted_at) {
+    patch.deleted_at = null
+    patch.deleted_by = null
   }
 
   return Object.keys(patch).length > 0 ? patch : null

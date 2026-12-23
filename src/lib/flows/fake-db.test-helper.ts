@@ -68,6 +68,9 @@ export function createFakeDb(tables: FakeTables, failingTables: ReadonlySet<stri
         if (operator === "eq") filters.push((r) => readColumn(r, column) === value);
         return builder;
       },
+      // Not evaluated: tests that need these conditions check them on a real database.
+      or: () => builder,
+      range: () => builder,
       order: () => builder,
       limit: (n: number) => {
         limit = n;
@@ -96,6 +99,10 @@ export function createFakeDb(tables: FakeTables, failingTables: ReadonlySet<stri
         const result = execute();
         const data = Array.isArray(result.data) ? (result.data[0] ?? null) : null;
         return { data, error: result.error };
+      },
+      single: async () => {
+        const { data, error } = execute();
+        return { data: Array.isArray(data) ? (data[0] ?? null) : null, error };
       },
       then: (resolve: (r: ReturnType<typeof execute>) => unknown) =>
         Promise.resolve().then(() => resolve(execute())),

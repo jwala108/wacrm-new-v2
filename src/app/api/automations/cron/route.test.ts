@@ -47,6 +47,11 @@ vi.mock('@/lib/automations/engine', () => ({
   resumePendingExecution: h.resumePendingExecution,
 }))
 
+vi.mock('@/lib/automations/events', () => ({
+  queueTimeBasedRuns: async () => 0,
+  runAutomationEvents: async () => 0,
+}))
+
 vi.mock('@/lib/admin/account-blocked', () => ({
   blockedAccountIds: async (_db: unknown, ids: string[]) =>
     new Set(ids.filter((id) => h.blocked.has(id))),

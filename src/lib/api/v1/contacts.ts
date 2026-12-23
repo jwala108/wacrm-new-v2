@@ -9,7 +9,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe';
+import { findExistingContact, isUniqueViolation, restoreIfTrashed } from '@/lib/contacts/dedupe';
 import { resolveImportTagIds } from '@/lib/contacts/resolve-import-tags';
 import { addContactTagAndDispatch } from '@/lib/contacts/tag-events';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
@@ -131,7 +131,10 @@ export async function findOrCreateContact(
   }
 
   const existing = await findExistingContact(db, accountId, sanitized);
-  if (existing) return { id: existing.id, created: false };
+  if (existing) {
+    await restoreIfTrashed(db, existing);
+    return { id: existing.id, created: false };
+  }
 
   const { data: created, error } = await db
     .from('contacts')
@@ -276,6 +279,7 @@ export async function getContactById(
     .select(CONTACT_SELECT)
     .eq('id', contactId)
     .eq('account_id', accountId)
+    .is('deleted_at', null)
     .maybeSingle();
   if (error || !data) return null;
   return serializeContact(data as Record<string, unknown>);

@@ -288,10 +288,37 @@ describe("validateTriggerForActivation", () => {
 
   it("requires schedule on time_based triggers", () => {
     expect(validateTriggerForActivation("time_based", {})).toEqual([
-      { path: "trigger.schedule", message: "schedule is required" },
+      {
+        path: "trigger.schedule",
+        message: "Choose the days, the time and which contacts it is for",
+      },
     ]);
     expect(
-      validateTriggerForActivation("time_based", { schedule: "0 9 * * *" }),
+      validateTriggerForActivation("time_based", {
+        days: [1, 3],
+        time: "10:00",
+        timezone: "Asia/Kolkata",
+        audience: "tag",
+        audience_id: "11111111-1111-1111-1111-111111111111",
+      }),
+    ).toEqual([]);
+  });
+
+  it("wants a template once WhatsApp's 24 hours are over", () => {
+    const wait = (amount: number, unit: string) => ({
+      step_type: "wait",
+      step_config: { amount, unit },
+    });
+    const text = { step_type: "send_message", step_config: { text: "hi" } };
+    const paths = (steps: Parameters<typeof validateStepsForActivation>[0], trigger?: string) =>
+      validateStepsForActivation(steps, trigger).map((i) => i.path);
+
+    expect(paths([wait(23, "hours"), text])).toEqual([]);
+    expect(paths([wait(1, "days"), text])).toEqual(["steps[1].window"]);
+    expect(paths([wait(12, "hours"), wait(12, "hours"), text])).toEqual(["steps[2].window"]);
+    expect(paths([text], "time_based")).toEqual(["steps[0].window"]);
+    expect(
+      paths([wait(2, "days"), { step_type: "send_template", step_config: { template_name: "t" } }]),
     ).toEqual([]);
   });
 

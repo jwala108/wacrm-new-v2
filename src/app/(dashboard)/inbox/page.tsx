@@ -541,6 +541,16 @@ function InboxPageInner() {
     [conversations, handleSelectConversation, t],
   );
 
+  const [jumpTo, setJumpTo] = useState<{ conversationId: string; messageId: string } | null>(null);
+  const handleOpenMessage = useCallback(
+    (conversationId: string, messageId: string) => {
+      setJumpTo({ conversationId, messageId });
+      void handleConversationReady(conversationId);
+    },
+    [handleConversationReady],
+  );
+  const handleJumped = useCallback(() => setJumpTo(null), []);
+
   // Mobile "back" — deselect the conversation so the list pane comes
   // back. Also clears the ?c= param so a refresh lands on the list
   // instead of re-opening the thread the user just backed out of.
@@ -650,6 +660,7 @@ function InboxPageInner() {
             resyncToken={resyncToken}
             initialFilter={parseInboxFilter(searchParams.get("filter"))}
             onNewConversation={handleOpenNewConversation}
+            onOpenMessage={handleOpenMessage}
           />
         </div>
 
@@ -682,6 +693,8 @@ function InboxPageInner() {
             onBack={handleCloseConversation}
             resyncToken={resyncToken}
             onRefresh={handleManualRefresh}
+            jumpTo={jumpTo}
+            onJumped={handleJumped}
             contactPanelOpen={contactPanelOpen}
             onToggleContactPanel={handleToggleContactPanel}
           />

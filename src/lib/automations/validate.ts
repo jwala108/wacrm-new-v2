@@ -1,6 +1,7 @@
 import type { AutomationTriggerType } from '@/types'
 import { validateInteractivePayload } from '@/lib/whatsapp/interactive'
 import { getT } from '@/lib/i18n/translate'
+import { isTimeBasedConfig } from './schedule'
 import { isValidTimeZone } from './time-of-day'
 
 const t = getT('Validation.automations')
@@ -31,7 +32,10 @@ interface StepLike {
   branches?: { yes?: StepLike[]; no?: StepLike[] }
 }
 
-export function validateStepsForActivation(steps: StepLike[]): ValidationIssue[] {
+export function validateStepsForActivation(
+  steps: StepLike[],
+  triggerType?: AutomationTriggerType | string,
+): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   if (!Array.isArray(steps) || steps.length === 0) {
     issues.push({
@@ -41,7 +45,45 @@ export function validateStepsForActivation(steps: StepLike[]): ValidationIssue[]
     return issues
   }
   walk(steps, '', issues)
+  // A timed run is not an answer to anything, so no window is open.
+  checkReplyWindow(steps, '', triggerType === 'time_based' ? Infinity : 0, issues)
   return issues
+}
+
+const REPLY_WINDOW_MINUTES = 24 * 60
+const MINUTES_PER_UNIT: Record<string, number> = { minutes: 1, hours: 60, days: 24 * 60 }
+
+/**
+ * WhatsApp takes a free-form message only within 24 hours of the
+ * customer's last one; after that it must be a template. Follows the
+ * waits and returns how long it has been when the steps end.
+ */
+function checkReplyWindow(
+  steps: StepLike[],
+  prefix: string,
+  minutesSinceCustomer: number,
+  issues: ValidationIssue[],
+): number {
+  let minutes = minutesSinceCustomer
+  steps.forEach((step, i) => {
+    const path = `${prefix}steps[${i}]`
+    const c = step.step_config ?? {}
+    if (step.step_type === 'wait') {
+      minutes += (Number(c.amount) || 0) * (MINUTES_PER_UNIT[String(c.unit)] ?? 0)
+    } else if (step.step_type === 'condition' && step.branches) {
+      minutes = Math.max(
+        checkReplyWindow(step.branches.yes ?? [], `${path}.yes.`, minutes, issues),
+        checkReplyWindow(step.branches.no ?? [], `${path}.no.`, minutes, issues),
+      )
+    } else if (['send_message', 'send_buttons', 'send_list'].includes(step.step_type)) {
+      if (minutes >= REPLY_WINDOW_MINUTES) {
+        issues.push({ path: `${path}.window`, message: t('windowNeedsTemplate') })
+      }
+      // The run only goes on once the customer answered.
+      if (c.wait_for_reply === true) minutes = 0
+    }
+  })
+  return minutes
 }
 
 function walk(steps: StepLike[], prefix: string, issues: ValidationIssue[]): void {
@@ -196,7 +238,7 @@ export function validateTriggerForActivation(
       })
     }
   } else if (triggerType === 'time_based') {
-    if (!nonEmpty(cfg.schedule)) {
+    if (!isTimeBasedConfig(cfg)) {
       issues.push({ path: 'trigger.schedule', message: t('scheduleRequired') })
     }
   } else if (triggerType === 'tag_added') {

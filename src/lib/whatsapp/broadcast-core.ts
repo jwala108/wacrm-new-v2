@@ -28,6 +28,7 @@ import {
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import type { MessageTemplate } from '@/types';
 import { findOrCreateContact } from '@/lib/api/v1/contacts';
+import { chunk } from '@/lib/supabase/paged-query';
 
 /** Thrown by createBroadcast on a caller-visible failure; route maps it. */
 export class BroadcastError extends Error {
@@ -55,7 +56,7 @@ export interface CreateBroadcastParams {
   recipients: BroadcastRecipientInput[];
 }
 
-interface PlannedRecipient {
+export interface PlannedRecipient {
   recipientRowId: string;
   phone: string;
   params: string[];
@@ -69,6 +70,8 @@ export interface BroadcastPlan {
   phoneNumberId: string;
   accessToken: string;
   templateRow: MessageTemplate | null;
+  /** Media for an image / video / document header. */
+  headerMediaUrl?: string | null;
   planned: PlannedRecipient[];
   /** Phones rejected up front (invalid E.164) — counted as failed. */
   rejected: number;
@@ -269,56 +272,115 @@ export async function deliverBroadcast(
   db: SupabaseClient,
   plan: BroadcastPlan
 ): Promise<void> {
-  for (const recipient of plan.planned) {
-    const variants = phoneVariants(recipient.phone);
-    let sentMessageId: string | null = null;
-    let lastError: string | null = null;
-
-    for (const variant of variants) {
-      try {
-        const result = await sendTemplateMessage({
-          phoneNumberId: plan.phoneNumberId,
-          accessToken: plan.accessToken,
-          to: variant,
-          accountId: plan.accountId,
-          templateName: plan.templateName,
-          language: plan.templateLanguage,
-          template: plan.templateRow ?? undefined,
-          params: recipient.params,
-        });
-        sentMessageId = result.messageId;
-        lastError = null;
-        break;
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Unknown error';
-        lastError = message;
-        // Only a "recipient not allowed" error is worth another variant.
-        if (!isRecipientNotAllowedError(message)) break;
-      }
-    }
-
-    if (sentMessageId) {
-      await db
-        .from('broadcast_recipients')
-        .update({
-          status: 'sent',
-          sent_at: new Date().toISOString(),
-          whatsapp_message_id: sentMessageId,
-          error_message: null,
-        })
-        .eq('id', recipient.recipientRowId);
-    } else {
-      await db
-        .from('broadcast_recipients')
-        .update({
-          status: 'failed',
-          error_message: lastError || 'Unknown error',
-        })
-        .eq('id', recipient.recipientRowId);
+  for (const slice of chunk(plan.planned)) {
+    for (const recipient of await withoutUnreachable(db, slice)) {
+      await deliverToRecipient(db, plan, recipient);
     }
   }
 
   await finalizeBroadcastStatus(db, plan.broadcastId);
+}
+
+/**
+ * Drop the recipients who opted out or were deleted since the broadcast
+ * was made, and mark their rows 'skipped'. Asked right before sending,
+ * because a broadcast can wait days for its time.
+ */
+export async function withoutUnreachable(
+  db: SupabaseClient,
+  recipients: PlannedRecipient[]
+): Promise<PlannedRecipient[]> {
+  if (recipients.length === 0) return [];
+  const { data, error } = await db
+    .from('broadcast_recipients')
+    .select('id, contact:contacts(opted_out_at, deleted_at)')
+    .in(
+      'id',
+      recipients.map((r) => r.recipientRowId)
+    );
+  if (error) {
+    // Not knowing who opted out is a reason not to send.
+    throw new Error(`Failed to check opt-outs: ${error.message}`);
+  }
+
+  const optedOut: string[] = [];
+  const deleted: string[] = [];
+  for (const row of (data ?? []) as unknown as ReachabilityRow[]) {
+    const contact = Array.isArray(row.contact) ? row.contact[0] : row.contact;
+    if (contact?.deleted_at) deleted.push(row.id);
+    else if (contact?.opted_out_at) optedOut.push(row.id);
+  }
+  for (const [ids, reason] of [
+    [optedOut, 'Opted out'],
+    [deleted, 'Contact deleted'],
+  ] as const) {
+    if (ids.length === 0) continue;
+    await db
+      .from('broadcast_recipients')
+      .update({ status: 'skipped', error_message: reason })
+      .in('id', ids);
+  }
+  const skipped = new Set([...optedOut, ...deleted]);
+  return recipients.filter((r) => !skipped.has(r.recipientRowId));
+}
+
+interface ReachabilityRow {
+  id: string;
+  contact: Reachability | Reachability[] | null;
+}
+interface Reachability {
+  opted_out_at: string | null;
+  deleted_at: string | null;
+}
+
+/** Send one recipient's template and stamp the row with the outcome. */
+export async function deliverToRecipient(
+  db: SupabaseClient,
+  plan: BroadcastPlan,
+  recipient: PlannedRecipient
+): Promise<void> {
+  let sentMessageId: string | null = null;
+  let lastError: string | null = null;
+
+  for (const variant of phoneVariants(recipient.phone)) {
+    try {
+      const result = await sendTemplateMessage({
+        phoneNumberId: plan.phoneNumberId,
+        accessToken: plan.accessToken,
+        to: variant,
+        accountId: plan.accountId,
+        templateName: plan.templateName,
+        language: plan.templateLanguage,
+        template: plan.templateRow ?? undefined,
+        params: recipient.params,
+        ...(plan.headerMediaUrl
+          ? { messageParams: { headerMediaUrl: plan.headerMediaUrl } }
+          : {}),
+      });
+      sentMessageId = result.messageId;
+      lastError = null;
+      break;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      lastError = message;
+      // Only a "recipient not allowed" error is worth another variant.
+      if (!isRecipientNotAllowedError(message)) break;
+    }
+  }
+
+  await db
+    .from('broadcast_recipients')
+    .update(
+      sentMessageId
+        ? {
+            status: 'sent',
+            sent_at: new Date().toISOString(),
+            whatsapp_message_id: sentMessageId,
+            error_message: null,
+          }
+        : { status: 'failed', error_message: lastError || 'Unknown error' }
+    )
+    .eq('id', recipient.recipientRowId);
 }
 
 /**

@@ -233,7 +233,7 @@ export async function sendMessageToConversation(
     .eq('account_id', accountId)
     .single();
 
-  if (convError || !conversation) {
+  if (convError || !conversation || conversation.trashed_at) {
     throw new SendMessageError('not_found', 'Conversation not found', 404);
   }
 

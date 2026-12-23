@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { countAudience, type AudienceConfig } from '@/lib/broadcast-audience';
+import { measureAudience, type AudienceConfig, type AudienceSize } from '@/lib/broadcast-audience';
+import { nextFullHour, toLocalInput } from '@/lib/local-datetime';
 import { phoneCountryOptions } from '@/lib/contacts/phone-country';
 import { createClient } from '@/lib/supabase/client';
 import { MessageTemplate } from '@/types';
@@ -16,7 +17,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { ArrowLeft, Send, Loader2, Users, Save } from 'lucide-react';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { ArrowLeft, CalendarClock, Send, Loader2, Users, Save } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 interface Step4Props {
@@ -24,7 +26,7 @@ interface Step4Props {
   onNameChange: (name: string) => void;
   template: MessageTemplate;
   audience: AudienceConfig;
-  onSend: () => void;
+  onSend: (scheduledAt: Date | null) => void;
   onSaveDraft?: () => void;
   onBack: () => void;
   isProcessing: boolean;
@@ -45,16 +47,20 @@ export function Step4ScheduleSend({
   const t = useTranslations('Broadcasts.wizard');
   const locale = useLocale();
   const [showConfirm, setShowConfirm] = useState(false);
-  const [estimatedReach, setEstimatedReach] = useState<number>(0);
+  const [size, setSize] = useState<AudienceSize>({ reach: 0, optedOut: 0 });
+  const [when, setWhen] = useState<'now' | 'later'>('now');
+  const [laterAt, setLaterAt] = useState(() => toLocalInput(nextFullHour()));
   const [loadingReach, setLoadingReach] = useState(true);
 
   useEffect(() => {
     async function calculateReach() {
       setLoadingReach(true);
       try {
-        setEstimatedReach((await countAudience(createClient(), audience)) ?? 0);
+        setSize(
+          (await measureAudience(createClient(), audience)) ?? { reach: 0, optedOut: 0 },
+        );
       } catch {
-        setEstimatedReach(0);
+        setSize({ reach: 0, optedOut: 0 });
       } finally {
         setLoadingReach(false);
       }
@@ -71,6 +77,13 @@ export function Step4ScheduleSend({
         : audience.type === 'csv'
           ? t('scheduleSend.audienceCsv')
           : t('scheduleSend.audienceField');
+
+  const scheduledAt = when === 'later' && laterAt ? new Date(laterAt) : null;
+  const whenText = scheduledAt?.toLocaleString(locale, { dateStyle: 'full', timeStyle: 'short' });
+  const canSend =
+    Boolean(name.trim()) && !isProcessing && (when === 'now' || scheduledAt !== null);
+  const sendLabel = t(when === 'later' ? 'scheduleSend.schedule' : 'scheduleSend.sendNow');
+  const SendIcon = when === 'later' ? CalendarClock : Send;
 
   const countryLabel = audience.countryCode
     ? phoneCountryOptions(locale).find(
@@ -121,10 +134,15 @@ export function Step4ScheduleSend({
               ) : (
                 <>
                   <Users className="h-3.5 w-3.5 text-primary" />
-                  <p className="font-medium text-foreground">{estimatedReach.toLocaleString()}</p>
+                  <p className="font-medium text-foreground">{size.reach.toLocaleString()}</p>
                 </>
               )}
             </div>
+            {!loadingReach && size.optedOut > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {t('scheduleSend.optedOut', { count: size.optedOut })}
+              </p>
+            )}
           </div>
           <div>
             <p className="text-xs text-muted-foreground">{t('scheduleSend.language')}</p>
@@ -133,13 +151,44 @@ export function Step4ScheduleSend({
         </div>
       </div>
 
+      {/* When */}
+      <div className="space-y-3 rounded-xl border border-border bg-card/50 p-4">
+        <p className="text-sm font-medium text-foreground">{t('scheduleSend.when')}</p>
+        <RadioGroup
+          value={when}
+          onValueChange={(value) => setWhen(value as 'now' | 'later')}
+          className="gap-2"
+        >
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+            <RadioGroupItem value="now" />
+            {t('scheduleSend.whenNow')}
+          </label>
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+            <RadioGroupItem value="later" />
+            {t('scheduleSend.whenLater')}
+          </label>
+        </RadioGroup>
+        {when === 'later' && (
+          <div className="space-y-1.5 pl-6">
+            <Input
+              type="datetime-local"
+              aria-label={t('scheduleSend.whenLater')}
+              value={laterAt}
+              onChange={(e) => setLaterAt(e.target.value)}
+              className="w-60 border-border bg-muted text-foreground"
+            />
+            <p className="text-xs text-muted-foreground">{t('scheduleSend.whenHint')}</p>
+          </div>
+        )}
+      </div>
+
       {/* Processing overlay */}
       {isProcessing && (
         <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              <p className="text-sm font-medium text-foreground">{t('scheduleSend.sending')}</p>
+              <p className="text-sm font-medium text-foreground">{t('scheduleSend.preparing')}</p>
             </div>
             <span className="text-xs font-medium text-primary">{progress}%</span>
           </div>
@@ -180,21 +229,22 @@ export function Step4ScheduleSend({
           <DialogTrigger
             render={
               <Button
-                disabled={!name.trim() || isProcessing}
+                disabled={!canSend}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               />
             }
           >
-            <Send className="h-4 w-4" />
-            {t('scheduleSend.sendNow')}
+            <SendIcon className="h-4 w-4" />
+            {sendLabel}
           </DialogTrigger>
           <DialogContent className="border-border bg-popover sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="text-popover-foreground">{t('scheduleSend.confirmTitle')}</DialogTitle>
               <DialogDescription className="text-muted-foreground">
-                {t.rich('scheduleSend.confirmDesc', {
-                  count: estimatedReach,
+                {t.rich(whenText ? 'scheduleSend.confirmDescLater' : 'scheduleSend.confirmDesc', {
+                  count: size.reach,
                   template: template.name,
+                  when: whenText ?? '',
                   b: (chunks) => (
                     <span className="font-medium text-popover-foreground">{chunks}</span>
                   ),
@@ -212,12 +262,12 @@ export function Step4ScheduleSend({
               <Button
                 onClick={() => {
                   setShowConfirm(false);
-                  onSend();
+                  onSend(scheduledAt);
                 }}
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
-                <Send className="h-4 w-4" />
-                {t('scheduleSend.sendNow')}
+                <SendIcon className="h-4 w-4" />
+                {sendLabel}
               </Button>
             </DialogFooter>
           </DialogContent>

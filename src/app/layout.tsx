@@ -39,7 +39,9 @@ const metadata: Metadata = {
   },
   icons: {
     icon: [{ url: "/icon" }],
+    apple: [{ url: "/icons/apple-touch-icon.png" }],
   },
+  appleWebApp: { capable: true, title: "WACRM" },
   formatDetection: {
     email: false,
     address: false,

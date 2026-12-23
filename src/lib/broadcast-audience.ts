@@ -5,6 +5,7 @@ import {
   phoneCountryLikePattern,
   phoneMatchesCountry,
 } from '@/lib/contacts/phone-country';
+import { normalizeKey } from '@/lib/contacts/dedupe';
 import { fetchAllInChunks, fetchAllPages } from '@/lib/supabase/paged-query';
 import type { Contact } from '@/types';
 
@@ -142,6 +143,21 @@ async function fetchCountryFilter(
   return pattern ? fetchCountryContactIds(db, pattern) : null;
 }
 
+/** Contacts who opted out of marketing, id to normalized phone. */
+function fetchOptedOut(db: SupabaseClient): Promise<Map<string, string>> {
+  return withContext('opted-out contacts', async () => {
+    const rows = await fetchAllPages<{ id: string; phone_normalized: string }>((from, to) =>
+      db
+        .from('contacts')
+        .select('id, phone_normalized')
+        .not('opted_out_at', 'is', null)
+        .order('id')
+        .range(from, to),
+    );
+    return new Map(rows.map((row) => [row.id, row.phone_normalized]));
+  });
+}
+
 async function fetchExcludedIds(
   db: SupabaseClient,
   audience: AudienceConfig,
@@ -178,7 +194,7 @@ export async function resolveAudienceContacts(
 ): Promise<Contact[]> {
   if (hasUnknownCountry(audience)) return [];
   const excluded = await fetchExcludedIds(db, audience);
-  const keep = (contact: Contact) => !excluded.has(contact.id);
+  const keep = (contact: Contact) => !excluded.has(contact.id) && !contact.opted_out_at;
 
   if (audience.type === 'all') {
     const pattern = phoneCountryLikePattern(audience.countryCode);
@@ -197,50 +213,65 @@ export async function resolveAudienceContacts(
     (id) => !excluded.has(id) && (!inCountry || inCountry.has(id)),
   );
   if (wanted.length === 0) return [];
-  return fetchContactsByIds(db, wanted);
+  return (await fetchContactsByIds(db, wanted)).filter(keep);
 }
 
-export async function countAudience(
+export interface AudienceSize {
+  /** How many will get the broadcast. */
+  reach: number;
+  /** How many match but opted out, so they are left out. */
+  optedOut: number;
+}
+
+function sizeOf(ids: Iterable<string>, optedOut: Map<string, string>): AudienceSize {
+  const size = { reach: 0, optedOut: 0 };
+  for (const id of ids) {
+    if (optedOut.has(id)) size.optedOut++;
+    else size.reach++;
+  }
+  return size;
+}
+
+/** Null while the audience is not fully chosen. */
+export async function measureAudience(
   db: SupabaseClient,
   audience: AudienceConfig,
-): Promise<number | null> {
-  if (hasUnknownCountry(audience)) return 0;
+): Promise<AudienceSize | null> {
+  if (hasUnknownCountry(audience)) return { reach: 0, optedOut: 0 };
 
   if (audience.type === 'csv') {
-    return audience.csvContacts && audience.csvContacts.length > 0
-      ? csvRowsInCountry(audience).length
-      : null;
-  }
-
-  if (audience.type === 'all' && phoneCountryLikePattern(audience.countryCode)) {
-    const inCountry = await fetchCountryFilter(db, audience);
-    const excluded = await fetchExcludedIds(db, audience);
-    let size = 0;
-    for (const id of inCountry ?? []) if (!excluded.has(id)) size++;
-    return size;
-  }
-
-  if (audience.type === 'all') {
-    const { count, error } = await db
-      .from('contacts')
-      .select('id', { count: 'exact', head: true });
-    if (error) throw new Error(`Failed to count contacts: ${error.message}`);
-    const total = count ?? 0;
-    const excluded = await fetchExcludedIds(db, audience);
-    return Math.max(0, total - excluded.size);
+    if (!audience.csvContacts || audience.csvContacts.length === 0) return null;
+    const phones = new Set((await fetchOptedOut(db)).values());
+    const rows = csvRowsInCountry(audience);
+    const optedOut = rows.filter((row) => phones.has(normalizeKey(row.phone))).length;
+    return { reach: rows.length - optedOut, optedOut };
   }
 
   if (audience.type === 'custom_field' && !audience.customField?.value) {
     return null;
   }
 
+  const excluded = await fetchExcludedIds(db, audience);
+
+  if (audience.type === 'all') {
+    const optedOut = await fetchOptedOut(db);
+    const inCountry = await fetchCountryFilter(db, audience);
+    if (inCountry) {
+      return sizeOf([...inCountry].filter((id) => !excluded.has(id)), optedOut);
+    }
+    const { count, error } = await db
+      .from('contacts')
+      .select('id', { count: 'exact', head: true });
+    if (error) throw new Error(`Failed to count contacts: ${error.message}`);
+    const left = [...optedOut.keys()].filter((id) => !excluded.has(id)).length;
+    return { reach: Math.max(0, (count ?? 0) - excluded.size - left), optedOut: left };
+  }
+
   const ids = await fetchAudienceContactIds(db, audience);
   if (!ids) return null;
-  const excluded = await fetchExcludedIds(db, audience);
   const inCountry = await fetchCountryFilter(db, audience);
-  let size = 0;
-  for (const id of ids) {
-    if (!excluded.has(id) && (!inCountry || inCountry.has(id))) size++;
-  }
-  return size;
+  return sizeOf(
+    [...ids].filter((id) => !excluded.has(id) && (!inCountry || inCountry.has(id))),
+    await fetchOptedOut(db),
+  );
 }

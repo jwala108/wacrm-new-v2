@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationsAccountFilter } from "@/lib/notifications/unread-count";
 import type { Notification } from "@/types";
-import { Bell, BotOff, CheckCheck, Hand, Loader2, UserPlus } from "lucide-react";
+import { Bell, BotOff, CalendarClock, ClipboardList, CheckCheck, Hand, Loader2, UserPlus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,8 @@ const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   conversation_assigned: UserPlus,
   ai_handover: Hand,
   ai_failed: BotOff,
+  task_due: CalendarClock,
+  task_assigned: ClipboardList,
 };
 
 export default function NotificationsPage() {
@@ -148,6 +150,8 @@ export default function NotificationsPage() {
       if (!n.read_at) markRead(n.id);
       if (n.conversation_id) {
         router.push(`/inbox?c=${n.conversation_id}`);
+      } else if (n.task_id) {
+        router.push("/tasks");
       }
     },
     [markRead, router],

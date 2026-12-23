@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
-  countAudience,
+  measureAudience,
   resolveAudienceContacts,
   type AudienceConfig,
 } from './broadcast-audience';
@@ -40,6 +40,10 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
         },
         eq(col: string, value: unknown) {
           filters.push((row) => row[col] === value);
+          return builder;
+        },
+        not(col: string, _op: string, value: unknown) {
+          filters.push((row) => (row[col] ?? null) !== value);
           return builder;
         },
         neq(col: string, value: unknown) {
@@ -131,6 +135,9 @@ function tagRows(contactRows: Row[], tagId: string, prefix: string): Row[] {
   }));
 }
 
+const reachOf = async (db: SupabaseClient, audience: AudienceConfig) =>
+  (await measureAudience(db, audience))?.reach ?? null;
+
 const noCsv = async (): Promise<Contact[]> => [];
 
 function contactsWithPhones(phones: string[], offset = 0): Row[] {
@@ -166,7 +173,7 @@ describe('country audience filter', () => {
     const resolved = await resolveAudienceContacts(db, audience, noCsv);
     expect(resolved).toHaveLength(700);
     expect(resolved.every((c) => c.phone.startsWith('+91'))).toBe(true);
-    expect(await countAudience(db, audience)).toBe(resolved.length);
+    expect(await reachOf(db, audience)).toBe(resolved.length);
   });
 
   it('does not match +4x numbers for +44', async () => {
@@ -176,7 +183,7 @@ describe('country audience filter', () => {
     expect(new Set(resolved.map((c) => c.id))).toEqual(
       new Set(inUk.map((c) => c.id)),
     );
-    expect(await countAudience(db, audience)).toBe(700);
+    expect(await reachOf(db, audience)).toBe(700);
   });
 
   it('intersects a tag audience and its excludes with the country', async () => {
@@ -196,7 +203,7 @@ describe('country audience filter', () => {
     const resolved = await resolveAudienceContacts(db, audience, noCsv);
     expect(resolved).toHaveLength(450);
     expect(resolved.every((c) => c.phone.startsWith('+91'))).toBe(true);
-    expect(await countAudience(db, audience)).toBe(450);
+    expect(await reachOf(db, audience)).toBe(450);
   });
 
   it('applies excludes to "all" within the country', async () => {
@@ -214,7 +221,7 @@ describe('country audience filter', () => {
     };
     const resolved = await resolveAudienceContacts(db, audience, noCsv);
     expect(resolved).toHaveLength(600);
-    expect(await countAudience(db, audience)).toBe(600);
+    expect(await reachOf(db, audience)).toBe(600);
   });
 
   it('filters CSV rows before resolving them', async () => {
@@ -235,14 +242,14 @@ describe('country audience filter', () => {
     });
     expect(seen).toEqual(['14155551212']);
     expect(resolved).toHaveLength(1);
-    expect(await countAudience(db, audience)).toBe(1);
+    expect(await reachOf(db, audience)).toBe(1);
   });
 
   it('resolves nobody for an unknown calling code instead of everyone', async () => {
     const { db, requests } = cappedPostgrest({ contacts: all });
     const audience: AudienceConfig = { type: 'all', countryCode: '4' };
     expect(await resolveAudienceContacts(db, audience, noCsv)).toEqual([]);
-    expect(await countAudience(db, audience)).toBe(0);
+    expect(await reachOf(db, audience)).toBe(0);
     expect(requests).toHaveLength(0);
   });
 });
@@ -420,11 +427,13 @@ describe('resolveAudienceContacts', () => {
   });
 });
 
-describe('countAudience', () => {
+describe('measureAudience', () => {
   it('counts "all" with a head request', async () => {
     const { db, requests } = cappedPostgrest({ contacts: contacts(2812) });
-    expect(await countAudience(db, { type: 'all' })).toBe(2812);
-    expect(requests).toEqual([{ table: 'contacts', inValues: 0, head: true }]);
+    expect(await reachOf(db, { type: 'all' })).toBe(2812);
+    // One for everyone, one for those who opted out.
+    expect(requests).toHaveLength(2);
+    expect(requests).toContainEqual({ table: 'contacts', inValues: 0, head: true });
   });
 
   it('subtracts a large exclude list from "all"', async () => {
@@ -434,7 +443,7 @@ describe('countAudience', () => {
       contact_tags: tagRows(all.slice(0, 1700), 'tag-optout', 'x'),
     });
     expect(
-      await countAudience(db, { type: 'all', excludeTagIds: ['tag-optout'] }),
+      await reachOf(db, { type: 'all', excludeTagIds: ['tag-optout'] }),
     ).toBe(900);
   });
 
@@ -447,11 +456,11 @@ describe('countAudience', () => {
         ...tagRows(all.slice(0, 1100), 'tag-optout', 'x'),
       ],
     });
-    expect(await countAudience(db, { type: 'tags', tagIds: ['tag-big'] })).toBe(
+    expect(await reachOf(db, { type: 'tags', tagIds: ['tag-big'] })).toBe(
       2812,
     );
     expect(
-      await countAudience(db, {
+      await reachOf(db, {
         type: 'tags',
         tagIds: ['tag-big'],
         excludeTagIds: ['tag-optout'],
@@ -470,32 +479,53 @@ describe('countAudience', () => {
       })),
     });
     expect(
-      await countAudience(db, {
+      await reachOf(db, {
         type: 'custom_field',
         customField: { fieldId: 'f', operator: 'contains', value: 'gold' },
       }),
     ).toBe(1500);
   });
 
-  it('counts CSV rows without a query', async () => {
+  it('counts CSV rows, asking only who opted out', async () => {
     const { db, requests } = cappedPostgrest({});
     const audience: AudienceConfig = {
       type: 'csv',
       csvContacts: [{ phone: '+1' }, { phone: '+2' }],
     };
-    expect(await countAudience(db, audience)).toBe(2);
-    expect(requests).toHaveLength(0);
+    expect(await reachOf(db, audience)).toBe(2);
+    expect(requests).toHaveLength(1);
   });
 
   it('returns null for a partially configured audience', async () => {
     const { db } = cappedPostgrest({});
-    expect(await countAudience(db, { type: 'tags', tagIds: [] })).toBeNull();
+    expect(await reachOf(db, { type: 'tags', tagIds: [] })).toBeNull();
     expect(
-      await countAudience(db, {
+      await reachOf(db, {
         type: 'custom_field',
         customField: { fieldId: 'f', operator: 'is', value: '' },
       }),
     ).toBeNull();
-    expect(await countAudience(db, { type: 'csv' })).toBeNull();
+    expect(await reachOf(db, { type: 'csv' })).toBeNull();
+  });
+
+  it('leaves out contacts who opted out, and says how many', async () => {
+    const people = contactsWithPhones(['+919000000001', '+919000000002', '+919000000003']);
+    people[1].opted_out_at = '2026-12-23T10:00:00Z';
+    const { db } = cappedPostgrest({
+      contacts: people,
+      contact_tags: tagRows(people, 'tag-1', 't'),
+    });
+    const csvContacts = people.map((c) => ({ phone: String(c.phone) }));
+    const audiences: AudienceConfig[] = [
+      { type: 'all' },
+      { type: 'all', countryCode: '91' },
+      { type: 'tags', tagIds: ['tag-1'] },
+      { type: 'csv', csvContacts },
+    ];
+    for (const audience of audiences) {
+      expect(await measureAudience(db, audience)).toEqual({ reach: 2, optedOut: 1 });
+      const resolved = await resolveAudienceContacts(db, audience, async () => people as unknown as Contact[]);
+      expect(resolved.map((c) => c.id)).toEqual([people[0].id, people[2].id]);
+    }
   });
 });

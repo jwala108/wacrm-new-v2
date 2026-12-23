@@ -239,6 +239,11 @@ export function ImportModal({
 
       // 2) Skip numbers already in this account. One read of the
       //    generated `phone_normalized` column (migration 022) → Set.
+      //    Numbers in the Trash come back first: they are contacts again.
+      const { error: restoreError } = await supabase.rpc('restore_contacts_by_phone', {
+        p_phones: unique.map((row) => normalizeKey(row.phone)),
+      });
+      if (restoreError) throw restoreError;
       const { data: existingRows } = await supabase
         .from('contacts')
         .select('phone_normalized')

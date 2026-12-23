@@ -10,6 +10,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { unsubscribeFromPush } from "@/lib/push/client";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
@@ -408,6 +409,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     const supabase = createClient();
+    // This device must not go on showing one person's alerts to the next.
+    await unsubscribeFromPush().catch(() => {});
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);

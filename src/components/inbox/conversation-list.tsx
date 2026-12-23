@@ -14,6 +14,7 @@ import { Search, ChevronDown, X, SquarePen } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
+import { MessageSearchResults } from "@/components/inbox/message-search-results";
 import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
@@ -40,6 +41,8 @@ interface ConversationListProps {
   resyncToken?: number;
   initialFilter?: InboxFilter;
   onNewConversation?: () => void;
+  /** Opens the chat at a message found by the search. */
+  onOpenMessage: (conversationId: string, messageId: string) => void;
 }
 
 const STATUS_COLORS: Record<ConversationStatus, string> = {
@@ -57,6 +60,7 @@ export function ConversationList({
   resyncToken = 0,
   initialFilter = "all",
   onNewConversation,
+  onOpenMessage,
 }: ConversationListProps) {
   const t = useTranslations("Inbox.conversationList");
   const tGate = useTranslations("GatedButton");
@@ -428,7 +432,7 @@ export function ConversationList({
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="px-4 py-12 text-center">
+          <div className={cn("px-4 text-center", search.trim() ? "py-6" : "py-12")}>
             <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
           </div>
         ) : (
@@ -444,6 +448,7 @@ export function ConversationList({
             ))}
           </div>
         )}
+        <MessageSearchResults query={search} onOpen={onOpenMessage} />
       </ScrollArea>
     </div>
   );

@@ -272,7 +272,7 @@ export async function dispatchInboundToAiReply(
 /**
  * Give the chat to the team: pause the agent here (until someone
  * resumes it or the waiting time is over), leave an internal note, tell the
- * customer, and route the chat to the chosen person. Assigning fires
+ * customer, and route the chat to the lead's owner, else the chosen person. Assigning fires
  * `on_conversation_assigned`, which notifies them. No person chosen leaves
  * it in the shared queue and notifies the owners and admins.
  *
@@ -313,10 +313,18 @@ async function handOver(
     console.error('[ai auto-reply] handover message failed:', err)
   }
 
-  if (config.handoffAgentId) {
+  // The lead's own owner knows them best.
+  const { data: contact } = await db
+    .from('contacts')
+    .select('owner_id')
+    .eq('id', args.contactId)
+    .maybeSingle()
+  const takesOver = (contact?.owner_id as string | null | undefined) ?? config.handoffAgentId
+
+  if (takesOver) {
     const { error: assignError } = await db
       .from('conversations')
-      .update({ assigned_agent_id: config.handoffAgentId })
+      .update({ assigned_agent_id: takesOver })
       .eq('id', args.conversationId)
       .is('assigned_agent_id', null)
     if (assignError) console.error('[ai auto-reply] could not assign the chat:', assignError)

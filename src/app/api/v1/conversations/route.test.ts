@@ -9,6 +9,7 @@ function fakeSupabase() {
       mocks.eqCalls.push([column, value]);
       return builder;
     },
+    is: () => builder,
     or: () => builder,
     order: () => builder,
     limit: () => builder,

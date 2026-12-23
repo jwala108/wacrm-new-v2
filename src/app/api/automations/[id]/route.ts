@@ -10,6 +10,7 @@ import {
   validateStepsForActivation,
   validateTriggerForActivation,
 } from '@/lib/automations/validate'
+import { nextRunFor } from '@/lib/automations/schedule'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -113,15 +114,15 @@ export async function PATCH(
   // are still allowed to be incomplete.
   const willBeActive =
     typeof update.is_active === 'boolean' ? update.is_active : existing.is_active
+  const mergedTriggerType = (update.trigger_type ?? existing.trigger_type) as string
+  const mergedTriggerConfig = update.trigger_config ?? existing.trigger_config
   if (willBeActive) {
-    const mergedTriggerType = (update.trigger_type ?? existing.trigger_type) as string
-    const mergedTriggerConfig = update.trigger_config ?? existing.trigger_config
     const mergedSteps = Array.isArray(body.steps)
       ? (body.steps as { step_type: string; step_config: Record<string, unknown> }[])
       : await loadStepsTree(id)
     const issues = [
       ...validateTriggerForActivation(mergedTriggerType, mergedTriggerConfig),
-      ...validateStepsForActivation(mergedSteps),
+      ...validateStepsForActivation(mergedSteps, mergedTriggerType),
     ]
     if (issues.length > 0) {
       return NextResponse.json(
@@ -132,6 +133,10 @@ export async function PATCH(
         { status: 400 },
       )
     }
+  }
+
+  if ('is_active' in update || 'trigger_type' in update || 'trigger_config' in update) {
+    update.next_run_at = nextRunFor(mergedTriggerType, mergedTriggerConfig, willBeActive)
   }
 
   if (Object.keys(update).length > 0) {

@@ -43,7 +43,8 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
-    "admin": "Admin"
+    "admin": "Admin",
+    "tasks": "Tarefas"
   },
   "Header": {
     "dashboard": "Painel",
@@ -60,7 +61,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "tasks": "Tarefas"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -355,7 +357,12 @@
       "noConversations": "Nenhuma conversa encontrada",
       "noMessagesYet": "Nenhuma mensagem ainda",
       "unknown": "Desconhecido",
-      "newMessage": "Nova mensagem"
+      "newMessage": "Nova mensagem",
+      "messagesFound": "Mensagens",
+      "searching": "A procurar…",
+      "searchFailed": "A pesquisa de mensagens não resultou",
+      "noMessagesFound": "Nenhuma mensagem com estas palavras",
+      "us": "Nós"
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -393,7 +400,8 @@
       "assigneeNoLongerMember": "Esse colega não é mais membro desta conta",
       "networkError": "erro de rede",
       "documentFallback": "Documento",
-      "you": "Você"
+      "you": "Você",
+      "jumpFailed": "Não foi possível abrir essa mensagem"
     },
     "sessionTimer": {
       "expired": "Expirada",
@@ -592,7 +600,8 @@
         "createdAt": "Criado em",
         "leadStage": "Etapa",
         "meta": "Meta",
-        "followUp": "Data de acompanhamento"
+        "owner": "Responsável",
+        "nextTask": "Próxima tarefa"
       },
       "loading": "Carregando contatos...",
       "noContactsMatch": "Nenhum contato corresponde aos seus filtros.",
@@ -604,16 +613,16 @@
       "showingPagination": "Mostrando {start}-{end} de {total}",
       "pageCount": "Página {page} de {total}",
       "deleteContactTitle": "Excluir contato",
-      "deleteContactDesc": "Tem certeza de que deseja excluir {name}? Esta ação não pode ser desfeita.",
+      "deleteContactDesc": "{name} e a conversa vão para o lixo. Pode restaurá-los lá durante 30 dias.",
       "cancel": "Cancelar",
       "deleteBtn": "Excluir",
       "deleteBulkTitle": "Excluir contatos",
-      "deleteBulkDesc": "Tem certeza de que deseja excluir os {count} contatos selecionados? Esta ação não pode ser desfeita.",
+      "deleteBulkDesc": "{count} contactos e as respetivas conversas vão para o lixo. Pode restaurá-los lá durante 30 dias.",
       "toastFailedLoad": "Falha ao carregar os contatos",
       "toastFailedDelete": "Falha ao excluir o contato",
-      "toastDeleted": "Contato excluído",
+      "toastDeleted": "Movido para o lixo",
       "toastBulkFailedDelete": "Falha ao excluir os contatos",
-      "toastBulkDeleted": "{count, plural, =1 {# contato excluído} other {# contatos excluídos}}",
+      "toastBulkDeleted": "{count} contactos movidos para o lixo",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Remover o filtro {name}",
       "selectContact": "Selecionar {name}",
@@ -622,7 +631,18 @@
       "sendToMetaResult": "Enviados {sent}, com falha {failed}, ignorados {skipped}",
       "sendToMetaFailed": "Não foi possível enviar para a Meta",
       "sendToMetaDisabled": "Meta Conversions está desligado. Ative em Configurações → Etapas e Meta.",
-      "sendToMetaLimit": "Selecione no máximo 100 contatos"
+      "sendToMetaLimit": "Selecione no máximo 100 contatos",
+      "trashBtn": "Lixo",
+      "exportBtn": "Exportar",
+      "exportAll": "Transferir todos os contactos em CSV",
+      "exportFiltered": "Transferir os contactos filtrados em CSV",
+      "exportFailed": "A exportação não resultou",
+      "assignOwner": "Definir responsável",
+      "noOwner": "Sem responsável",
+      "ownerSaved": "Responsável definido para {count} contactos",
+      "ownerFailed": "Não foi possível guardar o responsável",
+      "optedOut": "Não quer ofertas",
+      "optedOutHint": "Não recebe difusões nem mensagens automáticas"
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -659,7 +679,7 @@
       "phoneNeedsCountryCode": "Inclua o código do país — o número deve começar com + (ex.: +5511999990000)",
       "notAuthenticated": "Não autenticado",
       "notLinkedToAccount": "Seu perfil não está vinculado a uma conta.",
-      "followUpLabel": "Data de acompanhamento"
+      "toastRestored": "Este contacto estava no lixo e voltou, com a conversa"
     },
     "detailView": {
       "tabs": {
@@ -729,8 +749,7 @@
       "toastCustomFieldsFailed": "Falha ao salvar os campos personalizados",
       "toastTemplateSent": "Modelo \"{name}\" enviado",
       "toastTemplateFailed": "Falha ao enviar o modelo: {reason}",
-      "networkError": "erro de rede",
-      "followUpDate": "Data de acompanhamento"
+      "networkError": "erro de rede"
     },
     "importModal": {
       "title": "Importar contatos",
@@ -824,7 +843,8 @@
         "ad_leads": "Leads de anúncios",
         "follow_up": "Leads de anúncios para acompanhar",
         "meta_failed": "Falhas na Meta",
-        "customers": "Clientes"
+        "customers": "Clientes",
+        "my_leads": "Os meus leads"
       },
       "saveView": "Salvar visão",
       "savePrompt": "Nome da visão",
@@ -839,7 +859,47 @@
       "stageKinds": {
         "open": "Aberta",
         "closed": "Fechada"
+      },
+      "owner": "Responsável",
+      "ownerAny": "Qualquer um",
+      "ownerMe": "Eu",
+      "ownerNone": "Ninguém",
+      "offers": "Ofertas",
+      "offersAny": "Todos os contactos",
+      "offersOut": "Não querem ofertas",
+      "offersIn": "Recebem ofertas"
+    },
+    "care": {
+      "owner": "Responsável",
+      "noOwner": "Ninguém",
+      "ownerSaved": "Responsável guardado",
+      "ownerFailed": "Não foi possível guardar o responsável",
+      "optedOut": "Não quer ofertas",
+      "getsOffers": "Recebe ofertas",
+      "optOut": "Parar ofertas",
+      "optIn": "Permitir ofertas de novo",
+      "optOutConfirm": "Parar difusões e mensagens automáticas para este contacto? Pode continuar a conversar.",
+      "optInConfirm": "Permita ofertas de novo apenas se o cliente pediu. Continuar?",
+      "optOutFailed": "Não foi possível guardar",
+      "source": {
+        "keyword": "O cliente escreveu STOP.",
+        "whatsapp": "O cliente desativou as ofertas no WhatsApp.",
+        "manual": "Definido pela sua equipa."
       }
+    },
+    "trash": {
+      "title": "Lixo",
+      "description": "Os contactos eliminados ficam aqui com as conversas durante 30 dias e depois desaparecem de vez.",
+      "empty": "O lixo está vazio.",
+      "loadFailed": "Não foi possível carregar o lixo",
+      "failed": "Não resultou",
+      "deletedOn": "Eliminado em {date} por {by}",
+      "restore": "Restaurar",
+      "purge": "Eliminar {name} de vez",
+      "purgeConfirm": "Eliminar {name} e toda a conversa de vez? Não pode ser anulado.",
+      "restored": "{name} voltou, com a conversa",
+      "purged": "{name} foi eliminado de vez",
+      "more": "Mostrar mais"
     }
   },
   "Pipelines": {
@@ -995,7 +1055,9 @@
       "delivered": "Entregue",
       "read": "Lida",
       "replied": "Respondida",
-      "unknown": "Desconhecido"
+      "unknown": "Desconhecido",
+      "cancelled": "Cancelada",
+      "skipped": "Ignorado"
     },
     "detail": {
       "backToBroadcasts": "Voltar aos disparos",
@@ -1062,8 +1124,8 @@
       "toastFailedDraft": "Falha ao salvar o rascunho: {error}",
       "toastDraftSaved": "Rascunho salvo",
       "broadcastFailed": "Falha no disparo",
-      "toastSendTakenOver": "Outro envio assumiu esta transmissão, então esta aba parou de enviar. Abra a transmissão para acompanhar o progresso.",
-      "toastSendInterrupted": "O envio parou porque a conexão com o servidor caiu. Abra a transmissão e use Retomar envio para enviar aos destinatários restantes. O botão aparece em até 5 minutos."
+      "toastSending": "A sua transmissão está a ser enviada. Pode fechar esta página.",
+      "toastScheduled": "Transmissão agendada"
     },
     "wizard": {
       "next": "Avançar",
@@ -1157,7 +1219,7 @@
       },
       "scheduleSend": {
         "title": "Revisar e enviar",
-        "subtitle": "Dê um nome ao seu disparo e confirme o envio.",
+        "subtitle": "Dê um nome à sua transmissão e escolha quando é enviada.",
         "broadcastName": "Nome do disparo",
         "broadcastNamePlaceholder": "ex.: Promoção de verão",
         "summary": "Resumo",
@@ -1171,14 +1233,20 @@
         "variablesMapped": "{count} associadas",
         "saveDraft": "Salvar como rascunho",
         "sendNow": "Enviar disparo",
-        "sending": "Enviando...",
         "preparing": "Preparando...",
         "progressDesc": "Processando {current} de {total} destinatários...",
         "toastFailedPreview": "Falha ao carregar os dados da pré-visualização",
         "estimatedReach": "Alcance estimado",
         "language": "Idioma",
         "confirmTitle": "Confirmar disparo",
-        "confirmDesc": "Você está prestes a enviar este disparo para <b>{count, number}</b> {count, plural, =1 {contato} other {contatos}} usando o modelo <b>{template}</b>. Esta ação não pode ser desfeita."
+        "confirmDesc": "Você está prestes a enviar este disparo para <b>{count, number}</b> {count, plural, =1 {contato} other {contatos}} usando o modelo <b>{template}</b>. Esta ação não pode ser desfeita.",
+        "when": "Quando deve ser enviada?",
+        "whenNow": "Agora",
+        "whenLater": "Na data e hora que eu escolher",
+        "whenHint": "No seu fuso horário. Os contactos ficam definidos agora; quem cancelar a subscrição antes disso fica de fora.",
+        "schedule": "Agendar transmissão",
+        "optedOut": "{count, plural, =1 {1 contacto cancelou a subscrição e não vai receber} other {{count, number} contactos cancelaram a subscrição e não vão receber}}",
+        "confirmDescLater": "Esta transmissão será enviada a <b>{count, number}</b> {count, plural, =1 {contacto} other {contactos}} com o modelo <b>{template}</b> em <b>{when}</b>. Pode alterá-la ou cancelá-la antes disso."
       }
     },
     "sending": {
@@ -1190,10 +1258,24 @@
       "createBroadcastFailed": "Falha ao criar o disparo: {error}",
       "unknownErrorLower": "erro desconhecido",
       "insertRecipientBatchFailed": "Falha ao inserir o lote de destinatários {batch}: {error}",
-      "fetchRecipientsFailed": "Falha ao buscar os destinatários do disparo",
-      "apiRequestFailed": "Falha na requisição à API de disparo",
-      "noPhoneOnContact": "O contato não tem número de telefone",
-      "unknownError": "Erro desconhecido"
+      "apiRequestFailed": "Falha na requisição à API de disparo"
+    },
+    "schedule": {
+      "scheduledTitle": "Será enviada em {when}",
+      "scheduledHint": "O servidor envia-a sozinho.",
+      "sendingTitle": "A ser enviada agora",
+      "sendingHint": "O servidor está a enviá-la. Pode fechar esta página.",
+      "newTime": "Nova data e hora",
+      "save": "Guardar",
+      "back": "Voltar",
+      "changeTime": "Alterar hora",
+      "sendNow": "Enviar agora",
+      "cancel": "Cancelar transmissão",
+      "stop": "Parar envio",
+      "moved": "Nova hora guardada",
+      "started": "A sua transmissão está a ser enviada",
+      "cancelled": "Transmissão cancelada",
+      "failed": "Não funcionou. Tente novamente."
     }
   },
   "Automations": {
@@ -1298,7 +1380,7 @@
         },
         "conversation_assigned": {
           "label": "Conversa atribuída",
-          "hint": "Quando atribuída a um agente"
+          "hint": "Quando um chat é atribuído a um membro da equipa"
         },
         "tag_added": {
           "label": "Tag adicionada",
@@ -1306,7 +1388,7 @@
         },
         "time_based": {
           "label": "Por horário",
-          "hint": "Em um agendamento recorrente"
+          "hint": "Nos dias e à hora que escolher, para cada contacto com uma etiqueta ou numa etapa"
         }
       },
       "trigger": "Gatilho",
@@ -1316,9 +1398,6 @@
       "replyIds": "IDs de resposta",
       "replyIdsHint": "sim, nao, mais_info",
       "replyIdsHelp": "IDs de botão/item de lista separados por vírgula, correspondência exata. Use os mesmos ids definidos em uma etapa Enviar botões / Enviar lista.",
-      "schedule": "Agendamento",
-      "scheduleHint": "Expressão cron (ex.: 0 9 * * 1-5)",
-      "schedulePlaceholder": "Expressão cron ou HH:mm",
       "active": "Ativa",
       "activeAria": "Ativa",
       "save": "Salvar",
@@ -1384,7 +1463,7 @@
         "tagLabel": "Tag",
         "modeLabel": "Modo",
         "modes": {
-          "round_robin": "Rodízio",
+          "round_robin": "À vez (round-robin)",
           "specific": "Agente específico"
         },
         "agentLabel": "Agente",
@@ -1423,7 +1502,10 @@
         "matchExact": "Exata",
         "waitForReply": "Aguardar resposta antes de continuar",
         "waitForReplyHint": "Pausa aqui até o cliente tocar em um botão ou responder (até 24h). As etapas seguintes, incluindo Se/Senão no conteúdo da mensagem, usam essa resposta.",
-        "closeConversationHint": "Define o status da conversa como \"fechada\". Nenhuma configuração necessária."
+        "closeConversationHint": "Define o status da conversa como \"fechada\". Nenhuma configuração necessária.",
+        "turnsLabel": "Quem entra na rotação",
+        "turnsEveryone": "Ninguém marcado: todos os que podem responder entram na rotação. Quem estiver offline é ignorado, exceto se todos estiverem.",
+        "turnsChosen": "Só os membros marcados entram na rotação. Quem estiver offline é ignorado, exceto se todos estiverem."
       },
       "preview": {
         "noText": "sem texto ainda",
@@ -1438,6 +1520,16 @@
         },
         "when": "quando {subject}",
         "noUrl": "sem URL"
+      },
+      "timeBased": {
+        "days": "Dias",
+        "time": "Hora",
+        "timezone": "Fuso horário",
+        "audience": "Para que contactos?",
+        "audienceStage": "Numa etapa de lead",
+        "audienceTag": "Com uma etiqueta",
+        "selectStage": "Escolha uma etapa",
+        "hint": "Executa uma vez para cada contacto, de cada vez. Para parar com alguém, altere a etiqueta ou etapa. A primeira mensagem tem de ser um modelo."
       }
     }
   },
@@ -2304,6 +2396,30 @@
       "textPlaceholder": "O texto da mensagem a inserir",
       "cancel": "Cancelar",
       "save": "Salvar"
+    },
+    "pushNotifications": {
+      "title": "Notificações no telemóvel",
+      "description": "Avisos neste telemóvel ou computador, mesmo com o CRM fechado.",
+      "unsupported": "Este navegador não consegue mostrar estes avisos.",
+      "iphoneHint": "Num iPhone ou iPad, toque em Partilhar e depois em \"Adicionar ao ecrã principal\". Abra o CRM pelo novo ícone e ative lá.",
+      "thisDevice": "Avisos neste dispositivo",
+      "thisDeviceDesc": "Ative uma vez em cada telemóvel ou computador.",
+      "tellMe": "Avisar-me sobre",
+      "kinds": {
+        "handover": "Uma conversa passada pelo agente de IA",
+        "assigned": "Uma conversa ou tarefa que me atribuem",
+        "task_due": "Uma tarefa a vencer",
+        "every_message": "Cada mensagem de um cliente"
+      },
+      "denied": "As notificações estão bloqueadas para este site. Permita-as nas definições do navegador e tente de novo.",
+      "failed": "Não resultou. Tente de novo."
+    },
+    "leadVisibility": {
+      "title": "Quem vê que leads",
+      "description": "Normalmente toda a equipa vê todos os contactos e conversas.",
+      "switch": "Agentes e leitores veem apenas os seus leads",
+      "saved": "Guardado",
+      "failed": "Não foi possível guardar"
     }
   },
   "SignupPage": {
@@ -2412,7 +2528,7 @@
     "unknownActor": "Alguém",
     "unknownContact": "um contato",
     "title": "Notificações",
-    "description": "Aqui aparecem as conversas atribuídas a você e aquelas em que o agente de IA precisa da sua equipe.",
+    "description": "Aqui aparecem os chats e tarefas que lhe são atribuídos, as tarefas a vencer e os chats em que o agente de IA precisa da sua equipa.",
     "markAllRead": "Marcar todas como lidas",
     "markReadFailed": "Falha ao marcar a notificação como lida",
     "markAllFailed": "Falha ao marcar todas como lidas",
@@ -2423,7 +2539,9 @@
     "handoverTitle": "Uma conversa precisa da sua equipe",
     "handoverBody": "O agente de IA passou a conversa com {contact} para a equipe",
     "failedTitle": "O agente de IA não conseguiu responder",
-    "failedBody": "{contact} está esperando uma resposta"
+    "failedBody": "{contact} está esperando uma resposta",
+    "taskDueTitle": "Tarefa a fazer",
+    "taskAssignedTitle": "Nova tarefa para si"
   },
   "Agents": {
     "title": "Agentes de IA",
@@ -2872,7 +2990,9 @@
       "conversationNotInAccount": "a conversa não pertence a esta conta",
       "noContactForConversation": "não foi possível identificar a conversa: sem contato",
       "noConversation": "não é possível enviar: o contato não tem uma conversa existente",
-      "tagAddedNoConversation": "a automação tag_added não pode enviar: o contato não tem uma conversa existente"
+      "tagAddedNoConversation": "a automação tag_added não pode enviar: o contato não tem uma conversa existente",
+      "optedOut": "não enviado: o contacto cancelou a subscrição",
+      "contactDeletedWhileWaiting": "o contacto foi eliminado enquanto a execução aguardava"
     }
   },
   "Validation": {
@@ -2958,9 +3078,10 @@
       "keywordRequired": "é necessária pelo menos uma palavra-chave",
       "keywordsEmpty": "as palavras-chave não podem ser vazias",
       "matchTypeInvalid": "o tipo de correspondência deve ser \"exact\", \"contains\" ou \"word\"",
-      "scheduleRequired": "o agendamento é obrigatório",
+      "scheduleRequired": "Escolha os dias, a hora e para que contactos é",
       "replyIdRequired": "é necessário pelo menos um ID de resposta",
-      "replyIdsEmpty": "os IDs de resposta não podem ser vazios"
+      "replyIdsEmpty": "os IDs de resposta não podem ser vazios",
+      "windowNeedsTemplate": "Nessa altura podem ter passado mais de 24 horas desde a última mensagem do cliente e o WhatsApp só aceita um modelo. Use \"Enviar modelo\" aqui ou uma espera mais curta."
     },
     "templates": {
       "nameRequired": "O nome do modelo é obrigatório.",
@@ -3171,10 +3292,9 @@
     },
     "broadcast": {
       "alreadyRunning": "Já há um envio em andamento para este disparo. Aguarde a conclusão antes de retomar novamente.",
-      "recipientsRequired": "Informe `recipients` (preferencial) ou `phone_numbers` — deve ser uma lista não vazia",
-      "templateNameRequired": "O nome do modelo é obrigatório",
-      "templateMalformed": "O registro local do modelo está corrompido — use \"Sincronizar da Meta\" em Configurações para corrigi-lo antes de disparar.",
-      "invalidPhoneFormat": "Formato de número de telefone inválido"
+      "badScheduleTime": "Escolha uma hora no futuro, no máximo daqui a um ano.",
+      "alreadyStarted": "Esta transmissão já foi enviada ou foi cancelada.",
+      "nothingToCancel": "Esta transmissão já terminou."
     },
     "whatsappConfig": {
       "fetchFailed": "Falha ao buscar a configuração",
@@ -3491,5 +3611,41 @@
     "incognitoNote": "Abra em uma janela anônima, ou você será desconectado do seu próprio CRM",
     "copyLink": "Copiar link",
     "openInNewTab": "Abrir em nova aba"
+  },
+  "Tasks": {
+    "title": "Tarefas",
+    "description": "O que fazer por cada cliente e quando. Recebe um aviso quando chega a hora.",
+    "scope": {
+      "mine": "As minhas tarefas",
+      "all": "De todos"
+    },
+    "showDone": "Concluídas",
+    "groups": {
+      "overdue": "Em atraso",
+      "today": "Hoje",
+      "upcoming": "Próximas"
+    },
+    "none": "Nada por fazer. Adicione uma tarefa a partir de um contacto ou de uma conversa.",
+    "noneDone": "Ainda não há tarefas concluídas.",
+    "noneForContact": "Sem tarefas por fazer.",
+    "add": "Adicionar tarefa",
+    "newTitle": "Nova tarefa",
+    "editTitle": "Alterar tarefa",
+    "what": "O que é preciso fazer?",
+    "whatPlaceholder": "Ligar sobre a proposta",
+    "when": "Quando?",
+    "who": "Quem faz?",
+    "nobody": "Ninguém ainda",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "saved": "Tarefa guardada",
+    "saveFailed": "Não foi possível guardar a tarefa",
+    "loadFailed": "Não foi possível carregar as tarefas",
+    "customerReplied": "O cliente respondeu",
+    "markDone": "Marcar \"{title}\" como concluída",
+    "reopen": "Reabrir \"{title}\"",
+    "edit": "Alterar \"{title}\"",
+    "delete": "Eliminar \"{title}\"",
+    "deleteConfirm": "Eliminar a tarefa \"{title}\"?"
   }
 }

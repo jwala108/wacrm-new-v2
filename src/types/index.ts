@@ -134,8 +134,13 @@ export interface Contact {
   capi_last_event?: string | null;
   capi_last_status?: string | null;
   capi_last_at?: string | null;
-  /** Manual follow-up date (YYYY-MM-DD, migration 076). */
-  follow_up_date?: string | null;
+  /** When the next open task is due (migration 082). */
+  next_task_at?: string | null;
+  /** Set while the contact wants no marketing messages (migration 081). */
+  opted_out_at?: string | null;
+  opted_out_source?: 'keyword' | 'whatsapp' | 'manual' | null;
+  /** The member this lead belongs to (migration 086). */
+  owner_id?: string | null;
   created_at: string;
   updated_at: string;
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the
@@ -221,7 +226,9 @@ export interface Conversation {
 export type NotificationType =
   | 'conversation_assigned'
   | 'ai_handover'
-  | 'ai_failed';
+  | 'ai_failed'
+  | 'task_due'
+  | 'task_assigned';
 
 export interface Notification {
   id: string;
@@ -231,6 +238,7 @@ export interface Notification {
   type: NotificationType;
   conversation_id?: string;
   contact_id?: string;
+  task_id?: string;
   /** Who triggered it. Null when an automation/system assigned it. */
   actor_user_id?: string;
   title: string;
@@ -435,8 +443,16 @@ export interface Deal {
   assignee?: Profile;
 }
 
-export type BroadcastStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'failed';
-export type RecipientStatus = 'pending' | 'sent' | 'delivered' | 'read' | 'replied' | 'failed';
+export type BroadcastStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'failed' | 'cancelled';
+export type RecipientStatus =
+  | 'pending'
+  | 'sent'
+  | 'delivered'
+  | 'read'
+  | 'replied'
+  | 'failed'
+  /** Opted out or deleted before the broadcast reached them. */
+  | 'skipped';
 
 export interface Broadcast {
   id: string;
@@ -461,6 +477,9 @@ export interface Broadcast {
    */
   delivery_locked_at?: string | null;
   delivery_lease_until?: string | null;
+  /** The server sends it and carries on by itself after a stop. */
+  server_delivery?: boolean;
+  header_media_url?: string | null;
   created_at: string;
 }
 
@@ -548,9 +567,14 @@ export interface TagTriggerConfig {
 }
 
 export interface TimeBasedTriggerConfig {
-  /** Cron expression or simple HH:mm string; engine can accept either. */
-  schedule: string;
-  timezone?: string;
+  /** 0 = Sunday … 6 = Saturday. */
+  days: number[];
+  /** HH:mm in `timezone`. */
+  time: string;
+  timezone: string;
+  /** Runs once for every contact with this tag, or in this lead stage. */
+  audience: 'tag' | 'stage';
+  audience_id: string;
 }
 
 export interface InteractiveReplyTriggerConfig {
@@ -599,6 +623,8 @@ export interface TagStepConfig {
 export interface AssignConversationStepConfig {
   mode: 'specific' | 'round_robin';
   agent_id?: string;
+  /** round_robin: who takes turns. Empty = everyone but viewers. */
+  agent_ids?: string[];
 }
 
 export interface UpdateContactFieldStepConfig {

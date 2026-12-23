@@ -1,4 +1,6 @@
 import type { LeadStage } from '@/types';
+import { contactSearchPattern } from './search-filter';
+import { phoneCountryLikePattern } from './phone-country';
 
 // ============================================================
 // Lead filters for the contacts list (migration 073) and the quick
@@ -20,7 +22,17 @@ export interface LeadFilters {
   countryCode: string | null;
   /** Only leads in an open or closed stage (migration 076). */
   stageKind: StageKindFilter | null;
+  /** A member's id, or one of the two words below. */
+  owner: string | null;
+  /** true = opted out of offers, false = not. */
+  optedOut: boolean | null;
 }
+
+/** Whoever is looking, so that a saved view fits everyone. */
+export const OWNER_ME = 'me';
+export const OWNER_NONE = 'none';
+/** What the 086 RPC takes for "no owner". */
+const NO_OWNER_ID = '00000000-0000-0000-0000-000000000000';
 
 export const EMPTY_LEAD_FILTERS: LeadFilters = {
   tagIds: [],
@@ -29,6 +41,8 @@ export const EMPTY_LEAD_FILTERS: LeadFilters = {
   metaStatus: null,
   countryCode: null,
   stageKind: null,
+  owner: null,
+  optedOut: null,
 };
 
 /** Filters only the 073/076 RPC can answer (the 062 one knows tags/country). */
@@ -37,15 +51,33 @@ export function needsLeadRpc(f: LeadFilters): boolean {
     f.leadStageIds.length > 0 ||
     f.fromAd !== null ||
     f.metaStatus !== null ||
-    f.stageKind !== null
+    f.stageKind !== null ||
+    f.owner !== null ||
+    f.optedOut !== null
   );
+}
+
+/** Arguments of the `filter_contacts` RPC, paging left out. */
+export function filterRpcArgs(f: LeadFilters, search: string, userId: string) {
+  return {
+    p_tag_ids: f.tagIds.length > 0 ? f.tagIds : null,
+    p_search: contactSearchPattern(search.trim()),
+    p_phone_pattern: phoneCountryLikePattern(f.countryCode),
+    p_lead_stage_ids: f.leadStageIds.length > 0 ? f.leadStageIds : null,
+    p_from_ad: f.fromAd,
+    p_meta_status: f.metaStatus,
+    p_stage_kind: f.stageKind,
+    p_owner_id:
+      f.owner === OWNER_ME ? userId : f.owner === OWNER_NONE ? NO_OWNER_ID : f.owner,
+    p_opted_out: f.optedOut,
+  };
 }
 
 export function hasAnyLeadFilter(f: LeadFilters): boolean {
   return f.tagIds.length > 0 || f.countryCode !== null || needsLeadRpc(f);
 }
 
-export type BuiltInViewId = 'ad_leads' | 'follow_up' | 'meta_failed' | 'customers';
+export type BuiltInViewId = 'my_leads' | 'ad_leads' | 'follow_up' | 'meta_failed' | 'customers';
 
 export interface QuickView {
   id: string;
@@ -58,6 +90,7 @@ export interface QuickView {
 /** Built-in views, derived from the account's own stages. */
 export function builtInViews(stages: LeadStage[]): QuickView[] {
   const views: QuickView[] = [
+    { id: 'builtin:my_leads', builtIn: 'my_leads', name: '', filters: { ...EMPTY_LEAD_FILTERS, owner: OWNER_ME } },
     { id: 'builtin:ad_leads', builtIn: 'ad_leads', name: '', filters: { ...EMPTY_LEAD_FILTERS, fromAd: true } },
   ];
   const defaultStage = stages.find((s) => s.is_default);
@@ -104,6 +137,9 @@ export function filtersFromJson(raw: unknown): LeadFilters {
     stageKind: (STAGE_KIND_FILTERS as readonly unknown[]).includes(o.stage_kind)
       ? (o.stage_kind as StageKindFilter)
       : null,
+    owner:
+      typeof o.owner === 'string' && /^(me|none|[0-9a-f-]{36})$/.test(o.owner) ? o.owner : null,
+    optedOut: typeof o.opted_out === 'boolean' ? o.opted_out : null,
   };
 }
 
@@ -115,6 +151,8 @@ export function filtersToJson(f: LeadFilters): Record<string, unknown> {
   if (f.metaStatus) out.meta_status = f.metaStatus;
   if (f.countryCode) out.country_code = f.countryCode;
   if (f.stageKind) out.stage_kind = f.stageKind;
+  if (f.owner) out.owner = f.owner;
+  if (f.optedOut !== null) out.opted_out = f.optedOut;
   return out;
 }
 
@@ -127,6 +165,8 @@ export function sameFilters(a: LeadFilters, b: LeadFilters): boolean {
     a.fromAd === b.fromAd &&
     a.metaStatus === b.metaStatus &&
     a.countryCode === b.countryCode &&
-    a.stageKind === b.stageKind
+    a.stageKind === b.stageKind &&
+    a.owner === b.owner &&
+    a.optedOut === b.optedOut
   );
 }
