@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl'
 
 import { useAdReport } from '@/hooks/use-ad-report'
 import { reportRows } from '@/lib/ads/report'
-import { percent, type BoardRange } from '@/lib/dashboard/board'
+import { percent } from '@/lib/dashboard/board'
+import { periodParam, type Period } from '@/lib/dashboard/period'
 import { COLOR, Legend, Panel, SplitBar } from './chart-parts'
 import { Skeleton } from './skeleton'
 
@@ -39,16 +40,16 @@ export function ResultLegend() {
   )
 }
 
-export function AdsCard({ days }: { days: BoardRange }) {
+export function AdsCard({ period }: { period: Period }) {
   const t = useTranslations('Dashboard.ads')
-  const { report, failed } = useAdReport(days)
+  const { report, failed } = useAdReport(period)
   const rows = reportRows(report?.ads ?? [], 'ads').filter((r) => r.leads > 0).slice(0, SHOWN)
   const most = rows[0]?.leads ?? 1
 
   return (
     <Panel
       title={
-        <Link href={`/dashboard/ads?range=${days}`} className="inline-flex items-center text-primary hover:underline">
+        <Link href={`/dashboard/ads?range=${periodParam(period)}`} className="inline-flex items-center text-primary hover:underline">
           {t('cardTitle')}
           <ChevronRight className="size-4" aria-hidden />
         </Link>

@@ -89,11 +89,19 @@
       "allGood": "Todo funciona",
       "problems": "{count, plural, =1 {1 problema} other {# problemas}}",
       "range": {
-        "label": "Periodo",
-        "1": "Hoy",
-        "7": "7 días",
-        "30": "30 días",
-        "90": "90 días"
+        "label": "Fechas",
+        "today": "Hoy",
+        "yesterday": "Ayer",
+        "last7": "Últimos 7 días",
+        "last14": "Últimos 14 días",
+        "last30": "Últimos 30 días",
+        "last90": "Últimos 90 días",
+        "thisWeek": "Esta semana",
+        "lastWeek": "Semana pasada",
+        "thisMonth": "Este mes",
+        "lastMonth": "Mes pasado",
+        "custom": "Personalizado",
+        "apply": "Aplicar"
       },
       "status": {
         "label": "¿Funciona todo?",

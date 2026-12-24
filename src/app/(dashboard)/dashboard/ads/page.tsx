@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 import { ResultLegend, resultParts } from '@/components/dashboard/ads-card'
 import { SplitBar } from '@/components/dashboard/chart-parts'
 import { CostBox } from '@/components/dashboard/cost-box'
-import { RangeTabs, useRange } from '@/components/dashboard/range-tabs'
+import { PeriodPicker, usePeriod } from '@/components/dashboard/period-picker'
 import { Skeleton } from '@/components/dashboard/skeleton'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -27,6 +27,7 @@ import {
   type ReportView,
 } from '@/lib/ads/report'
 import { percent } from '@/lib/dashboard/board'
+import { periodParam } from '@/lib/dashboard/period'
 import { APP_FORMAT_LOCALE } from '@/lib/i18n/format-locale'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
@@ -53,20 +54,20 @@ export default function AdReportPage() {
 
 function AdReportScreen() {
   const t = useTranslations('Dashboard.ads')
-  const range = useRange()
-  const { report, failed, reload } = useAdReport(range)
+  const period = usePeriod()
+  const { report, failed, reload } = useAdReport(period)
 
   return (
     <div className="space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href={`/dashboard?range=${range}`} className="inline-flex items-center text-sm font-medium text-primary hover:underline">
+          <Link href={`/dashboard?range=${periodParam(period)}`} className="inline-flex items-center text-sm font-medium text-primary hover:underline">
             <ChevronLeft className="size-4" aria-hidden />
             {t('back')}
           </Link>
           <h2 className="text-lg font-semibold tracking-tight">{t('title')}</h2>
         </div>
-        <RangeTabs />
+        <PeriodPicker />
       </div>
       {report ? (
         <Report report={report} />

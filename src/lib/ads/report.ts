@@ -7,10 +7,8 @@ export interface ReportStage {
   target: number | null
 }
 
-/** From `ad_leads()` (migration 092). */
+/** From `ad_leads()` (migration 096). */
 export interface AdLeads {
-  since: string
-  until: string
   onlyOwn: boolean
   stages: ReportStage[]
   ads: {

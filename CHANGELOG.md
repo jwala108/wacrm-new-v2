@@ -21,8 +21,14 @@ learns which ad leads were qualified or bought.
 > after 092, before deploying this version. The app and the migration belong
 > together: `set_contact_owner()` is replaced by `transfer_leads()`.
 
+> **Migration required:** apply `supabase/migrations/096_report_period.sql`
+> after 095, before deploying this version.
+
 ### Added
 
+- **Any dates on the dashboard and the ad report.** One date button with
+  Today, Yesterday, last 7, 14, 30 or 90 days, this and last week or month,
+  and a calendar for a period of your own. Both pages keep the same dates.
 - **Settings, Team members, rebuilt.** Switches per member (all leads,
   transfer, campaigns, automations, delete deals, export), block and unblock
   with a handover of leads, password reset, a 30-day report, invites for one

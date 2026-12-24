@@ -14,7 +14,7 @@ function useBarLabel(days: Board['days']) {
   return (start: string) =>
     format.dateTime(localDate(start), {
       timeZone,
-      ...(days === 1 ? { hour: 'numeric' } : days === 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' }),
+      ...(days === 1 ? { hour: 'numeric' } : days <= 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' }),
     })
 }
 
