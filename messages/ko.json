@@ -798,7 +798,10 @@
       "moveColumn": "끌어서 {name} 이동",
       "columnsHint": "선택하면 표시되고 끌면 순서가 바뀝니다. 순서는 팀 전체에 적용됩니다.",
       "usualOrder": "기본 순서",
-      "orderFailed": "순서를 저장하지 못했습니다"
+      "orderFailed": "순서를 저장하지 못했습니다",
+      "showAs": "보기 방식",
+      "list": "목록",
+      "board": "보드"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -1080,17 +1083,29 @@
       "import": "가져오기",
       "api": "API",
       "other": "기타"
+    },
+    "board": {
+      "loadFailed": "보드를 불러오지 못했습니다",
+      "moved": "{name} 님을 {stage}(으)로 옮겼습니다",
+      "undo": "되돌리기",
+      "wentBack": "{name} 님을 옮기지 못했습니다",
+      "drop": "여기에 리드를 놓으세요",
+      "none": "리드 없음",
+      "more": "{count}개 더",
+      "rest": "{count}개 더 있습니다. 검색이나 필터로 찾아보세요",
+      "neverTalked": "아직 대화 없음",
+      "payTitle": "{name} 님이 얼마를 결제했나요?",
+      "payNote": "{stage}은(는) 판매로 집계됩니다. 금액을 저장해야 Meta에 전송됩니다.",
+      "amount": "금액({currency})",
+      "payLater": "나중에",
+      "paySave": "저장"
     }
   },
   "Pipelines": {
     "page": {
-      "selectPipeline": "파이프라인 선택",
-      "noPipelinesYet": "아직 파이프라인이 없습니다",
       "managePipelines": "파이프라인 관리",
       "addPipeline": "파이프라인 추가",
       "addDeal": "딜 추가",
-      "createToStartTracking": "파이프라인을 만들어 딜 추적을 시작하세요",
-      "createPipeline": "파이프라인 만들기",
       "newPipeline": "새 파이프라인",
       "pipelineName": "파이프라인 이름",
       "pipelineNamePlaceholder": "예: 기업 영업",
@@ -1098,19 +1113,19 @@
       "cancel": "취소",
       "creating": "만드는 중...",
       "createPipelineBtn": "파이프라인 만들기",
-      "toastFailedLoadPipelines": "파이프라인을 불러오지 못했습니다",
       "toastFailedMoveDeal": "딜을 이동하지 못했습니다",
       "toastFailedCreatePipeline": "파이프라인을 만들지 못했습니다",
       "toastPipelineCreated": "파이프라인이 생성되었습니다",
       "toastNotLinkedToAccount": "프로필이 계정에 연결되어 있지 않습니다.",
-      "defaultPipelineName": "영업 파이프라인",
       "defaultStages": {
         "newLead": "신규 리드",
         "qualified": "검증됨",
         "proposalSent": "제안서 발송",
         "negotiation": "협상",
         "won": "성사"
-      }
+      },
+      "leadStages": "리드 단계",
+      "leadWon": "{name} 님을 {stage}(으)로 옮겼습니다"
     },
     "board": {
       "dropDealHere": "여기에 딜을 놓으세요",

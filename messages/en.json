@@ -798,7 +798,10 @@
       "moveColumn": "Drag to move {name}",
       "columnsHint": "Tick to show, drag to change the order. The order is the same for the whole team.",
       "usualOrder": "Usual order",
-      "orderFailed": "Couldn't save the order"
+      "orderFailed": "Couldn't save the order",
+      "showAs": "Show as",
+      "list": "List",
+      "board": "Board"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -1080,17 +1083,29 @@
       "import": "Import",
       "api": "API",
       "other": "Other"
+    },
+    "board": {
+      "loadFailed": "Couldn't load the board",
+      "moved": "{name} moved to {stage}",
+      "undo": "Undo",
+      "wentBack": "{name} was not moved",
+      "drop": "Drop a lead here",
+      "none": "No leads",
+      "more": "{count} more",
+      "rest": "{count} more. Search or filter to see them",
+      "neverTalked": "Nobody has talked yet",
+      "payTitle": "How much did {name} pay?",
+      "payNote": "{stage} counts as a sale. Meta gets it only after you save an amount.",
+      "amount": "Amount in {currency}",
+      "payLater": "Later",
+      "paySave": "Save"
     }
   },
   "Pipelines": {
     "page": {
-      "selectPipeline": "Select Pipeline",
-      "noPipelinesYet": "No pipelines yet",
       "managePipelines": "Manage Pipelines",
       "addPipeline": "Add Pipeline",
       "addDeal": "Add Deal",
-      "createToStartTracking": "Create a pipeline to start tracking deals",
-      "createPipeline": "Create Pipeline",
       "newPipeline": "New Pipeline",
       "pipelineName": "Pipeline Name",
       "pipelineNamePlaceholder": "e.g., Enterprise Sales",
@@ -1098,19 +1113,19 @@
       "cancel": "Cancel",
       "creating": "Creating...",
       "createPipelineBtn": "Create Pipeline",
-      "toastFailedLoadPipelines": "Failed to load pipelines",
       "toastFailedMoveDeal": "Failed to move deal",
       "toastFailedCreatePipeline": "Failed to create pipeline",
       "toastPipelineCreated": "Pipeline created",
       "toastNotLinkedToAccount": "Your profile is not linked to an account.",
-      "defaultPipelineName": "Sales Pipeline",
       "defaultStages": {
         "newLead": "New Lead",
         "qualified": "Qualified",
         "proposalSent": "Proposal Sent",
         "negotiation": "Negotiation",
         "won": "Won"
-      }
+      },
+      "leadStages": "Lead stages",
+      "leadWon": "{name} moved to {stage}"
     },
     "board": {
       "dropDealHere": "Drop a deal here",

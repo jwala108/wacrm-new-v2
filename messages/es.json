@@ -798,7 +798,10 @@
       "moveColumn": "Arrastra para mover {name}",
       "columnsHint": "Marca para mostrar, arrastra para cambiar el orden. El orden es igual para todo el equipo.",
       "usualOrder": "Orden habitual",
-      "orderFailed": "No se pudo guardar el orden"
+      "orderFailed": "No se pudo guardar el orden",
+      "showAs": "Mostrar como",
+      "list": "Lista",
+      "board": "Tablero"
     },
     "form": {
       "addTitle": "Agregar contacto",
@@ -1080,17 +1083,29 @@
       "import": "Importación",
       "api": "API",
       "other": "Otro"
+    },
+    "board": {
+      "loadFailed": "No se pudo cargar el tablero",
+      "moved": "{name} pasó a {stage}",
+      "undo": "Deshacer",
+      "wentBack": "{name} no se movió",
+      "drop": "Suelta un lead aquí",
+      "none": "Sin leads",
+      "more": "{count} más",
+      "rest": "{count} más. Busca o filtra para verlos",
+      "neverTalked": "Nadie ha hablado aún",
+      "payTitle": "¿Cuánto pagó {name}?",
+      "payNote": "{stage} cuenta como venta. Meta la recibe solo cuando guardas un importe.",
+      "amount": "Importe en {currency}",
+      "payLater": "Más tarde",
+      "paySave": "Guardar"
     }
   },
   "Pipelines": {
     "page": {
-      "selectPipeline": "Seleccionar pipeline",
-      "noPipelinesYet": "Aún no hay pipelines",
       "managePipelines": "Administrar pipelines",
       "addPipeline": "Agregar pipeline",
       "addDeal": "Agregar negocio",
-      "createToStartTracking": "Crea un pipeline para empezar a dar seguimiento a los negocios",
-      "createPipeline": "Crear pipeline",
       "newPipeline": "Nuevo pipeline",
       "pipelineName": "Nombre del pipeline",
       "pipelineNamePlaceholder": "p. ej. Ventas corporativas",
@@ -1098,19 +1113,19 @@
       "cancel": "Cancelar",
       "creating": "Creando...",
       "createPipelineBtn": "Crear pipeline",
-      "toastFailedLoadPipelines": "Error al cargar los pipelines",
       "toastFailedMoveDeal": "Error al mover el negocio",
       "toastFailedCreatePipeline": "Error al crear el pipeline",
       "toastPipelineCreated": "Pipeline creado",
       "toastNotLinkedToAccount": "Tu perfil no está vinculado a una cuenta.",
-      "defaultPipelineName": "Pipeline de ventas",
       "defaultStages": {
         "newLead": "Nuevo lead",
         "qualified": "Calificado",
         "proposalSent": "Propuesta enviada",
         "negotiation": "Negociación",
         "won": "Ganado"
-      }
+      },
+      "leadStages": "Etapas del lead",
+      "leadWon": "{name} pasó a {stage}"
     },
     "board": {
       "dropDealHere": "Suelta un negocio aquí",

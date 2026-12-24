@@ -27,12 +27,20 @@ learns which ad leads were qualified or bought.
 > **Migration required:** apply `supabase/migrations/097_dashboard_today.sql`
 > after 096, before deploying this version.
 
+> **Migration required:** apply `supabase/migrations/098_contacts_board.sql`
+> after 097, before deploying this version.
+
 ### Added
 
 - **A calmer dashboard.** The connected number and a tick on every feature,
   red with the reason when one stops; what to do today, three things at most;
   the stages in their own colours with sales and a monthly goal; the people
   behind a number on a click. The charts are behind "More details".
+- **Contacts as a board.** List and Board show the same leads and change the
+  same stage, live for everyone. Dragging a lead into a sale asks for the
+  amount, a move can be undone, and a card goes back when saving fails. The
+  pipelines are in the board's dropdown, and a won deal makes its contact a
+  customer.
 - **Any dates on the dashboard and the ad report.** One date button with
   Today, Yesterday, last 7, 14, 30 or 90 days, this and last week or month,
   and a calendar for a period of your own. Both pages keep the same dates.

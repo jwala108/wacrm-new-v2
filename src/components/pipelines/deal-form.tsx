@@ -48,6 +48,8 @@ interface DealFormProps {
   stages: PipelineStage[];
   defaultStageId?: string;
   onSaved: () => void;
+  /** Marked as won here for the first time. */
+  onWon: (deal: Deal) => void;
 }
 
 export function DealForm({
@@ -58,6 +60,7 @@ export function DealForm({
   stages,
   defaultStageId,
   onSaved,
+  onWon,
 }: DealFormProps) {
   const t = useTranslations("Pipelines.form");
   const supabase = createClient();
@@ -261,6 +264,7 @@ export function DealForm({
     );
     onOpenChange(false);
     onSaved();
+    if (status === "won") onWon(deal);
   }
 
   async function handleDelete() {
