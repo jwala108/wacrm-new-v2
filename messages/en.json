@@ -80,221 +80,120 @@
     "signOut": "Sign out"
   },
   "Dashboard": {
-    "activityFeed": {
-      "title": "Recent Activity",
-      "viewAll": "View all →",
-      "noActivity": "No activity yet",
-      "noActivityHint": "Activity from messages, deals, broadcasts, and automations will appear here.",
-      "showingOf": "Showing {visible} of {totalLoaded}{plus}",
-      "show": "Show",
-      "timeS": "{sec}s ago",
-      "timeM": "{min}m ago",
-      "timeH": "{hr}h ago",
-      "timeD": "{day}d ago",
-      "items": {
-        "newMessage": "New message from {who}",
-        "newMessages": "{who} sent {count} messages",
-        "newContact": "New contact: {name}",
-        "dealInStage": "Deal \"{title}\" in {stage}",
-        "dealUpdated": "Deal \"{title}\" updated",
-        "broadcastSent": "Broadcast \"{name}\" sent to {count} contacts",
-        "broadcastStatus": "Broadcast \"{name}\" {status} ({count} recipients)",
-        "broadcastStatusNames": {
-          "draft": "draft",
-          "scheduled": "scheduled",
-          "sending": "sending",
-          "sent": "sent",
-          "failed": "failed"
-        },
-        "automationFailed": "Automation \"{name}\" failed for {who}",
-        "automationTriggered": "Automation \"{name}\" triggered for {who}",
-        "unknown": "Unknown",
-        "aContact": "a contact",
-        "automationFallback": "Automation"
-      }
-    },
-    "emptyState": {
-      "title": "Not enough data yet"
-    },
-    "overview": {
+    "board": {
       "loadFailed": "Couldn't load the dashboard.",
       "retry": "Try again",
-      "header": {
-        "greeting": {
-          "morning": "Good morning, {name}",
-          "afternoon": "Good afternoon, {name}",
-          "evening": "Good evening, {name}"
+      "allGood": "Everything is working",
+      "problems": "{count, plural, =1 {1 problem} other {# problems}}",
+      "range": {
+        "label": "Date range",
+        "1": "Today",
+        "7": "7 days",
+        "30": "30 days",
+        "90": "90 days"
+      },
+      "status": {
+        "label": "Is everything working",
+        "seeWhy": "See why",
+        "whatsapp": {
+          "name": "WhatsApp",
+          "good": "Connected",
+          "bad": "Not connected",
+          "unreachable": "Meta can't reach it",
+          "fix": "Connect again",
+          "firstOf": "{count} of {limit} messaged first",
+          "first": "{count} messaged first",
+          "quality": {
+            "GREEN": "Health: good",
+            "YELLOW": "Health: medium",
+            "RED": "Health: low"
+          }
         },
-        "greetingNoName": {
-          "morning": "Good morning",
-          "afternoon": "Good afternoon",
-          "evening": "Good evening"
+        "bot": {
+          "name": "AI bot",
+          "good": "Answering",
+          "bad": "Not answering",
+          "off": "Off",
+          "turnOn": "Turn it on",
+          "period": "Last 24 hours",
+          "failed": "{count, plural, =1 {1 reply failed} other {# replies failed}}"
         },
-        "contextWaiting": "{count, plural, =1 {1 customer is waiting for a reply,} other {# customers are waiting for a reply,}} the oldest for {wait}.",
-        "contextClear": "Nobody is waiting for a reply right now.",
-        "contextSetup": "Finish setup to start receiving WhatsApp messages here.",
-        "rangeLabel": "Date range",
-        "range": {
-          "1": "Today",
-          "7": "7 days",
-          "30": "30 days",
-          "90": "90 days"
+        "meta": {
+          "name": "Meta ads",
+          "good": "Sending events",
+          "ready": "Ready",
+          "bad": "Events failing",
+          "off": "Off",
+          "turnOn": "Connect Meta",
+          "period": "Last 14 days",
+          "none": "No event sent yet",
+          "failed": "{count, plural, =1 {Last event failed} other {Last # failed}}"
         },
-        "new": "New",
-        "newContact": "New contact",
-        "newDeal": "New deal",
-        "newBroadcast": "New broadcast",
-        "newAutomation": "New automation"
-      },
-      "health": {
-        "title": "WhatsApp number health",
-        "quality": {
-          "GREEN": "Quality: high",
-          "YELLOW": "Quality: medium",
-          "RED": "Quality: low",
-          "UNKNOWN": "Quality: not rated"
-        },
-        "perDay": "{count}/day",
-        "unlimited": "No daily limit",
-        "disconnected": "WhatsApp not connected",
-        "unavailable": "Couldn't check your number"
-      },
-      "attention": {
-        "waiting": "Waiting for a reply",
-        "waitingMeta": "Oldest {wait} · {count} over target",
-        "waitingNone": "Everyone has a reply",
-        "unassigned": "Unassigned",
-        "onlineNow": "{count, plural, =0 {No teammates online} =1 {1 teammate online} other {# teammates online}}",
-        "closing": "Reply windows closing",
-        "closingMeta": "Free replies end within 2 hours",
-        "failed": "Failed messages",
-        "failedMeta": "Last 24 hours · see why"
-      },
-      "failedDialog": {
-        "title": "Failed messages",
-        "description": "Messages WhatsApp didn't deliver in the last 24 hours.",
-        "empty": "No failed messages in the last 24 hours.",
-        "unknownContact": "Unknown contact",
-        "unknownReason": "WhatsApp didn't give a reason.",
-        "reasonWithCode": "{reason} (error {code})",
-        "showingLatest": "Showing the latest {shown} of {total}."
-      },
-      "kpi": {
-        "newConversations": "New conversations",
-        "newConversationsInfo": "Conversations started in this period.",
-        "medianReply": "Median first reply",
-        "medianReplyInfo": "Typical time from a customer's first unanswered message to a reply from a teammate. AI and automation replies aren't counted.",
-        "resolved": "Resolved",
-        "resolvedInfo": "Conversations closed in this period.",
-        "dealsWon": "Deals won",
-        "dealsWonInfo": "Deals moved to won in this period, and their total value.",
-        "readRate": "Broadcast read rate",
-        "readRateInfo": "Read messages divided by delivered messages, for broadcasts sent in this period.",
-        "readOfDelivered": "{read} read of {delivered} delivered",
-        "noBroadcasts": "No broadcasts in this period",
-        "none": "—",
-        "vsPrevious": {
-          "1": "vs yesterday",
-          "7": "vs previous 7 days",
-          "30": "vs previous 30 days",
-          "90": "vs previous 90 days"
-        },
-        "noComparison": "No change",
-        "new": "New",
-        "better": "Better than before",
-        "worse": "Worse than before",
-        "unchanged": "Unchanged",
-        "target": "Target {minutes} min",
-        "targetMax": "{minutes} min"
-      },
-      "volume": {
-        "title": "Message volume",
-        "description": "Incoming and outgoing messages",
-        "hoursDescription": "Average incoming messages by hour of day",
-        "byDay": "By day",
-        "byHour": "By hour",
-        "busiestHours": "Busiest hours",
-        "incoming": "Incoming",
-        "outgoing": "Outgoing",
-        "averageIncoming": "Average incoming",
-        "perDay": "Incoming per day",
-        "perHour": "Incoming per hour",
-        "busiestDay": "Busiest day",
-        "busiestHour": "Busiest hour",
-        "peakHour": "Busiest hour",
-        "secondPeak": "Second busiest",
-        "none": "—",
-        "empty": "No messages in this period",
-        "emptyHint": "Messages show up here as customers write to you."
-      },
-      "queue": {
-        "title": "Reply queue",
-        "description": "Longest wait first",
-        "openInbox": "Open inbox",
-        "empty": "You're all caught up",
-        "emptyHint": "No customer is waiting for a reply.",
-        "unknownContact": "Unknown contact",
-        "noPreview": "No preview",
-        "windowLeft": "{time} left to reply for free",
-        "handedOff": "Handed over by AI",
-        "assigned": "Assigned",
-        "unassigned": "Unassigned"
-      },
-      "pipeline": {
-        "title": "Pipeline",
-        "description": "Open deals by stage",
-        "link": "Pipelines",
-        "choosePipeline": "Choose a pipeline",
-        "deals": "{count, plural, =1 {1 deal} other {# deals}}",
-        "open": "Open",
-        "winRate": "Win rate",
-        "avgToWin": "Average time to win",
-        "days": "{count, plural, =1 {1 day} other {# days}}",
-        "none": "—",
-        "idle": "{count, plural, =1 {1 open deal has} other {# open deals have}} had no activity for 7+ days",
-        "empty": "No open deals",
-        "emptyHint": "Create deals in Pipelines to see them here."
-      },
-      "team": {
-        "title": "Team",
-        "description": "Replies in this period",
-        "link": "Members",
-        "member": "Member",
-        "open": "Open",
-        "replies": "Replies",
-        "median": "Median reply",
-        "teammate": "Teammate",
-        "ai": "AI agent",
-        "none": "—",
-        "presence": {
-          "online": "Online",
-          "away": "Away",
-          "offline": "Offline"
+        "followUps": {
+          "name": "Follow-ups",
+          "good": "Running",
+          "bad": "Stopped",
+          "off": "Off",
+          "turnOn": "Turn on a campaign",
+          "sent": "{sent} of {total} sent today",
+          "waits": "Waits for WhatsApp",
+          "next": "Next: {when}"
         }
       },
-      "campaigns": {
-        "title": "Campaigns and automations",
-        "description": "In this period",
-        "link": "Broadcasts",
-        "sentAt": "{date} · {count, plural, =1 {1 recipient} other {# recipients}}",
-        "delivered": "Delivered",
-        "read": "Read",
-        "replied": "Replied",
-        "failed": "Failed",
-        "noBroadcast": "No broadcasts sent yet.",
-        "automations": "{count, plural, =1 {Automations · 1 run} other {Automations · # runs}}",
-        "noRuns": "No runs",
-        "succeeded": "{percent} succeeded",
-        "flows": "Flows",
-        "flowNamed": "Flow “{name}”",
-        "flowFailed": "{count, plural, =1 {1 failed run} other {# failed runs}}",
-        "flowsOk": "No failed runs",
-        "aiReplies": "{count, plural, =1 {AI replies · 1} other {AI replies · #}}",
-        "aiMedian": "Median {time}",
-        "templates": "{count, plural, =1 {Templates · 1 approved} other {Templates · # approved}}",
-        "templatesRejected": "{count, plural, =1 {1 rejected} other {# rejected}}",
-        "templatesOk": "None rejected",
-        "none": "—"
+      "funnel": {
+        "title": "Lead stages",
+        "sales": "Sales",
+        "movedOn": "{percent}% moved on",
+        "allNew": "All new leads",
+        "sends": "Sends {event} to Meta",
+        "hint": "{stage}: {count, plural, =1 {1 lead} other {# leads}}"
+      },
+      "needs": {
+        "title": "Needs you now",
+        "openInbox": "Open inbox",
+        "people": "{count, plural, =1 {person} other {people}}",
+        "reply": "Reply pending",
+        "help": "Bot needs help",
+        "late": "Follow-up late",
+        "failed": "Message failed"
+      },
+      "leads": {
+        "title": "New leads",
+        "meta": "Meta ads",
+        "direct": "Direct",
+        "added": "Added by you",
+        "comparedWith": "{count} in the period before",
+        "chart": "New leads over time: {count}. The period before: {before}.",
+        "hint": "{source}: {count}"
+      },
+      "replies": {
+        "title": "Who replied",
+        "byBot": "by the AI bot",
+        "none": "replies",
+        "bot": "AI bot",
+        "you": "You",
+        "in": "{who}, in {time}",
+        "chart": "Replies over time: AI bot {bot}, you {you}.",
+        "hint": "{when}: bot {bot}, you {you}"
+      },
+      "events": {
+        "title": "Events sent to Meta",
+        "reached": "reached Meta",
+        "none": "No events in this period",
+        "delivered": "{percent}% delivered",
+        "sent": "Sent",
+        "skipped": "Not from an ad",
+        "failed": "Failed"
+      },
+      "plan": {
+        "title": "Follow-ups, next 7 days",
+        "late": "Late",
+        "auto": "Sent by itself",
+        "you": "You do it",
+        "today": "Today",
+        "chart": "Follow-ups: {late} late, {planned} planned.",
+        "hint": "{when}: {auto} by itself, {you} by you",
+        "hintLate": "{count, plural, =1 {1 is late} other {# are late}}"
       },
       "setup": {
         "title": "Get set up",
@@ -324,7 +223,7 @@
           }
         },
         "previewTitle": "Your numbers will show up here",
-        "previewHint": "Once customers start messaging you, this page shows who is waiting, how fast your team replies, and how your deals and campaigns are doing.",
+        "previewHint": "Once customers start messaging you, this page shows who is waiting, where your leads are, and which ad brings sales.",
         "previewAction": "Open inbox"
       },
       "duration": {
@@ -334,6 +233,70 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      }
+    },
+    "ads": {
+      "cardTitle": "Which ad brings sales",
+      "title": "Ad report",
+      "back": "Dashboard",
+      "loadFailed": "Couldn't load the ad report.",
+      "retry": "Try again",
+      "empty": "No leads from ads in this period",
+      "won": "Converted",
+      "talking": "Still talking",
+      "lost": "Didn't buy",
+      "converted": "{percent}% converted",
+      "noSales": "No sales yet",
+      "leads": "{count, plural, =1 {lead} other {leads}}",
+      "leadCount": "{count, plural, =1 {1 lead} other {# leads}}",
+      "reached": "{count}, {percent}%",
+      "totals": "Totals",
+      "spent": "Spent on ads",
+      "spentShort": "Spent",
+      "costPer": "Cost per",
+      "allStages": "All",
+      "costPerStage": "Cost per {stage}",
+      "perStage": "Per {stage}",
+      "target": "Target {symbol}",
+      "targetFor": "Target cost per {stage}",
+      "targetAdmins": "Only the owner or an admin can change this",
+      "targetFailed": "The target was not saved",
+      "early": "Too early",
+      "noneYet": "None yet",
+      "cheapest": "Cheapest",
+      "overTarget": "Over target",
+      "noLeadsYet": "No leads in this period",
+      "result": "Result",
+      "viewLabel": "Show",
+      "view": {
+        "all": "Full report",
+        "campaigns": "Campaigns",
+        "adsets": "Ad sets",
+        "ads": "Ad copies"
+      },
+      "first": {
+        "all": "Campaign, ad set, ad",
+        "campaigns": "Campaign",
+        "adsets": "Ad set",
+        "ads": "Ad"
+      },
+      "adsets": "{count, plural, =1 {1 ad set} other {# ad sets}}",
+      "adCount": "{count, plural, =1 {1 ad} other {# ads}}",
+      "unknown": {
+        "campaign": "Campaign not known",
+        "adset": "Ad set not known",
+        "ad": "Ad not known"
+      },
+      "openMeta": "Open Meta settings",
+      "openWhatsapp": "Open WhatsApp settings",
+      "spendState": {
+        "partial": "Meta did not tell the name and cost of some ads. Their leads are counted, but not in the costs.",
+        "hidden": "You see only your own leads, so the cost of the ads is not shown.",
+        "not_connected": "Connect WhatsApp to get names and spend from Meta.",
+        "token": "Meta no longer accepts the access token, so names and spend are missing.",
+        "access": "Meta does not let the CRM see this ad account, so names and spend are missing. Give the system user of your access token the right to view the ad account.",
+        "mixed": "Your ads are paid in more than one currency, so no costs are worked out.",
+        "failed": "Meta did not answer, so names and spend are missing. Try again in a few minutes."
       }
     }
   },
@@ -365,7 +328,11 @@
       "searchFailed": "The message search did not work",
       "noMessagesFound": "No messages with these words",
       "us": "Us",
-      "unreadCount": "{count} unread"
+      "unreadCount": "{count} unread",
+      "filterReply": "Reply pending",
+      "filterHelp": "Bot needs help",
+      "filterLate": "Follow-up late",
+      "filterFailed": "Message failed"
     },
     "messageThread": {
       "backToConversations": "Back to conversations",

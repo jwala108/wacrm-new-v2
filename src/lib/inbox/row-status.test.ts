@@ -18,6 +18,7 @@ const row = (over: Partial<InboxRow> = {}): InboxRow => ({
   waiting_since: null,
   next: { kind: "none" },
   stage: null,
+  need: null,
   source: "direct",
   meta_event: null,
   last_sent: null,

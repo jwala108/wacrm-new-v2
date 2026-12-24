@@ -1,0 +1,86 @@
+import { NextResponse } from 'next/server'
+
+import { getMetaAds, getMetaAdSpend, type MetaAd, type MetaAdSpend } from '@/lib/ads/meta-ads'
+import { buildAds, type AdLeads, type AdReport, type SpendState } from '@/lib/ads/report'
+import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import { decrypt } from '@/lib/whatsapp/encryption'
+import { MetaApiError } from '@/lib/whatsapp/meta-api'
+
+function stateOf(error: unknown): SpendState {
+  if (!(error instanceof MetaApiError)) return 'failed'
+  if (error.code === 190) return 'token'
+  // 100 with "does not exist or missing permissions" is how Meta answers for
+  // an ad the token may not see.
+  const code = error.code ?? 0
+  return code === 10 || code === 100 || (code >= 200 && code < 300) ? 'access' : 'failed'
+}
+
+/**
+ * Leads per ad from the CRM, with campaign, ad set, ad name and spend from
+ * Meta. Without Meta the leads still come, and `spend` says what is wrong.
+ */
+export async function GET(request: Request) {
+  try {
+    const { supabase, accountId, userId } = await getCurrentAccount()
+    const limit = checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
+    if (!limit.success) return rateLimitResponse(limit)
+
+    const params = new URL(request.url).searchParams
+    const { data, error } = await supabase.rpc('ad_leads', {
+      p_days: Number(params.get('days')),
+      p_tz: params.get('tz') ?? 'UTC',
+    })
+    if (error) {
+      console.error('[ads/report] ad_leads failed:', error.message)
+      return NextResponse.json({ error: 'Could not load the report' }, { status: error.code === '22023' ? 400 : 500 })
+    }
+    const counted = data as AdLeads
+
+    const reply = (spend: SpendState, known: MetaAd[] = [], spent: MetaAdSpend[] | null = null) =>
+      NextResponse.json({
+        stages: counted.stages,
+        ads: buildAds(counted, known, spent),
+        spend,
+        currency: spent?.[0]?.currency ?? null,
+      } satisfies AdReport)
+
+    const ids = counted.ads.map((ad) => ad.id).filter((id) => /^\d+$/.test(id))
+    if (ids.length === 0) return reply(counted.onlyOwn ? 'hidden' : 'ok')
+
+    const { data: config } = await supabase
+      .from('whatsapp_config')
+      .select('access_token')
+      .eq('account_id', accountId)
+      .maybeSingle()
+    if (!config?.access_token) return reply('not_connected')
+
+    let known: MetaAd[] = []
+    try {
+      const token = decrypt(config.access_token)
+      const found = await getMetaAds(ids, token)
+      known = found.ads
+      if (counted.onlyOwn) return reply('hidden', known)
+      if (known.length === 0) throw found.error
+
+      const campaigns = new Map<string, Set<string>>()
+      for (const ad of known) {
+        campaigns.set(ad.accountId, (campaigns.get(ad.accountId) ?? new Set()).add(ad.campaign.id))
+      }
+      const spent = (
+        await Promise.all(
+          [...campaigns].map(([account, of]) =>
+            getMetaAdSpend(account, [...of].sort(), { since: counted.since, until: counted.until }, token),
+          ),
+        )
+      ).flat()
+      if (new Set(spent.map((ad) => ad.currency)).size > 1) return reply('mixed', known)
+      return reply(known.length < counted.ads.length ? 'partial' : 'ok', known, spent)
+    } catch (err) {
+      console.error('[ads/report] Meta lookup failed:', err instanceof Error ? err.message : err)
+      return reply(stateOf(err), known)
+    }
+  } catch (err) {
+    return toErrorResponse(err)
+  }
+}

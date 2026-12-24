@@ -80,221 +80,120 @@
     "signOut": "로그아웃"
   },
   "Dashboard": {
-    "activityFeed": {
-      "title": "최근 활동",
-      "viewAll": "전체 보기 →",
-      "noActivity": "아직 활동이 없습니다",
-      "noActivityHint": "메시지, 딜, 브로드캐스트, 자동화 관련 활동이 여기에 표시됩니다.",
-      "showingOf": "{totalLoaded}개 중 {visible}개 표시{plus}",
-      "show": "표시",
-      "timeS": "{sec}초 전",
-      "timeM": "{min}분 전",
-      "timeH": "{hr}시간 전",
-      "timeD": "{day}일 전",
-      "items": {
-        "newMessage": "{who}에게서 새 메시지",
-        "newMessages": "{who}님이 메시지 {count}개를 보냄",
-        "newContact": "새 연락처: {name}",
-        "dealInStage": "딜 \"{title}\" - {stage} 단계",
-        "dealUpdated": "딜 \"{title}\" 업데이트됨",
-        "broadcastSent": "브로드캐스트 \"{name}\" 연락처 {count}명에게 전송됨",
-        "broadcastStatus": "브로드캐스트 \"{name}\" {status} (수신자 {count}명)",
-        "broadcastStatusNames": {
-          "draft": "초안",
-          "scheduled": "예약됨",
-          "sending": "전송 중",
-          "sent": "전송됨",
-          "failed": "실패"
-        },
-        "automationFailed": "자동화 \"{name}\" 실행 실패: {who}",
-        "automationTriggered": "자동화 \"{name}\" 실행됨: {who}",
-        "unknown": "알 수 없음",
-        "aContact": "연락처",
-        "automationFallback": "자동화"
-      }
-    },
-    "emptyState": {
-      "title": "아직 데이터가 충분하지 않습니다"
-    },
-    "overview": {
+    "board": {
       "loadFailed": "대시보드를 불러오지 못했습니다.",
       "retry": "다시 시도",
-      "header": {
-        "greeting": {
-          "morning": "좋은 아침이에요, {name}님",
-          "afternoon": "좋은 오후예요, {name}님",
-          "evening": "좋은 저녁이에요, {name}님"
+      "allGood": "모두 정상 작동 중",
+      "problems": "{count, plural, =1 {문제 1건} other {문제 #건}}",
+      "range": {
+        "label": "기간",
+        "1": "오늘",
+        "7": "7일",
+        "30": "30일",
+        "90": "90일"
+      },
+      "status": {
+        "label": "모두 작동하고 있나요",
+        "seeWhy": "이유 보기",
+        "whatsapp": {
+          "name": "WhatsApp",
+          "good": "연결됨",
+          "bad": "연결 안 됨",
+          "unreachable": "Meta에서 확인할 수 없음",
+          "fix": "다시 연결",
+          "firstOf": "먼저 보낸 사람 {count}/{limit}명",
+          "first": "먼저 보낸 사람 {count}명",
+          "quality": {
+            "GREEN": "상태: 좋음",
+            "YELLOW": "상태: 보통",
+            "RED": "상태: 낮음"
+          }
         },
-        "greetingNoName": {
-          "morning": "좋은 아침이에요",
-          "afternoon": "좋은 오후예요",
-          "evening": "좋은 저녁이에요"
+        "bot": {
+          "name": "AI 봇",
+          "good": "응답 중",
+          "bad": "응답 안 함",
+          "off": "꺼짐",
+          "turnOn": "켜기",
+          "period": "최근 24시간",
+          "failed": "{count, plural, =1 {답장 1건 실패} other {답장 #건 실패}}"
         },
-        "contextWaiting": "고객 {count}명이 답장을 기다리고 있으며, 가장 오래 기다린 고객은 {wait}째입니다.",
-        "contextClear": "지금 답장을 기다리는 고객이 없습니다.",
-        "contextSetup": "설정을 마치면 여기에서 WhatsApp 메시지를 받을 수 있습니다.",
-        "rangeLabel": "기간",
-        "range": {
-          "1": "오늘",
-          "7": "7일",
-          "30": "30일",
-          "90": "90일"
+        "meta": {
+          "name": "Meta 광고",
+          "good": "이벤트 전송 중",
+          "ready": "준비됨",
+          "bad": "이벤트 실패 중",
+          "off": "꺼짐",
+          "turnOn": "Meta 연결",
+          "period": "최근 14일",
+          "none": "아직 보낸 이벤트 없음",
+          "failed": "{count, plural, =1 {마지막 이벤트 실패} other {최근 #건 실패}}"
         },
-        "new": "새로 만들기",
-        "newContact": "새 연락처",
-        "newDeal": "새 딜",
-        "newBroadcast": "새 브로드캐스트",
-        "newAutomation": "새 자동화"
-      },
-      "health": {
-        "title": "WhatsApp 번호 상태",
-        "quality": {
-          "GREEN": "품질: 높음",
-          "YELLOW": "품질: 보통",
-          "RED": "품질: 낮음",
-          "UNKNOWN": "품질: 평가 전"
-        },
-        "perDay": "하루 {count}",
-        "unlimited": "일일 한도 없음",
-        "disconnected": "WhatsApp 연결 안 됨",
-        "unavailable": "번호 상태를 확인하지 못했습니다"
-      },
-      "attention": {
-        "waiting": "답장 대기",
-        "waitingMeta": "최장 {wait} · 목표 초과 {count}건",
-        "waitingNone": "모든 고객에게 답장함",
-        "unassigned": "미배정",
-        "onlineNow": "온라인 팀원 {count}명",
-        "closing": "곧 닫히는 응답 창",
-        "closingMeta": "2시간 안에 무료 답장 가능 시간이 끝남",
-        "failed": "실패한 메시지",
-        "failedMeta": "최근 24시간 · 원인 보기"
-      },
-      "failedDialog": {
-        "title": "실패한 메시지",
-        "description": "최근 24시간 동안 WhatsApp이 전달하지 못한 메시지입니다.",
-        "empty": "최근 24시간 동안 실패한 메시지가 없습니다.",
-        "unknownContact": "알 수 없는 연락처",
-        "unknownReason": "WhatsApp이 원인을 알려주지 않았습니다.",
-        "reasonWithCode": "{reason} (오류 {code})",
-        "showingLatest": "{total}건 중 최근 {shown}건을 표시합니다."
-      },
-      "kpi": {
-        "newConversations": "새 대화",
-        "newConversationsInfo": "이 기간에 시작된 대화입니다.",
-        "medianReply": "첫 답장 중앙값",
-        "medianReplyInfo": "고객의 첫 미답장 메시지부터 팀원의 답장까지 걸린 일반적인 시간입니다. AI와 자동화 답장은 포함하지 않습니다.",
-        "resolved": "해결됨",
-        "resolvedInfo": "이 기간에 종료된 대화입니다.",
-        "dealsWon": "성사된 딜",
-        "dealsWonInfo": "이 기간에 성사로 표시된 딜과 총 금액입니다.",
-        "readRate": "브로드캐스트 읽음률",
-        "readRateInfo": "이 기간에 보낸 브로드캐스트의 읽은 메시지 수를 전달된 메시지 수로 나눈 값입니다.",
-        "readOfDelivered": "전달 {delivered}건 중 {read}건 읽음",
-        "noBroadcasts": "이 기간에 보낸 브로드캐스트 없음",
-        "none": "—",
-        "vsPrevious": {
-          "1": "어제 대비",
-          "7": "이전 7일 대비",
-          "30": "이전 30일 대비",
-          "90": "이전 90일 대비"
-        },
-        "noComparison": "변화 없음",
-        "new": "신규",
-        "better": "이전보다 좋음",
-        "worse": "이전보다 나쁨",
-        "unchanged": "변화 없음",
-        "target": "목표 {minutes}분",
-        "targetMax": "{minutes}분"
-      },
-      "volume": {
-        "title": "메시지량",
-        "description": "받은 메시지와 보낸 메시지",
-        "hoursDescription": "시간대별 평균 받은 메시지",
-        "byDay": "일별",
-        "byHour": "시간별",
-        "busiestHours": "바쁜 시간대",
-        "incoming": "받음",
-        "outgoing": "보냄",
-        "averageIncoming": "평균 받은 메시지",
-        "perDay": "하루 평균 받은 메시지",
-        "perHour": "시간당 받은 메시지",
-        "busiestDay": "가장 바쁜 날",
-        "busiestHour": "가장 바쁜 시간",
-        "peakHour": "가장 바쁜 시간",
-        "secondPeak": "두 번째로 바쁜 시간",
-        "none": "—",
-        "empty": "이 기간에 메시지가 없습니다",
-        "emptyHint": "고객이 메시지를 보내면 여기에 표시됩니다."
-      },
-      "queue": {
-        "title": "답장 대기열",
-        "description": "오래 기다린 순",
-        "openInbox": "인박스 열기",
-        "empty": "모두 처리했습니다",
-        "emptyHint": "답장을 기다리는 고객이 없습니다.",
-        "unknownContact": "알 수 없는 연락처",
-        "noPreview": "미리보기 없음",
-        "windowLeft": "무료 답장까지 {time} 남음",
-        "handedOff": "AI가 넘김",
-        "assigned": "배정됨",
-        "unassigned": "미배정"
-      },
-      "pipeline": {
-        "title": "파이프라인",
-        "description": "단계별 진행 중인 딜",
-        "link": "파이프라인",
-        "choosePipeline": "파이프라인 선택",
-        "deals": "딜 {count}건",
-        "open": "진행 중",
-        "winRate": "성사율",
-        "avgToWin": "평균 성사 기간",
-        "days": "{count}일",
-        "none": "—",
-        "idle": "진행 중인 딜 {count}건이 7일 이상 활동이 없습니다",
-        "empty": "진행 중인 딜이 없습니다",
-        "emptyHint": "파이프라인에서 딜을 만들면 여기에 표시됩니다."
-      },
-      "team": {
-        "title": "팀",
-        "description": "이 기간의 답장",
-        "link": "팀원",
-        "member": "팀원",
-        "open": "진행 중",
-        "replies": "답장",
-        "median": "답장 중앙값",
-        "teammate": "팀원",
-        "ai": "AI 에이전트",
-        "none": "—",
-        "presence": {
-          "online": "온라인",
-          "away": "자리 비움",
-          "offline": "오프라인"
+        "followUps": {
+          "name": "후속 연락",
+          "good": "작동 중",
+          "bad": "멈춤",
+          "off": "꺼짐",
+          "turnOn": "캠페인 켜기",
+          "sent": "오늘 {total}건 중 {sent}건 전송",
+          "waits": "WhatsApp 대기 중",
+          "next": "다음: {when}"
         }
       },
-      "campaigns": {
-        "title": "캠페인 및 자동화",
-        "description": "이 기간",
-        "link": "브로드캐스트",
-        "sentAt": "{date} · 수신자 {count}명",
-        "delivered": "전달됨",
-        "read": "읽음",
-        "replied": "답장함",
-        "failed": "실패",
-        "noBroadcast": "아직 보낸 브로드캐스트가 없습니다.",
-        "automations": "자동화 · 실행 {count}회",
-        "noRuns": "실행 없음",
-        "succeeded": "{percent} 성공",
-        "flows": "플로우",
-        "flowNamed": "플로우 “{name}”",
-        "flowFailed": "실패한 실행 {count}회",
-        "flowsOk": "실패한 실행 없음",
-        "aiReplies": "AI 답장 · {count}건",
-        "aiMedian": "중앙값 {time}",
-        "templates": "템플릿 · 승인 {count}개",
-        "templatesRejected": "거부 {count}개",
-        "templatesOk": "거부된 템플릿 없음",
-        "none": "—"
+      "funnel": {
+        "title": "리드 단계",
+        "sales": "매출",
+        "movedOn": "{percent}% 다음 단계로",
+        "allNew": "모든 새 리드",
+        "sends": "Meta에 {event} 전송",
+        "hint": "{stage}: {count, plural, =1 {리드 1명} other {리드 #명}}"
+      },
+      "needs": {
+        "title": "지금 확인이 필요해요",
+        "openInbox": "받은편지함 열기",
+        "people": "{count, plural, =1 {명} other {명}}",
+        "reply": "답장 대기",
+        "help": "봇이 도움 필요",
+        "late": "후속 연락 지연",
+        "failed": "메시지 실패"
+      },
+      "leads": {
+        "title": "새 리드",
+        "meta": "Meta 광고",
+        "direct": "직접 연락",
+        "added": "직접 추가",
+        "comparedWith": "이전 기간 {count}명",
+        "chart": "기간별 새 리드: {count}. 이전 기간: {before}.",
+        "hint": "{source}: {count}"
+      },
+      "replies": {
+        "title": "누가 답장했나",
+        "byBot": "AI 봇이 답장",
+        "none": "답장",
+        "bot": "AI 봇",
+        "you": "나",
+        "in": "{who}, {time} 내",
+        "chart": "기간별 답장: AI 봇 {bot}, 나 {you}.",
+        "hint": "{when}: 봇 {bot}, 나 {you}"
+      },
+      "events": {
+        "title": "Meta로 보낸 이벤트",
+        "reached": "Meta에 도착",
+        "none": "이 기간에 이벤트 없음",
+        "delivered": "{percent}% 전달",
+        "sent": "전송됨",
+        "skipped": "광고 유입 아님",
+        "failed": "실패"
+      },
+      "plan": {
+        "title": "후속 연락, 앞으로 7일",
+        "late": "지연",
+        "auto": "자동 전송",
+        "you": "직접 처리",
+        "today": "오늘",
+        "chart": "후속 연락: 지연 {late}, 예정 {planned}.",
+        "hint": "{when}: 자동 {auto}, 직접 {you}",
+        "hintLate": "{count, plural, =1 {1건 지연} other {#건 지연}}"
       },
       "setup": {
         "title": "시작하기",
@@ -324,7 +223,7 @@
           }
         },
         "previewTitle": "여기에 지표가 표시됩니다",
-        "previewHint": "고객이 메시지를 보내기 시작하면 이 페이지에 대기 중인 고객, 팀의 답장 속도, 딜과 캠페인 현황이 표시됩니다.",
+        "previewHint": "고객이 메시지를 보내기 시작하면 이 페이지에 대기 중인 고객, 리드의 단계, 매출을 만드는 광고가 표시됩니다.",
         "previewAction": "인박스 열기"
       },
       "duration": {
@@ -334,6 +233,70 @@
         "hoursOnly": "{value}시간",
         "days": "{value}일 {remainder}시간",
         "daysOnly": "{value}일"
+      }
+    },
+    "ads": {
+      "cardTitle": "어떤 광고가 매출을 만드나",
+      "title": "광고 보고서",
+      "back": "대시보드",
+      "loadFailed": "광고 보고서를 불러오지 못했습니다.",
+      "retry": "다시 시도",
+      "empty": "이 기간에 광고로 온 리드가 없습니다",
+      "won": "전환됨",
+      "talking": "대화 중",
+      "lost": "구매 안 함",
+      "converted": "{percent}% 전환",
+      "noSales": "아직 판매 없음",
+      "leads": "{count, plural, =1 {리드} other {리드}}",
+      "leadCount": "{count, plural, =1 {리드 1명} other {리드 #명}}",
+      "reached": "{count}, {percent}%",
+      "totals": "합계",
+      "spent": "광고 지출",
+      "spentShort": "지출",
+      "costPer": "단계별 비용",
+      "allStages": "전체",
+      "costPerStage": "{stage}당 비용",
+      "perStage": "{stage}당",
+      "target": "목표 {symbol}",
+      "targetFor": "{stage}당 목표 비용",
+      "targetAdmins": "소유자나 관리자만 바꿀 수 있습니다",
+      "targetFailed": "목표를 저장하지 못했습니다",
+      "early": "아직 이름",
+      "noneYet": "아직 없음",
+      "cheapest": "최저 비용",
+      "overTarget": "목표 초과",
+      "noLeadsYet": "이 기간에 리드 없음",
+      "result": "결과",
+      "viewLabel": "보기",
+      "view": {
+        "all": "전체 보고서",
+        "campaigns": "캠페인",
+        "adsets": "광고 세트",
+        "ads": "광고"
+      },
+      "first": {
+        "all": "캠페인, 광고 세트, 광고",
+        "campaigns": "캠페인",
+        "adsets": "광고 세트",
+        "ads": "광고"
+      },
+      "adsets": "{count, plural, =1 {광고 세트 1개} other {광고 세트 #개}}",
+      "adCount": "{count, plural, =1 {광고 1개} other {광고 #개}}",
+      "unknown": {
+        "campaign": "알 수 없는 캠페인",
+        "adset": "알 수 없는 광고 세트",
+        "ad": "알 수 없는 광고"
+      },
+      "openMeta": "Meta 설정 열기",
+      "openWhatsapp": "WhatsApp 설정 열기",
+      "spendState": {
+        "partial": "Meta가 일부 광고의 이름과 비용을 알려주지 않았습니다. 리드 수에는 포함되지만 비용 계산에는 빠집니다.",
+        "hidden": "내 리드만 볼 수 있어 광고 비용은 표시되지 않습니다.",
+        "not_connected": "Meta에서 이름과 지출을 가져오려면 WhatsApp을 연결하세요.",
+        "token": "Meta가 액세스 토큰을 더 이상 받지 않아 이름과 지출이 없습니다.",
+        "access": "Meta가 CRM에 이 광고 계정을 보여주지 않아 이름과 지출이 없습니다. 액세스 토큰의 시스템 사용자에게 광고 계정 보기 권한을 주세요.",
+        "mixed": "광고가 두 가지 이상의 통화로 결제되어 비용을 계산하지 않습니다.",
+        "failed": "Meta가 응답하지 않아 이름과 지출이 없습니다. 몇 분 후 다시 시도하세요."
       }
     }
   },
@@ -365,7 +328,11 @@
       "searchFailed": "메시지를 검색하지 못했습니다",
       "noMessagesFound": "해당 단어가 있는 메시지가 없습니다",
       "us": "우리",
-      "unreadCount": "읽지 않음 {count}개"
+      "unreadCount": "읽지 않음 {count}개",
+      "filterReply": "답장 대기",
+      "filterHelp": "봇이 도움 필요",
+      "filterLate": "후속 연락 지연",
+      "filterFailed": "메시지 실패"
     },
     "messageThread": {
       "backToConversations": "대화 목록으로 돌아가기",

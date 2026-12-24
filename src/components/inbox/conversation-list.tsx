@@ -83,6 +83,9 @@ export function ConversationList({
     { label: t("filterAll"), value: "all" },
     { label: t("filterUnread"), value: "unread" },
     { label: t("filterWaiting"), value: "waiting" },
+    { label: t("filterHelp"), value: "help" },
+    { label: t("filterLate"), value: "late" },
+    { label: t("filterFailed"), value: "failed" },
     { label: t("filterUnassigned"), value: "unassigned" },
     { label: t("filterExpiring"), value: "expiring" },
     { label: t("filterOpen"), value: "open" },
@@ -198,8 +201,12 @@ export function ConversationList({
   }, [tags]);
 
   const filtered = useMemo(() => {
-    let result = applyInboxFilter(conversations, filter, now, (c) =>
-      waitingSince(c, rows?.[c.id]),
+    let result = applyInboxFilter(
+      conversations,
+      filter,
+      now,
+      (c) => waitingSince(c, rows?.[c.id]),
+      (c) => rows?.[c.id]?.need ?? null,
     );
 
     // Contact-based filters (tags via OR logic, exact company match).
@@ -293,7 +300,7 @@ export function ConversationList({
         <div className="flex flex-wrap items-center gap-1">
           <DropdownMenu>
             <DropdownMenuTrigger className="inline-flex items-center justify-center h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted">
-                {activeFilter?.label ?? t("filterAll")}
+                {activeFilter?.label ?? t(filter === "reply" ? "filterReply" : "filterAll")}
                 <ChevronDown className="h-3 w-3" />
             </DropdownMenuTrigger>
             <DropdownMenuContent

@@ -1,8 +1,9 @@
 import { isAwaitingReply } from "@/lib/inbox/inbox-filters";
+import type { Need } from "@/lib/dashboard/board";
 import type { NeedReason } from "@/lib/drip/types";
 import type { Conversation, MessageStatus } from "@/types";
 
-/** What the list knows about a chat, from `inbox_rows()` (migration 090). */
+/** What the list knows about a chat, from `inbox_rows()` (migration 092). */
 export interface InboxRow {
   /** Since when the customer waits for our answer. */
   waiting_since: string | null;
@@ -15,6 +16,7 @@ export interface InboxRow {
   meta_event: "sent" | "failed" | null;
   /** How far our message got, when ours is the last one. */
   last_sent: MessageStatus | null;
+  need: Need | null;
 }
 
 export type InboxRows = Record<string, InboxRow>;

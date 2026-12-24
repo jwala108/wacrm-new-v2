@@ -2,10 +2,10 @@
 
 import { useCallback } from 'react'
 import { useTranslations } from 'next-intl'
-import { splitDuration } from '@/lib/dashboard/overview'
+import { splitDuration } from '@/lib/dashboard/board'
 
 export function useFormatDuration() {
-  const t = useTranslations('Dashboard.overview.duration')
+  const t = useTranslations('Dashboard.board.duration')
   return useCallback(
     (minutes: number) => {
       const { unit, value, remainder } = splitDuration(minutes)
