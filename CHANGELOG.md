@@ -41,6 +41,11 @@ learns which ad leads were qualified or bought.
   amount, a move can be undone, and a card goes back when saving fails. The
   pipelines are in the board's dropdown, and a won deal makes its contact a
   customer.
+- **A shorter menu.** Notifications are the bell on top. Broadcasts, drip and
+  templates are tabs of Campaigns, the ad report is under Ads, and Pipelines
+  is part of Contacts. Automations and Flows are reached from Settings. Old
+  links keep working.
+- **Broadcast to a lead stage**, one or more at once.
 - **Any dates on the dashboard and the ad report.** One date button with
   Today, Yesterday, last 7, 14, 30 or 90 days, this and last week or month,
   and a calendar for a period of your own. Both pages keep the same dates.

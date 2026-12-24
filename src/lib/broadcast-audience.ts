@@ -17,7 +17,7 @@ export interface CustomFieldFilter {
   value: string;
 }
 
-export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv' | 'contacts';
+export type AudienceType = 'stages' | 'all' | 'tags' | 'custom_field' | 'csv' | 'contacts';
 
 export interface CsvAudienceRow {
   phone: string;
@@ -26,6 +26,7 @@ export interface CsvAudienceRow {
 
 export interface AudienceConfig {
   type: AudienceType;
+  stageIds?: string[];
   tagIds?: string[];
   customField?: CustomFieldFilter;
   csvContacts?: CsvAudienceRow[];
@@ -60,6 +61,15 @@ export function fetchTaggedContactIds(
           .range(from, to),
     );
     return new Set(rows.map((row) => row.contact_id));
+  });
+}
+
+function fetchStageContactIds(db: SupabaseClient, stageIds: readonly string[]): Promise<Set<string>> {
+  return withContext('lead stages', async () => {
+    const rows = await fetchAllPages<{ id: string }>((from, to) =>
+      db.from('contacts').select('id').in('lead_stage_id', stageIds).order('id').range(from, to),
+    );
+    return new Set(rows.map((row) => row.id));
   });
 }
 
@@ -180,6 +190,9 @@ async function fetchAudienceContactIds(
   db: SupabaseClient,
   audience: AudienceConfig,
 ): Promise<Set<string> | null> {
+  if (audience.type === 'stages' && audience.stageIds?.length) {
+    return fetchStageContactIds(db, audience.stageIds);
+  }
   if (audience.type === 'tags' && audience.tagIds && audience.tagIds.length > 0) {
     return fetchTaggedContactIds(db, audience.tagIds);
   }

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { AlarmClock, AlertTriangle, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 
+import { CampaignTabs } from "@/components/broadcasts/campaign-tabs";
 import { DayMessage } from "@/components/drip/day-message";
 import { NeedsYou } from "@/components/drip/needs-you";
 import { Pill } from "@/components/drip/parts";
@@ -82,17 +83,15 @@ export default function DripCampaignsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("text")}</p>
-        </div>
+    <>
+      <CampaignTabs>
         <GatedButton canAct={canEdit} gateReason={tGate("reasons.sendMessages")} disabled={!setup || creating} onClick={() => void create()}>
           {creating ? <Loader2 className="animate-spin" /> : <Plus />}
           {t("new")}
         </GatedButton>
-      </div>
+      </CampaignTabs>
+      <div className="mx-auto max-w-4xl space-y-5">
+        <p className="text-sm text-muted-foreground">{t("text")}</p>
 
       {standsStill && (
         <p role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
@@ -132,6 +131,7 @@ export default function DripCampaignsPage() {
           <StoppedPeople />
         </>
       )}
-    </div>
+      </div>
+    </>
   );
 }

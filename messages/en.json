@@ -23,17 +23,10 @@
     "primaryNav": "Primary",
     "dashboard": "Dashboard",
     "inbox": "Inbox",
-    "notifications": "Notifications",
     "contacts": "Contacts",
-    "pipelines": "Pipelines",
-    "broadcasts": "Broadcasts",
-    "automations": "Automations",
-    "flows": "Flows",
-    "aiAgents": "AI Agents",
+    "aiAgents": "AI Agent",
     "settings": "Settings",
-    "beta": "Beta",
     "unreadConversations": "{count} unread {count, plural, =1 {conversation} other {conversations}}",
-    "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}",
     "roleOwner": "Owner",
     "roleAdmin": "Admin",
     "roleAgent": "Agent",
@@ -46,15 +39,14 @@
     "menuSignOut": "Sign out",
     "admin": "Admin",
     "tasks": "Tasks",
-    "dripCampaigns": "Drip campaigns"
+    "ads": "Ads",
+    "campaigns": "Campaigns"
   },
   "Header": {
     "dashboard": "Dashboard",
     "inbox": "Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
-    "pipelines": "Pipelines",
-    "broadcasts": "Broadcasts",
     "automations": "Automations",
     "settings": "Settings",
     "openMenu": "Open menu",
@@ -65,7 +57,11 @@
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
     "tasks": "Tasks",
-    "dripCampaigns": "Drip campaigns"
+    "ads": "Ads",
+    "campaigns": "Campaigns",
+    "agents": "AI Agent",
+    "flows": "Flows",
+    "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -360,7 +356,6 @@
     "ads": {
       "cardTitle": "Which ad brings sales",
       "title": "Ad report",
-      "back": "Dashboard",
       "loadFailed": "Couldn't load the ad report.",
       "retry": "Try again",
       "empty": "No leads from ads in this period",
@@ -1222,8 +1217,6 @@
   },
   "Broadcasts": {
     "page": {
-      "title": "Broadcasts",
-      "subtitle": "Send bulk messages to your contacts using approved templates.",
       "newBroadcast": "New Broadcast",
       "noBroadcastsYet": "No broadcasts yet",
       "createFirst": "Create your first broadcast to reach your contacts at scale.",
@@ -1341,7 +1334,8 @@
           "tags": "Filter by Tags",
           "customField": "Custom Field",
           "csv": "Upload CSV",
-          "contacts": "Chosen contacts ({count})"
+          "contacts": "Chosen contacts ({count})",
+          "stages": "Lead stage"
         },
         "allDesc": "Send to all {count} contacts in your database.",
         "allDescLoading": "Send to all contacts in your database.",
@@ -1375,7 +1369,8 @@
         "calculating": "Calculating…",
         "estimatedRecipients": "estimated recipients",
         "selectTypeForEstimate": "Select an audience type to see the estimate.",
-        "contactsDesc": "The people you ticked on the Contacts page."
+        "contactsDesc": "The people you ticked on the Contacts page.",
+        "stagesDesc": "Send to everyone in one or more stages."
       },
       "personalize": {
         "title": "Personalize Variables",
@@ -1445,7 +1440,8 @@
         "optedOut": "{count, plural, =1 {1 contact opted out and won't get it} other {{count, number} contacts opted out and won't get it}}",
         "confirmDescLater": "This broadcast will go to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template on <b>{when}</b>. You can change or cancel it before then.",
         "audienceContacts": "Chosen contacts",
-        "checked": "I have checked the message and the people"
+        "checked": "I have checked the message and the people",
+        "audienceStages": "Lead stages"
       }
     },
     "sending": {
@@ -2318,11 +2314,14 @@
       "inbox": "Inbox",
       "members": "Team members",
       "api": "API keys",
-      "conversions": "Lead stages & Meta"
+      "conversions": "Lead stages & Meta",
+      "automations": "Automations",
+      "flows": "Flows"
     },
     "groups": {
       "account": "Account",
-      "workspace": "Workspace"
+      "workspace": "Workspace",
+      "hidden": "Not in the menu"
     },
     "profile": {
       "title": "Your profile",
@@ -3852,7 +3851,6 @@
   },
   "Drip": {
     "page": {
-      "title": "Drip campaigns",
       "text": "Follow up by itself with people who stopped replying.",
       "new": "New campaign",
       "newName": "Follow up with quiet leads",
@@ -4573,5 +4571,16 @@
       "not_now": "Said not now",
       "not_a_lead": "Wrong number, job seeker, spam or asked to stop"
     }
+  },
+  "Campaigns": {
+    "title": "Campaigns",
+    "broadcasts": "Broadcasts",
+    "drip": "Drip",
+    "templates": "Templates"
+  },
+  "Ads": {
+    "title": "Ads",
+    "reports": "Reports",
+    "events": "Meta events"
   }
 }

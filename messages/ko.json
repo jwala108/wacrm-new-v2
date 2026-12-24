@@ -23,17 +23,10 @@
     "primaryNav": "기본 메뉴",
     "dashboard": "대시보드",
     "inbox": "인박스",
-    "notifications": "알림",
     "contacts": "연락처",
-    "pipelines": "파이프라인",
-    "broadcasts": "브로드캐스트",
-    "automations": "자동화",
-    "flows": "플로우",
     "aiAgents": "AI 에이전트",
     "settings": "설정",
-    "beta": "베타",
     "unreadConversations": "읽지 않은 대화 {count}건",
-    "unreadNotifications": "읽지 않은 알림 {count}건",
     "roleOwner": "소유자",
     "roleAdmin": "관리자",
     "roleAgent": "상담원",
@@ -46,15 +39,14 @@
     "menuSignOut": "로그아웃",
     "admin": "관리자",
     "tasks": "할 일",
-    "dripCampaigns": "드립 캠페인"
+    "ads": "광고",
+    "campaigns": "캠페인"
   },
   "Header": {
     "dashboard": "대시보드",
     "inbox": "인박스",
     "notifications": "알림",
     "contacts": "연락처",
-    "pipelines": "파이프라인",
-    "broadcasts": "브로드캐스트",
     "automations": "자동화",
     "settings": "설정",
     "openMenu": "메뉴 열기",
@@ -65,7 +57,11 @@
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
     "tasks": "할 일",
-    "dripCampaigns": "드립 캠페인"
+    "ads": "광고",
+    "campaigns": "캠페인",
+    "agents": "AI 에이전트",
+    "flows": "플로우",
+    "unreadNotifications": "읽지 않은 알림 {count}개"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -360,7 +356,6 @@
     "ads": {
       "cardTitle": "어떤 광고가 매출을 만드나",
       "title": "광고 보고서",
-      "back": "대시보드",
       "loadFailed": "광고 보고서를 불러오지 못했습니다.",
       "retry": "다시 시도",
       "empty": "이 기간에 광고로 온 리드가 없습니다",
@@ -1222,8 +1217,6 @@
   },
   "Broadcasts": {
     "page": {
-      "title": "브로드캐스트",
-      "subtitle": "승인된 템플릿을 사용해 연락처에 대량 메시지를 보내세요.",
       "newBroadcast": "새 브로드캐스트",
       "noBroadcastsYet": "아직 브로드캐스트가 없습니다",
       "createFirst": "첫 브로드캐스트를 만들어 연락처에 대규모로 도달해보세요.",
@@ -1341,7 +1334,8 @@
           "tags": "태그로 필터링",
           "customField": "커스텀 필드",
           "csv": "CSV 업로드",
-          "contacts": "선택한 연락처 ({count})"
+          "contacts": "선택한 연락처 ({count})",
+          "stages": "리드 단계"
         },
         "allDesc": "데이터베이스의 전체 연락처 {count}명에게 보냅니다.",
         "allDescLoading": "데이터베이스의 전체 연락처에게 보냅니다.",
@@ -1375,7 +1369,8 @@
         "calculating": "계산 중…",
         "estimatedRecipients": "예상 수신자",
         "selectTypeForEstimate": "예상치를 보려면 대상 유형을 선택하세요.",
-        "contactsDesc": "연락처 페이지에서 선택한 사람들입니다."
+        "contactsDesc": "연락처 페이지에서 선택한 사람들입니다.",
+        "stagesDesc": "하나 이상의 단계에 있는 모두에게 보냅니다."
       },
       "personalize": {
         "title": "변수 개인화",
@@ -1445,7 +1440,8 @@
         "optedOut": "수신 거부한 연락처 {count, number}개는 제외됩니다",
         "confirmDescLater": "이 브로드캐스트는 <b>{when}</b>에 <b>{template}</b> 템플릿으로 연락처 <b>{count, number}</b>개에 발송됩니다. 그 전에 변경하거나 취소할 수 있습니다.",
         "audienceContacts": "선택한 연락처",
-        "checked": "메시지와 받는 사람을 확인했습니다"
+        "checked": "메시지와 받는 사람을 확인했습니다",
+        "audienceStages": "리드 단계"
       }
     },
     "sending": {
@@ -2318,11 +2314,14 @@
       "inbox": "인박스",
       "members": "팀원",
       "api": "API 키",
-      "conversions": "리드 단계 및 Meta"
+      "conversions": "리드 단계 및 Meta",
+      "automations": "자동화",
+      "flows": "플로우"
     },
     "groups": {
       "account": "계정",
-      "workspace": "워크스페이스"
+      "workspace": "워크스페이스",
+      "hidden": "메뉴에 없음"
     },
     "profile": {
       "title": "내 프로필",
@@ -3852,7 +3851,6 @@
   },
   "Drip": {
     "page": {
-      "title": "드립 캠페인",
       "text": "답장이 끊긴 고객에게 자동으로 다시 연락합니다.",
       "new": "새 캠페인",
       "newName": "답장 없는 리드에게 다시 연락",
@@ -4573,5 +4571,16 @@
       "not_now": "지금은 아니라고 함",
       "not_a_lead": "잘못된 번호, 구직자, 스팸 또는 중단 요청"
     }
+  },
+  "Campaigns": {
+    "title": "캠페인",
+    "broadcasts": "단체 발송",
+    "drip": "드립",
+    "templates": "템플릿"
+  },
+  "Ads": {
+    "title": "광고",
+    "reports": "보고서",
+    "events": "Meta 이벤트"
   }
 }

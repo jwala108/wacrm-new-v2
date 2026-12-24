@@ -10,12 +10,14 @@ import {
   type CustomFieldOperator,
 } from '@/lib/broadcast-audience';
 import { parseBroadcastCsv } from '@/lib/broadcast-csv';
-import { CustomField, Tag } from '@/types';
+import type { CustomField, LeadStage, Tag } from '@/types';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { PhoneCountrySelect } from '@/components/contacts/phone-country-select';
 import { toast } from 'sonner';
 import {
   UserCheck,
+  Columns3,
   Users,
   Tags,
   Filter,
@@ -67,6 +69,12 @@ export function Step2SelectAudience({
         }]
       : []),
     {
+      type: 'stages',
+      label: t('selectAudience.method.stages'),
+      description: t('selectAudience.stagesDesc'),
+      icon: Columns3,
+    },
+    {
       type: 'all',
       label: t('selectAudience.method.all'),
       description: t('selectAudience.allDescLoading'),
@@ -92,6 +100,7 @@ export function Step2SelectAudience({
     },
   ], [t, chosen]);
   const [tags, setTags] = useState<Tag[]>([]);
+  const [stages, setStages] = useState<(LeadStage & { people: number })[]>([]);
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [loadingTags, setLoadingTags] = useState(false);
   const [loadingFields, setLoadingFields] = useState(false);
@@ -124,6 +133,24 @@ export function Step2SelectAudience({
     fetchTags();
   }, []);
 
+  useEffect(() => {
+    const supabase = createClient();
+    void (async () => {
+      const { data } = await supabase.from('lead_stages').select('*').order('position');
+      setStages(
+        await Promise.all(
+          ((data ?? []) as LeadStage[]).map(async (stage) => {
+            const { count } = await supabase
+              .from('contacts')
+              .select('id', { count: 'exact', head: true })
+              .eq('lead_stage_id', stage.id);
+            return { ...stage, people: count ?? 0 };
+          }),
+        ),
+      );
+    })();
+  }, []);
+
   // Lazy-load custom fields only when that audience type is active.
   useEffect(() => {
     if (audience.type !== 'custom_field') return;
@@ -151,6 +178,7 @@ export function Step2SelectAudience({
     try {
       const size = await measureAudience(createClient(), {
         type: audience.type,
+        stageIds: audience.stageIds,
         tagIds: audience.tagIds,
         customField: audience.customField,
         csvContacts: audience.csvContacts,
@@ -167,6 +195,7 @@ export function Step2SelectAudience({
     setLoadingCount(false);
   }, [
     audience.type,
+    audience.stageIds,
     audience.tagIds,
     audience.customField,
     audience.csvContacts,
@@ -212,6 +241,11 @@ export function Step2SelectAudience({
     onUpdate({ ...audience, csvContacts: result.contacts });
   }
 
+  function toggleStage(id: string) {
+    const current = audience.stageIds ?? [];
+    onUpdate({ ...audience, stageIds: current.includes(id) ? current.filter((s) => s !== id) : [...current, id] });
+  }
+
   function toggleTag(tagId: string) {
     const current = audience.tagIds ?? [];
     const updated = current.includes(tagId)
@@ -240,6 +274,7 @@ export function Step2SelectAudience({
   const isValid =
     audience.type === 'all' ||
     audience.type === 'contacts' ||
+    (audience.type === 'stages' && Boolean(audience.stageIds?.length)) ||
     (audience.type === 'tags' && audience.tagIds && audience.tagIds.length > 0) ||
     (audience.type === 'custom_field' &&
       !!audience.customField?.fieldId &&
@@ -270,6 +305,7 @@ export function Step2SelectAudience({
                   type: option.type,
                   // Wipe shape fields from other types to avoid stale
                   // config leaking across selections.
+                  stageIds: option.type === 'stages' ? audience.stageIds : undefined,
                   tagIds: option.type === 'tags' ? audience.tagIds : undefined,
                   customField:
                     option.type === 'custom_field'
@@ -304,6 +340,23 @@ export function Step2SelectAudience({
           );
         })}
       </div>
+
+      {audience.type === 'stages' && (
+        <fieldset className="rounded-xl border border-border bg-card/50 px-4">
+          <legend className="sr-only">{t('selectAudience.method.stages')}</legend>
+          {stages.map((stage) => (
+            <label key={stage.id} className="flex h-12 cursor-pointer items-center gap-3 border-b border-border text-sm last:border-0">
+              <Checkbox
+                checked={audience.stageIds?.includes(stage.id) ?? false}
+                onCheckedChange={() => toggleStage(stage.id)}
+              />
+              <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: stage.color }} />
+              <span className="flex-1 text-foreground">{stage.name}</span>
+              <span className="text-muted-foreground tabular-nums">{stage.people.toLocaleString()}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       {audience.type === 'tags' && (
         <div className="rounded-xl border border-border bg-card/50 p-4">

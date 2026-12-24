@@ -402,6 +402,20 @@ describe('resolveAudienceContacts', () => {
     expect(result.map((c) => c.id)).toEqual([all[1].id, all[2].id]);
   });
 
+  it('sends to everyone in the ticked stages who has not opted out', async () => {
+    const rows = contacts(5).map((c, i) => ({
+      ...c,
+      lead_stage_id: i < 3 ? 'qualified' : 'lost',
+      opted_out_at: i === 0 ? '2026-01-01' : null,
+    }));
+    const { db } = cappedPostgrest({ contacts: rows });
+    const audience: AudienceConfig = { type: 'stages', stageIds: ['qualified'] };
+    const found = await resolveAudienceContacts(db, audience, async () => []);
+    expect(found.map((c) => c.id)).toEqual([rows[1].id, rows[2].id]);
+    expect(await measureAudience(db, audience)).toEqual({ reach: 2, optedOut: 1 });
+    expect(await measureAudience(db, { type: 'stages', stageIds: [] })).toBeNull();
+  });
+
   it('returns nothing for an empty tag selection', async () => {
     const { db, requests } = cappedPostgrest({ contacts: contacts(5) });
     expect(

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
-import { LogOut, Menu, Settings as SettingsIcon, User } from "lucide-react";
+import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
+import { Bell, LogOut, Menu, Settings as SettingsIcon, User } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
@@ -24,10 +25,12 @@ const pageTitles: Record<string, string> = {
   "/notifications": "notifications",
   "/contacts": "contacts",
   "/tasks": "tasks",
-  "/pipelines": "pipelines",
-  "/broadcasts": "broadcasts",
-  "/drip-campaigns": "dripCampaigns",
+  "/ads": "ads",
+  "/broadcasts": "campaigns",
+  "/drip-campaigns": "campaigns",
   "/automations": "automations",
+  "/flows": "flows",
+  "/agents": "agents",
   "/settings": "settings",
 };
 
@@ -51,6 +54,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const t = useTranslations("Header");
   const pathname = usePathname();
   const { profile, signOut } = useAuth();
+  const unread = useUnreadNotifications();
   const titleKey = getPageTitleKey(pathname);
 
   const initial =
@@ -76,6 +80,22 @@ export function Header({ onOpenSidebar }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-1 sm:gap-2">
+        <Link
+          href="/notifications"
+          aria-label={unread > 0 ? t("unreadNotifications", { count: unread }) : t("notifications")}
+          title={t("notifications")}
+          className="relative flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <Bell className="size-5" />
+          {unread > 0 && (
+            <span
+              aria-hidden
+              className="absolute top-1 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-critical px-1 text-[10px] font-semibold text-white"
+            >
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
+        </Link>
         <ModeToggle />
 
         <DropdownMenu>

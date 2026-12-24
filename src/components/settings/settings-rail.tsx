@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import Link from 'next/link';
+import { Workflow, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
@@ -106,6 +108,21 @@ export function SettingsRail({
           </div>
         );
       })}
+      <div className="flex shrink-0 gap-1 lg:flex-col lg:gap-0.5">
+        <div className="hidden px-3 pt-3.5 pb-1.5 text-[11px] font-semibold tracking-[0.09em] text-muted-foreground uppercase lg:block">
+          {t('groups.hidden')}
+        </div>
+        {([['/automations', 'automations', Zap], ['/flows', 'flows', Workflow]] as const).map(([href, name, Icon]) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:w-full"
+          >
+            <Icon className="size-4 shrink-0" />
+            {t(`sections.${name}`)}
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }

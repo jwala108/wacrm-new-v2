@@ -130,8 +130,8 @@ export function PipelinesView({
   }, [loadPipelines]);
 
   useEffect(() => {
-    void refreshPipelines();
-  }, [refreshPipelines]);
+    void loadPipelines().then(setPipelines);
+  }, [loadPipelines]);
 
   // Load stages + deals whenever selected pipeline changes.
   // Clearing on no-selection is a legitimate sync with URL/prop

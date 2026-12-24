@@ -70,7 +70,7 @@ export function MessageFields({
       {!templates.some((o) => !templateProblem(o)) && (
         <p className="text-sm text-muted-foreground">
           {t("noTemplates")}{" "}
-          <Link href="/settings?tab=templates" className="text-primary hover:underline">
+          <Link href="/broadcasts/templates" className="text-primary hover:underline">
             {t("makeOne")}
           </Link>
         </p>

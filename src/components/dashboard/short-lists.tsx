@@ -134,7 +134,7 @@ export function PlacesList({ results, report }: { results: Board['sourceResults'
         <span>
           {rows.length === 0 ? t('none') : rest.length ? t('rest', { count: rest.reduce((n, r) => n + r.leads, 0), places: rest.length }) : ''}
         </span>
-        <Link href="/dashboard/ads" className="font-medium text-primary hover:underline">{t('adReport')}</Link>
+        <Link href="/ads/reports" className="font-medium text-primary hover:underline">{t('adReport')}</Link>
       </p>
     </section>
   )

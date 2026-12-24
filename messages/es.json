@@ -23,17 +23,10 @@
     "primaryNav": "Principal",
     "dashboard": "Panel",
     "inbox": "Bandeja de entrada",
-    "notifications": "Notificaciones",
     "contacts": "Contactos",
-    "pipelines": "Pipelines",
-    "broadcasts": "Difusiones",
-    "automations": "Automatizaciones",
-    "flows": "Flujos",
-    "aiAgents": "Agentes de IA",
+    "aiAgents": "Agente de IA",
     "settings": "Configuración",
-    "beta": "Beta",
     "unreadConversations": "{count} {count, plural, =1 {conversación sin leer} other {conversaciones sin leer}}",
-    "unreadNotifications": "{count} {count, plural, =1 {notificación sin leer} other {notificaciones sin leer}}",
     "roleOwner": "Propietario",
     "roleAdmin": "Administrador",
     "roleAgent": "Agente",
@@ -46,15 +39,14 @@
     "menuSignOut": "Cerrar sesión",
     "admin": "Admin",
     "tasks": "Tareas",
-    "dripCampaigns": "Campañas de goteo"
+    "ads": "Anuncios",
+    "campaigns": "Campañas"
   },
   "Header": {
     "dashboard": "Panel",
     "inbox": "Bandeja de entrada",
     "notifications": "Notificaciones",
     "contacts": "Contactos",
-    "pipelines": "Pipelines",
-    "broadcasts": "Difusiones",
     "automations": "Automatizaciones",
     "settings": "Configuración",
     "openMenu": "Abrir menú",
@@ -65,7 +57,11 @@
     "menuSettings": "Configuración",
     "menuSignOut": "Cerrar sesión",
     "tasks": "Tareas",
-    "dripCampaigns": "Campañas de goteo"
+    "ads": "Anuncios",
+    "campaigns": "Campañas",
+    "agents": "Agente de IA",
+    "flows": "Flujos",
+    "unreadNotifications": "{count, plural, =1 {1 notificación sin leer} other {# notificaciones sin leer}}"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -360,7 +356,6 @@
     "ads": {
       "cardTitle": "Qué anuncio trae ventas",
       "title": "Informe de anuncios",
-      "back": "Panel",
       "loadFailed": "No se pudo cargar el informe.",
       "retry": "Reintentar",
       "empty": "Sin leads de anuncios en este periodo",
@@ -1222,8 +1217,6 @@
   },
   "Broadcasts": {
     "page": {
-      "title": "Difusiones",
-      "subtitle": "Envía mensajes masivos a tus contactos usando plantillas aprobadas.",
       "newBroadcast": "Nueva difusión",
       "noBroadcastsYet": "Aún no hay difusiones",
       "createFirst": "Crea tu primera difusión para llegar a tus contactos a gran escala.",
@@ -1341,7 +1334,8 @@
           "tags": "Filtrar por etiquetas",
           "customField": "Campo personalizado",
           "csv": "Subir CSV",
-          "contacts": "Contactos elegidos ({count})"
+          "contacts": "Contactos elegidos ({count})",
+          "stages": "Etapa del lead"
         },
         "allDesc": "Enviar a los {count} contactos de tu base de datos.",
         "allDescLoading": "Enviar a todos los contactos de tu base de datos.",
@@ -1375,7 +1369,8 @@
         "calculating": "Calculando…",
         "estimatedRecipients": "destinatarios estimados",
         "selectTypeForEstimate": "Selecciona un tipo de audiencia para ver la estimación.",
-        "contactsDesc": "Las personas que marcaste en Contactos."
+        "contactsDesc": "Las personas que marcaste en Contactos.",
+        "stagesDesc": "Envía a todos los de una o más etapas."
       },
       "personalize": {
         "title": "Personalizar variables",
@@ -1445,7 +1440,8 @@
         "optedOut": "{count, plural, =1 {1 contacto se dio de baja y no lo recibirá} other {{count, number} contactos se dieron de baja y no lo recibirán}}",
         "confirmDescLater": "Esta difusión se enviará a <b>{count, number}</b> {count, plural, =1 {contacto} other {contactos}} con la plantilla <b>{template}</b> el <b>{when}</b>. Puedes cambiarla o cancelarla antes.",
         "audienceContacts": "Contactos elegidos",
-        "checked": "He revisado el mensaje y las personas"
+        "checked": "He revisado el mensaje y las personas",
+        "audienceStages": "Etapas del lead"
       }
     },
     "sending": {
@@ -2318,11 +2314,14 @@
       "inbox": "Bandeja de entrada",
       "members": "Miembros del equipo",
       "api": "Claves de API",
-      "conversions": "Etapas de lead y Meta"
+      "conversions": "Etapas de lead y Meta",
+      "automations": "Automatizaciones",
+      "flows": "Flujos"
     },
     "groups": {
       "account": "Cuenta",
-      "workspace": "Espacio de trabajo"
+      "workspace": "Espacio de trabajo",
+      "hidden": "Fuera del menú"
     },
     "profile": {
       "title": "Tu perfil",
@@ -3852,7 +3851,6 @@
   },
   "Drip": {
     "page": {
-      "title": "Campañas de goteo",
       "text": "Hacen seguimiento por sí solas a quienes dejaron de responder.",
       "new": "Nueva campaña",
       "newName": "Seguimiento a leads sin respuesta",
@@ -4573,5 +4571,16 @@
       "not_now": "Dijo que ahora no",
       "not_a_lead": "Número equivocado, busca empleo, spam o pidió parar"
     }
+  },
+  "Campaigns": {
+    "title": "Campañas",
+    "broadcasts": "Difusiones",
+    "drip": "Goteo",
+    "templates": "Plantillas"
+  },
+  "Ads": {
+    "title": "Anuncios",
+    "reports": "Informes",
+    "events": "Eventos de Meta"
   }
 }

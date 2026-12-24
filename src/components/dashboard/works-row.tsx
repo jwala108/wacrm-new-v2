@@ -22,8 +22,8 @@ export const FEATURE_HREF: Record<Feature | 'whatsapp', string> = {
   meta: '/settings?tab=conversions',
   followUps: '/drip-campaigns',
   broadcasts: '/broadcasts',
-  adReport: '/dashboard/ads',
-  templates: '/settings?tab=templates',
+  adReport: '/ads/reports',
+  templates: '/broadcasts/templates',
   score: '/agents',
   phones: '/settings?tab=profile',
 }

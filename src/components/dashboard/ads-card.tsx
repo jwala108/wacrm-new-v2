@@ -47,7 +47,7 @@ export function AdsCard({ period, report, failed }: { period: Period; report: Ad
   return (
     <Panel
       title={
-        <Link href={`/dashboard/ads?range=${periodParam(period)}`} className="inline-flex items-center text-primary hover:underline">
+        <Link href={`/ads/reports?range=${periodParam(period)}`} className="inline-flex items-center text-primary hover:underline">
           {t('cardTitle')}
           <ChevronRight className="size-4" aria-hidden />
         </Link>
