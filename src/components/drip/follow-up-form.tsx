@@ -12,8 +12,10 @@ import { BlankFields, MessagePreview, TemplatePick } from "@/components/drip/tem
 import type { FollowUpSetup } from "@/components/drip/use-follow-up-setup";
 import { Button } from "@/components/ui/button";
 import { fromWallClock } from "@/lib/automations/schedule";
+import type { OfficeHours } from "@/lib/drip/types";
 import { emptyBlanks, findTemplate, templateProblem, type DripMessage, type FillContext } from "@/lib/drip/message";
 import { createClient } from "@/lib/supabase/client";
+import type { MessageTemplate } from "@/types";
 
 /** "2026-12-30" and "11:00" on the business's clock, as a moment. */
 export function momentOf(day: string, time: string, timeZone: string): Date {
@@ -28,6 +30,85 @@ function timesBetween(from: string, to: string, extra: string): string[] {
     times.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
   }
   return times.includes(extra) ? times : [...times, extra].sort();
+}
+
+/** The message, if it can still be sent. */
+export function usableMessage(templates: MessageTemplate[], message: DripMessage | null | undefined): DripMessage | null {
+  const template = findTemplate(templates, message);
+  return message && template && !templateProblem(template) ? message : null;
+}
+
+/** A template is chosen and all its blanks are filled. */
+export function messageReady(templates: MessageTemplate[], message: DripMessage | null): message is DripMessage {
+  const template = findTemplate(templates, message);
+  return message !== null && template !== undefined && emptyBlanks(template, message).length === 0;
+}
+
+/** Choose a template, see it as the customer will, and fill its blanks. */
+export function MessageFields({
+  contact,
+  setup: { templates, customFields, hours },
+  message,
+  at,
+  onChange,
+}: {
+  contact: FillContext["contact"];
+  setup: FollowUpSetup;
+  message: DripMessage | null;
+  /** When it goes, for a blank with the date. */
+  at: Date | null;
+  onChange: (message: DripMessage | null) => void;
+}) {
+  const t = useTranslations("Drip.form");
+  const locale = useLocale();
+  const template = findTemplate(templates, message);
+  return (
+    <div className="space-y-2">
+      <p className="text-sm">{t("message")}</p>
+      <TemplatePick aria-label={t("message")} className="w-full" templates={templates} message={message} onChange={onChange} />
+      {!templates.some((o) => !templateProblem(o)) && (
+        <p className="text-sm text-muted-foreground">
+          {t("noTemplates")}{" "}
+          <Link href="/settings?tab=templates" className="text-primary hover:underline">
+            {t("makeOne")}
+          </Link>
+        </p>
+      )}
+      {template && message && (
+        <>
+          <MessagePreview
+            template={template}
+            message={message}
+            context={{
+              contact,
+              followUpDate: at?.toLocaleString(locale, { day: "numeric", month: "long", timeZone: hours.timezone }),
+            }}
+          />
+          <BlankFields template={template} message={message} customFields={customFields} withDate onChange={onChange} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A time within the working day. */
+export function TimeField({ hours, value, onChange }: { hours: OfficeHours; value: string; onChange: (time: string) => void }) {
+  const t = useTranslations("Drip.form");
+  const locale = useLocale();
+  const clock = (time: string) =>
+    new Date(`2026-01-05T${time}:00Z`).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+  return (
+    <label className="block space-y-2 text-sm">
+      <span>{t("time")}</span>
+      <Pick className="w-full" value={value} onChange={(e) => onChange(e.target.value)}>
+        {timesBetween(hours.from, hours.to, value).map((time) => (
+          <option key={time} value={time}>
+            {clock(time)}
+          </option>
+        ))}
+      </Pick>
+    </label>
+  );
 }
 
 /**
@@ -52,13 +133,9 @@ export function FollowUpForm({
 }) {
   const t = useTranslations("Drip.form");
   const locale = useLocale();
-  const { hours, templates, customFields, settings } = setup;
-  const usable = (message: DripMessage | null | undefined) => {
-    const template = findTemplate(templates, message);
-    return template && !templateProblem(template) ? message! : null;
-  };
+  const { hours, templates, settings } = setup;
   const [message, setMessage] = useState<DripMessage | null>(
-    () => usable(current?.message) ?? usable(settings?.message),
+    () => usableMessage(templates, current?.message) ?? usableMessage(templates, settings?.message),
   );
   const [day, setDay] = useState<string | null>(() => (current ? dayInZone(new Date(current.at), hours.timezone) : null));
   const [time, setTime] = useState(() =>
@@ -68,14 +145,11 @@ export function FollowUpForm({
   );
   const [saving, setSaving] = useState(false);
 
-  const template = findTemplate(templates, message);
-  const filled = message !== null && template !== undefined && emptyBlanks(template, message).length === 0;
+  const filled = messageReady(templates, message);
   const [onlyDay] = useState(Boolean(quick && filled));
   const at = day ? momentOf(day, time, hours.timezone) : null;
   const show = (date: Date, options: Intl.DateTimeFormatOptions) =>
     date.toLocaleString(locale, { ...options, timeZone: hours.timezone });
-  const clock = (value: string) =>
-    new Date(`2026-01-05T${value}:00Z`).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
   const ready = at !== null && filled;
 
   async function save(when: Date) {
@@ -123,42 +197,12 @@ export function FollowUpForm({
 
   return (
     <div className="space-y-4" data-testid="follow-up-form">
-      <div className="space-y-2">
-        <p className="text-sm">{t("message")}</p>
-        <TemplatePick aria-label={t("message")} className="w-full" templates={templates} message={message} onChange={setMessage} />
-        {!templates.some((o) => !templateProblem(o)) && (
-          <p className="text-sm text-muted-foreground">
-            {t("noTemplates")}{" "}
-            <Link href="/settings?tab=templates" className="text-primary hover:underline">
-              {t("makeOne")}
-            </Link>
-          </p>
-        )}
-        {template && message && (
-          <>
-            <MessagePreview
-              template={template}
-              message={message}
-              context={{ contact, followUpDate: at ? show(at, { day: "numeric", month: "long" }) : undefined }}
-            />
-            <BlankFields template={template} message={message} customFields={customFields} withDate onChange={setMessage} />
-          </>
-        )}
-      </div>
+      <MessageFields contact={contact} setup={setup} message={message} at={at} onChange={setMessage} />
       <div className="space-y-2">
         <p className="text-sm">{t("day")}</p>
         {calendar}
       </div>
-      <label className="block space-y-2 text-sm">
-        <span>{t("time")}</span>
-        <Pick className="w-full" value={time} onChange={(e) => setTime(e.target.value)}>
-          {timesBetween(hours.from, hours.to, time).map((value) => (
-            <option key={value} value={value}>
-              {clock(value)}
-            </option>
-          ))}
-        </Pick>
-      </label>
+      <TimeField hours={hours} value={time} onChange={setTime} />
       <div className="flex justify-end gap-2">
         {cancel}
         <Button type="button" disabled={!ready || saving} onClick={() => at && void save(at)}>

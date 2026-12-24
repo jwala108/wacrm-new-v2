@@ -7,11 +7,12 @@ import { toast } from "sonner";
 
 import { CloseLead } from "@/components/drip/close-lead";
 import { DayCalendar } from "@/components/drip/day-calendar";
-import { momentOf } from "@/components/drip/follow-up-form";
+import { MessageFields, messageReady, momentOf, TimeField, usableMessage } from "@/components/drip/follow-up-form";
 import { useFollowUpSetup } from "@/components/drip/use-follow-up-setup";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import type { DripMessage } from "@/lib/drip/message";
 import { dialLink } from "@/lib/inbox/row-status";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,7 @@ export function AfterCallDialog({
   onSaved: () => void;
 }) {
   const t = useTranslations("Inbox.call");
+  const tForm = useTranslations("Drip.form");
   const locale = useLocale();
   const { setup, failed } = useFollowUpSetup();
   const [talked, setTalked] = useState<boolean | null>(null);
@@ -36,8 +38,29 @@ export function AfterCallDialog({
   const [due, setDue] = useState<{ id: string; title: string }[]>([]);
   const [keep, setKeep] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [remind, setRemind] = useState(true);
+  // null until the person decides: a message that already waits stays planned.
+  const [wantsMessage, setWantsMessage] = useState<boolean | null>(null);
+  // undefined while it loads.
+  const [planned, setPlanned] = useState<DripMessage | null | undefined>(undefined);
+  const [picked, setPicked] = useState<DripMessage | null | undefined>(undefined);
+  const [time, setTime] = useState<string | null>(null);
 
   const name = contact.name || contactHandle(contact);
+  const optedOut = Boolean(contact.opted_out_at);
+  const sends = !optedOut && (wantsMessage ?? Boolean(planned));
+  const message =
+    picked !== undefined || !setup
+      ? (picked ?? null)
+      : (usableMessage(setup.templates, planned) ?? usableMessage(setup.templates, setup.settings?.message));
+  const at = setup && day ? momentOf(day, time ?? setup.hours.usual, setup.hours.timezone) : null;
+  const ready =
+    setup !== null &&
+    planned !== undefined &&
+    talked !== null &&
+    at !== null &&
+    (remind || sends) &&
+    (!sends || messageReady(setup.templates, message));
   const number = dialLink(contact.phone)?.slice("tel:".length) ?? "";
 
   useEffect(() => {
@@ -52,6 +75,15 @@ export function AfterCallDialog({
       .then(({ data }) => {
         if (!cancelled && data) setDue(data);
       });
+    void createClient()
+      .from("follow_ups")
+      .select("message")
+      .eq("contact_id", contact.id)
+      .eq("status", "waiting")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) setPlanned((data?.message as DripMessage | undefined) ?? null);
+      });
     return () => {
       cancelled = true;
     };
@@ -63,13 +95,15 @@ export function AfterCallDialog({
       p_contact_id: contact.id,
       p_talked: talked,
       p_note: t(talked ? "noteTalked" : "noteNoAnswer"),
-      p_task: t("task"),
+      p_task: remind ? t("task") : null,
       p_due_at: at?.toISOString() ?? null,
       p_done: due.map((task) => task.id).filter((id) => !keep.includes(id)),
+      p_message: at && sends ? message : null,
     });
     setSaving(false);
     if (error) {
-      toast.error(t("failed"));
+      const known = { "opted out": "optedOut", "lead closed": "closed", "the time must be in the future": "past" }[error.message];
+      toast.error(known ? tForm(known) : t("failed"));
       return;
     }
     if (at && setup) {
@@ -142,22 +176,39 @@ export function AfterCallDialog({
           </fieldset>
         )}
 
-        <div className="space-y-2">
-          <p className="text-sm">{t("next")}</p>
-          {setup ? (
-            <DayCalendar
-              value={day}
-              onPick={setDay}
-              timezone={setup.hours.timezone}
-              openDays={setup.hours.send_days}
-              disabled={saving}
-            />
-          ) : failed ? (
-            <p className="text-sm text-destructive">{t("loadFailed")}</p>
-          ) : (
-            <Loader2 className="size-5 animate-spin text-primary" />
-          )}
-        </div>
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm">{t("next")}</legend>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox checked={remind} onCheckedChange={setRemind} />
+            {t("remind")}
+          </label>
+          <label className="flex items-center gap-2 text-sm has-disabled:text-muted-foreground">
+            <Checkbox checked={sends} disabled={optedOut} onCheckedChange={setWantsMessage} />
+            {t("sendMessage")}
+          </label>
+          {optedOut && <p className="text-xs text-muted-foreground">{tForm("optedOut")}</p>}
+        </fieldset>
+
+        {setup ? (
+          <>
+            {sends && <MessageFields contact={contact} setup={setup} message={message} at={at} onChange={setPicked} />}
+            <div className="space-y-2">
+              <p className="text-sm">{tForm("day")}</p>
+              <DayCalendar
+                value={day}
+                onPick={setDay}
+                timezone={setup.hours.timezone}
+                openDays={setup.hours.send_days}
+                disabled={saving}
+              />
+            </div>
+            <TimeField hours={setup.hours} value={time ?? setup.hours.usual} onChange={setTime} />
+          </>
+        ) : failed ? (
+          <p className="text-sm text-destructive">{t("loadFailed")}</p>
+        ) : (
+          <Loader2 className="size-5 animate-spin text-primary" />
+        )}
 
         <div className="flex justify-between gap-2">
           {setup && talked !== null ? (
@@ -167,8 +218,8 @@ export function AfterCallDialog({
           )}
           <Button
             type="button"
-            disabled={!setup || talked === null || !day || saving}
-            onClick={() => setup && day && void save(momentOf(day, setup.hours.usual, setup.hours.timezone))}
+            disabled={!ready || saving}
+            onClick={() => void save(at)}
           >
             {saving && <Loader2 className="animate-spin" />}
             {t("save")}

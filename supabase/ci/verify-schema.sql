@@ -333,7 +333,7 @@ BEGIN
 
   IF to_regprocedure('public.inbox_rows()') IS NULL
      OR has_function_privilege('anon', 'public.inbox_rows()', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.save_call(uuid,boolean,text,text,timestamptz,uuid[])', 'EXECUTE') THEN
+     OR has_function_privilege('anon', 'public.save_call(uuid,boolean,text,text,timestamptz,uuid[],jsonb)', 'EXECUTE') THEN
     RAISE EXCEPTION 'the inbox list functions are missing or open to anon — migration 090 did not apply';
   END IF;
 

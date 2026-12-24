@@ -104,6 +104,22 @@ BEGIN
   BEGIN PERFORM save_call(d, TRUE, 'x', 'x', now() - INTERVAL '1 day'); RAISE EXCEPTION 'took a day in the past';
   EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
 
+  -- ---- a message on that day, with or without the reminder ----
+  INSERT INTO message_templates (user_id, account_id, name, language, body_text, status)
+  VALUES ('a9000000-0000-4000-8000-000000000001', pg_temp.acct(), 'nudge', 'en', 'Hi', 'APPROVED');
+  PERFORM save_call(c, TRUE, 'x', 'Call back', now() + INTERVAL '2 days', '{}', '{"template":"nudge","language":"en"}');
+  PERFORM pg_temp.eq('both: message', (SELECT count(*) FROM follow_ups WHERE contact_id = c AND status = 'waiting')::text, '1');
+  PERFORM pg_temp.eq('both: reminder', (SELECT count(*) FROM tasks WHERE contact_id = c AND completed_at IS NULL)::text, '1');
+  PERFORM save_call(c, TRUE, 'x', NULL, now() + INTERVAL '3 days', '{}', '{"template":"nudge","language":"en"}');
+  PERFORM pg_temp.eq('message only: replaced', (SELECT count(*) FROM follow_ups WHERE contact_id = c AND status = 'waiting')::text, '1');
+  PERFORM pg_temp.eq('message only: no new reminder', (SELECT count(*) FROM tasks WHERE contact_id = c AND completed_at IS NULL)::text, '1');
+  PERFORM save_call(c, TRUE, 'x', 'Call back', now() + INTERVAL '3 days');
+  PERFORM pg_temp.eq('reminder only', (SELECT count(*) FROM follow_ups WHERE contact_id = c AND status = 'waiting')::text, '0');
+  BEGIN PERFORM save_call(c, TRUE, 'x', NULL, now() + INTERVAL '3 days'); RAISE EXCEPTION 'planned nothing';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  BEGIN PERFORM save_call(c, TRUE, 'x', NULL, now() + INTERVAL '3 days', '{}', '{"template":"nope","language":"en"}'); RAISE EXCEPTION 'took an unknown template';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+
   -- ---- a closed lead has no next step ----
   UPDATE contacts SET lead_stage_id = pg_temp.stage('closed') WHERE id = d;
   PERFORM pg_temp.eq('closed lead', pg_temp.nxt(d), 'closed');

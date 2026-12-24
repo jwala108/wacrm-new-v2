@@ -378,10 +378,6 @@
       "loadingOlder": "Carregando…",
       "loadOlderFailed": "Não foi possível carregar as mensagens anteriores.",
       "refreshConversation": "Atualizar conversa",
-      "status": "Status",
-      "statusOpen": "Aberta",
-      "statusPending": "Pendente",
-      "statusClosed": "Fechada",
       "assign": "Atribuir",
       "assigned": "Atribuída",
       "unassign": "Remover atribuição",
@@ -620,7 +616,9 @@
       "noteNoAnswer": "Ligação: sem resposta",
       "saved": "Salvo. Próximo acompanhamento: {day}",
       "failed": "Não foi possível salvar a ligação",
-      "loadFailed": "Não foi possível carregar o calendário"
+      "loadFailed": "Não foi possível carregar o calendário",
+      "remind": "Lembrar-me de ligar",
+      "sendMessage": "Enviar uma mensagem do WhatsApp"
     }
   },
   "PhoneCountrySelect": {

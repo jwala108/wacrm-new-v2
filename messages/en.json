@@ -378,10 +378,6 @@
       "loadingOlder": "Loading…",
       "loadOlderFailed": "Could not load older messages.",
       "refreshConversation": "Refresh conversation",
-      "status": "Status",
-      "statusOpen": "Open",
-      "statusPending": "Pending",
-      "statusClosed": "Closed",
       "assign": "Assign",
       "assigned": "Assigned",
       "unassign": "Unassign",
@@ -620,7 +616,9 @@
       "noteNoAnswer": "Phone call: no answer",
       "saved": "Saved. Next follow-up on {day}",
       "failed": "The call could not be saved",
-      "loadFailed": "The calendar could not be loaded"
+      "loadFailed": "The calendar could not be loaded",
+      "remind": "Remind me to call",
+      "sendMessage": "Send a WhatsApp message"
     }
   },
   "PhoneCountrySelect": {

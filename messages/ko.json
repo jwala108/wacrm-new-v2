@@ -378,10 +378,6 @@
       "loadingOlder": "불러오는 중…",
       "loadOlderFailed": "이전 메시지를 불러오지 못했습니다.",
       "refreshConversation": "대화 새로고침",
-      "status": "상태",
-      "statusOpen": "열림",
-      "statusPending": "대기 중",
-      "statusClosed": "닫힘",
       "assign": "담당자 지정",
       "assigned": "담당자 지정됨",
       "unassign": "담당자 해제",
@@ -620,7 +616,9 @@
       "noteNoAnswer": "전화: 응답 없음",
       "saved": "저장했습니다. 다음 후속 연락: {day}",
       "failed": "통화를 저장하지 못했습니다",
-      "loadFailed": "달력을 불러오지 못했습니다"
+      "loadFailed": "달력을 불러오지 못했습니다",
+      "remind": "전화 알림 만들기",
+      "sendMessage": "WhatsApp 메시지 보내기"
     }
   },
   "PhoneCountrySelect": {
