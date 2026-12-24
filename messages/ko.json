@@ -236,6 +236,14 @@
         "hoursOnly": "{value}시간",
         "days": "{value}일 {remainder}시간",
         "daysOnly": "{value}일"
+      },
+      "sources": {
+        "title": "어느 유입에서 고객이 오는가",
+        "none": "이 기간에 새 리드가 없습니다",
+        "won": "고객",
+        "talking": "진행 중",
+        "lost": "구매하지 않음",
+        "rate": "고객이 된 비율"
       }
     },
     "ads": {
@@ -602,36 +610,31 @@
   "Contacts": {
     "page": {
       "title": "연락처",
-      "subtitle": "연락처 목록을 관리하세요. 전체 연락처 {count}개.",
-      "subtitleZero": "연락처 목록을 관리하세요.",
       "customFieldsBtn": "커스텀 필드",
       "selectAllOnPage": "이 페이지의 모든 연락처 선택",
       "importBtn": "가져오기",
       "addContactBtn": "연락처 추가",
       "searchPlaceholder": "이름, 전화번호, 이메일로 검색...",
-      "filterByTags": "태그로 필터링",
-      "clearAll": "모두 지우기",
-      "noTagsYet": "아직 태그가 없습니다.",
       "selectedCount": "{count}개 선택됨",
       "clearSelection": "지우기",
-      "deleteSelected": "선택 항목 삭제",
       "tableColumns": {
+        "added": "추가일",
         "name": "이름",
         "phone": "전화번호",
         "email": "이메일",
         "company": "회사",
         "tags": "태그",
-        "createdAt": "생성일",
-        "leadStage": "리드 단계",
-        "meta": "Meta",
+        "source": "유입",
+        "stage": "단계",
+        "last": "최근",
+        "event": "이벤트",
         "owner": "담당자",
-        "nextTask": "다음 할 일"
+        "task": "할 일"
       },
       "loading": "연락처를 불러오는 중...",
       "noContactsMatch": "필터와 일치하는 연락처가 없습니다.",
       "noContactsYet": "아직 연락처가 없습니다.",
       "addFirstContact": "첫 연락처 추가하기",
-      "unnamed": "이름 없음",
       "editAction": "수정",
       "deleteAction": "삭제",
       "showingPagination": "전체 {total}개 중 {start}-{end}",
@@ -647,15 +650,11 @@
       "toastDeleted": "휴지통으로 이동했습니다",
       "toastBulkFailedDelete": "연락처를 삭제하지 못했습니다",
       "toastBulkDeleted": "연락처 {count}개를 휴지통으로 이동했습니다",
-      "filterByTag": "{name}(으)로 필터링",
-      "removeTagFilter": "{name} 필터 제거",
       "selectContact": "{name} 선택",
-      "sendToMeta": "Meta로 보내기",
       "sendToMetaConfirm": "연락처 {count}명의 현재 단계 Meta 이벤트를 보낼까요? 이벤트가 있는 단계의 광고 리드만 보내며, 같은 이벤트는 두 번 보내지 않습니다.",
       "sendToMetaResult": "전송 {sent}, 실패 {failed}, 건너뜀 {skipped}",
       "sendToMetaFailed": "Meta로 보내지 못했습니다",
       "sendToMetaDisabled": "Meta Conversions가 꺼져 있습니다. 설정 → 리드 단계 및 Meta에서 켜세요.",
-      "sendToMetaLimit": "최대 100명까지 선택하세요",
       "trashBtn": "휴지통",
       "exportBtn": "내보내기",
       "exportAll": "모든 연락처를 CSV로 내려받기",
@@ -663,7 +662,31 @@
       "exportFailed": "내보내지 못했습니다",
       "optedOut": "수신 거부",
       "optedOutHint": "단체 메시지와 자동 메시지를 받지 않습니다",
-      "transfer": "넘기기"
+      "transfer": "넘기기",
+      "columns": "열 선택",
+      "showAllColumns": "모두 표시",
+      "neverContacted": "아직 아무도 연락하지 않은 리드",
+      "stuck": "이 단계에 머문 기간: {time}",
+      "addTask": "다음 할 일 추가",
+      "messageName": "{name}에게 메시지 보내기",
+      "moreFor": "{name} 더 보기",
+      "more": "더 보기",
+      "sending": "보내는 중...",
+      "sent": "메시지를 보냈습니다",
+      "sendFailed": "템플릿을 보내지 못했습니다: {reason}",
+      "networkError": "네트워크 오류",
+      "sendTemplate": "템플릿 보내기",
+      "sendEvent": "이벤트 보내기",
+      "last": {
+        "waiting": "고객이 답변을 기다리고 있습니다",
+        "customer": "고객이 마지막으로 연락",
+        "us": "우리가 마지막으로 연락",
+        "window": "자유롭게 쓸 수 있는 시간 {hours, plural, other {#시간}} 남음, 이후에는 템플릿만 가능"
+      },
+      "moveColumn": "끌어서 {name} 이동",
+      "columnsHint": "선택하면 표시되고 끌면 순서가 바뀝니다. 순서는 팀 전체에 적용됩니다.",
+      "usualOrder": "기본 순서",
+      "orderFailed": "순서를 저장하지 못했습니다"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -700,7 +723,8 @@
       "phoneNeedsCountryCode": "국가 코드를 포함하세요. 번호는 +로 시작해야 합니다 (예: +14155550123)",
       "notAuthenticated": "인증되지 않았습니다",
       "notLinkedToAccount": "프로필이 계정에 연결되어 있지 않습니다.",
-      "toastRestored": "휴지통에 있던 연락처와 채팅을 복원했습니다"
+      "toastRestored": "휴지통에 있던 연락처와 채팅을 복원했습니다",
+      "sourceLabel": "리드 유입"
     },
     "detailView": {
       "tabs": {
@@ -844,13 +868,12 @@
       "toastDeleted": "\"{name}\"을(를) 삭제했습니다."
     },
     "leadFilters": {
-      "button": "리드",
+      "button": "필터",
       "stage": "리드 단계",
       "source": "유입",
-      "sourceAll": "전체 연락처",
       "sourceAd": "광고 유입",
       "sourceOrganic": "광고 유입 아님",
-      "meta": "Meta",
+      "meta": "이벤트",
       "metaAny": "전체",
       "metaStatus": {
         "sent": "전송됨",
@@ -858,14 +881,14 @@
         "pending": "전송 중",
         "not_sent": "광고 리드, 전송 없음"
       },
-      "clear": "리드 필터 지우기",
-      "quickViews": "보기:",
+      "clear": "모두 지우기",
       "views": {
         "ad_leads": "광고 리드",
-        "follow_up": "후속 조치할 광고 리드",
-        "meta_failed": "Meta 실패",
+        "meta_failed": "이벤트 실패",
         "customers": "고객",
-        "my_leads": "내 리드"
+        "my_leads": "내 리드",
+        "all": "전체",
+        "waiting": "답변 대기"
       },
       "saveView": "보기 저장",
       "savePrompt": "보기 이름",
@@ -876,7 +899,7 @@
       "deleteConfirm": "“{name}” 보기를 삭제할까요?",
       "deleteFailed": "보기를 삭제하지 못했습니다",
       "stageKind": "단계 상태",
-      "stageKindAny": "전체",
+      "stageKindAny": "진행 중 및 종료",
       "stageKinds": {
         "open": "진행 중",
         "closed": "종료"
@@ -888,7 +911,23 @@
       "offers": "혜택 메시지",
       "offersAny": "모든 연락처",
       "offersOut": "수신 거부",
-      "offersIn": "수신 중"
+      "offersIn": "수신 중",
+      "tags": "태그",
+      "country": "국가",
+      "added": "추가일",
+      "addedAny": "전체 기간",
+      "addedDates": "날짜 선택",
+      "from": "시작일",
+      "to": "종료일",
+      "remove": "{name} 필터 제거",
+      "notWaiting": "답변 대기 없음",
+      "addedPresets": {
+        "today": "오늘",
+        "yesterday": "어제",
+        "7d": "최근 7일",
+        "30d": "최근 30일",
+        "month": "이번 달"
+      }
     },
     "care": {
       "optedOut": "수신 거부",
@@ -917,6 +956,18 @@
       "restored": "{name} 및 채팅을 복원했습니다",
       "purged": "{name}을(를) 영구 삭제했습니다",
       "more": "더 보기"
+    },
+    "sources": {
+      "meta": "Meta 광고",
+      "google": "Google",
+      "whatsapp": "WhatsApp",
+      "website": "웹사이트",
+      "referral": "추천",
+      "walkin": "방문",
+      "manual": "직접 입력",
+      "import": "가져오기",
+      "api": "API",
+      "other": "기타"
     }
   },
   "Pipelines": {
@@ -1162,7 +1213,8 @@
           "all": "전체 연락처",
           "tags": "태그로 필터링",
           "customField": "커스텀 필드",
-          "csv": "CSV 업로드"
+          "csv": "CSV 업로드",
+          "contacts": "선택한 연락처 ({count})"
         },
         "allDesc": "데이터베이스의 전체 연락처 {count}명에게 보냅니다.",
         "allDescLoading": "데이터베이스의 전체 연락처에게 보냅니다.",
@@ -1195,7 +1247,8 @@
         "audienceSummary": "대상 요약",
         "calculating": "계산 중…",
         "estimatedRecipients": "예상 수신자",
-        "selectTypeForEstimate": "예상치를 보려면 대상 유형을 선택하세요."
+        "selectTypeForEstimate": "예상치를 보려면 대상 유형을 선택하세요.",
+        "contactsDesc": "연락처 페이지에서 선택한 사람들입니다."
       },
       "personalize": {
         "title": "변수 개인화",
@@ -1263,7 +1316,9 @@
         "whenHint": "내 시간대 기준입니다. 연락처는 지금 확정되며, 그 전에 수신 거부한 사람은 제외됩니다.",
         "schedule": "브로드캐스트 예약",
         "optedOut": "수신 거부한 연락처 {count, number}개는 제외됩니다",
-        "confirmDescLater": "이 브로드캐스트는 <b>{when}</b>에 <b>{template}</b> 템플릿으로 연락처 <b>{count, number}</b>개에 발송됩니다. 그 전에 변경하거나 취소할 수 있습니다."
+        "confirmDescLater": "이 브로드캐스트는 <b>{when}</b>에 <b>{template}</b> 템플릿으로 연락처 <b>{count, number}</b>개에 발송됩니다. 그 전에 변경하거나 취소할 수 있습니다.",
+        "audienceContacts": "선택한 연락처",
+        "checked": "메시지와 받는 사람을 확인했습니다"
       }
     },
     "sending": {
@@ -3496,8 +3551,7 @@
       "adLead": "광고 리드, 아직 전송 없음",
       "sent": "Meta로 전송됨",
       "failed": "Meta로 전달되지 않음",
-      "pending": "Meta로 전송 중",
-      "notFromAd": "광고 유입 아님"
+      "pending": "Meta로 전송 중"
     },
     "confirmSend": "이 광고 리드에 대해 {event} 이벤트를 Meta로 보냅니다. 계속할까요?",
     "historyToggle": "단계 기록 ({count})",

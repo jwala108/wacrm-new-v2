@@ -7,7 +7,7 @@ import {
   filtersFromJson,
   filtersToJson,
   hasAnyLeadFilter,
-  needsLeadRpc,
+  nextSort,
   sameFilters,
 } from './lead-filters';
 
@@ -26,13 +26,11 @@ const stage = (id: string, extra: Partial<LeadStage> = {}): LeadStage => ({
 });
 
 describe('lead filters', () => {
-  it('knows which filters need the 073 RPC', () => {
-    expect(needsLeadRpc(EMPTY_LEAD_FILTERS)).toBe(false);
-    expect(needsLeadRpc({ ...EMPTY_LEAD_FILTERS, tagIds: ['t'] })).toBe(false);
+  it('knows when any filter is on', () => {
+    expect(hasAnyLeadFilter(EMPTY_LEAD_FILTERS)).toBe(false);
     expect(hasAnyLeadFilter({ ...EMPTY_LEAD_FILTERS, tagIds: ['t'] })).toBe(true);
-    expect(needsLeadRpc({ ...EMPTY_LEAD_FILTERS, fromAd: false })).toBe(true);
-    expect(needsLeadRpc({ ...EMPTY_LEAD_FILTERS, metaStatus: 'failed' })).toBe(true);
-    expect(needsLeadRpc({ ...EMPTY_LEAD_FILTERS, stageKind: 'open' })).toBe(true);
+    expect(hasAnyLeadFilter({ ...EMPTY_LEAD_FILTERS, fromAd: false })).toBe(true);
+    expect(hasAnyLeadFilter({ ...EMPTY_LEAD_FILTERS, waiting: false })).toBe(true);
   });
 
   it('builds quick views from the account stages', () => {
@@ -40,19 +38,19 @@ describe('lead filters', () => {
       stage('new', { is_default: true }),
       stage('won', { meta_event: 'Purchase' }),
     ]);
-    expect(views.map((v) => v.builtIn)).toEqual(['my_leads', 'ad_leads', 'follow_up', 'meta_failed', 'customers']);
-    expect(views[2].filters).toMatchObject({ fromAd: true, leadStageIds: ['new'] });
-    expect(views[4].filters.leadStageIds).toEqual(['won']);
+    expect(views.map((v) => v.builtIn)).toEqual(['all', 'waiting', 'my_leads', 'ad_leads', 'meta_failed', 'customers']);
+    expect(views[3].filters.sources).toEqual(['meta']);
+    expect(views[5].filters.leadStageIds).toEqual(['won']);
   });
 
   it('skips views the stages cannot support', () => {
-    expect(builtInViews([stage('x')]).map((v) => v.builtIn)).toEqual(['my_leads', 'ad_leads', 'meta_failed']);
+    expect(builtInViews([stage('x')]).map((v) => v.builtIn)).toEqual(['all', 'waiting', 'my_leads', 'ad_leads', 'meta_failed']);
   });
 
   it('round-trips through JSON and drops junk', () => {
-    const f = { ...EMPTY_LEAD_FILTERS, leadStageIds: ['s'], fromAd: true, metaStatus: 'not_sent' as const, stageKind: 'closed' as const, owner: 'me', optedOut: false };
+    const f = { ...EMPTY_LEAD_FILTERS, leadStageIds: ['s'], sources: ['meta' as const, 'google' as const], added: '2026-12-01..', waiting: true, fromAd: true, metaStatus: 'not_sent' as const, stageKind: 'closed' as const, owner: 'me', optedOut: false };
     expect(filtersFromJson(filtersToJson(f))).toEqual(f);
-    expect(filtersFromJson({ meta_status: 'bogus', from_ad: 'yes', tag_ids: [1], stage_kind: 'nope', owner: 'x,y' })).toEqual(EMPTY_LEAD_FILTERS);
+    expect(filtersFromJson({ meta_status: 'bogus', sources: ['nope'], added: 'soon', waiting: 1, from_ad: 'yes', tag_ids: [1], stage_kind: 'nope', owner: 'x,y' })).toEqual(EMPTY_LEAD_FILTERS);
     expect(filtersFromJson(null)).toEqual(EMPTY_LEAD_FILTERS);
   });
 
@@ -70,5 +68,12 @@ describe('lead filters', () => {
       sameFilters({ ...EMPTY_LEAD_FILTERS, tagIds: ['a', 'b'] }, { ...EMPTY_LEAD_FILTERS, tagIds: ['b', 'a'] }),
     ).toBe(true);
     expect(sameFilters(EMPTY_LEAD_FILTERS, { ...EMPTY_LEAD_FILTERS, fromAd: true })).toBe(false);
+  });
+
+  it('sorts times newest first, the rest from the start, and turns round on the second click', () => {
+    const first = nextSort({ by: 'added', desc: true }, 'task');
+    expect(first).toEqual({ by: 'task', desc: false });
+    expect(nextSort(first, 'task')).toEqual({ by: 'task', desc: true });
+    expect(nextSort(first, 'last')).toEqual({ by: 'last', desc: true });
   });
 });

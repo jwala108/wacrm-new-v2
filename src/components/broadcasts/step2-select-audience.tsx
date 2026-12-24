@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { PhoneCountrySelect } from '@/components/contacts/phone-country-select';
 import { toast } from 'sonner';
 import {
+  UserCheck,
   Users,
   Tags,
   Filter,
@@ -49,12 +50,22 @@ export function Step2SelectAudience({
     { value: 'contains', label: t('selectAudience.operatorContains') },
   ], [t]);
 
+  const chosen = audience.contactIds?.length ?? 0;
   const audienceOptions = useMemo<{
     type: AudienceType;
     label: string;
     description: string;
     icon: typeof Users;
   }[]>(() => [
+    // Only for people ticked on the contacts page.
+    ...(chosen > 0
+      ? [{
+          type: 'contacts' as const,
+          label: t('selectAudience.method.contacts', { count: chosen }),
+          description: t('selectAudience.contactsDesc'),
+          icon: UserCheck,
+        }]
+      : []),
     {
       type: 'all',
       label: t('selectAudience.method.all'),
@@ -79,7 +90,7 @@ export function Step2SelectAudience({
       description: t('selectAudience.csvDesc'),
       icon: Upload,
     },
-  ], [t]);
+  ], [t, chosen]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [loadingTags, setLoadingTags] = useState(false);
@@ -143,6 +154,7 @@ export function Step2SelectAudience({
         tagIds: audience.tagIds,
         customField: audience.customField,
         csvContacts: audience.csvContacts,
+        contactIds: audience.contactIds,
         excludeTagIds: audience.excludeTagIds,
         countryCode: audience.countryCode,
       });
@@ -158,6 +170,7 @@ export function Step2SelectAudience({
     audience.tagIds,
     audience.customField,
     audience.csvContacts,
+    audience.contactIds,
     audience.excludeTagIds,
     audience.countryCode,
   ]);
@@ -226,6 +239,7 @@ export function Step2SelectAudience({
 
   const isValid =
     audience.type === 'all' ||
+    audience.type === 'contacts' ||
     (audience.type === 'tags' && audience.tagIds && audience.tagIds.length > 0) ||
     (audience.type === 'custom_field' &&
       !!audience.customField?.fieldId &&

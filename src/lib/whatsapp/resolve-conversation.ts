@@ -104,6 +104,7 @@ export async function resolveConversationByPhone(
         user_id: ownerUserId,
         phone: sanitized,
         name: name || sanitized,
+        lead_source: 'api',
       })
       .select('id')
       .single();

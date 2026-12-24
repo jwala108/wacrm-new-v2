@@ -236,6 +236,14 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "sources": {
+        "title": "Which source brings customers",
+        "none": "No new leads in this period",
+        "won": "Customers",
+        "talking": "Still talking",
+        "lost": "Did not buy",
+        "rate": "Share that became customers"
       }
     },
     "ads": {
@@ -602,36 +610,31 @@
   "Contacts": {
     "page": {
       "title": "Contacts",
-      "subtitle": "Manage your contact list. {count} total contacts.",
-      "subtitleZero": "Manage your contact list.",
       "customFieldsBtn": "Custom fields",
       "selectAllOnPage": "Select all contacts on this page",
       "importBtn": "Import",
       "addContactBtn": "Add Contact",
-      "searchPlaceholder": "Search by name, phone, or email...",
-      "filterByTags": "Filter by tags",
-      "clearAll": "Clear all",
-      "noTagsYet": "No tags yet.",
+      "searchPlaceholder": "Search name, phone, email",
       "selectedCount": "{count} selected",
       "clearSelection": "Clear",
-      "deleteSelected": "Delete selected",
       "tableColumns": {
+        "added": "Added",
         "name": "Name",
         "phone": "Phone",
         "email": "Email",
         "company": "Company",
         "tags": "Tags",
-        "createdAt": "Created",
-        "leadStage": "Lead stage",
-        "meta": "Meta",
+        "source": "Source",
+        "stage": "Stage",
+        "last": "Last",
+        "event": "Event",
         "owner": "Owner",
-        "nextTask": "Next task"
+        "task": "Task"
       },
       "loading": "Loading contacts...",
       "noContactsMatch": "No contacts match your filters.",
       "noContactsYet": "No contacts yet.",
       "addFirstContact": "Add your first contact",
-      "unnamed": "Unnamed",
       "editAction": "Edit",
       "deleteAction": "Delete",
       "showingPagination": "Showing {start}-{end} of {total}",
@@ -647,15 +650,11 @@
       "toastDeleted": "Moved to the Trash",
       "toastBulkFailedDelete": "Failed to delete contacts",
       "toastBulkDeleted": "{count} contacts moved to the Trash",
-      "filterByTag": "Filter by {name}",
-      "removeTagFilter": "Remove {name} filter",
       "selectContact": "Select {name}",
-      "sendToMeta": "Send to Meta",
       "sendToMetaConfirm": "Send the Meta event for the current stage of {count, plural, one {# contact} other {# contacts}}? Only ad leads in a stage with an event are sent, and nothing is sent twice.",
       "sendToMetaResult": "Sent {sent}, failed {failed}, skipped {skipped}",
       "sendToMetaFailed": "Could not send to Meta",
       "sendToMetaDisabled": "Meta Conversions is switched off. Turn it on in Settings → Lead stages & Meta.",
-      "sendToMetaLimit": "Select at most 100 contacts",
       "trashBtn": "Trash",
       "exportBtn": "Export",
       "exportAll": "Download all contacts as CSV",
@@ -663,7 +662,31 @@
       "exportFailed": "The export did not work",
       "optedOut": "Opted out",
       "optedOutHint": "Gets no broadcasts or automatic messages",
-      "transfer": "Transfer"
+      "transfer": "Transfer",
+      "columns": "Choose columns",
+      "showAllColumns": "Show all",
+      "neverContacted": "Nobody has talked to this lead yet",
+      "stuck": "In this stage for {time}",
+      "addTask": "Set the next task",
+      "messageName": "Message {name}",
+      "moreFor": "More for {name}",
+      "more": "More",
+      "sending": "Sending...",
+      "sent": "Message sent",
+      "sendFailed": "Couldn't send the template: {reason}",
+      "networkError": "network error",
+      "sendTemplate": "Send template",
+      "sendEvent": "Send event",
+      "last": {
+        "waiting": "The customer waits for an answer",
+        "customer": "The customer spoke last",
+        "us": "We spoke last",
+        "window": "{hours, plural, =1 {1 hour} other {# hours}} left to write freely, then only templates"
+      },
+      "moveColumn": "Drag to move {name}",
+      "columnsHint": "Tick to show, drag to change the order. The order is the same for the whole team.",
+      "usualOrder": "Usual order",
+      "orderFailed": "Couldn't save the order"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -700,7 +723,8 @@
       "phoneNeedsCountryCode": "Include the country code — the number must start with + (e.g. +14155550123)",
       "notAuthenticated": "Not authenticated",
       "notLinkedToAccount": "Your profile is not linked to an account.",
-      "toastRestored": "This contact was in the Trash and is back, with the chat"
+      "toastRestored": "This contact was in the Trash and is back, with the chat",
+      "sourceLabel": "Lead source"
     },
     "detailView": {
       "tabs": {
@@ -844,13 +868,12 @@
       "toastDeleted": "Deleted \"{name}\"."
     },
     "leadFilters": {
-      "button": "Lead",
+      "button": "Filter",
       "stage": "Lead stage",
       "source": "Source",
-      "sourceAll": "All contacts",
       "sourceAd": "From an ad",
       "sourceOrganic": "Not from an ad",
-      "meta": "Meta",
+      "meta": "Event",
       "metaAny": "Any",
       "metaStatus": {
         "sent": "Sent",
@@ -858,14 +881,14 @@
         "pending": "Sending",
         "not_sent": "Ad lead, nothing sent"
       },
-      "clear": "Clear lead filters",
-      "quickViews": "Views:",
+      "clear": "Clear all",
       "views": {
         "ad_leads": "Ad leads",
-        "follow_up": "Ad leads to follow up",
-        "meta_failed": "Meta failed",
+        "meta_failed": "Event failed",
         "customers": "Customers",
-        "my_leads": "My leads"
+        "my_leads": "My leads",
+        "all": "All",
+        "waiting": "Reply pending"
       },
       "saveView": "Save view",
       "savePrompt": "Name this view",
@@ -876,7 +899,7 @@
       "deleteConfirm": "Delete the view “{name}”?",
       "deleteFailed": "Could not delete the view",
       "stageKind": "Stage status",
-      "stageKindAny": "All",
+      "stageKindAny": "Open and closed",
       "stageKinds": {
         "open": "Open",
         "closed": "Closed"
@@ -888,7 +911,23 @@
       "offers": "Offers",
       "offersAny": "All contacts",
       "offersOut": "Opted out",
-      "offersIn": "Get offers"
+      "offersIn": "Get offers",
+      "tags": "Tags",
+      "country": "Country",
+      "added": "Added",
+      "addedAny": "Any time",
+      "addedDates": "Choose dates",
+      "from": "From",
+      "to": "To",
+      "remove": "Remove filter {name}",
+      "notWaiting": "No reply pending",
+      "addedPresets": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "7d": "Last 7 days",
+        "30d": "Last 30 days",
+        "month": "This month"
+      }
     },
     "care": {
       "optedOut": "Opted out",
@@ -917,6 +956,18 @@
       "restored": "{name} is back, with the chat",
       "purged": "{name} was deleted for good",
       "more": "Show more"
+    },
+    "sources": {
+      "meta": "Meta ad",
+      "google": "Google",
+      "whatsapp": "WhatsApp",
+      "website": "Website",
+      "referral": "Referral",
+      "walkin": "Walk-in",
+      "manual": "Manual",
+      "import": "Import",
+      "api": "API",
+      "other": "Other"
     }
   },
   "Pipelines": {
@@ -1162,7 +1213,8 @@
           "all": "All Contacts",
           "tags": "Filter by Tags",
           "customField": "Custom Field",
-          "csv": "Upload CSV"
+          "csv": "Upload CSV",
+          "contacts": "Chosen contacts ({count})"
         },
         "allDesc": "Send to all {count} contacts in your database.",
         "allDescLoading": "Send to all contacts in your database.",
@@ -1195,7 +1247,8 @@
         "audienceSummary": "Audience Summary",
         "calculating": "Calculating…",
         "estimatedRecipients": "estimated recipients",
-        "selectTypeForEstimate": "Select an audience type to see the estimate."
+        "selectTypeForEstimate": "Select an audience type to see the estimate.",
+        "contactsDesc": "The people you ticked on the Contacts page."
       },
       "personalize": {
         "title": "Personalize Variables",
@@ -1263,7 +1316,9 @@
         "whenHint": "In your own time zone. The contacts are fixed now; anyone who opts out before then is left out.",
         "schedule": "Schedule Broadcast",
         "optedOut": "{count, plural, =1 {1 contact opted out and won't get it} other {{count, number} contacts opted out and won't get it}}",
-        "confirmDescLater": "This broadcast will go to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template on <b>{when}</b>. You can change or cancel it before then."
+        "confirmDescLater": "This broadcast will go to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template on <b>{when}</b>. You can change or cancel it before then.",
+        "audienceContacts": "Chosen contacts",
+        "checked": "I have checked the message and the people"
       }
     },
     "sending": {
@@ -3496,8 +3551,7 @@
       "adLead": "Ad lead, nothing sent yet",
       "sent": "Sent to Meta",
       "failed": "Not delivered to Meta",
-      "pending": "Sending to Meta",
-      "notFromAd": "Not from an ad"
+      "pending": "Sending to Meta"
     },
     "confirmSend": "This sends {event} to Meta for this ad lead. Continue?",
     "historyToggle": "Stage history ({count})",

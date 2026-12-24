@@ -24,11 +24,16 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as {
       filters?: unknown
       search?: unknown
+      from?: unknown
+      before?: unknown
     }
+    const time = (value: unknown) =>
+      typeof value === 'string' && !Number.isNaN(Date.parse(value)) ? value : null
     const args = filterRpcArgs(
       filtersFromJson(body.filters),
       typeof body.search === 'string' ? body.search : '',
       userId,
+      { from: time(body.from), before: time(body.before) },
     )
     const [fields, stages, members] = await Promise.all([
       supabase.from('custom_fields').select('id, field_name').eq('account_id', accountId).order('field_name'),
@@ -45,7 +50,7 @@ export async function POST(request: Request) {
     // push others onto the next page a second time.
     const ids: string[] = []
     for (let offset = 0; ; offset += PAGE) {
-      const { data, error } = await supabase.rpc('filter_contacts', {
+      const { data, error } = await supabase.rpc('list_contacts', {
         ...args,
         p_limit: PAGE,
         p_offset: offset,
@@ -73,6 +78,7 @@ export async function POST(request: Request) {
                 'email',
                 'company',
                 'tags',
+                'lead_source',
                 'lead_stage',
                 'owner',
                 'opted_out',
@@ -109,6 +115,7 @@ export async function POST(request: Request) {
             c.email,
             c.company,
             c.contact_tags.flatMap((t) => (t.tags ? [t.tags.name] : [])).join('; '),
+            c.lead_source,
             c.lead_stage_id ? stageName.get(c.lead_stage_id) : '',
             c.owner_id ? ownerName.get(c.owner_id) : '',
             c.opted_out_at ? 'yes' : '',

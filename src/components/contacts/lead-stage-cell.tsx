@@ -1,13 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { AlertTriangle, CheckCircle2, Clock, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 import { putLeadStage } from '@/lib/capi/client';
-import { formatEventValue } from '@/lib/capi/status-label';
-import type { CapiEventLog, LeadStage } from '@/types';
+import type { LeadStage } from '@/types';
+
+const PILL =
+  'inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 text-xs font-medium whitespace-nowrap text-foreground';
 
 /**
  * Inline lead stage picker for one row of the contacts table. Goes
@@ -32,7 +34,7 @@ export function LeadStageCell({
   const stage = stages.find((s) => s.id === stageId) ?? null;
 
   if (!canEdit) {
-    return stage ? <StageChip stage={stage} /> : <span className="text-xs text-muted-foreground">-</span>;
+    return stage ? <StageChip stage={stage} /> : null;
   }
 
   async function change(next: string) {
@@ -54,7 +56,7 @@ export function LeadStageCell({
   }
 
   return (
-    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+    <span className={PILL} onClick={(e) => e.stopPropagation()}>
       <span
         aria-hidden
         className="size-2 shrink-0 rounded-full"
@@ -65,7 +67,8 @@ export function LeadStageCell({
         value={stageId ?? ''}
         disabled={busy}
         onChange={(e) => change(e.target.value)}
-        className="h-7 max-w-36 rounded-md border border-transparent bg-transparent px-1 text-xs text-foreground outline-none hover:border-border focus:border-primary disabled:opacity-60"
+        // As wide as the chosen stage, not as the longest one.
+        className="field-sizing-content h-6 max-w-36 cursor-pointer appearance-none truncate rounded bg-transparent pr-1 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
       >
         {stageId ? null : <option value="">-</option>}
         {stages.some((s) => s.kind !== 'closed') ? (
@@ -92,67 +95,15 @@ export function LeadStageCell({
         ) : null}
       </select>
       {busy ? <Loader2 className="size-3 animate-spin text-muted-foreground" /> : null}
-    </div>
+    </span>
   );
 }
 
 function StageChip({ stage }: { stage: LeadStage }) {
   return (
-    <span
-      className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium"
-      style={{ backgroundColor: stage.color + '20', color: stage.color }}
-    >
+    <span className={`${PILL} py-0.5 pr-2.5`}>
+      <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: stage.color }} />
       {stage.name}
     </span>
   );
-}
-
-/** Latest Meta Conversions API event for a contact, e.g. "Purchase · ₹5,000". */
-export function MetaStatusBadge({
-  event,
-  fromAd,
-}: {
-  event: Pick<CapiEventLog, 'event_name' | 'status' | 'value' | 'currency' | 'error_message'> | null;
-  fromAd: boolean;
-}) {
-  const t = useTranslations('LeadStages.column');
-  const locale = useLocale();
-
-  if (!event) {
-    return (
-      <span className="text-xs text-muted-foreground">{fromAd ? t('adLead') : '-'}</span>
-    );
-  }
-
-  const amount = formatEventValue(event.value, event.currency, locale);
-  const label = amount ? `${event.event_name} · ${amount}` : event.event_name;
-
-  if (event.status === 'sent') {
-    return (
-      <span className="inline-flex items-center gap-1 text-xs text-emerald-600" title={t('sent')}>
-        <CheckCircle2 className="size-3.5 shrink-0" />
-        {label}
-      </span>
-    );
-  }
-  if (event.status === 'failed') {
-    return (
-      <span
-        className="inline-flex items-center gap-1 text-xs text-destructive"
-        title={event.error_message ?? t('failed')}
-      >
-        <AlertTriangle className="size-3.5 shrink-0" />
-        {label}
-      </span>
-    );
-  }
-  if (event.status === 'pending') {
-    return (
-      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={t('pending')}>
-        <Clock className="size-3.5 shrink-0" />
-        {label}
-      </span>
-    );
-  }
-  return <span className="text-xs text-muted-foreground">{t('notFromAd')}</span>;
 }

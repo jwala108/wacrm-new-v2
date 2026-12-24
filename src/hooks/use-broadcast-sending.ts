@@ -219,6 +219,7 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
         account_id: accountId,
         phone: row.phone,
         name: row.name ?? null,
+        lead_source: 'import',
       }));
 
     const INSERT_CHUNK = 200;

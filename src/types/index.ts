@@ -1,6 +1,7 @@
 import type { AccountRole } from "@/lib/auth/roles";
 import type { InteractiveMessagePayload } from "@/lib/whatsapp/interactive";
 import type { ContactReferralSource } from "@/lib/contacts/referral-source";
+import type { LeadSource } from "@/lib/contacts/lead-source";
 
 export type {
   InteractiveMessagePayload,
@@ -145,6 +146,8 @@ export interface Contact {
   opted_out_source?: 'keyword' | 'whatsapp' | 'manual' | null;
   /** The member this lead belongs to (migration 086). */
   owner_id?: string | null;
+  /** Where the lead came from (migration 094). */
+  lead_source?: LeadSource;
   created_at: string;
   updated_at: string;
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the

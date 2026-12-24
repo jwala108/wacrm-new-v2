@@ -1,9 +1,11 @@
 import type { LeadStage } from '@/types';
 import { contactSearchPattern } from './search-filter';
 import { phoneCountryLikePattern } from './phone-country';
+import { addedRange, isAdded } from './added-range';
+import { LEAD_SOURCES, type LeadSource } from './lead-source';
 
 // ============================================================
-// Lead filters for the contacts list (migration 073) and the quick
+// Filters for the contacts list (migrations 073 and 094) and the quick
 // views built on them. A view is just a saved LeadFilters value.
 // ============================================================
 
@@ -16,7 +18,13 @@ export type StageKindFilter = (typeof STAGE_KIND_FILTERS)[number];
 export interface LeadFilters {
   tagIds: string[];
   leadStageIds: string[];
-  /** true = only ad leads, false = only organic, null = both. */
+  /** Where the lead came from; none = everywhere. */
+  sources: LeadSource[];
+  /** When the contact was added: see `isAdded`. */
+  added: string | null;
+  /** The customer waits for our answer. */
+  waiting: boolean | null;
+  /** Has a click on a Meta ad. Only in views saved before `sources`. */
   fromAd: boolean | null;
   metaStatus: MetaStatusFilter | null;
   countryCode: string | null;
@@ -37,6 +45,9 @@ const NO_OWNER_ID = '00000000-0000-0000-0000-000000000000';
 export const EMPTY_LEAD_FILTERS: LeadFilters = {
   tagIds: [],
   leadStageIds: [],
+  sources: [],
+  added: null,
+  waiting: null,
   fromAd: null,
   metaStatus: null,
   countryCode: null,
@@ -45,20 +56,16 @@ export const EMPTY_LEAD_FILTERS: LeadFilters = {
   optedOut: null,
 };
 
-/** Filters only the 073/076 RPC can answer (the 062 one knows tags/country). */
-export function needsLeadRpc(f: LeadFilters): boolean {
-  return (
-    f.leadStageIds.length > 0 ||
-    f.fromAd !== null ||
-    f.metaStatus !== null ||
-    f.stageKind !== null ||
-    f.owner !== null ||
-    f.optedOut !== null
-  );
-}
-
-/** Arguments of the `filter_contacts` RPC, paging left out. */
-export function filterRpcArgs(f: LeadFilters, search: string, userId: string) {
+/**
+ * Arguments of the `list_contacts` RPC, sorting and paging left out. The
+ * server does not know the viewer's day, so there `added` is passed in.
+ */
+export function filterRpcArgs(
+  f: LeadFilters,
+  search: string,
+  userId: string,
+  added = addedRange(f.added),
+) {
   return {
     p_tag_ids: f.tagIds.length > 0 ? f.tagIds : null,
     p_search: contactSearchPattern(search.trim()),
@@ -70,14 +77,18 @@ export function filterRpcArgs(f: LeadFilters, search: string, userId: string) {
     p_owner_id:
       f.owner === OWNER_ME ? userId : f.owner === OWNER_NONE ? NO_OWNER_ID : f.owner,
     p_opted_out: f.optedOut,
+    p_sources: f.sources.length > 0 ? f.sources : null,
+    p_added_from: added.from,
+    p_added_before: added.before,
+    p_waiting: f.waiting,
   };
 }
 
 export function hasAnyLeadFilter(f: LeadFilters): boolean {
-  return f.tagIds.length > 0 || f.countryCode !== null || needsLeadRpc(f);
+  return !sameFilters(f, EMPTY_LEAD_FILTERS);
 }
 
-export type BuiltInViewId = 'my_leads' | 'ad_leads' | 'follow_up' | 'meta_failed' | 'customers';
+export type BuiltInViewId = 'all' | 'waiting' | 'my_leads' | 'ad_leads' | 'meta_failed' | 'customers';
 
 export interface QuickView {
   id: string;
@@ -90,24 +101,12 @@ export interface QuickView {
 /** Built-in views, derived from the account's own stages. */
 export function builtInViews(stages: LeadStage[]): QuickView[] {
   const views: QuickView[] = [
+    { id: 'builtin:all', builtIn: 'all', name: '', filters: EMPTY_LEAD_FILTERS },
+    { id: 'builtin:waiting', builtIn: 'waiting', name: '', filters: { ...EMPTY_LEAD_FILTERS, waiting: true } },
     { id: 'builtin:my_leads', builtIn: 'my_leads', name: '', filters: { ...EMPTY_LEAD_FILTERS, owner: OWNER_ME } },
-    { id: 'builtin:ad_leads', builtIn: 'ad_leads', name: '', filters: { ...EMPTY_LEAD_FILTERS, fromAd: true } },
+    { id: 'builtin:ad_leads', builtIn: 'ad_leads', name: '', filters: { ...EMPTY_LEAD_FILTERS, sources: ['meta'] } },
+    { id: 'builtin:meta_failed', builtIn: 'meta_failed', name: '', filters: { ...EMPTY_LEAD_FILTERS, metaStatus: 'failed' } },
   ];
-  const defaultStage = stages.find((s) => s.is_default);
-  if (defaultStage) {
-    views.push({
-      id: 'builtin:follow_up',
-      builtIn: 'follow_up',
-      name: '',
-      filters: { ...EMPTY_LEAD_FILTERS, fromAd: true, leadStageIds: [defaultStage.id] },
-    });
-  }
-  views.push({
-    id: 'builtin:meta_failed',
-    builtIn: 'meta_failed',
-    name: '',
-    filters: { ...EMPTY_LEAD_FILTERS, metaStatus: 'failed' },
-  });
   const purchase = stages.filter((s) => s.meta_event === 'Purchase').map((s) => s.id);
   if (purchase.length > 0) {
     views.push({
@@ -129,6 +128,11 @@ export function filtersFromJson(raw: unknown): LeadFilters {
   return {
     tagIds: isStringArray(o.tag_ids) ? o.tag_ids : [],
     leadStageIds: isStringArray(o.lead_stage_ids) ? o.lead_stage_ids : [],
+    sources: isStringArray(o.sources)
+      ? LEAD_SOURCES.filter((s) => (o.sources as string[]).includes(s))
+      : [],
+    added: isAdded(o.added) ? o.added : null,
+    waiting: typeof o.waiting === 'boolean' ? o.waiting : null,
     fromAd: typeof o.from_ad === 'boolean' ? o.from_ad : null,
     metaStatus: (META_STATUS_FILTERS as readonly unknown[]).includes(o.meta_status)
       ? (o.meta_status as MetaStatusFilter)
@@ -147,6 +151,9 @@ export function filtersToJson(f: LeadFilters): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (f.tagIds.length) out.tag_ids = f.tagIds;
   if (f.leadStageIds.length) out.lead_stage_ids = f.leadStageIds;
+  if (f.sources.length) out.sources = f.sources;
+  if (f.added) out.added = f.added;
+  if (f.waiting !== null) out.waiting = f.waiting;
   if (f.fromAd !== null) out.from_ad = f.fromAd;
   if (f.metaStatus) out.meta_status = f.metaStatus;
   if (f.countryCode) out.country_code = f.countryCode;
@@ -158,15 +165,26 @@ export function filtersToJson(f: LeadFilters): Record<string, unknown> {
 
 /** Same filters, ignoring order. Used to highlight the active view. */
 export function sameFilters(a: LeadFilters, b: LeadFilters): boolean {
-  const set = (x: string[]) => [...x].sort().join(',');
-  return (
-    set(a.tagIds) === set(b.tagIds) &&
-    set(a.leadStageIds) === set(b.leadStageIds) &&
-    a.fromAd === b.fromAd &&
-    a.metaStatus === b.metaStatus &&
-    a.countryCode === b.countryCode &&
-    a.stageKind === b.stageKind &&
-    a.owner === b.owner &&
-    a.optedOut === b.optedOut
-  );
+  const key = (f: LeadFilters) =>
+    JSON.stringify(
+      filtersToJson({
+        ...f,
+        tagIds: [...f.tagIds].sort(),
+        leadStageIds: [...f.leadStageIds].sort(),
+        sources: [...f.sources].sort(),
+      }),
+    );
+  return key(a) === key(b);
+}
+
+export const SORTS = ['added', 'name', 'source', 'stage', 'last', 'task'] as const;
+export type SortKey = (typeof SORTS)[number];
+export interface Sort {
+  by: SortKey;
+  desc: boolean;
+}
+
+/** A click on a header: newest first for times gone by, otherwise from the start; again turns it round. */
+export function nextSort(sort: Sort, by: SortKey): Sort {
+  return { by, desc: sort.by === by ? !sort.desc : by === 'added' || by === 'last' };
 }

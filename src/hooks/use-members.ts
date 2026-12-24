@@ -45,3 +45,19 @@ export function canTakeLeads(member: Member): boolean {
 export function memberName(member: Member | undefined): string {
   return member?.full_name?.trim() || member?.email || "";
 }
+
+/** First names, by user id. Whoever shares one gets a letter more: "Ravi K.". */
+export function shortNames(members: Member[]): Map<string, string> {
+  const forms = members.map((m) => {
+    const full = memberName(m);
+    const [first, ...rest] = full.split(/\s+/);
+    const last = rest.at(-1);
+    return { id: m.user_id, full, forms: [first, last ? `${first} ${[...last][0]}.` : first, full] };
+  });
+  return new Map(
+    forms.map((m) => {
+      const free = (i: number) => forms.every((o) => o === m || o.forms[i] !== m.forms[i]);
+      return [m.id, free(0) ? m.forms[0] : free(1) ? m.forms[1] : m.full];
+    }),
+  );
+}
