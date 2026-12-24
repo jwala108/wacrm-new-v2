@@ -24,8 +24,15 @@ learns which ad leads were qualified or bought.
 > **Migration required:** apply `supabase/migrations/096_report_period.sql`
 > after 095, before deploying this version.
 
+> **Migration required:** apply `supabase/migrations/097_dashboard_today.sql`
+> after 096, before deploying this version.
+
 ### Added
 
+- **A calmer dashboard.** The connected number and a tick on every feature,
+  red with the reason when one stops; what to do today, three things at most;
+  the stages in their own colours with sales and a monthly goal; the people
+  behind a number on a click. The charts are behind "More details".
 - **Any dates on the dashboard and the ad report.** One date button with
   Today, Yesterday, last 7, 14, 30 or 90 days, this and last week or month,
   and a calendar for a period of your own. Both pages keep the same dates.

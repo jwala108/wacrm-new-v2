@@ -86,8 +86,6 @@
     "board": {
       "loadFailed": "대시보드를 불러오지 못했습니다.",
       "retry": "다시 시도",
-      "allGood": "모두 정상 작동 중",
-      "problems": "{count, plural, =1 {문제 1건} other {문제 #건}}",
       "range": {
         "label": "날짜",
         "today": "오늘",
@@ -103,66 +101,16 @@
         "custom": "직접 선택",
         "apply": "적용"
       },
-      "status": {
-        "label": "모두 작동하고 있나요",
-        "seeWhy": "이유 보기",
-        "whatsapp": {
-          "name": "WhatsApp",
-          "good": "연결됨",
-          "bad": "연결 안 됨",
-          "unreachable": "Meta에서 확인할 수 없음",
-          "fix": "다시 연결",
-          "firstOf": "먼저 보낸 사람 {count}/{limit}명",
-          "first": "먼저 보낸 사람 {count}명",
-          "quality": {
-            "GREEN": "상태: 좋음",
-            "YELLOW": "상태: 보통",
-            "RED": "상태: 낮음"
-          }
-        },
-        "bot": {
-          "name": "AI 봇",
-          "good": "응답 중",
-          "bad": "응답 안 함",
-          "off": "꺼짐",
-          "turnOn": "켜기",
-          "period": "최근 24시간",
-          "failed": "{count, plural, =1 {답장 1건 실패} other {답장 #건 실패}}"
-        },
-        "meta": {
-          "name": "Meta 광고",
-          "good": "이벤트 전송 중",
-          "ready": "준비됨",
-          "bad": "이벤트 실패 중",
-          "off": "꺼짐",
-          "turnOn": "Meta 연결",
-          "period": "최근 14일",
-          "none": "아직 보낸 이벤트 없음",
-          "failed": "{count, plural, =1 {마지막 이벤트 실패} other {최근 #건 실패}}"
-        },
-        "followUps": {
-          "name": "후속 연락",
-          "good": "작동 중",
-          "bad": "멈춤",
-          "off": "꺼짐",
-          "turnOn": "캠페인 켜기",
-          "sent": "오늘 {total}건 중 {sent}건 전송",
-          "waits": "WhatsApp 대기 중",
-          "next": "다음: {when}"
-        }
-      },
       "funnel": {
         "title": "리드 단계",
         "sales": "매출",
         "movedOn": "{percent}% 다음 단계로",
-        "allNew": "모든 새 리드",
-        "sends": "Meta에 {event} 전송",
-        "hint": "{stage}: {count, plural, =1 {리드 1명} other {리드 #명}}"
+        "open": "{stage}: 리드 {count, plural, other {#명}}. 목록 보기",
+        "customers": "{count, plural, other {고객 #명}}"
       },
       "needs": {
         "title": "지금 확인이 필요해요",
         "openInbox": "받은편지함 열기",
-        "people": "{count, plural, =1 {명} other {명}}",
         "reply": "답장 대기",
         "help": "봇이 도움 필요",
         "late": "후속 연락 지연",
@@ -256,6 +204,157 @@
       "scores": {
         "title": "점수가 높은 리드가 더 많이 구매하나요?",
         "none": "이 기간에 점수가 있는 리드가 없습니다"
+      },
+      "details": "자세히 보기",
+      "hideDetails": "접기",
+      "goal": {
+        "label": "{month} 목표",
+        "of": "{goal} 중 {sold}",
+        "set": "매출 목표 정하기",
+        "change": "목표 바꾸기",
+        "failed": "목표를 저장하지 못했습니다"
+      },
+      "works": {
+        "label": "모두 정상인지",
+        "number": "WhatsApp 번호",
+        "noNumber": "번호 없음",
+        "connected": "연결됨",
+        "notConnected": "연결 안 됨",
+        "unreachable": "Meta가 연결할 수 없음",
+        "quality": {
+          "GREEN": "품질 좋음",
+          "YELLOW": "품질 보통",
+          "RED": "품질 낮음"
+        },
+        "used": "오늘 {limit} 중 {count} 사용",
+        "off": "꺼짐",
+        "bot": {
+          "name": "AI 봇",
+          "on": "답변 준비됨",
+          "share": "답변의 {percent}%",
+          "failed": "{count, plural, other {답변 #개 실패}}"
+        },
+        "meta": {
+          "name": "전환 API",
+          "ready": "준비됨",
+          "sent": "{ago} 전송",
+          "failed": "{count, plural, other {이벤트 #개 실패}}"
+        },
+        "followUps": {
+          "name": "후속 연락",
+          "on": "작동 중",
+          "stopped": "멈춤",
+          "waits": "WhatsApp 대기 중",
+          "next": "다음: {when}"
+        },
+        "broadcasts": {
+          "name": "단체 발송",
+          "none": "아직 발송 없음",
+          "scheduled": "예약됨",
+          "sending": "발송 중",
+          "sent": "최근 발송 완료",
+          "failed": "최근 발송 실패"
+        },
+        "adReport": {
+          "name": "광고 보고서",
+          "good": "Meta 지출 읽는 중",
+          "bad": "Meta 지출을 읽을 수 없음",
+          "asking": "Meta에 확인 중",
+          "none": "광고 리드 없음"
+        },
+        "templates": {
+          "name": "템플릿",
+          "approved": "{count}개 승인됨",
+          "stopped": "승인된 것 없음",
+          "none": "아직 없음"
+        },
+        "score": {
+          "name": "리드 점수",
+          "on": "켜짐",
+          "updated": "{ago} 업데이트",
+          "behind": "업데이트 안 됨"
+        },
+        "phones": {
+          "name": "휴대폰 알림",
+          "on": "{count, plural, other {기기 #대}}",
+          "none": "아직 기기 없음"
+        }
+      },
+      "today": {
+        "title": "오늘 할 일",
+        "more": "{count}개 더",
+        "top": "상위 3개만 보기",
+        "later": "나중에",
+        "laterLabel": "나중에: {title}",
+        "fine": "모두 잘 되고 있습니다",
+        "fineNote": "지금 필요한 일이 없습니다.",
+        "putOff": "나머지는 내일로 미뤘습니다",
+        "putOffNote": "내일도 해당되면 다시 나타납니다.",
+        "back": "지금 보기",
+        "someone": "누군가",
+        "stop": {
+          "title": "{name} 작동이 멈췄습니다",
+          "act": "해결하기",
+          "whatsapp": "번호를 다시 연결할 때까지 메시지를 주고받을 수 없습니다.",
+          "bot": "고객이 보낸 메시지에 봇이 답하지 못했습니다. 대화를 열어 이유를 확인하세요.",
+          "meta": "최근 이벤트가 Meta에 도달하지 않아 광고가 학습하지 못합니다.",
+          "followUps": "드립 캠페인에 문제가 있어 해결될 때까지 발송되지 않습니다.",
+          "broadcasts": "최근 단체 발송의 메시지 대부분이 전송되지 않았습니다.",
+          "adReport": "Meta가 광고 비용을 CRM에 알려주지 않습니다.",
+          "templates": "Meta가 템플릿을 중지해 먼저 메시지를 보낼 수 없습니다.",
+          "score": "새 메시지의 점수가 한 시간 넘게 계산되지 않았습니다."
+        },
+        "late": {
+          "title": "{count, plural, other {#명이 1시간 넘게 답변을 기다리고 있습니다}}",
+          "why": "{name} 님이 가장 오래 기다렸습니다({time}).",
+          "usual": "보통 {time} 안에 답합니다.",
+          "act": "받은함 열기"
+        },
+        "hot": {
+          "title": "{count, plural, other {뜨거운 리드 #명이 기다립니다}}",
+          "why": "{name} 님은 {score}점이고 {time} 동안 기다렸습니다.",
+          "act": "목록 보기"
+        },
+        "few": {
+          "title": "{stage} 단계로 간 리드가 줄었습니다",
+          "why": "지금 {of}명 중 {now}명입니다. 이전 기간 같은 시점에는 {ofBefore}명 중 {before}명이었습니다.",
+          "act": "리드 보기"
+        },
+        "cost": {
+          "title": "{ad} 비용이 너무 높습니다",
+          "why": "{stage} 리드 한 명에 {cost}, 목표는 {target}입니다.",
+          "none": "{cost}를 썼지만 {stage} 리드가 없습니다. 목표는 {target}입니다.",
+          "act": "광고 보기"
+        },
+        "well": {
+          "title": "{ad} 성과가 좋습니다",
+          "why": "{stage} 리드 한 명에 {cost}, 목표는 {target}입니다. 예산을 늘려도 좋습니다.",
+          "act": "광고 보기"
+        }
+      },
+      "hotLeads": {
+        "title": "전화할 뜨거운 리드",
+        "all": "모두 보기",
+        "none": "기다리는 뜨거운 리드가 없습니다",
+        "noName": "이름 없음",
+        "waiting": "{time} 대기"
+      },
+      "places": {
+        "title": "리드 출처",
+        "leads": "리드",
+        "customers": "고객",
+        "metaAd": "Meta 광고",
+        "unknownAd": "알 수 없는 광고",
+        "none": "이 기간에 새 리드가 없습니다",
+        "rest": "{places, plural, other {다른 #곳}}에서 {count}명 더",
+        "adReport": "광고 보고서"
+      },
+      "people": {
+        "hot": "뜨거운 리드",
+        "hotNote": "{count, plural, other {#명이 기다립니다}}",
+        "stageNote": "이 단계 이상 도달한 사람, 최신순",
+        "none": "이 기간에는 아무도 없습니다",
+        "failed": "목록을 불러오지 못했습니다"
       }
     },
     "ads": {

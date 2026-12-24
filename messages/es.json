@@ -86,8 +86,6 @@
     "board": {
       "loadFailed": "No se pudo cargar el panel.",
       "retry": "Reintentar",
-      "allGood": "Todo funciona",
-      "problems": "{count, plural, =1 {1 problema} other {# problemas}}",
       "range": {
         "label": "Fechas",
         "today": "Hoy",
@@ -103,66 +101,16 @@
         "custom": "Personalizado",
         "apply": "Aplicar"
       },
-      "status": {
-        "label": "¿Funciona todo?",
-        "seeWhy": "Ver por qué",
-        "whatsapp": {
-          "name": "WhatsApp",
-          "good": "Conectado",
-          "bad": "No conectado",
-          "unreachable": "Meta no lo alcanza",
-          "fix": "Volver a conectar",
-          "firstOf": "{count} de {limit} contactados primero",
-          "first": "{count} contactados primero",
-          "quality": {
-            "GREEN": "Salud: buena",
-            "YELLOW": "Salud: media",
-            "RED": "Salud: baja"
-          }
-        },
-        "bot": {
-          "name": "Bot de IA",
-          "good": "Respondiendo",
-          "bad": "No responde",
-          "off": "Apagado",
-          "turnOn": "Actívalo",
-          "period": "Últimas 24 horas",
-          "failed": "{count, plural, =1 {1 respuesta falló} other {# respuestas fallaron}}"
-        },
-        "meta": {
-          "name": "Anuncios de Meta",
-          "good": "Enviando eventos",
-          "ready": "Listo",
-          "bad": "Eventos con fallos",
-          "off": "Apagado",
-          "turnOn": "Conectar Meta",
-          "period": "Últimos 14 días",
-          "none": "Aún no se ha enviado ningún evento",
-          "failed": "{count, plural, =1 {El último evento falló} other {Los últimos # fallaron}}"
-        },
-        "followUps": {
-          "name": "Seguimientos",
-          "good": "En marcha",
-          "bad": "Detenidos",
-          "off": "Apagados",
-          "turnOn": "Activa una campaña",
-          "sent": "{sent} de {total} enviados hoy",
-          "waits": "Espera a WhatsApp",
-          "next": "Próximo: {when}"
-        }
-      },
       "funnel": {
         "title": "Etapas de leads",
         "sales": "Ventas",
         "movedOn": "{percent}% avanzó",
-        "allNew": "Todos los leads nuevos",
-        "sends": "Envía {event} a Meta",
-        "hint": "{stage}: {count, plural, =1 {1 lead} other {# leads}}"
+        "open": "{stage}: {count, plural, =1 {1 lead} other {# leads}}. Ver quiénes",
+        "customers": "{count, plural, =1 {de 1 cliente} other {de # clientes}}"
       },
       "needs": {
         "title": "Te necesitan ahora",
         "openInbox": "Abrir bandeja",
-        "people": "{count, plural, =1 {persona} other {personas}}",
         "reply": "Respuesta pendiente",
         "help": "El bot necesita ayuda",
         "late": "Seguimiento atrasado",
@@ -256,6 +204,157 @@
       "scores": {
         "title": "¿Compran más los leads calientes?",
         "none": "Sin leads puntuados en este periodo"
+      },
+      "details": "Más detalles",
+      "hideDetails": "Ocultar detalles",
+      "goal": {
+        "label": "Meta de {month}",
+        "of": "{sold} de {goal}",
+        "set": "Definir una meta de ventas",
+        "change": "Cambiar la meta",
+        "failed": "No se guardó la meta"
+      },
+      "works": {
+        "label": "¿Funciona todo?",
+        "number": "Número de WhatsApp",
+        "noNumber": "Sin número",
+        "connected": "Conectado",
+        "notConnected": "No conectado",
+        "unreachable": "Meta no lo alcanza",
+        "quality": {
+          "GREEN": "Calidad buena",
+          "YELLOW": "Calidad media",
+          "RED": "Calidad baja"
+        },
+        "used": "{count} de {limit} usados hoy",
+        "off": "Apagado",
+        "bot": {
+          "name": "Bot de IA",
+          "on": "Listo para responder",
+          "share": "{percent}% de las respuestas",
+          "failed": "{count, plural, =1 {1 respuesta falló} other {# respuestas fallaron}}"
+        },
+        "meta": {
+          "name": "API de conversiones",
+          "ready": "Listo",
+          "sent": "Enviado {ago}",
+          "failed": "{count, plural, =1 {1 evento falló} other {# eventos fallaron}}"
+        },
+        "followUps": {
+          "name": "Seguimientos",
+          "on": "En marcha",
+          "stopped": "Detenidos",
+          "waits": "Espera a WhatsApp",
+          "next": "Siguiente: {when}"
+        },
+        "broadcasts": {
+          "name": "Difusiones",
+          "none": "Aún no hay envíos",
+          "scheduled": "Hay una programada",
+          "sending": "Enviando ahora",
+          "sent": "La última se envió",
+          "failed": "La última falló"
+        },
+        "adReport": {
+          "name": "Informe de anuncios",
+          "good": "Lee el gasto de Meta",
+          "bad": "No puede leer el gasto",
+          "asking": "Consultando a Meta",
+          "none": "Aún sin leads de anuncios"
+        },
+        "templates": {
+          "name": "Plantillas",
+          "approved": "{count} aprobadas",
+          "stopped": "Ninguna aprobada",
+          "none": "Aún ninguna"
+        },
+        "score": {
+          "name": "Puntuación de leads",
+          "on": "Activa",
+          "updated": "Actualizada {ago}",
+          "behind": "No se actualiza"
+        },
+        "phones": {
+          "name": "Alertas en el teléfono",
+          "on": "{count, plural, =1 {En 1 teléfono} other {En # teléfonos}}",
+          "none": "Aún sin teléfono"
+        }
+      },
+      "today": {
+        "title": "Qué hacer hoy",
+        "more": "{count} más",
+        "top": "Ver las 3 principales",
+        "later": "Más tarde",
+        "laterLabel": "Más tarde: {title}",
+        "fine": "Todo va bien",
+        "fineNote": "Nada te necesita ahora.",
+        "putOff": "Dejaste el resto para mañana",
+        "putOffNote": "Vuelven mañana si siguen siendo ciertos.",
+        "back": "Mostrar ahora",
+        "someone": "Alguien",
+        "stop": {
+          "title": "{name} dejó de funcionar",
+          "act": "Arreglarlo",
+          "whatsapp": "No se pueden enviar ni recibir mensajes hasta reconectar el número.",
+          "bot": "Los clientes escribieron y el bot no pudo responder. Abre los chats para ver por qué.",
+          "meta": "Los últimos eventos no llegaron a Meta y tus anuncios no aprenden de ellos.",
+          "followUps": "Una campaña de goteo tiene un problema y no envía nada hasta arreglarla.",
+          "broadcasts": "La mayoría de los mensajes de tu última difusión no se enviaron.",
+          "adReport": "Meta no le dice al CRM cuánto cuestan tus anuncios.",
+          "templates": "Meta detuvo tus plantillas y no puedes escribir primero a la gente.",
+          "score": "Los mensajes nuevos llevan más de una hora sin puntuarse."
+        },
+        "late": {
+          "title": "{count, plural, =1 {1 persona espera respuesta hace más de 1 hora} other {# personas esperan respuesta hace más de 1 hora}}",
+          "why": "{name} es quien más ha esperado, {time}.",
+          "usual": "Sueles responder en {time}.",
+          "act": "Abrir bandeja"
+        },
+        "hot": {
+          "title": "{count, plural, =1 {1 lead caliente está esperando} other {# leads calientes están esperando}}",
+          "why": "{name} tiene una puntuación de {score} y ha esperado {time}.",
+          "act": "Ver la lista"
+        },
+        "few": {
+          "title": "Menos leads llegaron a {stage}",
+          "why": "{now} de {of} ahora. En el período anterior eran {before} de {ofBefore} a esta altura.",
+          "act": "Ver los leads"
+        },
+        "cost": {
+          "title": "{ad} cuesta demasiado",
+          "why": "Un lead {stage} cuesta {cost} y tu objetivo es {target}.",
+          "none": "{cost} gastados y ningún lead {stage}. Tu objetivo es {target}.",
+          "act": "Ver el anuncio"
+        },
+        "well": {
+          "title": "{ad} va bien",
+          "why": "Un lead {stage} cuesta {cost} y tu objetivo es {target}. Podrías subir el presupuesto.",
+          "act": "Ver el anuncio"
+        }
+      },
+      "hotLeads": {
+        "title": "Leads calientes por llamar",
+        "all": "Ver todos",
+        "none": "Ningún lead caliente espera",
+        "noName": "Sin nombre",
+        "waiting": "espera {time}"
+      },
+      "places": {
+        "title": "De dónde vienen los leads",
+        "leads": "Leads",
+        "customers": "Clientes",
+        "metaAd": "Anuncio de Meta",
+        "unknownAd": "Anuncio desconocido",
+        "none": "Sin leads nuevos en este período",
+        "rest": "{count} más de {places, plural, =1 {1 origen} other {# orígenes}}",
+        "adReport": "Informe de anuncios"
+      },
+      "people": {
+        "hot": "Leads calientes",
+        "hotNote": "{count, plural, =1 {1 te espera} other {# te esperan}}",
+        "stageNote": "Todos los que llegaron al menos hasta aquí, los más nuevos primero",
+        "none": "Nadie en este período",
+        "failed": "No se pudo cargar la lista"
       }
     },
     "ads": {

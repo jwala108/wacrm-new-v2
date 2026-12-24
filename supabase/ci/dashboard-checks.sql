@@ -1,6 +1,6 @@
 -- ============================================================
--- Behaviour checks for migrations 092 and 096 (lead_progress, inbox_rows "need",
--- dashboard_board, ad_leads). Runs in one transaction and rolls back.
+-- Behaviour checks for migrations 092, 096 and 097 (lead_progress, inbox_rows "need",
+-- dashboard_board, ad_leads, dashboard_today, dashboard_leads). Runs in one transaction and rolls back.
 -- ============================================================
 BEGIN;
 
@@ -141,6 +141,24 @@ BEGIN
   BEGIN PERFORM ad_leads(pg_temp.today(), pg_temp.today() - 1, 'UTC'); RAISE EXCEPTION 'took a period backwards';
   EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
 
+  -- ---- today ----
+  v := dashboard_today(pg_temp.today() - 6, pg_temp.today(), 'Asia/Kolkata');
+  PERFORM pg_temp.eq('a goal is not set', v->'goal'->>'goal', NULL);
+  PERFORM pg_temp.eq('every stage has a colour', (SELECT count(*)::text FROM jsonb_object_keys(v->'colors')),
+    (SELECT count(*)::text FROM lead_stages WHERE account_id = pg_temp.acct()));
+  PERFORM pg_temp.eq('step 1 lists every lead', (SELECT count(*)::text FROM dashboard_leads(pg_temp.today() - 6, pg_temp.today(), 1, 'Asia/Kolkata')),
+    pg_temp.b()->'funnel'->'stages'->0->>'count');
+  PERFORM pg_temp.eq('step 2 lists those who came that far', (SELECT count(*)::text FROM dashboard_leads(pg_temp.today() - 6, pg_temp.today(), 2, 'Asia/Kolkata')),
+    pg_temp.b()->'funnel'->'stages'->1->>'count');
+  d := pg_temp.lead('waits long'); PERFORM pg_temp.say(d, 'customer', '3 hours');
+  n := (v->'waiting'->>'count')::int;
+  v := dashboard_today(pg_temp.today() - 6, pg_temp.today(), 'Asia/Kolkata');
+  PERFORM pg_temp.eq('waits over an hour', v->'waiting'->>'count', (n + 1)::text);
+  UPDATE accounts SET sales_goal = 5000 WHERE id = pg_temp.acct();
+  PERFORM pg_temp.eq('goal', dashboard_today(pg_temp.today(), pg_temp.today(), 'Asia/Kolkata')->'goal'->>'goal', '5000');
+  BEGIN UPDATE accounts SET sales_goal = 0 WHERE id = pg_temp.acct(); RAISE EXCEPTION 'took a goal of 0';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+
   -- ---- a period that is over ----
   UPDATE contacts SET created_at = t.at, referral_received_at = t.at
   FROM (VALUES (a, '2026-01-04 18:29+00'::timestamptz), (b, '2026-01-04 18:30+00'), (c, '2026-01-06 18:29+00')) x(id, at)
@@ -160,6 +178,7 @@ BEGIN
   -- ---- other accounts, and the inner functions ----
   PERFORM pg_temp.me('ab000000-0000-4000-8000-000000000002');
   PERFORM pg_temp.eq('sees nothing', (pg_temp.b()->'leads'->>'total') || jsonb_array_length(pg_temp.ads(7)->'ads')::text, '00');
+  PERFORM pg_temp.eq('no one else''s people', (SELECT count(*)::text FROM dashboard_leads(pg_temp.today() - 6, pg_temp.today(), 1, 'UTC')), '0');
   IF has_function_privilege('authenticated', 'lead_progress(uuid, timestamptz)', 'EXECUTE')
     OR has_function_privilege('authenticated', 'lead_steps(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'any account can be read'; END IF;

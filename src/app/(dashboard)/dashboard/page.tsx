@@ -4,22 +4,26 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
 import { AdsCard } from '@/components/dashboard/ads-card'
-import { FunnelCard } from '@/components/dashboard/funnel-card'
-import { NeedsCard } from '@/components/dashboard/needs-card'
+import { PeopleSheet, type PeopleOf } from '@/components/dashboard/people-sheet'
 import { PeriodPicker, usePeriod } from '@/components/dashboard/period-picker'
 import { SetupChecklist } from '@/components/dashboard/setup-checklist'
 import { Skeleton } from '@/components/dashboard/skeleton'
 import { ScoreCard } from '@/components/dashboard/score-card'
 import { SourcesCard } from '@/components/dashboard/sources-card'
-import { StatusTiles } from '@/components/dashboard/status-tiles'
+import { HotLeads, NeedsList, PlacesList } from '@/components/dashboard/short-lists'
+import { StageRow } from '@/components/dashboard/stage-row'
+import { TodayList } from '@/components/dashboard/today-list'
 import { EventsCard, NewLeadsCard, PlanCard, RepliesCard } from '@/components/dashboard/trend-cards'
+import { WorksRow } from '@/components/dashboard/works-row'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { useAdReport } from '@/hooks/use-ad-report'
 import { useAuth } from '@/hooks/use-auth'
 import { useRealtime } from '@/hooks/use-realtime'
-import { boardHealth, browserTimeZone, loadBoard, type Board } from '@/lib/dashboard/board'
+import { formatCurrency } from '@/lib/currency'
+import { browserTimeZone, loadBoard, type Board } from '@/lib/dashboard/board'
+import { featureHealth, loadToday, todayItems, type Today } from '@/lib/dashboard/today'
 import { createClient } from '@/lib/supabase/client'
-import { cn } from '@/lib/utils'
 import type { PhoneHealth } from '@/lib/whatsapp/phone-health'
 
 const POLL_MS = 60_000
@@ -41,19 +45,23 @@ function Dashboard() {
   const { from, to } = period
   const { defaultCurrency } = useAuth()
 
-  const [loaded, setLoaded] = useState<Board | null>(null)
+  const [loaded, setLoaded] = useState<{ board: Board; today: Today } | null>(null)
   const [failed, setFailed] = useState(false)
   const [phone, setPhone] = useState<PhoneHealth | null>(null)
   const [now, setNow] = useState(() => Date.now())
+  const [people, setPeople] = useState<PeopleOf | null>(null)
+  const [details, setDetails] = useState(false)
+  const ads = useAdReport(period)
   const latest = useRef(0)
   const debounce = useRef<number | null>(null)
 
   const refresh = useCallback((from: string, to: string) => {
     const mine = ++latest.current
-    loadBoard(createClient(), { from, to }, browserTimeZone())
-      .then((board) => {
+    const db = createClient()
+    Promise.all([loadBoard(db, { from, to }, browserTimeZone()), loadToday(db, { from, to }, browserTimeZone())])
+      .then(([board, today]) => {
         if (mine !== latest.current) return
-        setLoaded(board)
+        setLoaded({ board, today })
         setFailed(false)
         setNow(Date.now())
       })
@@ -92,7 +100,8 @@ function Dashboard() {
   }, [from, to, refresh])
   useRealtime({ channelName: 'dashboard-board', onMessageEvent: soon, onConversationEvent: soon })
 
-  const board = loaded?.from === from && loaded.to === to ? loaded : null
+  const current = loaded?.board.from === from && loaded.board.to === to ? loaded : null
+  const board = current?.board
 
   if (failed && !board) {
     return (
@@ -106,59 +115,63 @@ function Dashboard() {
   }
   if (board && !board.setup.hasConversations) return <SetupChecklist setup={board.setup} />
 
-  const health = board ? boardHealth(board.status, phone?.state) : null
-  const problems = health ? Object.values(health).filter((h) => h === 'bad').length : 0
+  if (!current || !board) {
+    return (
+      <div className="mx-auto max-w-[1160px] space-y-10" aria-hidden>
+        <Skeleton className="h-9 w-72" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-56" />
+        <Skeleton className="h-60" />
+      </div>
+    )
+  }
+
+  const { today } = current
+  const health = featureHealth(board, today, phone?.state, ads.report)
+  const spent = ads.report?.currency ?? defaultCurrency
 
   return (
-    <div className="space-y-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {health ? (
-          <p
-            role="status"
-            className={cn(
-              'inline-flex items-center gap-2 rounded-full px-3 py-1 text-[13px] font-medium',
-              failed || problems
-                ? 'bg-status-critical/12 text-[#b42828] dark:text-status-critical'
-                : 'bg-status-good/12 text-[#0b6f0b] dark:text-status-good',
-            )}
-          >
-            <span className="size-2 rounded-full bg-current" aria-hidden />
-            {failed ? t('loadFailed') : problems ? t('problems', { count: problems }) : t('allGood')}
-          </p>
-        ) : (
-          <Skeleton className="h-7 w-44 rounded-full" />
-        )}
+    <div className="mx-auto max-w-[1160px] space-y-10 pb-6">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {failed ? <p role="alert" className="mr-auto text-sm text-status-critical">{t('loadFailed')}</p> : null}
         <PeriodPicker />
       </div>
-      {board && health ? (
-        <>
-          <StatusTiles status={board.status} health={health} phone={phone} now={now} />
-          <div className="grid gap-3.5 lg:grid-cols-3">
-            <FunnelCard funnel={board.funnel} currency={defaultCurrency} />
-            <NeedsCard needs={board.needs} />
-          </div>
-          <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
-            <NewLeadsCard board={board} now={now} />
-            <RepliesCard board={board} />
-            <EventsCard events={board.events} />
-          </div>
-          <div className="grid gap-3.5 lg:grid-cols-3">
-            <SourcesCard results={board.sourceResults} />
-            <ScoreCard results={board.scoreResults} />
-            <PlanCard plan={board.plan} />
-          </div>
-          <AdsCard period={period} />
-        </>
-      ) : (
-        <div className="grid gap-3.5 lg:grid-cols-3" aria-hidden>
-          <Skeleton className="h-28 rounded-xl lg:col-span-3" />
-          <Skeleton className="h-72 rounded-xl lg:col-span-2" />
-          <Skeleton className="h-72 rounded-xl" />
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-64 rounded-xl" />
-          ))}
+      <WorksRow board={board} today={today} health={health} phone={phone} asking={!ads.report && !ads.failed} now={now} />
+      <TodayList
+        items={todayItems(board, today, health, ads.report)}
+        board={board}
+        today={today}
+        now={now}
+        money={(value) => formatCurrency(value, spent)}
+        onHot={() => setPeople({ kind: 'hot' })}
+      />
+      <StageRow
+        funnel={board.funnel}
+        today={today}
+        currency={defaultCurrency}
+        onStage={(step, name) => setPeople({ kind: 'stage', step, name })}
+        onGoal={() => refresh(from, to)}
+      />
+      <div className="grid gap-x-12 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
+        <NeedsList needs={board.needs} />
+        <HotLeads hot={today.hot} now={now} onAll={() => setPeople({ kind: 'hot' })} />
+        <PlacesList results={board.sourceResults} report={ads.report} />
+      </div>
+      <Button variant="secondary" aria-expanded={details} onClick={() => setDetails(!details)}>
+        {t(details ? 'hideDetails' : 'details')}
+      </Button>
+      {details ? (
+        <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+          <NewLeadsCard board={board} now={now} />
+          <RepliesCard board={board} />
+          <EventsCard events={board.events} />
+          <SourcesCard results={board.sourceResults} />
+          <ScoreCard results={board.scoreResults} />
+          <PlanCard plan={board.plan} />
+          <AdsCard period={period} report={ads.report} failed={ads.failed} />
         </div>
-      )}
+      ) : null}
+      <PeopleSheet of={people} days={period} hot={today.hot} currency={defaultCurrency} now={now} onClose={() => setPeople(null)} />
     </div>
   )
 }
