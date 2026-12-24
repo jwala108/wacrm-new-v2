@@ -35,6 +35,8 @@ learns which ad leads were qualified or bought.
 
 ### Changed
 
+- **Lead stage templates are for the owner only**, folded away below the
+  stages. Admins still edit the stages but can no longer replace them all.
 - **The app opens in light mode.** Dark stays available by hand.
 
 ### Changed

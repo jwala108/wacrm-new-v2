@@ -80,6 +80,8 @@ their stages keep them as they are.
 replaces the stages with a ready-made set (General, Real estate,
 E-commerce, Education, Services). Contacts in a stage whose name exists
 in the template stay in it; the rest move to the template's first stage.
+Only the account owner sees it, folded away at the bottom of the stages
+card; admins edit the stages themselves.
 
 ### Sending rules
 

@@ -10,7 +10,6 @@ import {
   AlertTriangle,
   ExternalLink,
   FlaskConical,
-  LayoutTemplate,
   Loader2,
   Plus,
   RotateCw,
@@ -88,7 +87,7 @@ function draftFrom(stage: LeadStage): StageDraft {
 
 function StagesCard() {
   const t = useTranslations('LeadStages.settings');
-  const { accountId, canEditSettings } = useAuth();
+  const { accountId, canEditSettings, isOwner } = useAuth();
   const [stages, setStages] = useState<LeadStage[]>([]);
   const [drafts, setDrafts] = useState<Record<string, StageDraft>>({});
   const [lastByStage, setLastByStage] = useState<Record<string, CapiEventLog>>({});
@@ -329,28 +328,6 @@ function StagesCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {canEditSettings ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border p-2">
-            <LayoutTemplate className="size-4 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">{t('templateLabel')}</span>
-            <select
-              aria-label={t('templateLabel')}
-              value={template}
-              disabled={busy}
-              onChange={(e) => setTemplate(e.target.value as LeadStageTemplateId)}
-              className={SELECT_CLASS}
-            >
-              {LEAD_STAGE_TEMPLATE_IDS.map((id) => (
-                <option key={id} value={id}>
-                  {t(`templates.${id}`)}
-                </option>
-              ))}
-            </select>
-            <Button variant="outline" size="sm" onClick={applyTemplate} disabled={busy}>
-              {t('templateApply')}
-            </Button>
-          </div>
-        ) : null}
         {loading ? (
           <Loader2 className="size-4 animate-spin text-muted-foreground" />
         ) : (
@@ -580,6 +557,31 @@ function StagesCard() {
           <p className="text-xs text-muted-foreground">{t('adminOnly')}</p>
         )}
         <p className="text-xs text-muted-foreground">{t('junkHint')}</p>
+        {isOwner ? (
+          <details className="border-t border-border pt-3">
+            <summary className="w-fit cursor-pointer text-xs text-muted-foreground">
+              {t('templateLabel')}
+            </summary>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <select
+                aria-label={t('templateLabel')}
+                value={template}
+                disabled={busy}
+                onChange={(e) => setTemplate(e.target.value as LeadStageTemplateId)}
+                className={SELECT_CLASS}
+              >
+                {LEAD_STAGE_TEMPLATE_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {t(`templates.${id}`)}
+                  </option>
+                ))}
+              </select>
+              <Button variant="outline" size="sm" onClick={applyTemplate} disabled={busy}>
+                {t('templateApply')}
+              </Button>
+            </div>
+          </details>
+        ) : null}
       </CardContent>
     </Card>
   );
