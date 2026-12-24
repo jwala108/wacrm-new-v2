@@ -61,7 +61,6 @@ export function FunnelCard({ funnel, currency }: { funnel: Board['funnel']; curr
           {stages.map((s, i) => {
             const a = half(s.count)
             const b = half(stages[i + 1]?.count ?? s.count)
-            const moved = i ? percent(s.count, stages[i - 1].count) : 100
             return (
               <li key={s.id} className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="pr-1.5">
@@ -78,7 +77,7 @@ export function FunnelCard({ funnel, currency }: { funnel: Board['funnel']; curr
                   </svg>
                 </Hint>
                 <div className="min-h-9 pr-1.5 text-xs text-muted-foreground">
-                  {i ? t('movedOn', { percent: moved }) : t('allNew')}
+                  {i ? t('movedOn', { percent: percent(s.count, stages[i - 1].count) }) : t('allNew')}
                   {s.event ? (
                     <span className="flex items-center gap-1 truncate text-[#1f5fb8] dark:text-[#7db4f5]" title={t('sends', { event: s.event })}>
                       <MetaIcon className="size-3.5 shrink-0" />

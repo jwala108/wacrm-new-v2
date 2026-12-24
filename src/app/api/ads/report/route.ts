@@ -75,7 +75,9 @@ export async function GET(request: Request) {
         )
       ).flat()
       if (new Set(spent.map((ad) => ad.currency)).size > 1) return reply('mixed', known)
-      return reply(known.length < counted.ads.length ? 'partial' : 'ok', known, spent)
+      // An old ad Meta forgot does not matter while it brings nobody.
+      const names = new Set(known.map((ad) => ad.id))
+      return reply(counted.ads.some((ad) => ad.leads > 0 && !names.has(ad.id)) ? 'partial' : 'ok', known, spent)
     } catch (err) {
       console.error('[ads/report] Meta lookup failed:', err instanceof Error ? err.message : err)
       return reply(stateOf(err), known)
