@@ -36,6 +36,8 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
   const [state, setState] = useState<ContactLeadState | null>(null);
   const [lastEvent, setLastEvent] = useState<CapiEventLog | null>(null);
   const [busy, setBusy] = useState(false);
+  // The server's last word on whether a Purchase waits for its amount.
+  const [held, setHeld] = useState<{ contactId: string; needsValue: boolean } | null>(null);
   const [valueDraft, setValueDraft] = useState('');
   const [history, setHistory] = useState<LeadStageHistory[]>([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -82,6 +84,16 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
 
   const selected = stages.find((s) => s.id === state?.lead_stage_id) ?? null;
 
+  // Before any change here, the saved data tells: an ad lead in a Purchase
+  // stage with no amount and no Purchase logged.
+  const purchaseHeld =
+    selected?.meta_event === 'Purchase' &&
+    selected.meta_event_enabled !== false &&
+    Boolean(state?.ctwa_clid) &&
+    (held?.contactId === contactId
+      ? held.needsValue
+      : !state?.lead_value && lastEvent?.event_name !== 'Purchase');
+
   async function put(
     body: { stage_id?: string; lead_value?: number | null },
     failMessage: string
@@ -93,6 +105,7 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
         failMessage,
       });
       if (result === 'cancelled') return false;
+      setHeld({ contactId, needsValue: result === 'needs_value' });
       await load();
       reloadSoon();
       return true;
@@ -207,6 +220,13 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
             className="h-8 w-full rounded-lg border border-border bg-muted px-2 text-sm text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-60"
           />
         </div>
+      ) : null}
+
+      {purchaseHeld ? (
+        <p className="flex items-start gap-1 px-1 text-xs text-amber-600">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+          {t('amountMissing', { count: 1 })}
+        </p>
       ) : null}
 
       <CapiStatusLine

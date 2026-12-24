@@ -5,7 +5,8 @@
 // we ask, then send again with confirmed: true.
 // ============================================================
 
-export type LeadStageResult = 'ok' | 'cancelled';
+/** `needs_value`: saved, but the Purchase waits until there is an amount. */
+export type LeadStageResult = 'ok' | 'cancelled' | 'needs_value';
 
 export async function putLeadStage(
   contactId: string,
@@ -21,6 +22,7 @@ export async function putLeadStage(
     const json = (await res.json().catch(() => ({}))) as {
       error?: string;
       needs_confirm?: boolean;
+      needs_value?: boolean;
       event?: string;
     };
     return { res, json };
@@ -32,5 +34,5 @@ export async function putLeadStage(
     ({ res, json } = await send(true));
   }
   if (!res.ok) throw new Error(json.error ?? opts.failMessage);
-  return 'ok';
+  return json.needs_value ? 'needs_value' : 'ok';
 }

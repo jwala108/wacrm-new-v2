@@ -2,7 +2,7 @@ import { NextResponse, after } from 'next/server';
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { supabaseAdmin } from '@/lib/capi/admin-client';
-import { dispatchLeadStageEvent, previewLeadStageEvent } from '@/lib/capi/dispatch';
+import { dispatchLeadStageEvent, hasSentPurchase, previewLeadStageEvent } from '@/lib/capi/dispatch';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_LEAD_VALUE = 999_999_999.99;
@@ -16,6 +16,9 @@ const MAX_LEAD_VALUE = 999_999_999.99;
  * would send an event, the first call changes nothing and answers
  * 409 { needs_confirm: true, event }; the client asks the agent and
  * repeats the call with confirmed: true.
+ *
+ * A Purchase without an amount is held back: the answer carries
+ * needs_value: true, and saving the amount afterwards sends the event.
  *
  * Body: { stage_id?: string, lead_value?: number | null, confirmed?: boolean }
  */
@@ -79,20 +82,39 @@ export async function PUT(
       typeof update.lead_stage_id === 'string' &&
       update.lead_stage_id !== current.lead_stage_id;
 
-    if (movingStage && body.confirmed !== true) {
-      const preview = await previewLeadStageEvent({
+    // A new amount can release a Purchase that was waiting for it.
+    const amountOnly = !movingStage && update.lead_value != null;
+    const eventStageId = movingStage
+      ? (update.lead_stage_id as string)
+      : amountOnly
+        ? (current.lead_stage_id as string | null)
+        : null;
+
+    let preview: Awaited<ReturnType<typeof previewLeadStageEvent>> = null;
+    if (eventStageId) {
+      preview = await previewLeadStageEvent({
         db: supabaseAdmin(),
         accountId: ctx.accountId,
         contactId,
-        stageId: update.lead_stage_id as string,
-        previousStageId: current.lead_stage_id,
+        stageId: eventStageId,
+        previousStageId: movingStage ? current.lead_stage_id : null,
+        leadValue: update.lead_value as number | null | undefined,
       });
-      if (preview?.confirm) {
-        return NextResponse.json(
-          { needs_confirm: true, event: preview.event },
-          { status: 409 }
-        );
-      }
+    }
+    if (
+      amountOnly &&
+      preview &&
+      (preview.event !== 'Purchase' ||
+        (await hasSentPurchase(supabaseAdmin(), ctx.accountId, contactId)))
+    ) {
+      preview = null;
+    }
+
+    if (preview?.confirm && !preview.needsValue && body.confirmed !== true) {
+      return NextResponse.json(
+        { needs_confirm: true, event: preview.event },
+        { status: 409 }
+      );
     }
 
     // The 071 trigger rejects a stage from another account (42501).
@@ -109,18 +131,17 @@ export async function PUT(
       );
     }
 
-    const stageChanged = movingStage;
-
-    if (stageChanged) {
-      const stageId = update.lead_stage_id as string;
+    // A stage move always goes through dispatch, which also logs organic
+    // leads; an amount on its own only when it releases a Purchase.
+    if (eventStageId && (movingStage || (preview && !preview.needsValue))) {
       after(async () => {
         try {
           await dispatchLeadStageEvent({
             db: supabaseAdmin(),
             accountId: ctx.accountId,
             contactId,
-            stageId,
-            previousStageId: current.lead_stage_id,
+            stageId: eventStageId,
+            previousStageId: movingStage ? current.lead_stage_id : null,
           });
         } catch (error) {
           console.error('[capi] dispatch crashed:', error);
@@ -128,7 +149,11 @@ export async function PUT(
       });
     }
 
-    return NextResponse.json({ ok: true, stage_changed: stageChanged });
+    return NextResponse.json({
+      ok: true,
+      stage_changed: movingStage,
+      needs_value: preview?.needsValue === true,
+    });
   } catch (error) {
     return toErrorResponse(error);
   }
