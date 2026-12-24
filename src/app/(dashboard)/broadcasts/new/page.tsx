@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
@@ -11,7 +11,7 @@ import { Step2SelectAudience } from '@/components/broadcasts/step2-select-audien
 import { Step3Personalize } from '@/components/broadcasts/step3-personalize';
 import { Step4ScheduleSend } from '@/components/broadcasts/step4-schedule-send';
 import { useBroadcastSending } from '@/hooks/use-broadcast-sending';
-import type { AudienceConfig } from '@/lib/broadcast-audience';
+import { chosenContacts, type AudienceConfig } from '@/lib/broadcast-audience';
 import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -23,6 +23,14 @@ const steps = [
 ] as const;
 
 export default function NewBroadcastPage() {
+  return (
+    <Suspense fallback={null}>
+      <NewBroadcast />
+    </Suspense>
+  );
+}
+
+function NewBroadcast() {
   const router = useRouter();
   const t = useTranslations('Broadcasts.new');
   const { accountId } = useAuth();
@@ -31,6 +39,13 @@ export default function NewBroadcastPage() {
   const [currentStep, setCurrentStep] = useState(0);
   const [template, setTemplate] = useState<MessageTemplate | null>(null);
   const [audience, setAudience] = useState<AudienceConfig>({ type: 'all' });
+  // The browser keeps the ticked people, so the server cannot start with them.
+  const toChosen = useSearchParams().get('to') === 'chosen';
+  useEffect(() => {
+    const contactIds = toChosen ? chosenContacts() : [];
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (contactIds.length > 0) setAudience({ type: 'contacts', contactIds });
+  }, [toChosen]);
   const [variables, setVariables] = useState<
     Record<string, { type: 'static' | 'field' | 'custom_field'; value: string }>
   >({});
@@ -49,6 +64,7 @@ export default function NewBroadcastPage() {
           tagIds: audience.tagIds,
           customField: audience.customField,
           csvContacts: audience.csvContacts,
+          contactIds: audience.contactIds,
           excludeTagIds: audience.excludeTagIds,
           countryCode: audience.countryCode,
         },

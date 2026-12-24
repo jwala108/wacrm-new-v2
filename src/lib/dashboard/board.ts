@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import type { LeadSource } from '@/lib/contacts/lead-source'
+
 export const BOARD_RANGES = [1, 7, 30, 90] as const
 export type BoardRange = (typeof BOARD_RANGES)[number]
 const DEFAULT_RANGE: BoardRange = 7
@@ -23,8 +25,17 @@ export interface BoardStatus {
   followUps: { on: boolean; problem: string | null; sent: number; left: number; nextAt: string | null }
 }
 
+export interface SourceResult {
+  source: LeadSource
+  won: number
+  talking: number
+  lost: number
+}
+
 /** From `dashboard_board()` (migration 092). */
 export interface Board {
+  /** From `lead_source_results()` (migration 094). */
+  sourceResults: SourceResult[]
   days: BoardRange
   /** When each bar of the period starts, in the viewer's time. */
   bars: string[]
@@ -61,9 +72,13 @@ export function browserTimeZone(): string {
 }
 
 export async function loadBoard(db: SupabaseClient, days: BoardRange, timeZone: string): Promise<Board> {
-  const { data, error } = await db.rpc('dashboard_board', { p_days: days, p_tz: timeZone })
-  if (error) throw error
-  return data as Board
+  const args = { p_days: days, p_tz: timeZone }
+  const [board, sources] = await Promise.all([
+    db.rpc('dashboard_board', args),
+    db.rpc('lead_source_results', args),
+  ])
+  if (board.error ?? sources.error) throw board.error ?? sources.error
+  return { ...board.data, sourceResults: sources.data } as Board
 }
 
 export type Health = 'good' | 'bad' | 'off'

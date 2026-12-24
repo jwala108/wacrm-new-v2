@@ -294,6 +294,7 @@ export function ImportModal({
           name: row.name || null,
           email: row.email || null,
           company: row.company || null,
+          lead_source: 'import',
         }));
 
         const { data, error } = await supabase

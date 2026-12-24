@@ -17,7 +17,7 @@ export interface CustomFieldFilter {
   value: string;
 }
 
-export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv';
+export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv' | 'contacts';
 
 export interface CsvAudienceRow {
   phone: string;
@@ -29,6 +29,8 @@ export interface AudienceConfig {
   tagIds?: string[];
   customField?: CustomFieldFilter;
   csvContacts?: CsvAudienceRow[];
+  /** The people ticked on the contacts page. */
+  contactIds?: string[];
   excludeTagIds?: string[];
   countryCode?: string;
 }
@@ -184,6 +186,9 @@ async function fetchAudienceContactIds(
   if (audience.type === 'custom_field' && hasCustomFieldFilter(audience)) {
     return fetchCustomFieldContactIds(db, audience.customField);
   }
+  if (audience.type === 'contacts' && audience.contactIds?.length) {
+    return new Set(audience.contactIds);
+  }
   return null;
 }
 
@@ -274,4 +279,16 @@ export async function measureAudience(
     [...ids].filter((id) => !excluded.has(id) && (!inCountry || inCountry.has(id))),
     await fetchOptedOut(db),
   );
+}
+
+const CHOSEN_KEY = 'broadcast.chosenContacts';
+
+/** Takes the people ticked on the contacts page along to the broadcast page. */
+export function saveChosenContacts(ids: string[]) {
+  sessionStorage.setItem(CHOSEN_KEY, JSON.stringify(ids));
+}
+
+export function chosenContacts(): string[] {
+  const ids: unknown = JSON.parse(sessionStorage.getItem(CHOSEN_KEY) ?? '[]');
+  return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [];
 }

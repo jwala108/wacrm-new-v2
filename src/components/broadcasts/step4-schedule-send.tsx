@@ -7,6 +7,7 @@ import { phoneCountryOptions } from '@/lib/contacts/phone-country';
 import { createClient } from '@/lib/supabase/client';
 import { MessageTemplate } from '@/types';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import {
   Dialog,
@@ -47,6 +48,7 @@ export function Step4ScheduleSend({
   const t = useTranslations('Broadcasts.wizard');
   const locale = useLocale();
   const [showConfirm, setShowConfirm] = useState(false);
+  const [checked, setChecked] = useState(false);
   const [size, setSize] = useState<AudienceSize>({ reach: 0, optedOut: 0 });
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [laterAt, setLaterAt] = useState(() => toLocalInput(nextFullHour()));
@@ -76,6 +78,8 @@ export function Step4ScheduleSend({
         ? t('scheduleSend.audienceTags')
         : audience.type === 'csv'
           ? t('scheduleSend.audienceCsv')
+          : audience.type === 'contacts'
+            ? t('scheduleSend.audienceContacts')
           : t('scheduleSend.audienceField');
 
   const scheduledAt = when === 'later' && laterAt ? new Date(laterAt) : null;
@@ -251,6 +255,12 @@ export function Step4ScheduleSend({
                 })}
               </DialogDescription>
             </DialogHeader>
+            {audience.type === 'contacts' && (
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm text-popover-foreground">
+                <Checkbox checked={checked} onCheckedChange={(on) => setChecked(on === true)} />
+                {t('scheduleSend.checked')}
+              </label>
+            )}
             <DialogFooter>
               <Button
                 variant="outline"
@@ -260,6 +270,7 @@ export function Step4ScheduleSend({
                 {t('cancel')}
               </Button>
               <Button
+                disabled={audience.type === 'contacts' && !checked}
                 onClick={() => {
                   setShowConfirm(false);
                   onSend(scheduledAt);

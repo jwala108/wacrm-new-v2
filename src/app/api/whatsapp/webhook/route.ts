@@ -1559,6 +1559,7 @@ async function findOrCreateContact(
       wa_user_id: identity.waUserId,
       wa_parent_user_id: identity.waParentUserId,
       wa_username: identity.waUsername,
+      lead_source: 'whatsapp',
     })
     .select()
     .single()

@@ -28,6 +28,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { LEAD_SOURCES, PICKED_SOURCES, type LeadSource } from '@/lib/contacts/lead-source';
 
 interface ContactFormProps {
   open: boolean;
@@ -49,6 +50,7 @@ export function ContactForm({
   onViewExisting,
 }: ContactFormProps) {
   const t = useTranslations('Contacts.form');
+  const tSource = useTranslations('Contacts.sources');
   const supabase = createClient();
   const { accountId } = useAuth();
   const isEdit = !!contact;
@@ -67,6 +69,7 @@ export function ContactForm({
     { contact: ExistingContact; exact: boolean } | null
   >(null);
 
+  const [leadSource, setLeadSource] = useState<LeadSource>('manual');
   const [tags, setTags] = useState<Tag[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [loadingTags, setLoadingTags] = useState(false);
@@ -77,6 +80,7 @@ export function ContactForm({
       setPhone(contact?.phone ?? '');
       setEmail(contact?.email ?? '');
       setCompany(contact?.company ?? '');
+      setLeadSource(contact?.lead_source ?? 'manual');
       setSelectedTagIds(contactTags.map((ct) => ct.tag_id));
       setDupMatch(null);
       fetchTags();
@@ -176,6 +180,7 @@ export function ContactForm({
           ...(name.trim() && { name: name.trim() }),
           ...(email.trim() && { email: email.trim() }),
           ...(company.trim() && { company: company.trim() }),
+          ...(leadSource !== 'manual' && { lead_source: leadSource }),
           updated_at: new Date().toISOString(),
         };
         const { error } = await supabase.from('contacts').update(typed).eq('id', contactId!);
@@ -188,6 +193,7 @@ export function ContactForm({
             phone: phone.trim(),
             email: email.trim() || null,
             company: company.trim() || null,
+            lead_source: leadSource,
             updated_at: new Date().toISOString(),
           })
           .eq('id', contactId);
@@ -202,6 +208,7 @@ export function ContactForm({
             phone: phone.trim(),
             email: email.trim() || null,
             company: company.trim() || null,
+            lead_source: leadSource,
           })
           .select('id')
           .single();
@@ -354,6 +361,24 @@ export function ContactForm({
               placeholder={t('companyPlaceholder')}
               className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="cf-source" className="text-muted-foreground">
+              {t('sourceLabel')}
+            </Label>
+            <select
+              id="cf-source"
+              value={leadSource}
+              onChange={(e) => setLeadSource(e.target.value as LeadSource)}
+              className="h-8 w-full rounded-lg border border-border bg-muted px-2 text-sm text-foreground outline-none focus:border-primary"
+            >
+              {LEAD_SOURCES.filter((s) => PICKED_SOURCES.includes(s) || s === contact?.lead_source).map((s) => (
+                <option key={s} value={s}>
+                  {tSource(s)}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="space-y-2">

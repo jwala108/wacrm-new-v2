@@ -236,6 +236,14 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "sources": {
+        "title": "Qual origem traz clientes",
+        "none": "Nenhum lead novo neste período",
+        "won": "Clientes",
+        "talking": "Ainda em conversa",
+        "lost": "Não compraram",
+        "rate": "Parte que virou cliente"
       }
     },
     "ads": {
@@ -602,36 +610,31 @@
   "Contacts": {
     "page": {
       "title": "Contatos",
-      "subtitle": "Gerencie sua lista de contatos. {count, plural, =1 {# contato no total.} other {# contatos no total.}}",
-      "subtitleZero": "Gerencie sua lista de contatos.",
       "customFieldsBtn": "Campos personalizados",
       "selectAllOnPage": "Selecionar todos os contatos desta página",
       "importBtn": "Importar",
       "addContactBtn": "Adicionar contato",
       "searchPlaceholder": "Buscar por nome, telefone ou e-mail...",
-      "filterByTags": "Filtrar por tags",
-      "clearAll": "Limpar tudo",
-      "noTagsYet": "Nenhuma tag ainda.",
       "selectedCount": "{count, plural, =1 {# selecionado} other {# selecionados}}",
       "clearSelection": "Limpar",
-      "deleteSelected": "Excluir selecionados",
       "tableColumns": {
+        "added": "Adicionado",
         "name": "Nome",
         "phone": "Telefone",
         "email": "E-mail",
         "company": "Empresa",
         "tags": "Tags",
-        "createdAt": "Criado em",
-        "leadStage": "Etapa",
-        "meta": "Meta",
+        "source": "Origem",
+        "stage": "Etapa",
+        "last": "Último",
+        "event": "Evento",
         "owner": "Responsável",
-        "nextTask": "Próxima tarefa"
+        "task": "Tarefa"
       },
       "loading": "Carregando contatos...",
       "noContactsMatch": "Nenhum contato corresponde aos seus filtros.",
       "noContactsYet": "Nenhum contato ainda.",
       "addFirstContact": "Adicione seu primeiro contato",
-      "unnamed": "Sem nome",
       "editAction": "Editar",
       "deleteAction": "Excluir",
       "showingPagination": "Mostrando {start}-{end} de {total}",
@@ -647,15 +650,11 @@
       "toastDeleted": "Movido para o lixo",
       "toastBulkFailedDelete": "Falha ao excluir os contatos",
       "toastBulkDeleted": "{count} contactos movidos para o lixo",
-      "filterByTag": "Filtrar por {name}",
-      "removeTagFilter": "Remover o filtro {name}",
       "selectContact": "Selecionar {name}",
-      "sendToMeta": "Enviar para a Meta",
       "sendToMetaConfirm": "Enviar o evento da Meta da etapa atual de {count, plural, one {# contato} other {# contatos}}? Só leads de anúncio numa etapa com evento são enviados, e nada é enviado duas vezes.",
       "sendToMetaResult": "Enviados {sent}, com falha {failed}, ignorados {skipped}",
       "sendToMetaFailed": "Não foi possível enviar para a Meta",
       "sendToMetaDisabled": "Meta Conversions está desligado. Ative em Configurações → Etapas e Meta.",
-      "sendToMetaLimit": "Selecione no máximo 100 contatos",
       "trashBtn": "Lixo",
       "exportBtn": "Exportar",
       "exportAll": "Transferir todos os contactos em CSV",
@@ -663,7 +662,31 @@
       "exportFailed": "A exportação não resultou",
       "optedOut": "Não quer ofertas",
       "optedOutHint": "Não recebe difusões nem mensagens automáticas",
-      "transfer": "Transferir"
+      "transfer": "Transferir",
+      "columns": "Escolher colunas",
+      "showAllColumns": "Mostrar todas",
+      "neverContacted": "Ninguém falou com este lead ainda",
+      "stuck": "Nesta etapa há {time}",
+      "addTask": "Definir a próxima tarefa",
+      "messageName": "Enviar mensagem para {name}",
+      "moreFor": "Mais para {name}",
+      "more": "Mais",
+      "sending": "Enviando...",
+      "sent": "Mensagem enviada",
+      "sendFailed": "Não foi possível enviar o modelo: {reason}",
+      "networkError": "erro de rede",
+      "sendTemplate": "Enviar modelo",
+      "sendEvent": "Enviar evento",
+      "last": {
+        "waiting": "O cliente aguarda uma resposta",
+        "customer": "O cliente falou por último",
+        "us": "Nós falamos por último",
+        "window": "{hours, plural, =1 {Falta 1 hora} other {Faltam # horas}} para escrever livremente; depois, só modelos"
+      },
+      "moveColumn": "Arraste para mover {name}",
+      "columnsHint": "Marque para mostrar, arraste para mudar a ordem. A ordem vale para toda a equipe.",
+      "usualOrder": "Ordem padrão",
+      "orderFailed": "Não foi possível salvar a ordem"
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -700,7 +723,8 @@
       "phoneNeedsCountryCode": "Inclua o código do país — o número deve começar com + (ex.: +5511999990000)",
       "notAuthenticated": "Não autenticado",
       "notLinkedToAccount": "Seu perfil não está vinculado a uma conta.",
-      "toastRestored": "Este contacto estava no lixo e voltou, com a conversa"
+      "toastRestored": "Este contacto estava no lixo e voltou, com a conversa",
+      "sourceLabel": "Origem do lead"
     },
     "detailView": {
       "tabs": {
@@ -844,13 +868,12 @@
       "toastDeleted": "\"{name}\" excluído."
     },
     "leadFilters": {
-      "button": "Lead",
+      "button": "Filtrar",
       "stage": "Etapa",
       "source": "Origem",
-      "sourceAll": "Todos os contatos",
       "sourceAd": "De um anúncio",
       "sourceOrganic": "Não veio de anúncio",
-      "meta": "Meta",
+      "meta": "Evento",
       "metaAny": "Qualquer",
       "metaStatus": {
         "sent": "Enviado",
@@ -858,14 +881,14 @@
         "pending": "Enviando",
         "not_sent": "Lead de anúncio, nada enviado"
       },
-      "clear": "Limpar filtros de lead",
-      "quickViews": "Visões:",
+      "clear": "Limpar tudo",
       "views": {
         "ad_leads": "Leads de anúncios",
-        "follow_up": "Leads de anúncios para acompanhar",
-        "meta_failed": "Falhas na Meta",
+        "meta_failed": "Evento falhou",
         "customers": "Clientes",
-        "my_leads": "Os meus leads"
+        "my_leads": "Os meus leads",
+        "all": "Todos",
+        "waiting": "Resposta pendente"
       },
       "saveView": "Salvar visão",
       "savePrompt": "Nome da visão",
@@ -876,7 +899,7 @@
       "deleteConfirm": "Excluir a visão “{name}”?",
       "deleteFailed": "Não foi possível excluir a visão",
       "stageKind": "Status da etapa",
-      "stageKindAny": "Todos",
+      "stageKindAny": "Abertas e fechadas",
       "stageKinds": {
         "open": "Aberta",
         "closed": "Fechada"
@@ -888,7 +911,23 @@
       "offers": "Ofertas",
       "offersAny": "Todos os contactos",
       "offersOut": "Não querem ofertas",
-      "offersIn": "Recebem ofertas"
+      "offersIn": "Recebem ofertas",
+      "tags": "Tags",
+      "country": "País",
+      "added": "Adicionado",
+      "addedAny": "Qualquer data",
+      "addedDates": "Escolher datas",
+      "from": "De",
+      "to": "Até",
+      "remove": "Remover filtro {name}",
+      "notWaiting": "Sem resposta pendente",
+      "addedPresets": {
+        "today": "Hoje",
+        "yesterday": "Ontem",
+        "7d": "Últimos 7 dias",
+        "30d": "Últimos 30 dias",
+        "month": "Este mês"
+      }
     },
     "care": {
       "optedOut": "Não quer ofertas",
@@ -917,6 +956,18 @@
       "restored": "{name} voltou, com a conversa",
       "purged": "{name} foi eliminado de vez",
       "more": "Mostrar mais"
+    },
+    "sources": {
+      "meta": "Anúncio da Meta",
+      "google": "Google",
+      "whatsapp": "WhatsApp",
+      "website": "Site",
+      "referral": "Indicação",
+      "walkin": "Visita direta",
+      "manual": "Manual",
+      "import": "Importação",
+      "api": "API",
+      "other": "Outro"
     }
   },
   "Pipelines": {
@@ -1162,7 +1213,8 @@
           "all": "Todos os contatos",
           "tags": "Filtrar por tags",
           "customField": "Campo personalizado",
-          "csv": "Enviar CSV"
+          "csv": "Enviar CSV",
+          "contacts": "Contatos escolhidos ({count})"
         },
         "allDesc": "Enviar para todos os {count} contatos do seu banco de dados.",
         "allDescLoading": "Enviar para todos os contatos do seu banco de dados.",
@@ -1195,7 +1247,8 @@
         "audienceSummary": "Resumo do público",
         "calculating": "Calculando…",
         "estimatedRecipients": "destinatários estimados",
-        "selectTypeForEstimate": "Selecione um tipo de público para ver a estimativa."
+        "selectTypeForEstimate": "Selecione um tipo de público para ver a estimativa.",
+        "contactsDesc": "As pessoas que você marcou em Contatos."
       },
       "personalize": {
         "title": "Personalizar variáveis",
@@ -1263,7 +1316,9 @@
         "whenHint": "No seu fuso horário. Os contactos ficam definidos agora; quem cancelar a subscrição antes disso fica de fora.",
         "schedule": "Agendar transmissão",
         "optedOut": "{count, plural, =1 {1 contacto cancelou a subscrição e não vai receber} other {{count, number} contactos cancelaram a subscrição e não vão receber}}",
-        "confirmDescLater": "Esta transmissão será enviada a <b>{count, number}</b> {count, plural, =1 {contacto} other {contactos}} com o modelo <b>{template}</b> em <b>{when}</b>. Pode alterá-la ou cancelá-la antes disso."
+        "confirmDescLater": "Esta transmissão será enviada a <b>{count, number}</b> {count, plural, =1 {contacto} other {contactos}} com o modelo <b>{template}</b> em <b>{when}</b>. Pode alterá-la ou cancelá-la antes disso.",
+        "audienceContacts": "Contatos escolhidos",
+        "checked": "Conferi a mensagem e as pessoas"
       }
     },
     "sending": {
@@ -3496,8 +3551,7 @@
       "adLead": "Lead de anúncio, nada enviado ainda",
       "sent": "Enviado para a Meta",
       "failed": "Não entregue à Meta",
-      "pending": "Enviando para a Meta",
-      "notFromAd": "Não veio de um anúncio"
+      "pending": "Enviando para a Meta"
     },
     "confirmSend": "Isto envia {event} para a Meta para este lead de anúncio. Continuar?",
     "historyToggle": "Histórico de etapas ({count})",
