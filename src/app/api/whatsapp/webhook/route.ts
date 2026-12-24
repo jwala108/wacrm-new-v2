@@ -32,6 +32,7 @@ import { isSignedByAccountApp } from '@/lib/whatsapp/app-binding'
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
+import { planNamedDay } from '@/lib/drip/read-day'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { isAccountBlocked } from '@/lib/admin/account-blocked'
@@ -1116,6 +1117,14 @@ async function processMessage(
     inboundText.trim() !== '' ||
     ['image', 'video', 'audio', 'sticker'].includes(message.type)
   if (!contentConsumed && !tapAnswered && aiCanAnswer) {
+    const startedAt = Date.now()
+    // "Message me next week": also when a person handles this chat.
+    const followUpNote = await planNamedDay(supabaseAdmin(), {
+      accountId,
+      conversationId: conversation.id,
+      contactId: contactRecord.id,
+      text: inboundText,
+    })
     await dispatchInboundToAiReply({
       accountId,
       conversationId: conversation.id,
@@ -1125,6 +1134,8 @@ async function processMessage(
       // the reply is generated.
       inboundMessageId: message.id,
       repliedToMessageId: message.context?.id,
+      followUpNote,
+      startedAt,
     })
   }
 

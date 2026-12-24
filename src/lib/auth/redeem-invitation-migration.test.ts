@@ -39,6 +39,13 @@ const tablesWithoutDomainData = new Set([
   "tasks",
   // 085: a queue; a row only exists for an automation, already guarded.
   "automation_events",
+  // 089: these belong to a contact, already guarded.
+  "drip_enrollments",
+  "drip_sends",
+  "follow_ups",
+  "needs_you",
+  // 089: names one of the account's templates, already guarded.
+  "follow_up_settings",
 ]);
 
 function accountScopedTables(): Set<string> {

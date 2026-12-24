@@ -68,6 +68,7 @@ import {
   withBusinessReaction,
 } from "@/lib/inbox/business-reaction";
 import { toast } from "sonner";
+import { ScheduleFollowUp } from "@/components/drip/next-follow-up";
 import { Button } from "@/components/ui/button";
 import {
   confirmedSendUpdate,
@@ -210,6 +211,7 @@ export function MessageThread({
   } | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [schedulingFollowUp, setSchedulingFollowUp] = useState(false);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [profilesVersion, setProfilesVersion] = useState(0);
   const [reactions, setReactions] = useState<MessageReaction[]>([]);
@@ -1375,9 +1377,14 @@ export function MessageThread({
         onSendMedia={handleSendMedia}
         onSendInteractive={handleSendInteractive}
         onOpenTemplates={handleOpenTemplates}
+        onScheduleFollowUp={() => setSchedulingFollowUp(true)}
         replyTo={replyTo}
         onClearReply={() => setReplyTo(null)}
       />
+
+      {schedulingFollowUp && contact && (
+        <ScheduleFollowUp contact={contact} onClose={() => setSchedulingFollowUp(false)} />
+      )}
 
       <TemplatePicker
         open={templateModalOpen}

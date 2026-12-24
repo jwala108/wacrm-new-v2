@@ -19,7 +19,7 @@ export function isTimeBasedConfig(value: unknown): value is TimeBasedTriggerConf
 }
 
 /** The wall clock of `at` in `timeZone`, written as if it were UTC. */
-function wallClock(at: number, timeZone: string): number {
+export function wallClock(at: number, timeZone: string): number {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     year: 'numeric',
@@ -34,7 +34,7 @@ function wallClock(at: number, timeZone: string): number {
   return Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second'))
 }
 
-function fromWallClock(wall: number, timeZone: string): number {
+export function fromWallClock(wall: number, timeZone: string): number {
   // Twice: the first guess can sit on the other side of a clock change.
   let at = wall
   for (let i = 0; i < 2; i++) at += wall - wallClock(at, timeZone)

@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
+  AlarmClock,
   Bell,
   ClipboardList,
   Bot,
@@ -98,6 +99,7 @@ const navItems: NavItem[] = [
   { href: "/tasks", labelKey: "tasks", icon: ClipboardList },
   { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
   { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
+  { href: "/drip-campaigns", labelKey: "dripCampaigns", icon: AlarmClock },
   { href: "/automations", labelKey: "automations", icon: Zap },
   { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
   { href: "/agents", labelKey: "aiAgents", icon: Bot },

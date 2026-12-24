@@ -44,7 +44,8 @@
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
     "admin": "Admin",
-    "tasks": "Tasks"
+    "tasks": "Tasks",
+    "dripCampaigns": "Drip campaigns"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -62,7 +63,8 @@
     "menuProfile": "Profile",
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
-    "tasks": "Tasks"
+    "tasks": "Tasks",
+    "dripCampaigns": "Drip campaigns"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -452,7 +454,8 @@
         "document": "document",
         "audio": "audio"
       },
-      "uploadFailed": "Upload failed."
+      "uploadFailed": "Upload failed.",
+      "scheduleFollowUp": "Schedule follow-up"
     },
     "bubble": {
       "photo": "Photo",
@@ -2541,7 +2544,11 @@
     "failedTitle": "The AI agent could not reply",
     "failedBody": "{contact} is waiting for an answer",
     "taskDueTitle": "Task due",
-    "taskAssignedTitle": "New task for you"
+    "taskAssignedTitle": "New task for you",
+    "needsYouTitle": "A lead needs you",
+    "needsYouBody": "{contact} needs a reply, a date or a decision",
+    "needsYouCount": "{count, plural, one {# person is} other {# people are}} still waiting on the Needs you list",
+    "dripProblemTitle": "A drip campaign is not sending"
   },
   "Agents": {
     "title": "AI Agents",
@@ -3647,5 +3654,284 @@
     "edit": "Change \"{title}\"",
     "delete": "Delete \"{title}\"",
     "deleteConfirm": "Delete the task \"{title}\"?"
+  },
+  "Drip": {
+    "page": {
+      "title": "Drip campaigns",
+      "text": "Follow up by itself with people who stopped replying.",
+      "new": "New campaign",
+      "newName": "Follow up with quiet leads",
+      "createFailed": "The campaign could not be created",
+      "loadFailed": "Drip campaigns could not be loaded",
+      "none": "No campaign yet. Make one to follow up with people who go quiet.",
+      "summary": "{messages, plural, one {# message} other {# messages}} over {days, plural, one {# day} other {# days}}",
+      "for": "for {stages}",
+      "notSending": "Not sending at the moment. Open it to see why.",
+      "standsStill": "The follow-up check has not run for more than 10 minutes, so messages are not going out. Follow up by hand until this is fixed.",
+      "status": {
+        "draft": "Draft",
+        "on": "On",
+        "off": "Paused"
+      }
+    },
+    "template": {
+      "choose": "Choose a template",
+      "fillWith": "Fill the blank with",
+      "fillWithNamed": "Fill {blank} with",
+      "textFor": "Text for {blank}",
+      "textPlaceholder": "The same text for everyone",
+      "name": "Customer's name",
+      "company": "Customer's company",
+      "date": "Follow-up date",
+      "sameText": "The same text for everyone",
+      "stopped": "\"{name}\" cannot be sent: {reason}. Choose another template.",
+      "problem": {
+        "not_approved": "not approved by WhatsApp",
+        "needs_header_text": "has a blank in its title",
+        "needs_media": "has no picture or file",
+        "needs_button_value": "has a blank in a button",
+        "gone": "it no longer exists"
+      }
+    },
+    "calendar": {
+      "back": "Month before",
+      "next": "Next month",
+      "closed": "Closed: {days}"
+    },
+    "form": {
+      "message": "Message",
+      "noTemplates": "No template can be sent yet.",
+      "makeOne": "Make one in Settings",
+      "day": "Day",
+      "time": "Time",
+      "cancel": "Cancel",
+      "schedule": "Schedule for {day}",
+      "pickDay": "Pick a day",
+      "saved": "The message goes on {when}",
+      "optedOut": "This customer asked for no more marketing messages",
+      "closed": "This lead is closed. Open it again first.",
+      "past": "Pick a time that is still to come",
+      "failed": "The message could not be scheduled"
+    },
+    "needsYou": {
+      "title": "Needs you",
+      "text": "A message could not do the job here. Reply, set a date or close the lead.",
+      "loadFailed": "This list could not be loaded",
+      "empty": "Nobody needs you right now.",
+      "more": "And {count} more. They move up as you work through the list.",
+      "openChat": "Open chat",
+      "openChatFor": "Open chat with {name}",
+      "setDate": "Set a date",
+      "setDateFor": "Set a date for {name}",
+      "close": "Close lead",
+      "closeFor": "Close the lead {name}",
+      "closed": "{name} is now in {stage}",
+      "theySaid": "They said \"{words}\".",
+      "whatsappSays": "WhatsApp says: {reason}",
+      "missingValue": "The message could not go out, because this customer's name or another detail is missing.",
+      "uncertain": "It is not certain that the message went out. Look in the chat before you send it again.",
+      "reason": {
+        "no_reply": "Got all the messages and did not reply.",
+        "unanswered": "Wrote more than an hour ago and nobody has answered.",
+        "not_delivered": "The message could not be delivered.",
+        "opted_out": "Asked for no more marketing messages. Call them or close the lead.",
+        "taken_out": "Was taken out of the campaign.",
+        "quiet_again": "Went quiet again, too soon to start the campaign over.",
+        "no_contact": "No contact for 14 days.",
+        "date_no_reply": "Got the message on their day and did not reply.",
+        "already_chatting": "Their follow-up is today and they are already writing to you, so no message went out.",
+        "other_date": "You set a date, but they named another one."
+      }
+    },
+    "dayMessage": {
+      "title": "On the day a customer asks for",
+      "text": "AI reads their reply, sets the date and sends this message that day.",
+      "template": "Template for the day a customer asks for",
+      "chooseFirst": "Choose a template to turn this on.",
+      "saveFailed": "This could not be saved",
+      "sampleName": "Rahul",
+      "sampleDate": "30 December"
+    },
+    "stopped": {
+      "title": "People who asked you to stop",
+      "text": "No campaign or broadcast sends them marketing messages.",
+      "empty": "Nobody so far. This fills by itself.",
+      "blocked": "No marketing",
+      "more": "And {count} more."
+    },
+    "campaign": {
+      "notFound": "This campaign could not be opened.",
+      "name": "Campaign name",
+      "sections": "Campaign sections",
+      "tab": {
+        "messages": "Messages",
+        "who": "Who gets it",
+        "rules": "Rules",
+        "results": "Results"
+      },
+      "review": "Review and turn on",
+      "pause": "Pause",
+      "delete": "Delete",
+      "deleteConfirm": "Delete \"{name}\" and its results? People waiting in it get no more messages.",
+      "deleteFailed": "The campaign could not be deleted",
+      "saveFailed": "The change could not be saved",
+      "turnedOn": "The campaign is on",
+      "paused": "The campaign is paused",
+      "problem": "Messages are not going out. WhatsApp says: {reason}. It is tried again every hour.",
+      "unsaved": "Not saved yet. The campaign keeps running as before until nothing is missing."
+    },
+    "messages": {
+      "title": "Messages",
+      "text": "Each one goes only if the customer still has not replied.",
+      "firstWait": "If they have not replied for",
+      "nextWait": "If still no reply after another",
+      "waitFor": "Wait before message {n}",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "send": "Send",
+      "templateFor": "Template for message {n}",
+      "approved": "Approved",
+      "needsTemplate": "Needs a template",
+      "needsWork": "To do",
+      "look": "See how it looks",
+      "remove": "Remove",
+      "removeFor": "Remove message {n}",
+      "add": "Add a message",
+      "total": "The last message goes {days, plural, one {# day} other {# days}} after your last chat. You can have up to {max}. If they still have not replied, they go to Needs you.",
+      "preview": "Message {n} on WhatsApp",
+      "sampleName": "Rahul",
+      "fillFirst": "Fill every blank first.",
+      "noPreview": "Choose a template for this message to see it here.",
+      "whereTemplates": "WhatsApp must approve each template first.",
+      "openTemplates": "Open templates"
+    },
+    "who": {
+      "stages": "Lead stages",
+      "stagesText": "Only leads in these stages get the messages. They come from your Settings.",
+      "noStage": "Pick at least one stage.",
+      "quiet": "People who are already quiet",
+      "quietText": "Choose what happens to them when you turn this on.",
+      "leaveQuiet": "Leave them out, start with new ones",
+      "includeQuiet": "Include the last 30 days",
+      "leftOut": "Always left out",
+      "out": {
+        "stopped": "People who asked you to stop",
+        "waiting": "People waiting for an answer from you. They wrote last, so they need a reply, not a reminder.",
+        "otherDrip": "People already in another drip campaign",
+        "date": "People who gave you a date. They get their message on that day."
+      }
+    },
+    "rules": {
+      "stops": "When it stops for a person",
+      "stopsText": "Checked again just before every message.",
+      "always": "Always",
+      "stop": {
+        "reply": "They reply. The chat goes to your AI agent or team. If nobody answers for an hour, it goes to Needs you.",
+        "stop": "They ask to stop",
+        "team": "Your team messages them. It does not stop, but the wait starts again from that message.",
+        "stage": "Their lead stage moves out of the ones you picked"
+      },
+      "hours": "Sending hours",
+      "hoursText": "A message due outside these hours waits for the next open time.",
+      "noDay": "Pick at least one day.",
+      "from": "From",
+      "to": "to",
+      "start": "Start time",
+      "end": "End time",
+      "timezone": "Time zone",
+      "again": "If they go quiet again later",
+      "againText": "How soon the same person can start this campaign again. Before that, they go to Needs you.",
+      "never": "Never again",
+      "after": "After {days} days"
+    },
+    "results": {
+      "loadFailed": "The results could not be loaded",
+      "people": "People in this campaign",
+      "filter": {
+        "all": "All",
+        "waiting": "Waiting",
+        "replied": "Replied",
+        "ended": "Ended"
+      },
+      "nobody": "Nobody here yet.",
+      "more": "And {count} more.",
+      "takeOut": "Take out",
+      "takeOutFor": "Take out {name}",
+      "takeOutFailed": "This did not work. Try again.",
+      "note": {
+        "first": "Message 1 goes on {when}.",
+        "next": "Got message {n}. Message {next} goes on {when} if there is no reply.",
+        "last": "Got every message. If there is no reply by {when}, they go to Needs you.",
+        "retry": "Message {n} was not delivered. It is tried again on {when}, then they go to Needs you.",
+        "paused": "Got {n, plural, one {# message} other {# messages}}. The rest waits until you turn the campaign on again.",
+        "replied": "Replied after message {n}, so the rest was cancelled.",
+        "no_reply": "Got every message and did not reply. Now in Needs you.",
+        "opted_out": "Asked to stop.",
+        "stage": "Their lead stage changed.",
+        "taken_out": "Taken out by your team.",
+        "failed": "A message could not be delivered. Now in Needs you.",
+        "date_set": "Gets a message on a chosen day instead.",
+        "deleted": "The contact was deleted."
+      },
+      "which": "Which message gets replies",
+      "whichText": "Replies are the number to watch. Rewrite the message people ignore.",
+      "nothingSent": "No message has gone out yet.",
+      "message": "Message {n}",
+      "sent": "{count} sent",
+      "delivered": "{count} delivered",
+      "read": "{count} read",
+      "replied": "{count} replied"
+    },
+    "check": {
+      "title": "Check before you turn it on",
+      "isOn": "It is on. You can pause it any time.",
+      "finish": "Finish what is marked To do.",
+      "ready": "Everything is ready.",
+      "messages": "Messages",
+      "messagesTodo": "{count, plural, one {# message is} other {# messages are}} not ready. Choose a template or remove it.",
+      "messagesReady": "{count, plural, one {# message} other {# messages}}, all with an approved template.",
+      "who": "Who gets it",
+      "whoTodo": "Pick at least one stage.",
+      "whoReady": "Leads in {stages}.",
+      "hours": "Sending hours",
+      "hoursTodo": "Pick at least one day.",
+      "hoursReady": "{days}, {from} to {to}.",
+      "start": "When you turn it on",
+      "startSome": "{count, plural, one {# person starts} other {# people start}} straight away, at most 200 a day.",
+      "startNobody": "Nobody gets a message straight away. People start as they go quiet.",
+      "readyPill": "Ready",
+      "todoPill": "To do",
+      "fix": "Fix",
+      "fixFor": "Fix: {title}",
+      "cost": "WhatsApp charges you for each marketing message it delivers.",
+      "test": "Send a test to myself",
+      "testPhone": "Your number with country code",
+      "testSend": "Send test",
+      "testSent": "{count, plural, one {# test message} other {# test messages}} sent",
+      "testFailed": "The test could not be sent",
+      "turnOn": "Turn on"
+    },
+    "test": {
+      "badPhone": "Enter the number with its country code, for example 91 98765 43210",
+      "noMessage": "This campaign has no message yet",
+      "notConnected": "WhatsApp is not connected",
+      "badTemplate": "The template \"{name}\" cannot be sent. Choose another one."
+    },
+    "next": {
+      "title": "Next follow-up",
+      "schedule": "Schedule follow-up",
+      "byAi": "Set by AI",
+      "byTeam": "Set by your team",
+      "byDrip": "Drip campaign",
+      "needsYou": "Needs you",
+      "theySaid": "They said \"{words}\". A message goes by itself.",
+      "goesByItself": "Your message goes by itself.",
+      "dripStep": "Message {n} of {campaign}, if there is no reply.",
+      "dripLast": "Got every message of {campaign}. If there is no reply by then, they go to Needs you.",
+      "none": "Nothing planned.",
+      "closed": "None, the lead is closed.",
+      "change": "Change",
+      "setDate": "Set a date",
+      "cancel": "Remove date"
+    }
   }
 }

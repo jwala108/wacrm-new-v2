@@ -9,6 +9,7 @@ import {
 } from "react";
 import {
   Send,
+  AlarmClock,
   LayoutTemplate,
   Paperclip,
   Image as ImageIcon,
@@ -116,6 +117,7 @@ interface MessageComposerProps {
   onSendMedia: (payload: SendMediaPayload) => void;
   onSendInteractive: (payload: InteractiveMessagePayload, replyToId?: string) => void;
   onOpenTemplates: () => void;
+  onScheduleFollowUp: () => void;
   replyTo?: ReplyDraft | null;
   onClearReply?: () => void;
 }
@@ -138,6 +140,7 @@ export function MessageComposer({
   onSendMedia,
   onSendInteractive,
   onOpenTemplates,
+  onScheduleFollowUp,
   replyTo,
   onClearReply,
 }: MessageComposerProps) {
@@ -789,9 +792,20 @@ export function MessageComposer({
           `items-end` buttons below the textarea. Indented to line up
           under the textarea left edge. */}
       {!draft && !recording && (
-        <p className="mt-1 pl-1 text-[10px] text-muted-foreground sm:pl-[5.5rem]">
-          {t("draftHint")}
-        </p>
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <GatedButton
+            variant="ghost"
+            size="sm"
+            canAct={!readOnly}
+            gateReason={tGate("reasons.sendMessages")}
+            className="h-7 shrink-0 px-2 text-xs text-primary hover:text-primary"
+            onClick={onScheduleFollowUp}
+          >
+            <AlarmClock className="h-3.5 w-3.5" />
+            {t("scheduleFollowUp")}
+          </GatedButton>
+          <p className="text-right text-[10px] text-muted-foreground">{t("draftHint")}</p>
+        </div>
       )}
 
       {/* Interactive-message builder dialog. */}
