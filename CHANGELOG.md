@@ -46,6 +46,10 @@ learns which ad leads were qualified or bought.
   is part of Contacts. Automations and Flows are reached from Settings. Old
   links keep working.
 - **Broadcast to a lead stage**, one or more at once.
+- **Ad report in your own columns.** Tick any lead stage (also Lost and Junk)
+  and Meta's own numbers: impressions, reach, CTR, cost per chat, video,
+  likes, Meta's ratings. Drag to move or widen. Click an ad for all its
+  numbers. New: People and time (age, gender, device, time of day).
 - **Any dates on the dashboard and the ad report.** One date button with
   Today, Yesterday, last 7, 14, 30 or 90 days, this and last week or month,
   and a calendar for a period of your own. Both pages keep the same dates.

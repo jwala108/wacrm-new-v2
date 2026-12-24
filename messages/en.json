@@ -370,8 +370,6 @@
       "totals": "Totals",
       "spent": "Spent on ads",
       "spentShort": "Spent",
-      "costPer": "Cost per",
-      "allStages": "All",
       "costPerStage": "Cost per {stage}",
       "perStage": "Per {stage}",
       "target": "Target {symbol}",
@@ -389,7 +387,8 @@
         "all": "Full report",
         "campaigns": "Campaigns",
         "adsets": "Ad sets",
-        "ads": "Ad copies"
+        "ads": "Ad copies",
+        "people": "People and time"
       },
       "first": {
         "all": "Campaign, ad set, ad",
@@ -414,7 +413,77 @@
         "access": "Meta does not let the CRM see this ad account, so names and spend are missing. Give the system user of your access token the right to view the ad account.",
         "mixed": "Your ads are paid in more than one currency, so no costs are worked out.",
         "failed": "Meta did not answer, so names and spend are missing. Try again in a few minutes."
-      }
+      },
+      "columns": "Columns",
+      "columnsHint": "In the table, drag a name to move the column and drag the line before it to change its width.",
+      "usualColumns": "Back to default",
+      "done": "Done",
+      "resizeColumn": "Width of {name}",
+      "group": {
+        "stages": "Your lead stages",
+        "numbers": "Ad numbers",
+        "video": "Video",
+        "post": "Post",
+        "ranks": "How Meta rates the ad"
+      },
+      "section": {
+        "seen": "Who saw it",
+        "clicked": "Who clicked",
+        "wrote": "Who wrote on WhatsApp",
+        "video": "Video",
+        "post": "What people did on the post",
+        "ranks": "How Meta rates the ad",
+        "ages": "Age of people who clicked"
+      },
+      "number": {
+        "impressions": "Impressions",
+        "reach": "Reach",
+        "frequency": "Frequency",
+        "cpm": "Per 1,000 impressions",
+        "clicks": "Clicks",
+        "ctr": "CTR",
+        "cpc": "Per click",
+        "chats": "Chats started",
+        "costPerChat": "Per chat",
+        "watched25": "Watched 25%",
+        "watched50": "Watched 50%",
+        "watched75": "Watched 75%",
+        "watched100": "Watched all",
+        "watchTime": "Average time",
+        "likes": "Likes",
+        "comments": "Comments",
+        "shares": "Shares",
+        "saves": "Saves",
+        "quality": "Quality",
+        "engagement": "Engagement",
+        "conversion": "Conversion"
+      },
+      "rank": {
+        "ABOVE_AVERAGE": "Above average",
+        "AVERAGE": "Average",
+        "BELOW_AVERAGE_10": "Below average (lowest 10%)",
+        "BELOW_AVERAGE_20": "Below average (lowest 20%)",
+        "BELOW_AVERAGE_35": "Below average (lowest 35%)"
+      },
+      "seconds": "{count} sec",
+      "spentAmount": "{amount} spent in this period",
+      "peopleBy": {
+        "age": "Age",
+        "gender": "Gender",
+        "device": "Device",
+        "time": "Time of day"
+      },
+      "people": {
+        "female": "Women",
+        "male": "Men",
+        "unknown": "Not known",
+        "mobile_app": "Phone, app",
+        "mobile_web": "Phone, browser",
+        "desktop": "Computer"
+      },
+      "peopleNote": "Meta gives this for clicks and chats only. It does not tell the age or gender of one lead.",
+      "peopleFailed": "Meta did not tell. Try again in a few minutes.",
+      "noClicks": "No clicks in this period"
     }
   },
   "Inbox": {

@@ -169,6 +169,8 @@ BEGIN
   PERFORM pg_temp.eq('all of the period before', v->'leads'->>'before', '1');
   PERFORM pg_temp.eq('nothing said then', v->'replies'->>'bot', '[0, 0]');
   PERFORM pg_temp.eq('ads', ad_leads(current_date - 40, current_date - 39, 'Asia/Kolkata')->'ads'->0->>'leads', '2');
+  PERFORM pg_temp.eq('stages beside the path', (SELECT string_agg(x->>'name', ', ') FROM jsonb_array_elements(ad_leads(current_date - 40, current_date - 39)->'others') x),
+    (SELECT string_agg(name, ', ' ORDER BY place) FROM lead_steps((SELECT account_id FROM contacts WHERE id = a)) WHERE step IS NULL));
   PERFORM pg_temp.eq('sources', (SELECT sum(won + talking + lost)::text
     FROM lead_source_results(current_date - 40, current_date - 39, 'Asia/Kolkata')), '2');
   FOR n IN SELECT unnest(ARRAY[2, 7, 10, 11, 14, 31, 365]) LOOP

@@ -3,10 +3,15 @@
 import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown, ExternalLink, Image as ImageIcon, Megaphone, TriangleAlert, Users } from 'lucide-react'
+import { DndContext, closestCenter } from '@dnd-kit/core'
+import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
+import { AdSheet } from '@/components/ads/ad-sheet'
 import { AdTabs } from '@/components/ads/ad-tabs'
+import { PeopleAndTime } from '@/components/ads/people-and-time'
+import { ColumnHead, ReportColumnChooser, useReportColumns } from '@/components/ads/report-columns'
 import { ResultLegend, resultParts } from '@/components/dashboard/ads-card'
 import { SplitBar } from '@/components/dashboard/chart-parts'
 import { CostBox } from '@/components/dashboard/cost-box'
@@ -17,23 +22,26 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAdReport } from '@/hooks/use-ad-report'
 import { useAuth } from '@/hooks/use-auth'
+import { columnWidth, stageColumn, type ReportColumn } from '@/lib/ads/columns'
 import {
   addUp,
   cheapestKey,
   judgeCost,
+  metaNumber,
   REPORT_VIEWS,
   reportRows,
   type AdReport,
+  type NumberKey,
   type ReportRow,
   type ReportView,
 } from '@/lib/ads/report'
 import { percent } from '@/lib/dashboard/board'
+import type { Days } from '@/lib/dashboard/period'
 import { APP_FORMAT_LOCALE } from '@/lib/i18n/format-locale'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 
-/** Cost columns shown at once; the rest come up when their stage is picked. */
-const COLUMNS = 3
+const NAME_WIDTH = 270
 const ACCESS_URL = 'https://business.facebook.com/latest/settings/ad_accounts'
 
 const LOOK = {
@@ -63,7 +71,7 @@ function AdReportScreen() {
         <PeriodPicker />
       </AdTabs>
       {report ? (
-        <Report report={report} />
+        <Report report={report} days={period} />
       ) : failed ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-16">
           <p className="text-sm text-muted-foreground">{t('loadFailed')}</p>
@@ -79,15 +87,16 @@ function AdReportScreen() {
   )
 }
 
-function Report({ report }: { report: AdReport }) {
+function Report({ report, days }: { report: AdReport; days: Days }) {
   const t = useTranslations('Dashboard.ads')
   const { defaultCurrency, canEditSettings } = useAuth()
-  const [view, setView] = useState<ReportView>('all')
-  const [picked, setPicked] = useState<string | null>(null)
+  const [view, setView] = useState<ReportView | 'people'>('all')
+  const [opened, setOpened] = useState<ReportRow | null>(null)
+  const table = useReportColumns(report)
   const [shut, setShut] = useState<string[]>([])
   const [targets, setTargets] = useState(() => new Map(report.stages.map((s) => [s.id, s.target])))
 
-  const { stages, ads } = report
+  const { stages, others, ads, reach } = report
   const all = addUp(ads)
   const currency = report.currency ?? defaultCurrency
   const money = (value: number) =>
@@ -101,8 +110,28 @@ function Report({ report }: { report: AdReport }) {
     new Intl.NumberFormat(APP_FORMAT_LOCALE, { style: 'currency', currency }).formatToParts(0).find((p) => p.type === 'currency')
       ?.value ?? currency
 
-  const one = stages.findIndex((s) => s.id === picked)
-  const columns = one >= 0 ? [one] : stages.map((_, i) => i).slice(0, COLUMNS)
+  const number = (row: ReportRow, key: NumberKey): string => {
+    if (key === 'quality' || key === 'engagement' || key === 'conversion') {
+      const rank = row.kind === 'ad' ? row.ads[0].ranks?.[key] : null
+      return !rank ? '–' : t.has(`rank.${rank}`) ? t(`rank.${rank}`) : rank
+    }
+    const found = metaNumber(row, key, reach)
+    if (!found) return '–'
+    const { value, kind } = found
+    if (kind === 'money') return money(value)
+    if (kind === 'percent') return `${value.toFixed(1)}%`
+    if (kind === 'times') return value.toFixed(1)
+    if (kind === 'seconds') return t('seconds', { count: Math.round(value) })
+    return new Intl.NumberFormat(APP_FORMAT_LOCALE).format(value)
+  }
+  const columns = table.choice.shown
+  const label = (column: ReportColumn): string => {
+    if (column === 'result') return t('result')
+    if (column === 'spent') return t('spentShort')
+    if (!column.startsWith('stage:')) return t(`number.${column as NumberKey}`)
+    const stage = stages.find((s) => stageColumn(s.id) === column)
+    return stage ? t('perStage', { stage: stage.name }) : (others.find((s) => stageColumn(s.id) === column)?.name ?? '')
+  }
 
   const costOf = (row: Pick<ReportRow, 'spend' | 'paidFor'>, stage: number) => {
     if (row.spend === null) return { text: '–', over: false }
@@ -128,12 +157,48 @@ function Report({ report }: { report: AdReport }) {
     return true
   }
 
-  const rows = reportRows(ads, view)
+  const cell = (row: ReportRow, column: ReportColumn) => {
+    if (column === 'result') {
+      return row.leads ? (
+        <SplitBar className="h-5" width={Math.max(8, percent(row.leads, most))} parts={resultParts(row, t)} />
+      ) : (
+        <span className="text-xs text-muted-foreground">{t('noLeadsYet')}</span>
+      )
+    }
+    const two = (value: string, note: string | null, over = false) => (
+      <>
+        <strong
+          data-over={over}
+          className={cn(
+            'inline-block max-w-full truncate rounded-md align-bottom text-[15px] font-semibold tabular-nums',
+            over && 'bg-status-critical/15 px-2 text-[#b42828] dark:text-status-critical',
+          )}
+        >
+          {value}
+        </strong>
+        {note ? <span className="block text-xs text-muted-foreground tabular-nums">{note}</span> : null}
+      </>
+    )
+    if (column === 'spent') {
+      return row.spend === null ? '–' : two(money(row.spend), `${percent(row.spend, all.spend ?? 0)}%`)
+    }
+    if (!column.startsWith('stage:')) return two(number(row, column as NumberKey), null)
+    const step = stages.findIndex((s) => stageColumn(s.id) === column)
+    if (step >= 0) {
+      const cost = costOf(row, step)
+      return two(cost.text, reached(row, step), cost.over)
+    }
+    const count = row.inOthers[others.findIndex((s) => stageColumn(s.id) === column)] ?? 0
+    return two(String(count), `${percent(count, row.leads)}%`)
+  }
+
+  const rows = reportRows(ads, view === 'people' ? 'all' : view)
   const compared = view === 'all' ? rows.filter((r) => r.kind === 'ad') : rows
-  const cheapest = cheapestKey(compared, one >= 0 ? one : Math.min(COLUMNS, stages.length) - 1)
+  // Judged by the last step that is shown.
+  const judged = Math.max(-1, ...stages.map((s, i) => (columns.includes(stageColumn(s.id)) ? i : -1)))
+  const cheapest = judged < 0 ? null : cheapestKey(compared, judged)
   const shown = rows.filter((r) => !r.parents.some((p) => shut.includes(p)))
   const most = Math.max(...rows.map((r) => r.leads), 1)
-  const showSpend = all.spend !== null
 
   return (
     <>
@@ -174,8 +239,6 @@ function Report({ report }: { report: AdReport }) {
               symbol={symbol}
               target={targets.get(s.id) ?? null}
               canEdit={canEditSettings}
-              picked={picked === s.id}
-              onPick={() => setPicked(picked === s.id ? null : s.id)}
               onTarget={(target) => saveTarget(s.id, target)}
             />
           )
@@ -184,45 +247,38 @@ function Report({ report }: { report: AdReport }) {
 
       <section aria-label={t('title')} className="flex flex-col gap-3 rounded-xl bg-card px-4 py-4 text-sm ring-1 ring-foreground/10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Tabs value={view} onValueChange={(v) => setView(v as ReportView)}>
+          <Tabs value={view} className="max-w-full overflow-x-auto" onValueChange={(v) => setView(v as ReportView | 'people')}>
             <TabsList aria-label={t('viewLabel')}>
-              {REPORT_VIEWS.map((v) => (
+              {([...REPORT_VIEWS, 'people'] as const).map((v) => (
                 <TabsTrigger key={v} value={v} className="px-3 text-[13px]">{t(`view.${v}`)}</TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
-          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <span className="text-[13px] font-semibold">{t('costPer')}</span>
-            <Tabs value={picked ?? 'all'} onValueChange={(v) => setPicked(v === 'all' ? null : (v as string))} className="max-w-full overflow-x-auto">
-              <TabsList aria-label={t('costPer')}>
-                <TabsTrigger value="all" className="px-3 text-[13px]">{t('allStages')}</TabsTrigger>
-                {stages.map((s) => (
-                  <TabsTrigger key={s.id} value={s.id} className="px-3 text-[13px]">{s.name}</TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </div>
+          {view === 'people' ? null : <ReportColumnChooser {...table} stages={stages} others={others} />}
         </div>
 
-        {rows.length === 0 ? (
+        {view === 'people' ? (
+          report.spend === 'hidden' ? <p className="py-16 text-center text-muted-foreground">{t('spendState.hidden')}</p> : <PeopleAndTime days={days} money={money} />
+        ) : rows.length === 0 ? (
           <p className="py-16 text-center text-muted-foreground">{t('empty')}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] table-fixed border-collapse" data-testid="ad-report">
+          <DndContext id="ad-report-columns" sensors={table.sensors} collisionDetection={closestCenter} onDragEnd={table.move}>
+            <div className="overflow-x-auto">
+              <table
+                className="w-full table-fixed border-collapse"
+                style={{ minWidth: columns.reduce((sum, c) => sum + columnWidth(c, table.choice.widths), NAME_WIDTH) }}
+                data-testid="ad-report"
+              >
               <colgroup>
-                <col className="w-[270px]" />
                 <col />
-                <col className="w-[84px]" />
-                {columns.map((i) => <col key={i} className="w-[136px]" />)}
+                {columns.map((c) => <col key={c} style={{ width: columnWidth(c, table.choice.widths) }} />)}
               </colgroup>
               <thead>
                 <tr className="text-xs text-muted-foreground *:pb-2 *:font-normal">
-                  <th className="text-left">{t(`first.${view}`)}</th>
-                  <th className="text-left">{t('result')}</th>
-                  <th className="text-right">{t('spentShort')}</th>
-                  {columns.map((i) => (
-                    <th key={i} className="truncate pl-3 text-right">{t('perStage', { stage: stages[i].name })}</th>
-                  ))}
+                  <th className="sticky left-0 z-10 bg-card text-left">{t(`first.${view}`)}</th>
+                  <SortableContext items={columns} strategy={horizontalListSortingStrategy}>
+                    {columns.map((c) => <ColumnHead key={c} column={c} label={label(c)} {...table} />)}
+                  </SortableContext>
                 </tr>
               </thead>
               <tbody>
@@ -255,8 +311,8 @@ function Report({ report }: { report: AdReport }) {
                   )
                   const indent = { paddingLeft: 4 + row.depth * 17 }
                   return (
-                    <tr key={row.key} data-kind={row.kind} className={cn('h-15 border-t border-border/70', folds && row.depth === 0 && 'bg-primary/3')}>
-                      <td className="pr-3">
+                    <tr key={row.key} data-kind={row.kind} className={cn('h-15 border-t border-border/70', folds && row.depth === 0 ? 'bg-[color-mix(in_oklab,var(--primary)_3%,var(--card))]' : 'bg-card')}>
+                      <td className="sticky left-0 z-10 bg-inherit pr-3">
                         {folds ? (
                           <button
                             type="button"
@@ -269,54 +325,37 @@ function Report({ report }: { report: AdReport }) {
                             <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', !open && '-rotate-90')} aria-hidden />
                           </button>
                         ) : (
-                          <div style={indent} className="flex items-center gap-2.5 py-1.5">{title}</div>
+                          <button
+                            type="button"
+                            disabled={row.kind !== 'ad'}
+                            onClick={() => setOpened(row)}
+                            style={indent}
+                            className="flex w-full items-center gap-2.5 rounded-lg py-1.5 enabled:hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          >
+                            {title}
+                          </button>
                         )}
                       </td>
-                      <td>
-                        {row.leads ? (
-                          <SplitBar className="h-5" width={Math.max(8, percent(row.leads, most))} parts={resultParts(row, t)} />
-                        ) : (
-                          <span className="text-xs text-muted-foreground">{t('noLeadsYet')}</span>
-                        )}
-                      </td>
-                      <td className="text-right leading-snug">
-                        <span className="text-[15px] tabular-nums">{row.spend === null ? '–' : money(row.spend)}</span>
-                        {showSpend && row.spend !== null ? (
-                          <span className="block text-xs text-muted-foreground tabular-nums">{percent(row.spend, all.spend ?? 0)}%</span>
-                        ) : null}
-                      </td>
-                      {columns.map((i) => {
-                        const cost = costOf(row, i)
-                        return (
-                          <td key={i} className="pl-3 text-right leading-snug whitespace-nowrap">
-                            <strong
-                              data-over={cost.over}
-                              className={cn(
-                                'inline-block rounded-md text-[15px] font-semibold tabular-nums',
-                                cost.over && 'bg-status-critical/15 px-2 text-[#b42828] dark:text-status-critical',
-                              )}
-                            >
-                              {cost.text}
-                            </strong>
-                            <span className="block text-xs text-muted-foreground tabular-nums">{reached(row, i)}</span>
-                          </td>
-                        )
-                      })}
+                      {columns.map((c) => (
+                        <td key={c} className={cn('leading-snug whitespace-nowrap', c === 'result' ? 'pr-2' : 'pl-3 text-right')}>{cell(row, c)}</td>
+                      ))}
                     </tr>
                   )
                 })}
               </tbody>
-            </table>
-          </div>
+              </table>
+            </div>
+          </DndContext>
         )}
-        <div className="flex flex-wrap justify-between gap-x-6 gap-y-1.5">
+        {view === 'people' ? null : <div className="flex flex-wrap justify-between gap-x-6 gap-y-1.5">
           <ResultLegend />
           <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="size-2.5 rounded-[3px] bg-status-critical/40" aria-hidden />
             {t('overTarget')}
           </p>
-        </div>
+        </div>}
       </section>
+      <AdSheet row={opened} days={days} stages={stages} money={money} number={number} onClose={() => setOpened(null)} />
     </>
   )
 }

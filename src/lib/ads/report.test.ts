@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import type { MetaAd, MetaAdSpend } from './meta-ads'
-import { addUp, buildAds, cheapestKey, judgeCost, reportRows, type AdLeads } from './report'
+import { readColumns } from './columns'
+import { addUp, buildAds, cheapestKey, judgeCost, metaNumber, reportRows, type AdLeads } from './report'
 
 const place = (id: string, adset: string, campaign: string): MetaAd => ({
   id,
@@ -10,16 +11,26 @@ const place = (id: string, adset: string, campaign: string): MetaAd => ({
   adset: { id: adset, name: `set ${adset}` },
   campaign: { id: campaign, name: `campaign ${campaign}` },
 })
-const cost = (ad: MetaAd, spend: number): MetaAdSpend => ({ ...ad, spend, currency: 'INR' })
+const cost = (ad: MetaAd, spend: number): MetaAdSpend => ({
+  ...ad,
+  spend,
+  currency: 'INR',
+  numbers: {
+    impressions: spend * 10, clicks: spend / 10, chats: 5, watched25: 0, watched50: 0, watched75: 0, watched100: 0,
+    watchTime: spend * 40, likes: 0, comments: 0, shares: 0, saves: 0,
+  },
+  ranks: { quality: null, engagement: null, conversion: null },
+})
 const lead = (id: string, reached: number[], won = 0, lost = 0) => ({
-  id, headline: `headline ${id}`, body: null, leads: reached[0], won, lost, reached,
+  id, headline: `headline ${id}`, body: null, leads: reached[0], won, lost, reached, inOthers: [lost],
 })
 const counted = (...ads: AdLeads['ads']): AdLeads => ({
   onlyOwn: false,
   stages: [
-    { id: 's1', name: 'Enquiry', target: 180 },
-    { id: 's2', name: 'Converted', target: null },
+    { id: 's1', name: 'Enquiry', color: '#000000', target: 180 },
+    { id: 's2', name: 'Converted', color: '#000000', target: null },
   ],
+  others: [{ id: 's3', name: 'Lost', color: '#000000' }],
   ads,
 })
 
@@ -88,5 +99,31 @@ describe('judgeCost', () => {
     ['nobody, and a lead is paid for', 180, 0, 180, 'over'],
   ] as const)('%s', (_, spend, count, target, want) => {
     expect(judgeCost(spend, count, target)).toBe(want)
+  })
+})
+
+describe('metaNumber', () => {
+  const [campaign] = reportRows(buildAds(counted(lead('1', [4, 1])), [a], [cost(a, 400), cost(b, 100)]), 'campaigns')
+  it.each([
+    ['impressions', 5000], ['clicks', 50], ['ctr', 1], ['cpc', 10], ['cpm', 100], ['costPerChat', 50], ['watchTime', 4],
+    // Two ads reach some people twice, so this is Meta's own number.
+    ['reach', 2000], ['frequency', 2.5],
+  ] as const)('%s of a campaign with two ads', (key, want) => {
+    expect(metaNumber(campaign, key, { 'campaign:C': 2000 })?.value).toBe(want)
+  })
+  it('does not guess', () => {
+    expect(metaNumber(campaign, 'reach', {})).toBeNull()
+    expect(metaNumber({ ...campaign, numbers: null }, 'clicks', {})).toBeNull()
+  })
+})
+
+describe('readColumns', () => {
+  const { stages, others } = counted()
+  it('starts with the usual ones', () => {
+    expect(readColumns(null, stages, others).shown).toEqual(['result', 'spent', 'stage:s1', 'stage:s2'])
+  })
+  it('keeps the choice, without a stage that is gone and without junk', () => {
+    expect(readColumns({ shown: ['ctr', 'stage:old', 'stage:s3', 'ctr'], widths: { ctr: 200, spent: 9, x: 100 } }, stages, others))
+      .toEqual({ shown: ['ctr', 'stage:s3'], widths: { ctr: 200 } })
   })
 })

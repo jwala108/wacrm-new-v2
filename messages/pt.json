@@ -370,8 +370,6 @@
       "totals": "Totais",
       "spent": "Gasto em anúncios",
       "spentShort": "Gasto",
-      "costPer": "Custo por",
-      "allStages": "Todas",
       "costPerStage": "Custo por {stage}",
       "perStage": "Por {stage}",
       "target": "Meta {symbol}",
@@ -389,7 +387,8 @@
         "all": "Relatório completo",
         "campaigns": "Campanhas",
         "adsets": "Conjuntos",
-        "ads": "Anúncios"
+        "ads": "Anúncios",
+        "people": "Pessoas e horário"
       },
       "first": {
         "all": "Campanha, conjunto, anúncio",
@@ -414,7 +413,77 @@
         "access": "A Meta não deixa o CRM ver esta conta de anúncios, por isso faltam nomes e gastos. Dê ao usuário do sistema do seu token permissão para ver a conta de anúncios.",
         "mixed": "Seus anúncios são pagos em mais de uma moeda, por isso os custos não são calculados.",
         "failed": "A Meta não respondeu, por isso faltam nomes e gastos. Tente de novo em alguns minutos."
-      }
+      },
+      "columns": "Colunas",
+      "columnsHint": "Na tabela, arraste um nome para mover a coluna e a linha antes dele para mudar a largura.",
+      "usualColumns": "Voltar ao padrão",
+      "done": "Concluir",
+      "resizeColumn": "Largura de {name}",
+      "group": {
+        "stages": "Suas etapas do lead",
+        "numbers": "Números do anúncio",
+        "video": "Vídeo",
+        "post": "Publicação",
+        "ranks": "Como a Meta avalia o anúncio"
+      },
+      "section": {
+        "seen": "Quem viu",
+        "clicked": "Quem clicou",
+        "wrote": "Quem escreveu no WhatsApp",
+        "video": "Vídeo",
+        "post": "O que fizeram na publicação",
+        "ranks": "Como a Meta avalia o anúncio",
+        "ages": "Idade de quem clicou"
+      },
+      "number": {
+        "impressions": "Impressões",
+        "reach": "Alcance",
+        "frequency": "Frequência",
+        "cpm": "Por 1.000 impressões",
+        "clicks": "Cliques",
+        "ctr": "CTR",
+        "cpc": "Por clique",
+        "chats": "Conversas iniciadas",
+        "costPerChat": "Por conversa",
+        "watched25": "Viu 25%",
+        "watched50": "Viu 50%",
+        "watched75": "Viu 75%",
+        "watched100": "Viu tudo",
+        "watchTime": "Tempo médio",
+        "likes": "Curtidas",
+        "comments": "Comentários",
+        "shares": "Compartilhamentos",
+        "saves": "Salvos",
+        "quality": "Qualidade",
+        "engagement": "Engajamento",
+        "conversion": "Conversão"
+      },
+      "rank": {
+        "ABOVE_AVERAGE": "Acima da média",
+        "AVERAGE": "Média",
+        "BELOW_AVERAGE_10": "Abaixo da média (10% mais baixos)",
+        "BELOW_AVERAGE_20": "Abaixo da média (20% mais baixos)",
+        "BELOW_AVERAGE_35": "Abaixo da média (35% mais baixos)"
+      },
+      "seconds": "{count} s",
+      "spentAmount": "{amount} gastos neste período",
+      "peopleBy": {
+        "age": "Idade",
+        "gender": "Gênero",
+        "device": "Dispositivo",
+        "time": "Hora do dia"
+      },
+      "people": {
+        "female": "Mulheres",
+        "male": "Homens",
+        "unknown": "Desconhecido",
+        "mobile_app": "Celular, app",
+        "mobile_web": "Celular, navegador",
+        "desktop": "Computador"
+      },
+      "peopleNote": "A Meta informa isso só para cliques e conversas. Não diz a idade nem o gênero de um lead.",
+      "peopleFailed": "A Meta não respondeu. Tente de novo em alguns minutos.",
+      "noClicks": "Nenhum clique neste período"
     }
   },
   "Inbox": {

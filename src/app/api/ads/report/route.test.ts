@@ -45,6 +45,7 @@ beforeEach(() => {
   h.leads = {
     onlyOwn: false,
     stages: [{ id: 's1', name: 'Enquiry', target: 180 }, { id: 's2', name: 'Converted', target: null }],
+    others: [],
     ads: [ad('11')],
   }
   h.rpc.mockReset().mockImplementation(async () => ({ data: h.leads, error: null }))

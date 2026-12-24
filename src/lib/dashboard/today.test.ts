@@ -22,10 +22,10 @@ const today = (over: Partial<Today> = {}): Today => ({
 
 const ad = (id: string, spend: number, qualified: number): ReportAd => ({
   id, name: `Ad ${id}`, headline: null, body: null, adset: { id: 's', name: 'S' }, campaign: { id: 'c', name: 'C' },
-  leads: 20, won: 0, lost: 0, reached: [20, qualified], spend,
+  leads: 20, won: 0, lost: 0, reached: [20, qualified], spend, inOthers: [], numbers: null, ranks: null,
 })
 const report = (ads: ReportAd[], spend: AdReport['spend'] = 'ok'): AdReport => ({
-  stages: [{ id: 'a', name: 'Enquiry', target: null }, { id: 'b', name: 'Qualified', target: 600 }], ads, spend, currency: 'INR',
+  stages: [{ id: 'a', name: 'Enquiry', color: '', target: null }, { id: 'b', name: 'Qualified', color: '', target: 600 }], others: [], reach: {}, ads, spend, currency: 'INR',
 })
 
 const fine = featureHealth(board(0, 0), today(), 'connected', null)
