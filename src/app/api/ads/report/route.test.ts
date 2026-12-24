@@ -99,6 +99,9 @@ describe('GET /api/ads/report', () => {
     const { body } = await call()
     expect(body.spend).toBe('partial')
     expect(body.ads.map((a: { spend: number | null }) => a.spend)).toEqual([100, null, null])
+
+    h.leads.ads = [ad('11'), { ...ad('13'), leads: 0, won: 0, reached: [0, 0] }]
+    expect((await call()).body.spend).toBe('ok')
   })
 
   it('does not add up two currencies', async () => {

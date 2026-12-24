@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAuth } from '@/hooks/use-auth'
 import { useRealtime } from '@/hooks/use-realtime'
-import { boardHealth, browserTimeZone, loadBoard, needsSetup, type Board, type BoardRange } from '@/lib/dashboard/board'
+import { boardHealth, browserTimeZone, loadBoard, type Board, type BoardRange } from '@/lib/dashboard/board'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import type { PhoneHealth } from '@/lib/whatsapp/phone-health'
@@ -60,6 +60,13 @@ function Dashboard() {
         console.error('[dashboard] load failed:', err)
         setFailed(true)
       })
+    // Meta can drop the number while the page is open. The browser keeps the answer for 5 minutes.
+    fetch('/api/whatsapp/health')
+      .then((res) => (res.ok ? (res.json() as Promise<PhoneHealth>) : null))
+      .then((health) => {
+        if (health) setPhone(health)
+      })
+      .catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -70,19 +77,12 @@ function Dashboard() {
     return () => window.clearInterval(tick)
   }, [range, refresh])
 
-  useEffect(() => {
-    let gone = false
-    fetch('/api/whatsapp/health')
-      .then((res) => (res.ok ? (res.json() as Promise<PhoneHealth>) : null))
-      .then((health) => {
-        if (!gone && health) setPhone(health)
-      })
-      .catch(() => {})
-    return () => {
-      gone = true
+  useEffect(
+    () => () => {
       if (debounce.current) window.clearTimeout(debounce.current)
-    }
-  }, [])
+    },
+    [],
+  )
 
   const soon = useCallback(() => {
     if (debounce.current) window.clearTimeout(debounce.current)
@@ -102,7 +102,7 @@ function Dashboard() {
       </div>
     )
   }
-  if (board && needsSetup(board.setup)) return <SetupChecklist setup={board.setup} />
+  if (board && !board.setup.hasConversations) return <SetupChecklist setup={board.setup} />
 
   const health = board ? boardHealth(board.status, phone?.state) : null
   const problems = health ? Object.values(health).filter((h) => h === 'bad').length : 0
@@ -115,13 +115,13 @@ function Dashboard() {
             role="status"
             className={cn(
               'inline-flex items-center gap-2 rounded-full px-3 py-1 text-[13px] font-medium',
-              problems
+              failed || problems
                 ? 'bg-status-critical/12 text-[#b42828] dark:text-status-critical'
                 : 'bg-status-good/12 text-[#0b6f0b] dark:text-status-good',
             )}
           >
             <span className="size-2 rounded-full bg-current" aria-hidden />
-            {problems ? t('problems', { count: problems }) : t('allGood')}
+            {failed ? t('loadFailed') : problems ? t('problems', { count: problems }) : t('allGood')}
           </p>
         ) : (
           <Skeleton className="h-7 w-44 rounded-full" />

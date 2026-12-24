@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   boardHealth,
   localDate,
-  needsSetup,
   parseRange,
   setupSteps,
   splitDuration,
@@ -73,9 +72,7 @@ it('reads the start of a bar as local time', () => {
   expect(localDate('2026-12-24')).toEqual(new Date(2026, 11, 24))
 })
 
-it('asks for the setup until the first conversation', () => {
-  expect(needsSetup(setup())).toBe(true)
-  expect(needsSetup(setup({ hasConversations: true }))).toBe(false)
+it('ticks off the setup steps that are done', () => {
   expect(setupSteps(setup({ hasContacts: true, memberCount: 2 })).filter((s) => s.done).map((s) => s.id)).toEqual([
     'contacts',
     'teammate',

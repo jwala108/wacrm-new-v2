@@ -146,7 +146,3 @@ export function setupSteps(setup: BoardSetup): SetupStep[] {
     { id: 'teammate', done: setup.memberCount > 1, href: '/settings?tab=members' },
   ]
 }
-
-export function needsSetup(setup: BoardSetup): boolean {
-  return !setup.hasConversations
-}
