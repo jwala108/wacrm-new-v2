@@ -33,6 +33,32 @@ export function notificationText(
         : t('needsYouCount', { count: Number(notification.body) || 1 }),
     };
   }
+  if (notification.type === 'lead_given') {
+    // Set by the database: several leads at once, `body` is how many.
+    if (notification.title === 'New leads for you') {
+      return {
+        title: t('leadsGivenTitle'),
+        body: t('leadsGivenBody', { count: Number(notification.body) || 1 }),
+      };
+    }
+    return { title: t('leadGivenTitle'), body: notification.body };
+  }
+  if (notification.type === 'lead_waiting') {
+    return {
+      title: t('leadWaitingTitle'),
+      body: t('leadWaitingBody', {
+        contact: names.contact || t('unknownContact'),
+        minutes: Number(notification.body) || 0,
+      }),
+    };
+  }
+  if (notification.type === 'lead_transfer_ask' || notification.type === 'lead_transfer_no') {
+    const contact = names.contact || t('unknownContact');
+    return {
+      title: t(notification.type === 'lead_transfer_ask' ? 'transferAskTitle' : 'transferNoTitle'),
+      body: notification.body ? `${contact}: ${notification.body}` : contact,
+    };
+  }
   if (notification.type === 'drip_problem') {
     return { title: t('dripProblemTitle'), body: notification.body };
   }

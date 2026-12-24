@@ -67,9 +67,14 @@ export default function SetPasswordPage() {
         setError(body?.error ?? t("failed"));
         return;
       }
-      // The old JWT still carries must_change_password: true.
-      await supabase.auth.refreshSession();
-      router.replace("/dashboard");
+      // The change signed everything out, this screen too, and the old JWT
+      // still carries must_change_password: true.
+      const { data } = await supabase.auth.getSession();
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: data.session?.user.email ?? "",
+        password,
+      });
+      router.replace(signInError ? "/login" : "/dashboard");
     } catch {
       setError(t("failed"));
     } finally {

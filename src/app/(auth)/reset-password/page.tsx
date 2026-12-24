@@ -47,9 +47,22 @@ export default function ResetPasswordPage() {
     let cancelled = false;
     // The callback wrote the session cookies server-side; the browser
     // client reads them here. No user → the link didn't yield a session.
-    supabase.auth.getUser().then(({ data: { user } }) => {
+    const check = async () => {
+      // A link an admin sent from Team members carries its session in the
+      // address: it must also open on a device that never asked for it.
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      const access_token = hash.get("access_token");
+      const refresh_token = hash.get("refresh_token");
+      if (access_token && refresh_token) {
+        window.history.replaceState(null, "", window.location.pathname);
+        await supabase.auth.setSession({ access_token, refresh_token });
+      }
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!cancelled) setStatus(user ? "ready" : "expired");
-    });
+    };
+    void check();
     return () => {
       cancelled = true;
     };

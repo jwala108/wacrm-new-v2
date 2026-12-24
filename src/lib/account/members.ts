@@ -1,7 +1,7 @@
 import type { AccountMember } from '@/types';
 
 /**
- * Fetch the current account's members from the API (which applies the
+ * Fetch the current account's members (without blocked ones) from the API (which applies the
  * email-visibility rules — agents/viewers don't see emails). Best-effort:
  * returns `[]` on any error or on an older deployment without the
  * endpoint, so callers can fall back to a queue-only / raw-id picker.
@@ -13,7 +13,7 @@ export async function fetchAccountMembers(): Promise<AccountMember[]> {
     const res = await fetch('/api/account/members', { cache: 'no-store' });
     if (!res.ok) return [];
     const json = (await res.json()) as { members?: AccountMember[] };
-    return json.members ?? [];
+    return (json.members ?? []).filter((m) => !m.blocked);
   } catch {
     return [];
   }

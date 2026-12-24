@@ -6,6 +6,8 @@
 //   - promotes the target member to 'owner'
 //   - updates accounts.owner_user_id
 //
+// Body: { newOwnerUserId, password } — the owner's own password.
+//
 // The atomic part lives in the `transfer_account_ownership`
 // SECURITY DEFINER RPC (migration 018). This route just validates
 // shape and forwards.
@@ -19,7 +21,7 @@
 // ============================================================
 
 import { NextResponse } from "next/server";
-import type { PostgrestError } from "@supabase/supabase-js";
+import { createClient, type PostgrestError } from "@supabase/supabase-js";
 
 import { requireRole, toErrorResponse } from "@/lib/auth/account";
 import {
@@ -73,7 +75,7 @@ export async function POST(request: Request) {
     if (!limit.success) return rateLimitResponse(limit);
 
     const body = (await request.json().catch(() => null)) as
-      | { newOwnerUserId?: unknown }
+      | { newOwnerUserId?: unknown; password?: unknown }
       | null;
     const newOwnerUserId = body?.newOwnerUserId;
 
@@ -83,6 +85,23 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+
+    // An open screen someone walked away from is not enough for this. The
+    // sign-in is thrown away again, it only checks the password.
+    const { data: me } = await ctx.supabase.auth.getUser();
+    const check = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+    const signIn = await check.auth.signInWithPassword({
+      email: me.user?.email ?? "",
+      password: typeof body?.password === "string" ? body.password : "",
+    });
+    if (signIn.error) {
+      return NextResponse.json({ error: t('account.wrongPassword') }, { status: 400 });
+    }
+    await check.auth.signOut({ scope: "local" });
 
     const { error } = await ctx.supabase.rpc("transfer_account_ownership", {
       p_new_owner_user_id: newOwnerUserId,

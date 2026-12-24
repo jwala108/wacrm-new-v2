@@ -1,8 +1,9 @@
 // ============================================================
 // /api/account/invitations
 //
-//   GET  — list outstanding (un-redeemed, non-expired) invites.
-//   POST — create a new invite link.
+//   GET  — list invites nobody has used yet, expired ones too.
+//   POST — create a new invite link for one email. Any earlier unused
+//          link for that email stops working.
 //
 // Both admin+. The list endpoint is what the Members tab uses to
 // populate the "Pending invitations" section; create is what the
@@ -20,12 +21,14 @@
 import { NextResponse } from "next/server";
 
 import { requireRole, toErrorResponse } from "@/lib/auth/account";
+import { memberRpcError } from "@/lib/account/member-errors";
 import {
   clampExpiryDays,
   generateInviteToken,
   inviteExpiresAt,
   inviteUrl,
 } from "@/lib/auth/invitations";
+import { parsePermissions } from "@/lib/auth/permissions";
 import { isAccountRole } from "@/lib/auth/roles";
 import {
   checkRateLimit,
@@ -37,7 +40,8 @@ import { siteBaseUrl } from "@/lib/site-url";
 
 const t = getT("Api");
 
-const MAX_LABEL_LEN = 80;
+const MAX_EMAIL_LEN = 254;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function GET() {
   try {
@@ -46,11 +50,10 @@ export async function GET() {
     const { data, error } = await ctx.supabase
       .from("account_invitations")
       .select(
-        "id, role, label, created_by_user_id, created_at, expires_at, accepted_at, accepted_by_user_id",
+        "id, role, email, label, permissions, created_at, expires_at",
       )
       .eq("account_id", ctx.accountId)
       .is("accepted_at", null)
-      .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -82,7 +85,7 @@ export async function POST(request: Request) {
     if (!limit.success) return rateLimitResponse(limit);
 
     const body = (await request.json().catch(() => null)) as
-      | { role?: unknown; expiresInDays?: unknown; label?: unknown }
+      | { role?: unknown; expiresInDays?: unknown; email?: unknown; permissions?: unknown }
       | null;
 
     const role = body?.role;
@@ -105,16 +108,22 @@ export async function POST(request: Request) {
     const expiryDays = clampExpiryDays(expiresInDays);
     const expiresAt = inviteExpiresAt(expiryDays);
 
-    let label: string | null = null;
-    if (typeof body?.label === "string") {
-      const trimmed = body.label.trim();
-      if (trimmed.length > MAX_LABEL_LEN) {
-        return NextResponse.json(
-          { error: t('account.invitations.labelTooLong', { max: MAX_LABEL_LEN }) },
-          { status: 400 },
-        );
-      }
-      label = trimmed === "" ? null : trimmed;
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (!EMAIL_RE.test(email) || email.length > MAX_EMAIL_LEN) {
+      return NextResponse.json({ error: t("invitations.emailInvalid") }, { status: 400 });
+    }
+    const permissions = parsePermissions(body?.permissions ?? {});
+    if (!permissions) {
+      return NextResponse.json({ error: t("common.invalidRequestBody") }, { status: 400 });
+    }
+
+    const { data: here, error: hereError } = await ctx.supabase
+      .from("profiles")
+      .select("email")
+      .eq("account_id", ctx.accountId);
+    if (hereError) throw hereError;
+    if ((here ?? []).some((m) => (m.email as string | null)?.toLowerCase() === email)) {
+      return NextResponse.json({ error: t("account.invitations.alreadyHere") }, { status: 409 });
     }
 
     const { token, hash } = generateInviteToken();
@@ -126,12 +135,14 @@ export async function POST(request: Request) {
         token_hash: hash,
         role,
         created_by_user_id: ctx.userId,
-        label,
+        email,
+        permissions,
         expires_at: expiresAt.toISOString(),
       })
-      .select("id, role, label, expires_at, created_at")
+      .select("id, role, email, permissions, expires_at, created_at")
       .single();
 
+    if (error?.code === "42501") return memberRpcError(error);
     if (error || !data) {
       console.error("[POST /api/account/invitations] insert error:", error);
       return NextResponse.json(
@@ -139,6 +150,16 @@ export async function POST(request: Request) {
         { status: 500 },
       );
     }
+
+    // Only now: a failed insert must not leave the person without any link.
+    const { error: oldError } = await ctx.supabase
+      .from("account_invitations")
+      .delete()
+      .eq("account_id", ctx.accountId)
+      .eq("email", email)
+      .is("accepted_at", null)
+      .neq("id", data.id);
+    if (oldError) console.error("[POST /api/account/invitations] cleanup error:", oldError);
 
     return NextResponse.json(
       {

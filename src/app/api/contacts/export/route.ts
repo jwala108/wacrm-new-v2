@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
 
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requirePermission, toErrorResponse } from '@/lib/auth/account'
 import { csvLine } from '@/lib/contacts/export-csv'
 import { filterRpcArgs, filtersFromJson } from '@/lib/contacts/lead-filters'
+import { logTeam } from '@/lib/account/log-team'
 import type { Contact } from '@/types'
 
 export const maxDuration = 300
@@ -16,10 +17,10 @@ interface ExportRow extends Contact {
   contact_custom_values: { custom_field_id: string; value: string | null }[]
 }
 
-/** Contacts as CSV, with the filters of the contacts page. Owner and admin only. */
+/** Contacts as CSV, with the filters of the contacts page. Who may: the "Export contacts" switch. */
 export async function POST(request: Request) {
   try {
-    const { supabase, userId, accountId } = await requireRole('admin')
+    const { supabase, userId, accountId } = await requirePermission('export')
     const body = (await request.json().catch(() => ({}))) as {
       filters?: unknown
       search?: unknown
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
       if (rows.length < PAGE) break
     }
     const unique = [...new Set(ids)]
+    await logTeam(accountId, userId, 'Data', 'exported', { count: unique.length })
 
     const encoder = new TextEncoder()
     let next = 0

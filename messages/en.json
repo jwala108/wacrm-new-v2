@@ -15,7 +15,8 @@
     "createAccount": "Create account",
     "noLoginAskAdmin": "No login yet? Ask your admin for one.",
     "linkExpired": "That link has expired. For a password reset, use “Forgot password?” to request a new one; if you were confirming your email, sign up again.",
-    "linkInvalid": "That link couldn’t be used to sign you in. If you were confirming your email, it may already be verified — just sign in below. For a password reset, request a new link and open it in the same browser you requested it from."
+    "linkInvalid": "That link couldn’t be used to sign you in. If you were confirming your email, it may already be verified — just sign in below. For a password reset, request a new link and open it in the same browser you requested it from.",
+    "blocked": "Your access is blocked. Ask an admin of your team."
   },
   "Sidebar": {
     "title": "WACRM",
@@ -77,7 +78,9 @@
     "retry": "Retry",
     "blockedTitle": "This account is blocked",
     "blockedBody": "Access to this account has been suspended, so nothing can be viewed or changed. Contact your administrator to have it restored.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "memberBlockedTitle": "You have been blocked",
+    "memberBlockedBody": "An admin of your team switched off your access. Ask them to unblock you."
   },
   "Dashboard": {
     "board": {
@@ -345,10 +348,8 @@
       "loadingOlder": "Loading…",
       "loadOlderFailed": "Could not load older messages.",
       "refreshConversation": "Refresh conversation",
-      "assign": "Assign",
       "assigned": "Assigned",
       "unassign": "Unassign",
-      "noTeammates": "No teammates available",
       "me": " (me)",
       "noMessagesYet": "No messages yet",
       "sendTemplateHint": "Send a template to start the conversation",
@@ -368,7 +369,13 @@
       "documentFallback": "Document",
       "you": "You",
       "jumpFailed": "That message could not be opened",
-      "setDate": "Set date"
+      "setDate": "Set date",
+      "takeChat": "Take this chat",
+      "transferLead": "Transfer lead",
+      "withSomeone": "With {name}",
+      "nobodyYet": "Nobody has this chat yet",
+      "withSomeoneElse": "Someone else has this lead",
+      "assign": "Assign"
     },
     "sessionTimer": {
       "expired": "Expired",
@@ -654,12 +661,9 @@
       "exportAll": "Download all contacts as CSV",
       "exportFiltered": "Download the filtered contacts as CSV",
       "exportFailed": "The export did not work",
-      "assignOwner": "Set owner",
-      "noOwner": "No owner",
-      "ownerSaved": "Owner set for {count} contacts",
-      "ownerFailed": "The owner could not be saved",
       "optedOut": "Opted out",
-      "optedOutHint": "Gets no broadcasts or automatic messages"
+      "optedOutHint": "Gets no broadcasts or automatic messages",
+      "transfer": "Transfer"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -887,10 +891,6 @@
       "offersIn": "Get offers"
     },
     "care": {
-      "owner": "Lead owner",
-      "noOwner": "Nobody",
-      "ownerSaved": "Owner saved",
-      "ownerFailed": "The owner could not be saved",
       "optedOut": "Opted out",
       "getsOffers": "Gets offers",
       "optOut": "Stop offers",
@@ -1826,42 +1826,8 @@
       "loading": "Loading…"
     },
     "members": {
-      "title": "Team members",
-      "description": "People with access to this account. Roles control what each teammate can do.",
-      "inviteMember": "Invite member",
-      "online": "online",
-      "away": "away",
-      "offline": "offline",
-      "memberCount": "{count} {count, plural, =1 {member} other {members}}",
-      "you": "You",
-      "unnamed": "Unnamed",
-      "joined": "Joined {date}",
-      "remove": "Remove",
-      "removedToast": "Removed {name}",
-      "updatedToast": "Updated {name} to {role}",
-      "pendingInvitations": "Pending invitations",
-      "inviteHint": "The plaintext invite URL is only shown once at creation for security — to re-share, revoke the invite below and create a new one.",
-      "noPendingTitle": "No pending invitations.",
-      "noPendingDesc": "Click <bold>Invite member</bold> above to generate a shareable link.",
-      "untitledInvite": "Untitled invite",
-      "created": "Created {date}",
-      "expiresInDays": "expires in {days} {days, plural, =1 {day} other {days}}",
-      "expiresInHours": "expires in {hours} {hours, plural, =1 {hour} other {hours}}",
-      "expired": "expired",
-      "revoke": "Revoke",
-      "revokedToast": "Invitation revoked",
-      "loadFailed": "Failed to load members",
-      "loadInvitationsFailed": "Failed to load invitations",
-      "updateRoleFailed": "Failed to update role",
-      "removeFailed": "Failed to remove member",
-      "revokeFailed": "Failed to revoke invitation",
       "networkError": "Could not reach the server",
-      "memberAlt": "Member",
-      "removeDialogTitle": "Remove member",
-      "removeDialogDesc": "Remove <bold>{name}</bold> from the account? They'll be signed out of this account and given a fresh personal account on their next sign-in. Their login isn't deleted.",
       "cancel": "Cancel",
-      "removing": "Removing...",
-      "removeBtn": "Remove member",
       "thisAccount": "this account",
       "leaveTitle": "Leave this account",
       "leaveDescription": "Stop being a member of this account. You'll keep your login and continue in your own personal account.",
@@ -1872,37 +1838,6 @@
       "leaving": "Leaving...",
       "leaveFailed": "Failed to leave the account",
       "leftToast": "You left {account}"
-    },
-    "invite": {
-      "inviteCreated": "Invite created",
-      "inviteCreatedDesc": "Share this link with your new teammate. They'll be able to sign up (or sign in) and join the account as <bold>{role}</bold>. The link is valid for <bold>{days} {days, plural, =1 {day} other {days}}</bold>.",
-      "inviteLink": "Invite link",
-      "copy": "Copy",
-      "saveLinkNow": "Save this link now.",
-      "saveLinkHint": "We never store the plaintext — once you close this dialog the URL is gone. To re-share, revoke this invite and create a new one.",
-      "sendViaWhatsApp": "Send via WhatsApp",
-      "done": "Done",
-      "dialogTitle": "Invite a teammate",
-      "networkError": "Could not reach the server. Try again?",
-      "fallbackAccountName": "our wacrm account",
-      "dialogDesc": "Generate a one-time invite link. Share it via WhatsApp, Slack, or any channel you like — no email service required.",
-      "roleLabel": "Role",
-      "validForLabel": "Link valid for",
-      "days1": "1 day",
-      "days7": "7 days",
-      "days30": "30 days",
-      "labelTitle": "Label",
-      "optional": "(optional)",
-      "labelPlaceholder": "e.g. Sara — support team",
-      "labelHint": "Helps you remember who you sent the link to in the pending list below.",
-      "cancel": "Cancel",
-      "creating": "Creating...",
-      "generateLink": "Generate link",
-      "labelTooLong": "Label must be {max} characters or fewer",
-      "copied": "Invite link copied",
-      "clipboardBlocked": "Clipboard blocked — copy the link manually",
-      "whatsappMessage": "Join {accountName} on wacrm using this link (valid for {expiresInDays} days): {url}",
-      "createFailed": "Failed to create invitation"
     },
     "tagsAndFields": {
       "title": "Fields & tags",
@@ -2430,13 +2365,6 @@
       },
       "denied": "Notifications are blocked for this site. Allow them in the browser settings and try again.",
       "failed": "That did not work. Please try again."
-    },
-    "leadVisibility": {
-      "title": "Who sees which leads",
-      "description": "Normally everyone in the team sees all contacts and chats.",
-      "switch": "Agents and viewers see only their own leads",
-      "saved": "Saved",
-      "failed": "This could not be saved"
     }
   },
   "SignupPage": {
@@ -2537,7 +2465,8 @@
     "signingOut": "Signing out…",
     "signOutSwitch": "Sign out & use a different email",
     "createAndJoin": "Create account & join",
-    "haveAccount": "I already have an account"
+    "haveAccount": "I already have an account",
+    "forEmail": "This invite is for {email}"
   },
   "Notifications": {
     "assignedTitle": "New conversation assigned",
@@ -2562,7 +2491,14 @@
     "needsYouTitle": "A lead needs you",
     "needsYouBody": "{contact} needs a reply, a date or a decision",
     "needsYouCount": "{count, plural, one {# person is} other {# people are}} still waiting on the Needs you list",
-    "dripProblemTitle": "A drip campaign is not sending"
+    "dripProblemTitle": "A drip campaign is not sending",
+    "leadsGivenTitle": "New leads for you",
+    "leadsGivenBody": "You got {count, plural, one {# lead} other {# leads}}",
+    "leadGivenTitle": "New lead for you",
+    "leadWaitingTitle": "A lead is waiting for your reply",
+    "leadWaitingBody": "{contact} has waited {minutes} min",
+    "transferAskTitle": "A lead transfer needs your answer",
+    "transferNoTitle": "Lead transfer declined"
   },
   "Agents": {
     "title": "AI Agents",
@@ -2980,7 +2916,9 @@
         "admin": "admin",
         "agent": "agent",
         "viewer": "viewer"
-      }
+      },
+      "memberBlocked": "Your access is blocked. Ask an admin of your team.",
+      "notAllowed": "You are not allowed to do this. Ask an admin of your team."
     },
     "rateLimitExceeded": "Rate limit exceeded",
     "send": {
@@ -3204,14 +3142,17 @@
         "notFound": "Invitation not found",
         "loadFailed": "Failed to load invitations",
         "roleInvalid": "'role' must be one of admin, agent, viewer",
-        "labelTooLong": "Label must be {max} characters or fewer",
-        "createFailed": "Failed to create invitation"
+        "createFailed": "Failed to create invitation",
+        "alreadyHere": "This person is already in your team"
       },
       "members": {
         "loadFailed": "Failed to load members",
         "updateFailed": "Failed to update member",
         "roleInvalid": "'role' must be one of owner, admin, agent, viewer",
-        "useTransferOwnership": "Use POST /api/account/transfer-ownership to promote a member to owner"
+        "useTransferOwnership": "Use POST /api/account/transfer-ownership to promote a member to owner",
+        "protected": "Only the owner can change an admin, and nobody can change themselves",
+        "resetFailed": "The password could not be reset",
+        "emailFailed": "The email could not be sent. Make a temporary password instead."
       },
       "nameMustBeString": "'name' must be a string",
       "nameEmpty": "Account name cannot be empty",
@@ -3227,6 +3168,10 @@
         "tooShort": "Password must be at least {min} characters",
         "failed": "Could not update the password",
         "notRequired": "Your password does not need to be changed here. Use Settings → Login & security."
+      },
+      "wrongPassword": "Your password is not correct",
+      "leadSharing": {
+        "invalid": "Something in these rules is not valid"
       }
     },
     "invitations": {
@@ -3284,7 +3229,8 @@
         "saveFailed": "Could not save the rule.",
         "alreadyDone": "Someone already handled this one.",
         "leadMoved": "The lead was moved in the meantime, so nothing was changed."
-      }
+      },
+      "withSomeoneElse": "Someone else has this lead"
     },
     "automations": {
       "copyName": "{name} (Copy)",
@@ -3949,6 +3895,418 @@
       "setDate": "Set a date",
       "cancel": "Remove date",
       "late": "Late"
+    }
+  },
+  "Team": {
+    "title": "Team members",
+    "inviteButton": "Invite",
+    "loadFailed": "The team could not be loaded",
+    "retry": "Try again",
+    "failed": "This could not be saved",
+    "tabs": {
+      "members": "Members",
+      "sharing": "Lead sharing",
+      "activity": "Activity"
+    },
+    "table": {
+      "member": "Member",
+      "role": "Role",
+      "leads": "Open leads",
+      "see_all": "All leads",
+      "campaigns": "Campaigns",
+      "automations": "Automations",
+      "export": "Export",
+      "you": "{name} (you)",
+      "unnamed": "Unnamed",
+      "blocked": "Blocked, cannot sign in",
+      "open": "Open {name}",
+      "allowed": "Allowed",
+      "notAllowed": "Not allowed"
+    },
+    "free": {
+      "title": "{count, plural, one {# lead has} other {# leads have}} nobody",
+      "share": "Share between agents",
+      "done": "{count, plural, one {# lead} other {# leads}} shared"
+    },
+    "invited": {
+      "title": "Invited",
+      "anyone": "Anyone with the link",
+      "expired": "Link expired",
+      "days": "Link works for {count, plural, one {# more day} other {# more days}}",
+      "renew": "New link",
+      "cancel": "Cancel invite",
+      "cancelled": "Invite cancelled"
+    },
+    "invite": {
+      "title": "Invite a teammate",
+      "email": "Email",
+      "emailPlaceholder": "name@company.com",
+      "emailHint": "Only this email can use the link",
+      "role": "Role",
+      "create": "Create invite link",
+      "failed": "The invite could not be created",
+      "ready": "Link ready for <b>{email}</b>. Works once, for 7 days.",
+      "link": "Invite link",
+      "once": "Shown only once. Make a new link if it is lost.",
+      "message": "Join {account} with this link, using {email}: {url}"
+    },
+    "share": {
+      "whatsapp": "Send on WhatsApp",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Could not copy. Select the text and copy it by hand."
+    },
+    "permissions": {
+      "see_all": "See everyone's leads",
+      "transfer": "Transfer own leads",
+      "transferAny": "Transfer anyone's leads",
+      "campaigns": "Send broadcasts and drips",
+      "automations": "Change automations and flows",
+      "delete_deals": "Delete deals",
+      "export": "Export contacts"
+    },
+    "stats": {
+      "leads": "{count, plural, one {open lead} other {open leads}}",
+      "chats": "{count, plural, one {chat} other {chats}}",
+      "tasks": "{count, plural, one {open task} other {open tasks}}"
+    },
+    "member": {
+      "role": "Role",
+      "can": "What {name} can do",
+      "blockedSub": "Blocked, cannot sign in",
+      "ownerNote": "The owner can do everything. Only the owner can add or block admins.",
+      "ownerOnly": "Only the owner can change an admin.",
+      "self": "This is you. Someone else must change what you can do.",
+      "giveOwnership": "Give ownership to someone",
+      "reset": "Reset password",
+      "block": "Block",
+      "unblock": "Unblock",
+      "unblocked": "{name} can sign in again",
+      "roleDone": "{name} is {role} now",
+      "saved": "Saved",
+      "failed": "This could not be saved"
+    },
+    "report": {
+      "title": "Last 30 days",
+      "reply": "to reply",
+      "late": "late tasks",
+      "calls": "calls",
+      "won": "deals won",
+      "team": "Team {value}",
+      "min": "{count} min",
+      "hours": "{count} h",
+      "passed": "Passed on {passed, plural, one {# lead} other {# leads}}, received {received}"
+    },
+    "handOver": {
+      "titleBlock": "Block {name}",
+      "titleViewer": "Make {name} a viewer",
+      "who": "Who gets them?",
+      "share": "Share equally",
+      "each": "about {count} each",
+      "keep": "Leave them with {name}",
+      "keepText": "For a short block, such as a few days",
+      "keys": "Switch off {count, plural, one {the API key} other {the # API keys}} they made",
+      "note": "Signed out on every device at once. You can unblock any time.",
+      "goBlock": "Block {name}",
+      "goMoveBlock": "Move and block {name}",
+      "goViewer": "Move and make viewer",
+      "goViewerOnly": "Make viewer",
+      "blocked": "{name} is blocked",
+      "isViewer": "{name} is a viewer now",
+      "failed": "This could not be saved"
+    },
+    "password": {
+      "title": "Reset password for {name}",
+      "wayTemp": "Make a temporary password",
+      "wayTempText": "You give it to {name}",
+      "wayEmail": "Send a reset link by email",
+      "wayEmailText": "To {email}",
+      "note": "{name} is signed out on every device.",
+      "go": "Reset password",
+      "temp": "Temporary password",
+      "once": "Shown only once. {name} must choose a new password at the next sign-in.",
+      "message": "Sign in at {url} with {email} and this temporary password: {password}",
+      "sent": "{name} was sent a link",
+      "failed": "The password could not be reset"
+    },
+    "ownership": {
+      "title": "Give ownership to",
+      "note": "You become an admin. Only the new owner can give it back.",
+      "password": "Your password",
+      "go": "Give ownership",
+      "done": "{name} is the owner now",
+      "nobody": "There is no admin or agent to give it to yet.",
+      "failed": "Ownership could not be given"
+    },
+    "transfer": {
+      "title": "Transfer {name}",
+      "titleMany": "Transfer {count, plural, one {# lead} other {# leads}}",
+      "to": "Give to",
+      "onLeave": "On leave",
+      "load": "{count, plural, one {# open lead} other {# open leads}} now",
+      "loadFull": "{count, plural, one {# open lead} other {# open leads}}, full",
+      "nobody": "There is nobody else who can take it.",
+      "reason": "Reason",
+      "reasonPlaceholder": "Why does this lead go to someone else?",
+      "quick": {
+        "service": "Knows this service",
+        "language": "Speaks their language",
+        "leave": "I am on leave",
+        "asked": "Customer asked"
+      },
+      "movesTasks": "The chat and {count, plural, one {# open task} other {# open tasks}} move too.",
+      "moves": "The chat and open tasks move too.",
+      "submit": "Transfer",
+      "done": "Given to {name}. They got an alert.",
+      "sentToAdmin": "Sent to an admin for approval",
+      "askedToAccept": "{name} was asked to accept",
+      "errors": {
+        "notYours": "You cannot transfer this lead",
+        "noReason": "Write a reason first",
+        "cannotTake": "This person cannot take leads now",
+        "gone": "This was already decided or removed",
+        "failed": "The lead could not be transferred"
+      }
+    },
+    "lead": {
+      "handledBy": "Handled by",
+      "nobody": "Nobody yet",
+      "waitsAdmin": "Waiting for an admin. Going to {name}.",
+      "waitsPerson": "Waiting for {name} to accept.",
+      "approve": "Approve",
+      "accept": "Accept",
+      "cancel": "Cancel transfer",
+      "decline": "Decline",
+      "cancelled": "Transfer cancelled",
+      "declined": "Transfer declined",
+      "transfer": "Transfer lead",
+      "give": "Give to someone",
+      "askAdmin": "Ask an admin to transfer this lead",
+      "notYours": "Only {name} or an admin can transfer this lead",
+      "take": "Take this lead",
+      "taken": "This lead is yours now",
+      "history": "Who handled this lead",
+      "showAll": "Show all {count}",
+      "ai": "AI agent",
+      "someone": "Someone",
+      "messages": "{count, plural, one {# message} other {# messages}}",
+      "calls": "{count, plural, one {# call} other {# calls}}",
+      "how": {
+        "taken": "Took it themselves",
+        "given": "{name} gave it",
+        "transfer": "{name} gave it",
+        "shared": "Shared by the rules",
+        "handover": "Moved when a member's leads were handed over",
+        "late": "No reply in {minutes} min, moved by the rules"
+      },
+      "now": "Now",
+      "spanDays": "{days, plural, one {# day} other {# days}} {hours} h",
+      "spanHours": "{hours} h {minutes} min",
+      "spanMinutes": "{minutes} min",
+      "until": "Until {to}",
+      "beforeHistory": "Since before this history began",
+      "fromTo": "{from} to {to}",
+      "since": "Since {from}",
+      "noReply": "No reply yet"
+    },
+    "note": {
+      "late": "No reply in {minutes} min. This lead went to {to}",
+      "shared": "This lead went to {to}",
+      "gave": "{by} gave this lead to {to}",
+      "private": "Only your team sees this"
+    },
+    "activity": {
+      "filter": "Show",
+      "kinds": {
+        "All": "All",
+        "Team": "Team",
+        "Access": "Access",
+        "Leads": "Leads",
+        "Data": "Data"
+      },
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "empty": "Nothing here yet",
+      "failed": "The activity could not be loaded",
+      "more": "Show more",
+      "system": "WACRM",
+      "did": {
+        "joined": "<b>{who}</b> joined as {role}",
+        "left": "<b>{who}</b> left the team",
+        "invited": "<b>{who}</b> invited {email} as {role}",
+        "new_owner": "<b>{who}</b> gave ownership to {member}",
+        "role": "<b>{who}</b> changed the role of {member} to {role}",
+        "blocked": "<b>{who}</b> blocked {member}",
+        "unblocked": "<b>{who}</b> unblocked {member}",
+        "permissionOn": "<b>{who}</b> switched on “{what}” for {member}",
+        "permissionOff": "<b>{who}</b> switched off “{what}” for {member}",
+        "password": "<b>{who}</b> reset the password of {member}",
+        "key_made": "<b>{who}</b> made the API key “{name}”",
+        "key_off": "<b>{who}</b> switched off the API key “{name}”",
+        "exported": "<b>{who}</b> exported {count, plural, one {# contact} other {# contacts}}",
+        "transfer": "<b>{who}</b> gave {lead} to {to}",
+        "transfer_many": "<b>{who}</b> gave {count, plural, one {# lead} other {# leads}} to {to}",
+        "handover": "<b>{who}</b> moved {count, plural, one {# lead} other {# leads}} of {member} to {to}",
+        "handoverShared": "<b>{who}</b> shared {count, plural, one {# lead} other {# leads}} of {member} between the team",
+        "shared_free": "<b>{who}</b> shared {count, plural, one {# lead} other {# leads}} that had nobody",
+        "rulesOn": "<b>{who}</b> saved the lead sharing rules (on)",
+        "rulesOff": "<b>{who}</b> saved the lead sharing rules (off)"
+      }
+    },
+    "sharing": {
+      "switch": "Share leads automatically",
+      "isOn": "New leads go to the right person by these rules",
+      "isOff": "New leads wait until someone takes them",
+      "turnedOn": "Leads are shared automatically now",
+      "turnedOff": "Automatic sharing is off",
+      "save": "Save",
+      "saved": "Rules saved",
+      "saveFailed": "The rules could not be saved",
+      "loadFailed": "The rules could not be loaded",
+      "useRecommended": "Use recommended",
+      "recommended": "Recommended rules are back. Save to use them.",
+      "when": {
+        "title": "When to share",
+        "ai": "When the AI hands over",
+        "aiText": "The AI talks first, then a person takes over",
+        "first": "On the first message",
+        "firstText": "The AI stops answering in that chat"
+      },
+      "how": {
+        "title": "How to choose",
+        "least": "Fewest open leads",
+        "leastText": "The least busy person gets it",
+        "turns": "Take turns",
+        "turnsText": "Everyone gets one, in order",
+        "share": "Fixed share",
+        "shareText": "You decide how much each person gets",
+        "shareOf": "Share of {name}"
+      },
+      "who": {
+        "title": "Who gets leads",
+        "upTo": "{count, plural, one {# person} other {# people}}, up to {limit} open leads each",
+        "noLimit": "{count, plural, one {# person} other {# people}}, no limit",
+        "different": "{count, plural, one {# person} other {# people}}, different limits",
+        "status": "Status",
+        "hours": "Hours",
+        "limit": "Open limit",
+        "day": "Per day",
+        "statusOf": "Status of {name}",
+        "hoursOf": "Hours of {name}",
+        "limitOf": "Open lead limit of {name}",
+        "dayOf": "New leads a day for {name}",
+        "on": "Gets leads",
+        "leave": "On leave",
+        "off": "No leads",
+        "team": "Team hours",
+        "zero": "0 means no limit"
+      },
+      "hours": {
+        "title": "Working hours",
+        "summary": "{days}, {from} to {till}",
+        "everyDay": "Every day",
+        "days": "Working days",
+        "from": "Start time",
+        "to": "to",
+        "till": "End time"
+      },
+      "night": {
+        "title": "A lead comes after hours",
+        "wait": "Wait until working hours",
+        "waitText": "The AI keeps answering",
+        "now": "Share right away",
+        "nowText": "Even if people are off duty",
+        "one": "Give to one person",
+        "oneText": "Someone on night duty",
+        "person": "Night person"
+      },
+      "late": {
+        "title": "If nobody replies",
+        "moved": "Alert after {alert} min, next person after {move} min",
+        "stays": "Alert after {alert} min, never moved",
+        "alert": "Alert the member after",
+        "min": "min",
+        "move": "Move to the next person",
+        "moveAfter": "Move after",
+        "most": "Move at most",
+        "times": "times",
+        "keep": "Never move after the first reply",
+        "clock": "Count only working hours",
+        "backup": "If nobody is left, give it to"
+      },
+      "back": {
+        "title": "Leads who come back",
+        "away": "Same person, unless away",
+        "awayText": "Someone else takes over if they are on leave or blocked",
+        "same": "Always the same person",
+        "sameText": "The lead waits for them",
+        "new": "Share again",
+        "newText": "Like a new lead",
+        "cold": "Treat as a new lead after",
+        "days": "days"
+      },
+      "pass": {
+        "title": "Transfer by hand",
+        "direct": "Goes at once",
+        "directText": "The new person gets an alert",
+        "accept": "The new person must accept",
+        "acceptText": "Until then the lead stays",
+        "admin": "An admin must approve",
+        "adminText": "Until then the lead stays",
+        "withReason": "{how}, with a reason",
+        "needWhy": "Reason is required"
+      },
+      "specs": {
+        "title": "Special rules",
+        "none": "None",
+        "one": "{value} to {name}",
+        "about": "Rule is about",
+        "is": "is",
+        "value": "Value",
+        "placeholder": "Type here",
+        "to": "goes to",
+        "delete": "Delete rule",
+        "add": "Add rule",
+        "note": "The first match wins. If that person is away or full, the lead is shared as usual.",
+        "kinds": {
+          "Service": "Service",
+          "Language": "Language",
+          "City": "City",
+          "Ad": "Ad",
+          "Tag": "Tag"
+        }
+      }
+    },
+    "next": {
+      "title": "Next lead goes to",
+      "waits": "Waits for working hours",
+      "why": {
+        "wait": "Shared at {time}. The AI keeps answering",
+        "night": "Night person",
+        "special": "Special rule: {value}",
+        "least": "Fewest open leads: {value}",
+        "turns": "Next in turn",
+        "share": "To keep the fixed share",
+        "backup": "Nobody else is free"
+      },
+      "states": {
+        "blocked": "Blocked",
+        "leave": "On leave",
+        "off": "No leads",
+        "full": "Full",
+        "full_today": "Full today",
+        "hours": "Off duty",
+        "had_it": "Had it before"
+      },
+      "of": "{open} of {limit}",
+      "time": "Time",
+      "day": "Working hours",
+      "night": "After hours",
+      "about": "Sample lead",
+      "any": "Any lead",
+      "aboutOne": "{value}",
+      "try": "Try a sample lead",
+      "clear": "Clear samples"
     }
   }
 }

@@ -66,7 +66,7 @@ vi.mock('@/lib/auth/account', () => ({
     userId: h.state.callerUserId,
     role: 'owner',
   }),
-  requireRole: async () => ({
+  requirePermission: async () => ({
     accountId: h.state.callerAccountId,
     userId: h.state.callerUserId,
     role: 'owner',

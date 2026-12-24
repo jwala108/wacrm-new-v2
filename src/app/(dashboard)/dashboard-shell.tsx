@@ -46,9 +46,11 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
 
   if (!user) return null;
 
-  // The platform admin disabled this account: RLS denies everything, so
+  // The platform admin disabled this account, or its admin blocked this
+  // member: RLS denies everything, so
   // the app would render empty and refuse every save. Say so instead.
-  if (accountStatus === "blocked") {
+  if (accountStatus === "blocked" || accountStatus === "member_blocked") {
+    const member = accountStatus === "member_blocked";
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
         <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-xl border border-border bg-card p-8 text-center">
@@ -56,9 +58,9 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
             <Ban className="h-6 w-6 text-destructive" />
           </div>
           <h1 className="text-xl font-semibold text-foreground">
-            {tAccess("blockedTitle")}
+            {tAccess(member ? "memberBlockedTitle" : "blockedTitle")}
           </h1>
-          <p className="text-sm text-muted-foreground">{tAccess("blockedBody")}</p>
+          <p className="text-sm text-muted-foreground">{tAccess(member ? "memberBlockedBody" : "blockedBody")}</p>
           <Button variant="outline" className="w-full" onClick={() => void signOut()}>
             {tAccess("signOut")}
           </Button>

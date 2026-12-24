@@ -1,353 +1,124 @@
 'use client';
 
-// ============================================================
-// InviteMemberDialog
-//
-// Two-step modal:
-//   1. Form  — role + expiry + optional label → POST creates the invite.
-//   2. Result — the share URL, returned ONCE. Copy-to-clipboard, plus a
-//              "Send via WhatsApp" deep link that pre-fills wa.me with
-//              a friendly message containing the URL.
-//
-// The plaintext token is server-stored only as a SHA-256 hash, so once
-// the result step is dismissed the link is gone forever — the dialog
-// shouts this in copy.
-// ============================================================
-
 import { useState } from 'react';
-import { toast } from 'sonner';
-import { Copy, Loader2, MessageCircle, Sparkles } from 'lucide-react';
-
-import { Button, buttonVariants } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { CheckCircle2, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Segments } from '@/components/ui/segments';
 import { useAuth } from '@/hooks/use-auth';
+import type { Permissions } from '@/lib/auth/permissions';
 
-type InviteRole = 'admin' | 'agent' | 'viewer';
+import { PermissionSwitches } from './team/permission-switches';
+import { ShareOnce } from './team/share-link';
+import { send, type InviteRole } from './team/types';
 
-interface InviteMemberDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  /** Called after a successful create so the parent re-fetches the
-   *  pending-invitations list. */
-  onCreated: () => void;
-}
-
-const EXPIRY_OPTIONS = [
-  { value: '1', labelKey: 'days1' },
-  { value: '7', labelKey: 'days7' },
-  { value: '30', labelKey: 'days30' },
-];
-
-// Server caps label at 80 chars (see src/app/api/account/invitations/route.ts).
-// Mirror it on the client so we short-circuit before the round-trip
-// rather than letting the user submit and bounce off a 400.
-const MAX_LABEL_LEN = 80;
-
-interface CreatedInvite {
-  url: string;
+export interface InviteDraft {
+  email: string;
   role: InviteRole;
-  expiresInDays: number;
-  /** Snapshotted at creation time so a later account rename can't
-   *  retroactively change the wa.me message text on the result step. */
-  accountName: string;
+  permissions: Permissions;
 }
 
+/**
+ * An invite for one email, with what the person may do. The link is shown
+ * once: only its hash is kept. `renew`: an invite that is already there and
+ * gets a new link; the old one stops working.
+ */
 export function InviteMemberDialog({
-  open,
-  onOpenChange,
+  renew,
+  onClose,
   onCreated,
-}: InviteMemberDialogProps) {
-  const t = useTranslations('Settings.invite');
+}: {
+  renew?: InviteDraft & { url: string };
+  onClose: () => void;
+  onCreated: () => void;
+}) {
+  const t = useTranslations('Team.invite');
   const tRoles = useTranslations('Settings.roles');
-  const { account } = useAuth();
-  const [role, setRole] = useState<InviteRole>('agent');
-  const [expiry, setExpiry] = useState<string>('7');
-  const [label, setLabel] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState<CreatedInvite | null>(null);
+  const { account, isOwner } = useAuth();
+  const [draft, setDraft] = useState<InviteDraft>(renew ?? { email: '', role: 'agent', permissions: {} });
+  const [url, setUrl] = useState<string | null>(renew?.url ?? null);
+  const [busy, setBusy] = useState(false);
 
-  function reset() {
-    setRole('agent');
-    setExpiry('7');
-    setLabel('');
-    setResult(null);
-    setSubmitting(false);
-  }
-
-  async function handleCreate() {
-    // Mirror the server's max-length check so we don't ship an
-    // obviously-too-long label across the wire just to bounce off
-    // a 400. The Input also has a `maxLength={MAX_LABEL_LEN}` cap
-    // but a paste can land an over-limit string into state before
-    // the limit kicks in on the next keystroke — this is the safety
-    // net for that path.
-    const trimmedLabel = label.trim();
-    if (trimmedLabel.length > MAX_LABEL_LEN) {
-      toast.error(t('labelTooLong', { max: MAX_LABEL_LEN }));
-      return;
-    }
-    setSubmitting(true);
+  async function create(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
     try {
-      const res = await fetch('/api/account/invitations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          role,
-          expiresInDays: Number(expiry),
-          label: trimmedLabel || undefined,
-        }),
-      });
-
-      if (!res.ok) {
-        const payload = await res.json().catch(() => ({}));
-        toast.error(payload.error || t('createFailed'));
-        return;
-      }
-
-      const data = (await res.json()) as {
-        url: string;
-        expiresInDays: number;
-      };
-
-      setResult({
-        url: data.url,
-        role,
-        expiresInDays: data.expiresInDays,
-        // Snapshot the account name into the result so the wa.me
-        // share message has team context. Falls back to a generic
-        // string if `account` hasn't loaded yet (shouldn't happen
-        // — the dialog requires admin+ which requires a loaded
-        // profile — but stay safe).
-        accountName: account?.name ?? t('fallbackAccountName'),
-      });
+      const { url } = await send<{ url: string }>('POST', '/api/account/invitations', draft);
+      setUrl(url);
       onCreated();
     } catch (err) {
-      console.error('[InviteMemberDialog] create error:', err);
-      toast.error(t('networkError'));
+      toast.error(err instanceof Error ? err.message : t('failed'));
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   }
 
-  async function copyToClipboard() {
-    if (!result) return;
-    try {
-      await navigator.clipboard.writeText(result.url);
-      toast.success(t('copied'));
-    } catch {
-      // Most likely "not in a secure context" — happens on http://
-      // local IPs. Surface the link in the toast so the admin can
-      // hand-copy it.
-      toast.error(t('clipboardBlocked'));
-    }
-  }
-
-  function whatsappShareUrl(url: string): string {
-    // Include the account name so the recipient knows which team
-    // they're being invited to before clicking through. This matters
-    // for users in multi-team contexts where "our wacrm account"
-    // wouldn't be enough to disambiguate.
-    const accountName = result?.accountName ?? t('fallbackAccountName');
-    const message = t('whatsappMessage', { accountName, expiresInDays: result?.expiresInDays ?? 0, url });
-    return `https://wa.me/?text=${encodeURIComponent(message)}`;
-  }
+  // Admins are the owner's to add.
+  const roles: InviteRole[] = isOwner ? ['admin', 'agent', 'viewer'] : ['agent', 'viewer'];
+  const email = draft.email.trim().toLowerCase();
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        // Reset state when the dialog closes — both for cancel and
-        // for dismissal after a successful create. The plaintext URL
-        // is intentionally NOT preserved across opens.
-        if (!next) reset();
-        onOpenChange(next);
-      }}
-    >
-      <DialogContent className="bg-popover border-border sm:max-w-md">
-        {result ? (
-          <>
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-popover-foreground">
-                <Sparkles className="size-4 text-primary" />
-                {t('inviteCreated')}
-              </DialogTitle>
-              <DialogDescription className="text-muted-foreground">
-                {t.rich('inviteCreatedDesc', {
-                  role: tRoles(result.role),
-                  days: result.expiresInDays,
-                  bold: (chunks: React.ReactNode) => <strong>{chunks}</strong>
-                })}
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-3 py-2">
-              <Label className="text-muted-foreground">{t('inviteLink')}</Label>
-              <div className="flex gap-2">
-                <Input
-                  readOnly
-                  value={result.url}
-                  className="bg-muted border-border text-foreground font-mono text-xs"
-                  onFocus={(e) => e.currentTarget.select()}
-                />
-                <Button
-                  type="button"
-                  onClick={copyToClipboard}
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
-                >
-                  <Copy className="size-4" />
-                  {t('copy')}
-                </Button>
-              </div>
-
-              {/* Higher-contrast amber than the original 10% / amber-200.
-                  Reviewed against slate-900 to meet WCAG AAA for body
-                  text (target ratio 7:1). Border bumped to /50, bg to
-                  /15, foreground promoted to amber-100 for the strong
-                  intro, amber-200 for the body. */}
-              <div className="rounded-md border border-amber-500/50 bg-amber-500/15 px-3 py-2 text-xs text-amber-200">
-                <strong className="font-semibold text-amber-100">
-                  {t('saveLinkNow')}
-                </strong>{' '}
-                {t('saveLinkHint')}
-              </div>
-
-              {/* Anchor styled with `buttonVariants` rather than wrapping
-                  in <Button asChild>. The wacrm Button is the Base UI
-                  ButtonPrimitive — it has no Radix-style asChild slot.
-                  Direct anchor preserves right-click "Open in new tab"
-                  behaviour too. */}
-              <a
-                href={whatsappShareUrl(result.url)}
-                target="_blank"
-                rel="noreferrer noopener"
-                className={buttonVariants({
-                  variant: 'outline',
-                  className:
-                    'w-full border-border text-muted-foreground hover:bg-muted',
-                })}
-              >
-                <MessageCircle className="size-4" />
-                {t('sendViaWhatsApp')}
-              </a>
-            </div>
-
-            <DialogFooter className="bg-popover border-border">
-              <Button
-                onClick={() => onOpenChange(false)}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              >
-                {t('done')}
-              </Button>
-            </DialogFooter>
-          </>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t('title')}</DialogTitle>
+        </DialogHeader>
+        {url ? (
+          <div className="space-y-4">
+            <p className="flex items-start gap-3 rounded-xl bg-emerald-500/10 p-3 text-sm text-foreground">
+              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
+              <span className="min-w-0 break-words">
+                {t.rich('ready', { email, b: (chunks) => <strong className="break-all">{chunks}</strong> })}
+              </span>
+            </p>
+            <Input
+              readOnly
+              aria-label={t('link')}
+              value={url}
+              onFocus={(e) => e.currentTarget.select()}
+              className="h-11 bg-muted"
+            />
+            <p className="text-xs text-muted-foreground">{t('once')}</p>
+            <ShareOnce copy={url} message={t('message', { account: account?.name ?? 'WACRM', email, url })} />
+          </div>
         ) : (
-          <>
-            <DialogHeader>
-              <DialogTitle className="text-popover-foreground">{t('dialogTitle')}</DialogTitle>
-              <DialogDescription className="text-muted-foreground">
-                {t('dialogDesc')}
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-4 py-2">
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">{t('roleLabel')}</Label>
-                <Select
-                  value={role}
-                  onValueChange={(v) => v && setRole(v as InviteRole)}
-                >
-                  <SelectTrigger className="w-full bg-muted border-border text-foreground">
-                    <SelectValue>{tRoles(role)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="admin">{tRoles('admin')}</SelectItem>
-                    <SelectItem value="agent">{tRoles('agent')}</SelectItem>
-                    <SelectItem value="viewer">{tRoles('viewer')}</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  {tRoles(`${role}Hint` as 'adminHint' | 'agentHint' | 'viewerHint')}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">{t('validForLabel')}</Label>
-                <Select
-                  value={expiry}
-                  onValueChange={(v) => v && setExpiry(v)}
-                >
-                  <SelectTrigger className="w-full bg-muted border-border text-foreground">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {EXPIRY_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {t(opt.labelKey as Parameters<typeof t>[0])}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">
-                  {t('labelTitle')}{' '}
-                  <span className="text-xs text-muted-foreground">{t('optional')}</span>
-                </Label>
-                <Input
-                  placeholder={t('labelPlaceholder')}
-                  value={label}
-                  onChange={(e) => setLabel(e.target.value)}
-                  maxLength={MAX_LABEL_LEN}
-                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t('labelHint')}
-                </p>
-              </div>
-            </div>
-
-            <DialogFooter className="bg-popover border-border">
-              <Button
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                className="border-border text-muted-foreground hover:bg-muted"
-              >
-                {t('cancel')}
-              </Button>
-              <Button
-                onClick={handleCreate}
-                disabled={submitting}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    {t('creating')}
-                  </>
-                ) : (
-                  t('generateLink')
-                )}
-              </Button>
-            </DialogFooter>
-          </>
+          <form onSubmit={create} className="space-y-4">
+            <label className="block text-sm font-semibold text-foreground">
+              {t('email')}
+              <Input
+                type="email"
+                required
+                autoFocus
+                value={draft.email}
+                maxLength={254}
+                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+                placeholder={t('emailPlaceholder')}
+                className="mt-1.5 h-11 font-normal"
+              />
+              <span className="mt-1.5 block text-xs font-normal text-muted-foreground">{t('emailHint')}</span>
+            </label>
+            <Segments
+              label={t('role')}
+              value={draft.role}
+              options={roles.map((value) => ({ value, label: tRoles(value) }))}
+              onPick={(role) => setDraft({ ...draft, role, permissions: {} })}
+            />
+            <PermissionSwitches
+              role={draft.role}
+              permissions={draft.permissions}
+              onChange={(key, on) =>
+                setDraft({ ...draft, permissions: { ...draft.permissions, [key]: on } })
+              }
+            />
+            <Button type="submit" disabled={busy} className="h-11 w-full">
+              {busy && <Loader2 className="size-4 animate-spin" />}
+              {t('create')}
+            </Button>
+          </form>
         )}
       </DialogContent>
     </Dialog>

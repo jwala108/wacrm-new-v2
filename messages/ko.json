@@ -15,7 +15,8 @@
     "createAccount": "계정 만들기",
     "noLoginAskAdmin": "아직 로그인 정보가 없나요? 관리자에게 요청하세요.",
     "linkExpired": "링크가 만료되었습니다. 비밀번호를 재설정하려면 “비밀번호를 잊으셨나요?”에서 새 링크를 요청하세요. 이메일 인증 중이었다면 다시 가입해 주세요.",
-    "linkInvalid": "이 링크로는 로그인할 수 없습니다. 이메일 인증 중이었다면 이미 인증이 완료되었을 수 있으니 아래에서 로그인하세요. 비밀번호 재설정은 새 링크를 요청한 뒤 요청한 브라우저에서 열어 주세요."
+    "linkInvalid": "이 링크로는 로그인할 수 없습니다. 이메일 인증 중이었다면 이미 인증이 완료되었을 수 있으니 아래에서 로그인하세요. 비밀번호 재설정은 새 링크를 요청한 뒤 요청한 브라우저에서 열어 주세요.",
+    "blocked": "접근이 차단되었습니다. 팀 관리자에게 문의하세요."
   },
   "Sidebar": {
     "title": "WACRM",
@@ -77,7 +78,9 @@
     "retry": "다시 시도",
     "blockedTitle": "이 계정은 차단되었습니다",
     "blockedBody": "이 계정에 대한 접근이 중지되어 아무것도 보거나 변경할 수 없습니다. 복원하려면 관리자에게 문의하세요.",
-    "signOut": "로그아웃"
+    "signOut": "로그아웃",
+    "memberBlockedTitle": "차단되었습니다",
+    "memberBlockedBody": "팀 관리자가 접근을 막았습니다. 차단 해제를 요청하세요."
   },
   "Dashboard": {
     "board": {
@@ -345,10 +348,8 @@
       "loadingOlder": "불러오는 중…",
       "loadOlderFailed": "이전 메시지를 불러오지 못했습니다.",
       "refreshConversation": "대화 새로고침",
-      "assign": "담당자 지정",
       "assigned": "담당자 지정됨",
       "unassign": "담당자 해제",
-      "noTeammates": "지정 가능한 팀원이 없습니다",
       "me": " (나)",
       "noMessagesYet": "아직 메시지가 없습니다",
       "sendTemplateHint": "템플릿을 보내 대화를 시작하세요",
@@ -368,7 +369,13 @@
       "documentFallback": "문서",
       "you": "나",
       "jumpFailed": "해당 메시지를 열지 못했습니다",
-      "setDate": "날짜 정하기"
+      "setDate": "날짜 정하기",
+      "takeChat": "이 채팅 맡기",
+      "transferLead": "리드 넘기기",
+      "withSomeone": "{name}님 담당",
+      "nobodyYet": "아직 담당자가 없습니다",
+      "withSomeoneElse": "다른 사람이 맡은 리드입니다",
+      "assign": "담당자 지정"
     },
     "sessionTimer": {
       "expired": "만료됨",
@@ -654,12 +661,9 @@
       "exportAll": "모든 연락처를 CSV로 내려받기",
       "exportFiltered": "필터된 연락처를 CSV로 내려받기",
       "exportFailed": "내보내지 못했습니다",
-      "assignOwner": "담당자 지정",
-      "noOwner": "담당자 없음",
-      "ownerSaved": "연락처 {count}개의 담당자를 지정했습니다",
-      "ownerFailed": "담당자를 저장하지 못했습니다",
       "optedOut": "수신 거부",
-      "optedOutHint": "단체 메시지와 자동 메시지를 받지 않습니다"
+      "optedOutHint": "단체 메시지와 자동 메시지를 받지 않습니다",
+      "transfer": "넘기기"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -887,10 +891,6 @@
       "offersIn": "수신 중"
     },
     "care": {
-      "owner": "담당자",
-      "noOwner": "없음",
-      "ownerSaved": "담당자를 저장했습니다",
-      "ownerFailed": "담당자를 저장하지 못했습니다",
       "optedOut": "수신 거부",
       "getsOffers": "혜택 메시지 수신 중",
       "optOut": "혜택 메시지 중단",
@@ -1826,42 +1826,8 @@
       "loading": "불러오는 중…"
     },
     "members": {
-      "title": "팀원",
-      "description": "이 계정에 접근 권한이 있는 사람들입니다. 역할에 따라 각 팀원이 할 수 있는 작업이 결정됩니다.",
-      "inviteMember": "멤버 초대",
-      "online": "온라인",
-      "away": "자리비움",
-      "offline": "오프라인",
-      "memberCount": "멤버 {count}명",
-      "you": "나",
-      "unnamed": "이름 없음",
-      "joined": "{date} 참여",
-      "remove": "제거",
-      "removedToast": "{name}을(를) 제거했습니다",
-      "updatedToast": "{name}을(를) {role}(으)로 변경했습니다",
-      "pendingInvitations": "대기 중인 초대",
-      "inviteHint": "보안을 위해 초대 URL 원문은 생성 시 한 번만 표시됩니다 — 다시 공유하려면 아래에서 초대를 취소하고 새로 만드세요.",
-      "noPendingTitle": "대기 중인 초대가 없습니다.",
-      "noPendingDesc": "위의 <bold>멤버 초대</bold>를 클릭해 공유 가능한 링크를 생성하세요.",
-      "untitledInvite": "제목 없는 초대",
-      "created": "{date} 생성",
-      "expiresInDays": "{days}일 후 만료",
-      "expiresInHours": "{hours}시간 후 만료",
-      "expired": "만료됨",
-      "revoke": "취소",
-      "revokedToast": "초대가 취소되었습니다",
-      "loadFailed": "팀원을 불러오지 못했습니다",
-      "loadInvitationsFailed": "초대를 불러오지 못했습니다",
-      "updateRoleFailed": "역할을 변경하지 못했습니다",
-      "removeFailed": "팀원을 제거하지 못했습니다",
-      "revokeFailed": "초대를 취소하지 못했습니다",
       "networkError": "서버에 연결할 수 없습니다",
-      "memberAlt": "팀원",
-      "removeDialogTitle": "멤버 제거",
-      "removeDialogDesc": "<bold>{name}</bold>을(를) 이 계정에서 제거하시겠습니까? 이 계정에서 로그아웃되며 다음 로그인 시 새로운 개인 계정이 발급됩니다. 로그인 정보 자체는 삭제되지 않습니다.",
       "cancel": "취소",
-      "removing": "제거 중...",
-      "removeBtn": "멤버 제거",
       "thisAccount": "이 계정",
       "leaveTitle": "이 계정에서 나가기",
       "leaveDescription": "이 계정의 멤버에서 빠집니다. 로그인은 유지되며 개인 계정에서 계속 사용할 수 있습니다.",
@@ -1872,37 +1838,6 @@
       "leaving": "나가는 중...",
       "leaveFailed": "계정에서 나가지 못했습니다",
       "leftToast": "{account}에서 나갔습니다"
-    },
-    "invite": {
-      "inviteCreated": "초대가 생성되었습니다",
-      "inviteCreatedDesc": "이 링크를 새 팀원과 공유하세요. <bold>{role}</bold> 역할로 가입(또는 로그인)해 계정에 합류할 수 있습니다. 링크는 <bold>{days}일</bold> 동안 유효합니다.",
-      "inviteLink": "초대 링크",
-      "copy": "복사",
-      "saveLinkNow": "지금 이 링크를 저장하세요.",
-      "saveLinkHint": "원문은 저장되지 않으며, 이 대화상자를 닫으면 URL이 사라집니다. 다시 공유하려면 이 초대를 취소하고 새로 만드세요.",
-      "sendViaWhatsApp": "WhatsApp으로 보내기",
-      "done": "완료",
-      "dialogTitle": "팀원 초대",
-      "networkError": "서버에 연결할 수 없습니다. 다시 시도할까요?",
-      "fallbackAccountName": "우리 wacrm 계정",
-      "dialogDesc": "일회용 초대 링크를 생성합니다. WhatsApp, Slack 등 원하는 채널로 공유하세요 — 이메일 서비스가 필요하지 않습니다.",
-      "roleLabel": "역할",
-      "validForLabel": "링크 유효 기간",
-      "days1": "1일",
-      "days7": "7일",
-      "days30": "30일",
-      "labelTitle": "라벨",
-      "optional": "(선택)",
-      "labelPlaceholder": "예: Sara — 지원팀",
-      "labelHint": "아래 대기 목록에서 링크를 누구에게 보냈는지 기억하는 데 도움이 됩니다.",
-      "cancel": "취소",
-      "creating": "만드는 중...",
-      "generateLink": "링크 생성",
-      "labelTooLong": "라벨은 {max}자 이하여야 합니다",
-      "copied": "초대 링크가 복사되었습니다",
-      "clipboardBlocked": "클립보드 접근이 차단되었습니다 — 링크를 직접 복사하세요",
-      "whatsappMessage": "이 링크(유효 기간 {expiresInDays}일)로 wacrm의 {accountName}에 참여하세요: {url}",
-      "createFailed": "초대를 만들지 못했습니다"
     },
     "tagsAndFields": {
       "title": "필드 & 태그",
@@ -2430,13 +2365,6 @@
       },
       "denied": "이 사이트의 알림이 차단되어 있습니다. 브라우저 설정에서 허용한 뒤 다시 시도하세요.",
       "failed": "처리하지 못했습니다. 다시 시도하세요."
-    },
-    "leadVisibility": {
-      "title": "리드 공개 범위",
-      "description": "기본적으로 팀 모두가 모든 연락처와 채팅을 볼 수 있습니다.",
-      "switch": "상담원과 뷰어는 자신의 리드만 봅니다",
-      "saved": "저장했습니다",
-      "failed": "저장하지 못했습니다"
     }
   },
   "SignupPage": {
@@ -2537,7 +2465,8 @@
     "signingOut": "로그아웃 중…",
     "signOutSwitch": "로그아웃 후 다른 이메일 사용",
     "createAndJoin": "계정 만들고 참여하기",
-    "haveAccount": "이미 계정이 있습니다"
+    "haveAccount": "이미 계정이 있습니다",
+    "forEmail": "{email}님을 위한 초대입니다"
   },
   "Notifications": {
     "assignedTitle": "새 대화가 배정되었습니다",
@@ -2562,7 +2491,14 @@
     "needsYouTitle": "확인이 필요한 리드가 있습니다",
     "needsYouBody": "{contact}님에게 답장, 날짜 또는 결정이 필요합니다",
     "needsYouCount": "{count}명이 아직 확인을 기다리고 있습니다",
-    "dripProblemTitle": "드립 캠페인이 발송되지 않고 있습니다"
+    "dripProblemTitle": "드립 캠페인이 발송되지 않고 있습니다",
+    "leadsGivenTitle": "새 리드가 배정됐습니다",
+    "leadsGivenBody": "리드 {count}개를 받았습니다",
+    "leadGivenTitle": "새 리드가 배정됐습니다",
+    "leadWaitingTitle": "리드가 답장을 기다립니다",
+    "leadWaitingBody": "{contact}님이 {minutes}분째 기다립니다",
+    "transferAskTitle": "리드 넘기기에 답이 필요합니다",
+    "transferNoTitle": "리드 넘기기가 거절됐습니다"
   },
   "Agents": {
     "title": "AI 에이전트",
@@ -2980,7 +2916,9 @@
         "admin": "관리자",
         "agent": "상담원",
         "viewer": "뷰어"
-      }
+      },
+      "memberBlocked": "접근이 차단되었습니다. 팀 관리자에게 문의하세요.",
+      "notAllowed": "이 작업을 할 권한이 없습니다. 팀 관리자에게 문의하세요."
     },
     "rateLimitExceeded": "요청 한도를 초과했습니다",
     "send": {
@@ -3204,14 +3142,17 @@
         "notFound": "초대를 찾을 수 없습니다",
         "loadFailed": "초대 목록을 불러오지 못했습니다",
         "roleInvalid": "역할은 admin, agent, viewer 중 하나여야 합니다",
-        "labelTooLong": "라벨은 {max}자 이하여야 합니다",
-        "createFailed": "초대를 생성하지 못했습니다"
+        "createFailed": "초대를 생성하지 못했습니다",
+        "alreadyHere": "이미 팀에 있는 사람입니다"
       },
       "members": {
         "loadFailed": "팀원 목록을 불러오지 못했습니다",
         "updateFailed": "팀원을 업데이트하지 못했습니다",
         "roleInvalid": "역할은 owner, admin, agent, viewer 중 하나여야 합니다",
-        "useTransferOwnership": "팀원을 소유자로 승격하려면 POST /api/account/transfer-ownership을 사용하세요"
+        "useTransferOwnership": "팀원을 소유자로 승격하려면 POST /api/account/transfer-ownership을 사용하세요",
+        "protected": "관리자는 소유자만 변경할 수 있고, 본인은 변경할 수 없습니다",
+        "resetFailed": "비밀번호를 재설정하지 못했습니다",
+        "emailFailed": "이메일을 보내지 못했습니다. 임시 비밀번호를 만들어 주세요."
       },
       "nameMustBeString": "이름은 문자열이어야 합니다",
       "nameEmpty": "계정 이름은 비워둘 수 없습니다",
@@ -3227,6 +3168,10 @@
         "tooShort": "비밀번호는 최소 {min}자 이상이어야 합니다",
         "failed": "비밀번호를 업데이트할 수 없습니다",
         "notRequired": "여기서는 비밀번호를 변경할 필요가 없습니다. 설정 → 로그인 & 보안을 이용하세요."
+      },
+      "wrongPassword": "비밀번호가 맞지 않습니다",
+      "leadSharing": {
+        "invalid": "규칙에 올바르지 않은 값이 있습니다"
       }
     },
     "invitations": {
@@ -3284,7 +3229,8 @@
         "saveFailed": "규칙을 저장하지 못했습니다.",
         "alreadyDone": "이미 처리된 항목입니다.",
         "leadMoved": "그사이 리드가 이동되어 아무것도 변경하지 않았습니다."
-      }
+      },
+      "withSomeoneElse": "다른 사람이 맡은 리드입니다"
     },
     "automations": {
       "copyName": "{name} (복사본)",
@@ -3949,6 +3895,418 @@
       "setDate": "날짜 정하기",
       "cancel": "날짜 삭제",
       "late": "지연"
+    }
+  },
+  "Team": {
+    "title": "팀원",
+    "inviteButton": "초대",
+    "loadFailed": "팀을 불러오지 못했습니다",
+    "retry": "다시 시도",
+    "failed": "저장하지 못했습니다",
+    "tabs": {
+      "members": "팀원",
+      "sharing": "리드 배분",
+      "activity": "활동 기록"
+    },
+    "table": {
+      "member": "팀원",
+      "role": "역할",
+      "leads": "진행 중 리드",
+      "see_all": "전체 리드",
+      "campaigns": "캠페인",
+      "automations": "자동화",
+      "export": "내보내기",
+      "you": "{name} (나)",
+      "unnamed": "이름 없음",
+      "blocked": "차단됨, 로그인 불가",
+      "open": "{name} 열기",
+      "allowed": "허용",
+      "notAllowed": "허용 안 됨"
+    },
+    "free": {
+      "title": "담당자 없는 리드 {count}개",
+      "share": "상담원에게 배분",
+      "done": "리드 {count}개를 배분했습니다"
+    },
+    "invited": {
+      "title": "초대됨",
+      "anyone": "링크가 있는 누구나",
+      "expired": "링크 만료됨",
+      "days": "링크 {count}일 더 유효",
+      "renew": "새 링크",
+      "cancel": "초대 취소",
+      "cancelled": "초대를 취소했습니다"
+    },
+    "invite": {
+      "title": "팀원 초대",
+      "email": "이메일",
+      "emailPlaceholder": "name@company.com",
+      "emailHint": "이 이메일만 링크를 쓸 수 있습니다",
+      "role": "역할",
+      "create": "초대 링크 만들기",
+      "failed": "초대를 만들지 못했습니다",
+      "ready": "<b>{email}</b>님의 링크가 준비됐습니다. 7일 안에 한 번만 쓸 수 있습니다.",
+      "link": "초대 링크",
+      "once": "한 번만 표시됩니다. 잃어버리면 새로 만드세요.",
+      "message": "{email}(으)로 이 링크에서 {account}에 참여하세요: {url}"
+    },
+    "share": {
+      "whatsapp": "WhatsApp으로 보내기",
+      "copy": "복사",
+      "copied": "복사했습니다",
+      "copyFailed": "복사하지 못했습니다. 직접 선택해 복사하세요."
+    },
+    "permissions": {
+      "see_all": "모두의 리드 보기",
+      "transfer": "본인 리드 넘기기",
+      "transferAny": "모든 리드 넘기기",
+      "campaigns": "브로드캐스트와 드립 보내기",
+      "automations": "자동화와 플로우 변경",
+      "delete_deals": "거래 삭제",
+      "export": "연락처 내보내기"
+    },
+    "stats": {
+      "leads": "{count, plural, other {진행 중 리드}}",
+      "chats": "{count, plural, other {채팅}}",
+      "tasks": "{count, plural, other {남은 할 일}}"
+    },
+    "member": {
+      "role": "역할",
+      "can": "{name}님이 할 수 있는 일",
+      "blockedSub": "차단됨, 로그인 불가",
+      "ownerNote": "소유자는 모든 것을 할 수 있습니다. 관리자 추가와 차단은 소유자만 가능합니다.",
+      "ownerOnly": "관리자는 소유자만 변경할 수 있습니다.",
+      "self": "본인입니다. 권한은 다른 사람이 변경해야 합니다.",
+      "giveOwnership": "소유권 넘기기",
+      "reset": "비밀번호 재설정",
+      "block": "차단",
+      "unblock": "차단 해제",
+      "unblocked": "{name}님이 다시 로그인할 수 있습니다",
+      "roleDone": "{name}님은 이제 {role}입니다",
+      "saved": "저장했습니다",
+      "failed": "저장하지 못했습니다"
+    },
+    "report": {
+      "title": "최근 30일",
+      "reply": "응답 시간",
+      "late": "지연된 할 일",
+      "calls": "통화",
+      "won": "성사된 거래",
+      "team": "팀 {value}",
+      "min": "{count}분",
+      "hours": "{count}시간",
+      "passed": "넘긴 리드 {passed}개, 받은 리드 {received}개"
+    },
+    "handOver": {
+      "titleBlock": "{name}님 차단",
+      "titleViewer": "{name}님을 뷰어로 변경",
+      "who": "누가 받나요?",
+      "share": "똑같이 나누기",
+      "each": "각 약 {count}개",
+      "keep": "{name}님에게 그대로 두기",
+      "keepText": "며칠 정도의 짧은 차단일 때",
+      "keys": "만든 API 키 {count}개 끄기",
+      "note": "모든 기기에서 바로 로그아웃됩니다. 언제든 차단을 풀 수 있습니다.",
+      "goBlock": "{name}님 차단",
+      "goMoveBlock": "옮기고 {name}님 차단",
+      "goViewer": "옮기고 뷰어로 변경",
+      "goViewerOnly": "뷰어로 변경",
+      "blocked": "{name}님을 차단했습니다",
+      "isViewer": "{name}님은 이제 뷰어입니다",
+      "failed": "저장하지 못했습니다"
+    },
+    "password": {
+      "title": "{name}님 비밀번호 재설정",
+      "wayTemp": "임시 비밀번호 만들기",
+      "wayTempText": "직접 {name}님에게 전달합니다",
+      "wayEmail": "재설정 링크를 이메일로 보내기",
+      "wayEmailText": "{email}(으)로",
+      "note": "{name}님은 모든 기기에서 로그아웃됩니다.",
+      "go": "비밀번호 재설정",
+      "temp": "임시 비밀번호",
+      "once": "한 번만 표시됩니다. {name}님은 다음 로그인 때 새 비밀번호를 정해야 합니다.",
+      "message": "{url}에서 {email}과 임시 비밀번호로 로그인하세요: {password}",
+      "sent": "{name}님에게 링크를 보냈습니다",
+      "failed": "비밀번호를 재설정하지 못했습니다"
+    },
+    "ownership": {
+      "title": "소유권을 받을 사람",
+      "note": "본인은 관리자가 됩니다. 새 소유자만 되돌려줄 수 있습니다.",
+      "password": "내 비밀번호",
+      "go": "소유권 넘기기",
+      "done": "{name}님이 이제 소유자입니다",
+      "nobody": "아직 넘겨줄 관리자나 상담원이 없습니다.",
+      "failed": "소유권을 넘기지 못했습니다"
+    },
+    "transfer": {
+      "title": "{name} 넘기기",
+      "titleMany": "리드 {count}개 넘기기",
+      "to": "받을 사람",
+      "onLeave": "휴가 중",
+      "load": "현재 리드 {count}개",
+      "loadFull": "리드 {count}개, 가득 참",
+      "nobody": "받을 수 있는 다른 사람이 없습니다.",
+      "reason": "이유",
+      "reasonPlaceholder": "이 리드를 넘기는 이유는 무엇인가요?",
+      "quick": {
+        "service": "이 서비스를 잘 앎",
+        "language": "고객의 언어를 함",
+        "leave": "제가 휴가 중",
+        "asked": "고객 요청"
+      },
+      "movesTasks": "채팅과 남은 할 일 {count}개도 함께 옮겨집니다.",
+      "moves": "채팅과 남은 할 일도 함께 옮겨집니다.",
+      "submit": "넘기기",
+      "done": "{name}님에게 넘겼습니다. 알림이 전송됐습니다.",
+      "sentToAdmin": "관리자에게 승인을 요청했습니다",
+      "askedToAccept": "{name}님에게 수락을 요청했습니다",
+      "errors": {
+        "notYours": "이 리드를 넘길 수 없습니다",
+        "noReason": "먼저 이유를 적어 주세요",
+        "cannotTake": "이 사람은 지금 리드를 받을 수 없습니다",
+        "gone": "이미 처리됐거나 삭제됐습니다",
+        "failed": "리드를 넘기지 못했습니다"
+      }
+    },
+    "lead": {
+      "handledBy": "담당자",
+      "nobody": "아직 없음",
+      "waitsAdmin": "관리자 승인 대기 중입니다. {name}님에게 갑니다.",
+      "waitsPerson": "{name}님의 수락을 기다리는 중입니다.",
+      "approve": "승인",
+      "accept": "수락",
+      "cancel": "넘기기 취소",
+      "decline": "거절",
+      "cancelled": "넘기기를 취소했습니다",
+      "declined": "넘기기를 거절했습니다",
+      "transfer": "리드 넘기기",
+      "give": "담당자 지정",
+      "askAdmin": "이 리드를 넘기려면 관리자에게 요청하세요",
+      "notYours": "{name}님 또는 관리자만 넘길 수 있습니다",
+      "take": "내가 맡기",
+      "taken": "이제 내 리드입니다",
+      "history": "이 리드를 맡았던 사람",
+      "showAll": "전체 {count}개 보기",
+      "ai": "AI 상담원",
+      "someone": "누군가",
+      "messages": "메시지 {count}개",
+      "calls": "통화 {count}건",
+      "how": {
+        "taken": "직접 맡음",
+        "given": "{name}님이 지정",
+        "transfer": "{name}님이 넘김",
+        "shared": "규칙에 따라 배분",
+        "handover": "팀원 인계로 옮겨짐",
+        "late": "{minutes}분 동안 답장이 없어 규칙에 따라 이동"
+      },
+      "now": "현재",
+      "spanDays": "{days}일 {hours}시간",
+      "spanHours": "{hours}시간 {minutes}분",
+      "spanMinutes": "{minutes}분",
+      "until": "{to}까지",
+      "beforeHistory": "기록이 시작되기 전부터",
+      "fromTo": "{from} ~ {to}",
+      "since": "{from}부터",
+      "noReply": "답장 없음"
+    },
+    "note": {
+      "late": "{minutes}분 동안 답장이 없어 {to}님에게 넘어갔습니다",
+      "shared": "이 리드는 {to}님에게 갔습니다",
+      "gave": "{by}님이 {to}님에게 이 리드를 넘겼습니다",
+      "private": "팀에게만 보입니다"
+    },
+    "activity": {
+      "filter": "보기",
+      "kinds": {
+        "All": "전체",
+        "Team": "팀",
+        "Access": "권한",
+        "Leads": "리드",
+        "Data": "데이터"
+      },
+      "today": "오늘",
+      "yesterday": "어제",
+      "empty": "아직 없습니다",
+      "failed": "활동 기록을 불러오지 못했습니다",
+      "more": "더 보기",
+      "system": "WACRM",
+      "did": {
+        "joined": "<b>{who}</b>님이 {role}(으)로 참여했습니다",
+        "left": "<b>{who}</b>님이 팀을 떠났습니다",
+        "invited": "<b>{who}</b>님이 {email}을(를) {role}(으)로 초대했습니다",
+        "new_owner": "<b>{who}</b>님이 {member}님에게 소유권을 넘겼습니다",
+        "role": "<b>{who}</b>님이 {member}님의 역할을 {role}(으)로 바꿨습니다",
+        "blocked": "<b>{who}</b>님이 {member}님을 차단했습니다",
+        "unblocked": "<b>{who}</b>님이 {member}님의 차단을 해제했습니다",
+        "permissionOn": "<b>{who}</b>님이 {member}님의 “{what}”을(를) 켰습니다",
+        "permissionOff": "<b>{who}</b>님이 {member}님의 “{what}”을(를) 껐습니다",
+        "password": "<b>{who}</b>님이 {member}님의 비밀번호를 재설정했습니다",
+        "key_made": "<b>{who}</b>님이 API 키 “{name}”을(를) 만들었습니다",
+        "key_off": "<b>{who}</b>님이 API 키 “{name}”을(를) 껐습니다",
+        "exported": "<b>{who}</b>님이 연락처 {count}개를 내보냈습니다",
+        "transfer": "<b>{who}</b>님이 {lead}을(를) {to}님에게 넘겼습니다",
+        "transfer_many": "<b>{who}</b>님이 리드 {count}개를 {to}님에게 넘겼습니다",
+        "handover": "<b>{who}</b>님이 {member}님의 리드 {count}개를 {to}님에게 옮겼습니다",
+        "handoverShared": "<b>{who}</b>님이 {member}님의 리드 {count}개를 팀에 나눴습니다",
+        "shared_free": "<b>{who}</b>님이 담당자 없는 리드 {count}개를 배분했습니다",
+        "rulesOn": "<b>{who}</b>님이 리드 배분 규칙을 저장했습니다 (켜짐)",
+        "rulesOff": "<b>{who}</b>님이 리드 배분 규칙을 저장했습니다 (꺼짐)"
+      }
+    },
+    "sharing": {
+      "switch": "리드 자동 배분",
+      "isOn": "새 리드가 이 규칙에 따라 배분됩니다",
+      "isOff": "새 리드는 누군가 맡을 때까지 기다립니다",
+      "turnedOn": "이제 리드가 자동으로 배분됩니다",
+      "turnedOff": "자동 배분을 껐습니다",
+      "save": "저장",
+      "saved": "규칙을 저장했습니다",
+      "saveFailed": "규칙을 저장하지 못했습니다",
+      "loadFailed": "규칙을 불러오지 못했습니다",
+      "useRecommended": "추천 규칙 사용",
+      "recommended": "추천 규칙으로 되돌렸습니다. 저장해야 적용됩니다.",
+      "when": {
+        "title": "배분 시점",
+        "ai": "AI가 넘길 때",
+        "aiText": "AI가 먼저 답하고 사람이 이어받습니다",
+        "first": "첫 메시지가 왔을 때",
+        "firstText": "그 채팅에서 AI는 답하지 않습니다"
+      },
+      "how": {
+        "title": "선택 방법",
+        "least": "진행 중 리드가 가장 적은 사람",
+        "leastText": "가장 여유 있는 사람이 받습니다",
+        "turns": "차례대로",
+        "turnsText": "한 명씩 순서대로 받습니다",
+        "share": "정해진 비율",
+        "shareText": "각자 받을 비율을 정합니다",
+        "shareOf": "{name}님의 비율"
+      },
+      "who": {
+        "title": "리드를 받는 사람",
+        "upTo": "{count}명, 각각 최대 {limit}개",
+        "noLimit": "{count}명, 제한 없음",
+        "different": "{count}명, 제한이 서로 다름",
+        "status": "상태",
+        "hours": "근무 시간",
+        "limit": "최대 리드",
+        "day": "하루",
+        "statusOf": "{name}님 상태",
+        "hoursOf": "{name}님 근무 시간",
+        "limitOf": "{name}님 최대 리드",
+        "dayOf": "{name}님 하루 새 리드",
+        "on": "리드 받음",
+        "leave": "휴가 중",
+        "off": "받지 않음",
+        "team": "팀 근무 시간",
+        "zero": "0은 제한 없음입니다"
+      },
+      "hours": {
+        "title": "근무 시간",
+        "summary": "{days}, {from} ~ {till}",
+        "everyDay": "매일",
+        "days": "근무일",
+        "from": "시작 시간",
+        "to": "~",
+        "till": "종료 시간"
+      },
+      "night": {
+        "title": "근무 시간 외에 온 리드",
+        "wait": "근무 시간까지 기다리기",
+        "waitText": "AI가 계속 답합니다",
+        "now": "바로 배분하기",
+        "nowText": "근무 시간이 아니어도 배분합니다",
+        "one": "한 사람에게 주기",
+        "oneText": "야간 담당자",
+        "person": "야간 담당자"
+      },
+      "late": {
+        "title": "아무도 답하지 않으면",
+        "moved": "{alert}분 뒤 알림, {move}분 뒤 다음 사람",
+        "stays": "{alert}분 뒤 알림, 옮기지 않음",
+        "alert": "팀원에게 알림",
+        "min": "분",
+        "move": "다음 사람에게 넘기기",
+        "moveAfter": "넘기는 시점",
+        "most": "최대 횟수",
+        "times": "회",
+        "keep": "첫 답장 후에는 옮기지 않기",
+        "clock": "근무 시간만 계산",
+        "backup": "남은 사람이 없으면"
+      },
+      "back": {
+        "title": "다시 온 리드",
+        "away": "같은 사람, 부재 시 제외",
+        "awayText": "휴가나 차단 상태면 다른 사람이 맡습니다",
+        "same": "항상 같은 사람",
+        "sameText": "리드가 그 사람을 기다립니다",
+        "new": "다시 배분",
+        "newText": "새 리드처럼 다룹니다",
+        "cold": "새 리드로 보는 시점",
+        "days": "일"
+      },
+      "pass": {
+        "title": "직접 넘기기",
+        "direct": "바로 넘어감",
+        "directText": "받는 사람에게 알림이 갑니다",
+        "accept": "받는 사람이 수락해야 함",
+        "acceptText": "그때까지 리드는 그대로입니다",
+        "admin": "관리자가 승인해야 함",
+        "adminText": "그때까지 리드는 그대로입니다",
+        "withReason": "{how}, 이유 필요",
+        "needWhy": "이유 필수"
+      },
+      "specs": {
+        "title": "특별 규칙",
+        "none": "없음",
+        "one": "{value} → {name}",
+        "about": "규칙 대상",
+        "is": "=",
+        "value": "값",
+        "placeholder": "여기에 입력",
+        "to": "담당",
+        "delete": "규칙 삭제",
+        "add": "규칙 추가",
+        "note": "먼저 맞는 규칙이 적용됩니다. 그 사람이 부재 중이거나 가득 차면 평소대로 배분됩니다.",
+        "kinds": {
+          "Service": "서비스",
+          "Language": "언어",
+          "City": "도시",
+          "Ad": "광고",
+          "Tag": "태그"
+        }
+      }
+    },
+    "next": {
+      "title": "다음 리드를 받을 사람",
+      "waits": "근무 시간까지 대기",
+      "why": {
+        "wait": "{time}에 배분됩니다. AI가 계속 답합니다",
+        "night": "야간 담당자",
+        "special": "특별 규칙: {value}",
+        "least": "진행 중 리드가 가장 적음: {value}",
+        "turns": "다음 차례",
+        "share": "정해진 비율에 맞춤",
+        "backup": "다른 가능한 사람이 없음"
+      },
+      "states": {
+        "blocked": "차단됨",
+        "leave": "휴가 중",
+        "off": "받지 않음",
+        "full": "가득 참",
+        "full_today": "오늘은 가득 참",
+        "hours": "근무 시간 아님",
+        "had_it": "이미 맡았음"
+      },
+      "of": "{limit} 중 {open}",
+      "time": "시간",
+      "day": "근무 시간",
+      "night": "근무 시간 외",
+      "about": "예시 리드",
+      "any": "모든 리드",
+      "aboutOne": "{value}",
+      "try": "예시 리드로 시험",
+      "clear": "예시 지우기"
     }
   }
 }

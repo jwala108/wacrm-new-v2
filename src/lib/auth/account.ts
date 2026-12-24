@@ -29,6 +29,7 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { memberAllows, type Permission, type Permissions } from "./permissions";
 import { hasMinRole, isAccountRole, type AccountRole } from "./roles";
 import { getT } from "@/lib/i18n/translate";
 
@@ -90,6 +91,8 @@ export interface AccountContext {
   accountId: string;
   /** Caller's role within their account. */
   role: AccountRole;
+  /** Switches that differ from the role's default, see memberAllows(). */
+  permissions: Permissions;
   /** Lightweight account meta — id + name. */
   account: { id: string; name: string };
 }
@@ -119,7 +122,7 @@ export async function getCurrentAccount(): Promise<AccountContext> {
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("account_id, account_role")
+    .select("account_id, account_role, permissions, blocked_at")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -138,6 +141,10 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     // migration that broadens the enum without updating TS would
     // hit this — surface it rather than silently widening.
     throw new ForbiddenError(`Unknown account role: ${data.account_role}`);
+  }
+
+  if (data.blocked_at) {
+    throw new ForbiddenError(t("memberBlocked"));
   }
 
   // Load the account with a plain point lookup by id rather than an
@@ -171,6 +178,7 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     userId: user.id,
     accountId: data.account_id,
     role: data.account_role,
+    permissions: data.permissions ?? {},
     account: { id: account.id, name: account.name },
   };
 }
@@ -188,6 +196,15 @@ export async function requireRole(min: AccountRole): Promise<AccountContext> {
     throw new ForbiddenError(
       t("requiresRole", { min: t(`roleNames.${min}`) }),
     );
+  }
+  return ctx;
+}
+
+/** Resolve the caller and enforce one of the per-member switches. */
+export async function requirePermission(key: Permission): Promise<AccountContext> {
+  const ctx = await getCurrentAccount();
+  if (!memberAllows(ctx.role, ctx.permissions, key)) {
+    throw new ForbiddenError(t("notAllowed"));
   }
   return ctx;
 }

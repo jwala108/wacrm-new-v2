@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requirePermission, toErrorResponse } from '@/lib/auth/account'
 import { fillBlanks, templateProblem, type DripMessage } from '@/lib/drip/message'
 import { writtenDate } from '@/lib/drip/runner'
 import { getT } from '@/lib/i18n/translate'
@@ -14,7 +14,7 @@ const t = getT('Drip.test')
 /** Sends the campaign's messages to one number, now. Nothing is stored. */
 export async function POST(request: Request) {
   try {
-    const { supabase, accountId, userId } = await requireRole('agent')
+    const { supabase, accountId, userId } = await requirePermission('campaigns')
     const limit = checkRateLimit(`send:${userId}`, RATE_LIMITS.send)
     if (!limit.success) return rateLimitResponse(limit)
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { memberName, type Member } from "@/hooks/use-members";
+import { canTakeLeads, memberName, type Member } from "@/hooks/use-members";
 import { cn } from "@/lib/utils";
 
 /** Native select of the members who can work with customers. */
@@ -38,7 +38,7 @@ export function MemberSelect({
     >
       <option value="">{emptyLabel}</option>
       {members
-        .filter((m) => m.account_role !== "viewer" || m.user_id === value)
+        .filter((m) => canTakeLeads(m) || m.user_id === value)
         .map((m) => (
           <option key={m.user_id} value={m.user_id}>
             {memberName(m)}

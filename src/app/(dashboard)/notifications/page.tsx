@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationsAccountFilter } from "@/lib/notifications/unread-count";
 import type { Notification } from "@/types";
-import { AlarmClock, Bell, BotOff, CalendarClock, ClipboardList, CheckCheck, Hand, Loader2, UserPlus } from "lucide-react";
+import { AlarmClock, ArrowLeftRight, Bell, BotOff, CalendarClock, ClipboardList, CheckCheck, Hand, Loader2, UserPlus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,10 @@ const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   task_assigned: ClipboardList,
   needs_you: AlarmClock,
   drip_problem: AlarmClock,
+  lead_given: ArrowLeftRight,
+  lead_waiting: AlarmClock,
+  lead_transfer_ask: ArrowLeftRight,
+  lead_transfer_no: ArrowLeftRight,
 };
 
 export default function NotificationsPage() {
@@ -156,6 +160,8 @@ export default function NotificationsPage() {
         router.push("/tasks");
       } else if (n.type === "needs_you" || n.type === "drip_problem") {
         router.push("/drip-campaigns");
+      } else if (n.type.startsWith("lead_")) {
+        router.push("/contacts");
       }
     },
     [markRead, router],

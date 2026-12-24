@@ -23,6 +23,15 @@ const tablesWithoutDomainData = new Set([
   "capi_events_log",
   // 072: a history row only exists for a contact, already guarded.
   "lead_stage_history",
+  // 093: about leads, calls and members, so there is a contact or a second
+  // member next to it; the rules alone are settings.
+  "team_activity",
+  "lead_handlers",
+  "lead_transfers",
+  "contact_calls",
+  "lead_sharing",
+  "lead_queue",
+  "lead_watch",
   // 073: saved filters are preferences, not business data.
   "contact_views",
   // 077: only meaningful next to a whatsapp_config row, already guarded.

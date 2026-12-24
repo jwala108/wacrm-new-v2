@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/hooks/use-auth";
+import { memberAllows, type Permission } from "@/lib/auth/permissions";
 import {
   canDeleteAccount,
   canEditSettings,
@@ -22,7 +23,9 @@ export type CanAction =
   | "send-messages"
   | "view-only"
   | "delete-account"
-  | "transfer-ownership";
+  | "transfer-ownership"
+  /** The switches an admin sets for each member. */
+  | Permission;
 
 /**
  * Inline alternative to `<RequireRole>` for places that need a
@@ -38,7 +41,7 @@ export type CanAction =
  *   <Button disabled={!canEdit} title={canEdit ? "Save" : "Read-only"} />
  */
 export function useCan(action: CanAction): boolean {
-  const { profileLoading, accountRole } = useAuth();
+  const { profileLoading, accountRole, permissions } = useAuth();
   if (profileLoading || !accountRole) return false;
 
   switch (action) {
@@ -54,6 +57,13 @@ export function useCan(action: CanAction): boolean {
       return canDeleteAccount(accountRole);
     case "transfer-ownership":
       return canTransferOwnership(accountRole);
+    case "see_all":
+    case "transfer":
+    case "campaigns":
+    case "automations":
+    case "delete_deals":
+    case "export":
+      return memberAllows(accountRole, permissions, action);
     default: {
       // Exhaustiveness check — adding a new `CanAction` without a
       // case here fails the typecheck because TS narrows `action`

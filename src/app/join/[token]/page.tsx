@@ -289,6 +289,7 @@ export default function JoinPage() {
         })}
       </CardTitle>
       <CardDescription className="text-muted-foreground">
+        {peek.email && <span className="block break-all">{t('forEmail', { email: peek.email })}</span>}
         {t.rich('joinAs', {
           role: tRoles(peek.role),
           date: new Date(peek.expires_at).toLocaleDateString(undefined, {

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requirePermission, toErrorResponse } from '@/lib/auth/account'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -11,7 +11,7 @@ const t = getT('Api')
  */
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { supabase, accountId } = await requireRole('agent')
+    const { supabase, accountId } = await requirePermission('campaigns')
     const { id } = await params
     const { data, error } = await supabase
       .from('broadcasts')

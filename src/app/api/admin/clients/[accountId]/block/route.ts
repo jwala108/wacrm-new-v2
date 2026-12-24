@@ -82,13 +82,16 @@ export async function POST(
         return NextResponse.json({ error: t("admin.blockFailed") }, { status: 500 });
       }
       // Never ban a platform admin who sits on this team.
-      const members = await withoutPlatformAdmins(db, await accountMemberIds(db, accountId));
+      const all = await accountMemberIds(db, accountId);
+      const members = await withoutPlatformAdmins(db, all.map((m) => m.userId));
       if (!(await setBans(db, members, BAN_FOREVER))) {
         return NextResponse.json({ error: t("admin.blockFailed") }, { status: 500 });
       }
     } else {
       // Lifting a ban is always safe, so no platform-admin filter here.
-      const members = await accountMemberIds(db, accountId);
+      // Who their own team blocked stays banned.
+      const all = await accountMemberIds(db, accountId);
+      const members = all.filter((m) => !m.blocked).map((m) => m.userId);
       if (!(await setBans(db, members, "none"))) {
         return NextResponse.json({ error: t("admin.blockFailed") }, { status: 500 });
       }

@@ -89,7 +89,7 @@ export function SettingsOverview({
 
       const members =
         membersRes.status === 'fulfilled' && Array.isArray(membersRes.value?.members)
-          ? membersRes.value.members.length
+          ? membersRes.value.members.filter((m: { blocked: boolean }) => !m.blocked).length
           : null;
       const pendingInvites =
         invitesRes.status === 'fulfilled' &&

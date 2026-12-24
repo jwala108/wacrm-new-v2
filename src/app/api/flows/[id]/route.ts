@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requirePermission, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { validateFlowForActivation } from '@/lib/flows/validate'
 import { MAX_FLOW_TIMEOUT_HOURS } from '@/lib/flows/types'
@@ -100,7 +100,7 @@ export async function PUT(
   // RLS, so the role must be enforced here (a viewer passes ownership).
   let accountId: string
   try {
-    accountId = (await requireRole('agent')).accountId
+    accountId = (await requirePermission('automations')).accountId
   } catch (err) {
     return toErrorResponse(err)
   }
@@ -253,7 +253,7 @@ export async function DELETE(
   // service-role client below bypasses the agent-gated flows_delete RLS.
   let accountId: string
   try {
-    accountId = (await requireRole('agent')).accountId
+    accountId = (await requirePermission('automations')).accountId
   } catch (err) {
     return toErrorResponse(err)
   }

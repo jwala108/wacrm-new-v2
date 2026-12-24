@@ -1,6 +1,6 @@
 import { after, NextResponse } from 'next/server'
 
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requirePermission, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
@@ -19,7 +19,7 @@ const MAX_AHEAD_MS = 365 * 24 * 60 * 60 * 1000
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { supabase, accountId, userId } = await requireRole('agent')
+    const { supabase, accountId, userId } = await requirePermission('campaigns')
     const limit = checkRateLimit(`broadcast-schedule:${userId}`, RATE_LIMITS.broadcast)
     if (!limit.success) return rateLimitResponse(limit)
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { requirePermission, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { validateFlowForActivation } from '@/lib/flows/validate'
 import { getT } from '@/lib/i18n/translate'
@@ -33,7 +33,7 @@ export async function POST(
   // membership-only ownership check).
   let accountId: string
   try {
-    accountId = (await requireRole('agent')).accountId
+    accountId = (await requirePermission('automations')).accountId
   } catch (err) {
     return toErrorResponse(err)
   }

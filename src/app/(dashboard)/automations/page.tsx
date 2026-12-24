@@ -60,7 +60,7 @@ const TEMPLATE_ICON: Record<TemplateSlug, typeof Zap> = {
 
 export default function AutomationsPage() {
   const router = useRouter()
-  const canCreate = useCan("send-messages")
+  const canCreate = useCan("automations")
   const t = useTranslations("Automations.list")
   const tGate = useTranslations("GatedButton")
   const [automations, setAutomations] = useState<Automation[] | null>(null)
@@ -220,6 +220,7 @@ export default function AutomationsPage() {
             <AutomationCard
               key={a.id}
               automation={a}
+              canChange={canCreate}
               onToggle={(next) => toggleActive(a, next)}
               onEdit={() => router.push(`/automations/${a.id}/edit`)}
               onDuplicate={() => duplicate(a)}
@@ -264,6 +265,7 @@ export default function AutomationsPage() {
 
 function AutomationCard({
   automation,
+  canChange,
   onToggle,
   onEdit,
   onDuplicate,
@@ -272,6 +274,7 @@ function AutomationCard({
   t,
 }: {
   automation: Automation
+  canChange: boolean
   onToggle: (next: boolean) => void
   onEdit: () => void
   onDuplicate: () => void
@@ -336,6 +339,7 @@ function AutomationCard({
         <div className="flex items-center gap-3">
           <Switch
             checked={automation.is_active}
+            disabled={!canChange}
             onCheckedChange={(v) => onToggle(!!v)}
             aria-label={automation.is_active ? t("deactivate") : t("activate")}
           />
@@ -352,7 +356,7 @@ function AutomationCard({
                 <Pencil className="h-4 w-4" />
                 {t("edit")}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={onDuplicate}>
+              <DropdownMenuItem disabled={!canChange} onClick={onDuplicate}>
                 <Copy className="h-4 w-4" />
                 {t("duplicate")}
               </DropdownMenuItem>
@@ -361,7 +365,7 @@ function AutomationCard({
                 {t("viewLogs")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={onDelete}>
+              <DropdownMenuItem variant="destructive" disabled={!canChange} onClick={onDelete}>
                 <Trash2 className="h-4 w-4" />
                 {t("delete")}
               </DropdownMenuItem>

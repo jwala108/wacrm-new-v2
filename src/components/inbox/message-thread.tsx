@@ -1,11 +1,8 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from "react";
+import { Fragment, useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { usePresence } from "@/hooks/use-presence";
-import { PresenceDot } from "@/components/presence/presence-dot";
-import { presenceLabel } from "@/lib/presence";
 import { cn } from "@/lib/utils";
 import type {
   Conversation,
@@ -20,7 +17,9 @@ import {
   MessageSquare,
   ChevronDown,
   UserPlus,
-  Check,
+  ArrowLeftRight,
+  Hand,
+  Undo2,
   Clock,
   ArrowLeft,
   RefreshCw,
@@ -34,7 +33,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -49,7 +47,10 @@ import {
 } from "./message-composer";
 import { deleteAccountMedia } from "@/lib/storage/upload-media";
 import { TemplatePicker } from "./template-picker";
+import { TransferDialog } from "@/components/leads/transfer-dialog";
+import { leadChanged } from "@/lib/leads/transfer";
 import { AiThreadBanner } from "./ai-thread-banner";
+import { LeadNoteBox, useLeadNotes } from "./lead-notes";
 import { buildReplyPreview } from "./reply-quote";
 import {
   renderTemplateBody,
@@ -203,8 +204,8 @@ export function MessageThread({
   const tTimer = useTranslations("Inbox.sessionTimer");
   const tQuote = useTranslations("Inbox.replyQuote");
 
-  const { user } = useAuth();
-  const { getPresence, getRow, now } = usePresence();
+  const { user, canManageMembers } = useAuth();
+  const canTransfer = useCan("transfer");
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
@@ -214,6 +215,7 @@ export function MessageThread({
   } | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [transferring, setTransferring] = useState(false);
   const [schedulingFollowUp, setSchedulingFollowUp] = useState(false);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [profilesVersion, setProfilesVersion] = useState(0);
@@ -994,6 +996,8 @@ export function MessageThread({
     [conversation, user?.id, t],
   );
 
+  const leadNotes = useLeadNotes(contact?.id, conversation?.assigned_agent_id, messages, hasOlderMessages);
+
   const handleAssignChange = useCallback(
     async (agentId: string | null) => {
       if (!conversation) return;
@@ -1005,8 +1009,8 @@ export function MessageThread({
       });
 
       if (error) {
-        console.error("Failed to update assignment:", error);
-        toast.error(t("assignmentUpdateFailed"));
+        if (error.code !== "42501") console.error("Failed to update assignment:", error);
+        toast.error(t(error.code === "42501" ? "withSomeoneElse" : "assignmentUpdateFailed"));
         return;
       }
 
@@ -1020,6 +1024,7 @@ export function MessageThread({
       }
 
       onAssignChange(conversation.id, assignedAgentId);
+      leadChanged();
     },
     [conversation, onAssignChange, t],
   );
@@ -1050,6 +1055,11 @@ export function MessageThread({
   const assignLabel = assignedAgentId
     ? (currentAssignee?.full_name ?? t("assigned"))
     : t("assign");
+  // The database decides; this only hides what would be refused.
+  const canPass =
+    canTransfer &&
+    canSend &&
+    (canManageMembers || (!!user && (contact.owner_id ?? assignedAgentId) === user.id));
 
   return (
     // `min-w-0` is load-bearing: the page already puts min-w-0 on the
@@ -1170,53 +1180,44 @@ export function MessageThread({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="border-border bg-popover"
+              className="min-w-44 border-border bg-popover"
             >
-              {profiles.length === 0 ? (
-                <DropdownMenuItem disabled className="text-sm text-muted-foreground">
-                  {t("noTeammates")}
+              {!assignedAgentId && canSend && user && (
+                <DropdownMenuItem
+                  onClick={() => handleAssignChange(user.id)}
+                  className="text-sm text-popover-foreground"
+                >
+                  <Hand className="mr-2 h-3.5 w-3.5" />
+                  {t("takeChat")}
                 </DropdownMenuItem>
-              ) : (
-                profiles.map((p) => {
-                  const isSelected = p.user_id === assignedAgentId;
-                  const presence = getPresence(p.user_id);
-                  return (
-                    <DropdownMenuItem
-                      key={p.id}
-                      onClick={() => handleAssignChange(p.user_id)}
-                      className={cn(
-                        "text-sm",
-                        isSelected ? "text-primary" : "text-popover-foreground"
-                      )}
-                    >
-                      <PresenceDot
-                        status={presence}
-                        label={presenceLabel(
-                          presence,
-                          getRow(p.user_id)?.last_seen_at ?? null,
-                          now
-                        )}
-                        className="mr-2"
-                      />
-                      <span className="flex-1">
-                        {p.full_name}
-                        {p.user_id === user?.id ? t("me") : ""}
-                      </span>
-                      {isSelected && <Check className="ml-2 h-3 w-3" />}
-                    </DropdownMenuItem>
-                  );
-                })
               )}
-              {assignedAgentId && (
-                <>
-                  <DropdownMenuSeparator className="bg-border" />
-                  <DropdownMenuItem
-                    onClick={() => handleAssignChange(null)}
-                    className="text-sm text-muted-foreground"
-                  >
-                    {t("unassign")}
-                  </DropdownMenuItem>
-                </>
+              {canPass && (
+                <DropdownMenuItem
+                  onClick={() => setTransferring(true)}
+                  className="text-sm text-popover-foreground"
+                >
+                  <ArrowLeftRight className="mr-2 h-3.5 w-3.5" />
+                  {t("transferLead")}
+                </DropdownMenuItem>
+              )}
+              {assignedAgentId && (assignedAgentId === user?.id || (canManageMembers && canSend)) && (
+                <DropdownMenuItem
+                  onClick={() => handleAssignChange(null)}
+                  className="text-sm text-muted-foreground"
+                >
+                  <Undo2 className="mr-2 h-3.5 w-3.5" />
+                  {t("unassign")}
+                </DropdownMenuItem>
+              )}
+              {assignedAgentId && !canPass && assignedAgentId !== user?.id && !canManageMembers && (
+                <DropdownMenuItem disabled className="text-sm text-muted-foreground">
+                  {t("withSomeone", { name: currentAssignee?.full_name ?? t("assigned") })}
+                </DropdownMenuItem>
+              )}
+              {!canSend && !assignedAgentId && (
+                <DropdownMenuItem disabled className="text-sm text-muted-foreground">
+                  {t("nobodyYet")}
+                </DropdownMenuItem>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -1276,6 +1277,7 @@ export function MessageThread({
                 {/* Messages */}
                 <div className="space-y-2">
                   {group.messages.map((msg) => {
+                    const notesBefore = leadNotes.before.get(msg.id);
                     const parent = msg.reply_to_message_id
                       ? messagesById.get(msg.reply_to_message_id)
                       : null;
@@ -1296,8 +1298,9 @@ export function MessageThread({
                       void postReaction(msg.id, next);
                     };
                     return (
+                      <Fragment key={msg.id}>
+                      {notesBefore?.map((note) => <LeadNoteBox key={note.id} note={note} />)}
                       <div
-                        key={msg.id}
                         id={`message-${msg.id}`}
                         className={cn(
                           "rounded-lg transition-colors duration-500",
@@ -1325,11 +1328,13 @@ export function MessageThread({
                         />
                       </MessageActions>
                       </div>
+                      </Fragment>
                     );
                   })}
                 </div>
               </div>
             ))}
+            {leadNotes.after.map((note) => <LeadNoteBox key={note.id} note={note} />)}
           </div>
         )}
       </div>
@@ -1362,6 +1367,16 @@ export function MessageThread({
         replyTo={replyTo}
         onClearReply={() => setReplyTo(null)}
       />
+
+      {transferring && (
+        <TransferDialog
+          contactIds={[contact.id]}
+          name={displayName}
+          currentId={assignedAgentId ?? contact.owner_id}
+          onClose={() => setTransferring(false)}
+          onDone={onRefresh}
+        />
+      )}
 
       {schedulingFollowUp && contact && (
         <ScheduleFollowUp contact={contact} onClose={() => setSchedulingFollowUp(false)} />

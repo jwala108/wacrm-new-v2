@@ -29,7 +29,7 @@ export default function DripCampaignPage() {
   const tPage = useTranslations("Drip.page");
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const canEdit = useCan("send-messages");
+  const canEdit = useCan("campaigns");
   const { setup, failed } = useFollowUpSetup();
   const [campaign, setCampaign] = useState<DripCampaign | null>(null);
   const [tab, setTab] = useState<CampaignTab | "check">("messages");

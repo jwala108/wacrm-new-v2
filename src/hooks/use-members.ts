@@ -11,6 +11,8 @@ export interface Member {
   full_name: string | null;
   email: string | null;
   account_role: AccountRole;
+  /** Set: cannot sign in, so nothing new goes to them. */
+  blocked_at: string | null;
 }
 
 /** Everyone in this account, by name. */
@@ -22,7 +24,7 @@ export function useMembers(): Member[] {
     let cancelled = false;
     void createClient()
       .from("profiles")
-      .select("user_id, full_name, email, account_role")
+      .select("user_id, full_name, email, account_role, blocked_at")
       .eq("account_id", accountId)
       .order("full_name")
       .then(({ data }) => {
@@ -33,6 +35,11 @@ export function useMembers(): Member[] {
     };
   }, [accountId]);
   return members;
+}
+
+/** Can answer customers now. */
+export function canTakeLeads(member: Member): boolean {
+  return member.account_role !== "viewer" && !member.blocked_at;
 }
 
 export function memberName(member: Member | undefined): string {

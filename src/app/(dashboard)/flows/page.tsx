@@ -84,7 +84,7 @@ const TEMPLATE_ICONS = {
 
 export default function FlowsPage() {
   const router = useRouter();
-  const canCreate = useCan("send-messages");
+  const canCreate = useCan("automations");
   const t = useTranslations("Flows.list");
   const tGate = useTranslations("GatedButton");
   const [flows, setFlows] = useState<FlowRow[]>([]);
@@ -236,6 +236,7 @@ export default function FlowsPage() {
             <FlowCard
               key={flow.id}
               flow={flow}
+              canDelete={canCreate}
               onEdit={() => router.push(`/flows/${flow.id}`)}
               onDelete={() => handleDelete(flow)}
               t={t}
@@ -360,11 +361,13 @@ function EmptyState({
 
 function FlowCard({
   flow,
+  canDelete,
   onEdit,
   onDelete,
   t,
 }: {
   flow: FlowRow;
+  canDelete: boolean;
   onEdit: () => void;
   onDelete: () => void;
   t: ReturnType<typeof useTranslations>;
@@ -416,6 +419,7 @@ function FlowCard({
         <Button
           variant="ghost"
           size="sm"
+          disabled={!canDelete}
           onClick={onDelete}
           className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
         >
