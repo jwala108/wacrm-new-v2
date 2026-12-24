@@ -28,7 +28,7 @@ const MARK_ONLY = new Set([
 ])
 
 /** One message as the model reads it; '' when there is nothing to read. */
-function messageText(m: DbMessage): string {
+export function messageText(m: DbMessage): string {
   const text = m.content_text?.trim() ?? ''
   // Inbound stickers are stored as images; WhatsApp only sends webp there.
   const mark =

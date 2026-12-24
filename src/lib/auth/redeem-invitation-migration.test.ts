@@ -32,6 +32,9 @@ const tablesWithoutDomainData = new Set([
   "lead_sharing",
   "lead_queue",
   "lead_watch",
+  // 095: a score belongs to a contact, already guarded; the rules are settings.
+  "lead_scores",
+  "lead_score_settings",
   // 073: saved filters are preferences, not business data.
   "contact_views",
   // 077: only meaningful next to a whatsapp_config row, already guarded.

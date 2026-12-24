@@ -52,6 +52,15 @@ export function notificationText(
       }),
     };
   }
+  if (notification.type === 'hot_lead') {
+    return {
+      title: t('hotLeadTitle'),
+      body: t('hotLeadBody', {
+        contact: names.contact || t('unknownContact'),
+        score: notification.body ?? '',
+      }),
+    };
+  }
   if (notification.type === 'lead_transfer_ask' || notification.type === 'lead_transfer_no') {
     const contact = names.contact || t('unknownContact');
     return {

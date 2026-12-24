@@ -6,6 +6,7 @@ import {
   BookOpen,
   ChevronRight,
   Flag,
+  Gauge,
   MessageCircle,
   Plug,
   Users,
@@ -47,7 +48,7 @@ export function SetupHome({
   const t = useTranslations('Agents.setup');
   const providerLabel = useProviderLabel();
   const [saving, setSaving] = useState(false);
-  const { config, sections, stages } = data;
+  const { config, sections, stages, score } = data;
   const on = isAgentOn(config);
   const questions = openQuestionCount(sections);
   const leads = stages.pending.length;
@@ -166,6 +167,18 @@ export function SetupHome({
           onClick={() => onOpen('stages')}
         />
         <HomeCard
+          icon={Gauge}
+          title={t('score.title')}
+          status={
+            !score.enabled
+              ? t('score.off')
+              : score.rules
+                ? t('score.ownRules')
+                : t('score.usualRules')
+          }
+          onClick={() => onOpen('score')}
+        />
+        <HomeCard
           icon={Users}
           title={t('handover.title')}
           status={
@@ -182,6 +195,7 @@ export function SetupHome({
             ),
           })}
           onClick={() => onOpen('connection')}
+          className="sm:col-span-2"
         />
       </div>
     </div>

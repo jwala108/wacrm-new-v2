@@ -244,6 +244,10 @@
         "talking": "Still talking",
         "lost": "Did not buy",
         "rate": "Share that became customers"
+      },
+      "scores": {
+        "title": "Do hot leads buy more",
+        "none": "No scored leads in this period"
       }
     },
     "ads": {
@@ -626,6 +630,7 @@
         "tags": "Tags",
         "source": "Source",
         "stage": "Stage",
+        "score": "Score",
         "last": "Last",
         "event": "Event",
         "owner": "Owner",
@@ -2553,7 +2558,9 @@
     "leadWaitingTitle": "A lead is waiting for your reply",
     "leadWaitingBody": "{contact} has waited {minutes} min",
     "transferAskTitle": "A lead transfer needs your answer",
-    "transferNoTitle": "Lead transfer declined"
+    "transferNoTitle": "Lead transfer declined",
+    "hotLeadTitle": "A hot lead is waiting",
+    "hotLeadBody": "{contact} (score {score}) has waited 15 minutes"
   },
   "Agents": {
     "title": "AI Agents",
@@ -2769,6 +2776,53 @@
         "removeTitle": "Remove the connection",
         "removeHint": "The agent stops, and the key, your selling instructions and handover settings are deleted. The knowledge base and lead stage rules stay.",
         "typeModel": "Type another name"
+      },
+      "score": {
+        "title": "Lead score",
+        "description": "The AI reads each chat and gives the lead a score out of 100. You decide what counts.",
+        "off": "Off",
+        "usualRules": "Using the ready-made rules",
+        "ownRules": "Using your own rules",
+        "switch": "Score new messages",
+        "switchHint": "Uses your AI key a little for each chat. Also works while the agent is not replying.",
+        "goals": "The goal of each service",
+        "goalsHint": "What should the customer do in the end?",
+        "goalUsual": "Buy, start or book",
+        "rules": "Rules and points",
+        "rulesHint": "The points are added up, never over 100. The AI must quote the customer for each rule.",
+        "groups": {
+          "goal": "Close to the goal (only the highest counts)",
+          "buying": "Buying questions",
+          "need": "Need",
+          "talking": "Talking with you",
+          "minus": "Points off",
+          "own": "Your own rules"
+        },
+        "ruleText": "The customer",
+        "pointsFor": "Points: {name}",
+        "zero": "Score 0",
+        "removeRule": "Remove: {name}",
+        "quiet": "Silent for {days} days after your reply",
+        "addRule": "Add a rule",
+        "usual": "Back to the ready-made rules",
+        "words": "Tell the AI in your own words",
+        "wordsHint": "It turns this into rules. You see them before they are added.",
+        "wordsExample": "Example: someone who asks for a home visit is very serious. Students are usually not.",
+        "toRules": "Turn into rules",
+        "addThese": "Add these",
+        "draftFailed": "Could not make rules from this",
+        "limits": "Hot, warm and cold",
+        "limitsHint": "You get an alert when a hot lead waits 15 minutes for a reply.",
+        "from": "{heat} from",
+        "test": "Try it on your leads",
+        "testHint": "Reads your 5 newest chats with the rules on this page. Nothing is saved.",
+        "testButton": "Test now",
+        "testFailed": "The test did not work",
+        "noChats": "No chats yet",
+        "noAnswer": "The AI gave no clear answer. Try again.",
+        "nothingYet": "No score yet",
+        "fromNext": "New rules count from the next message of each customer.",
+        "invalid": "Fill in every rule and number. Warm must be below hot."
       }
     }
   },
@@ -3285,7 +3339,10 @@
         "alreadyDone": "Someone already handled this one.",
         "leadMoved": "The lead was moved in the meantime, so nothing was changed."
       },
-      "withSomeoneElse": "Someone else has this lead"
+      "withSomeoneElse": "Someone else has this lead",
+      "leadScore": {
+        "noRules": "No rules could be made from this. Write what a good or bad lead says."
+      }
     },
     "automations": {
       "copyName": "{name} (Copy)",
@@ -4361,6 +4418,38 @@
       "aboutOne": "{value}",
       "try": "Try a sample lead",
       "clear": "Clear samples"
+    }
+  },
+  "LeadScore": {
+    "label": "Score {value} of 100, {heat}",
+    "none": "No score yet",
+    "noneHint": "It appears once the customer says what they want.",
+    "customer": "Already a customer",
+    "byHand": "Set by your team. The AI does not change it.",
+    "quiet": "Silent for {days}+ days",
+    "own": "Your own score, 0 to 100",
+    "set": "Set",
+    "backToAi": "Back to AI",
+    "saveFailed": "Could not save the score",
+    "heat": {
+      "hot": "Hot",
+      "warm": "Warm",
+      "cold": "Cold"
+    },
+    "rules": {
+      "goal_how": "Asked how to start",
+      "goal_yes": "Said yes or named a day",
+      "goal_done": "Started or booked",
+      "price": "Asked about the price",
+      "process": "Asked about the process",
+      "trust": "Asked if it is safe",
+      "what": "Said what they need",
+      "when": "Said when they need it",
+      "replies": "Sent 3 or more messages",
+      "detail": "Wrote in detail",
+      "back": "Came back another day",
+      "not_now": "Said not now",
+      "not_a_lead": "Wrong number, job seeker, spam or asked to stop"
     }
   }
 }

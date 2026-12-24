@@ -177,7 +177,7 @@ export function sameFilters(a: LeadFilters, b: LeadFilters): boolean {
   return key(a) === key(b);
 }
 
-export const SORTS = ['added', 'name', 'source', 'stage', 'last', 'task'] as const;
+export const SORTS = ['added', 'name', 'source', 'stage', 'score', 'last', 'task'] as const;
 export type SortKey = (typeof SORTS)[number];
 export interface Sort {
   by: SortKey;
@@ -186,5 +186,5 @@ export interface Sort {
 
 /** A click on a header: newest first for times gone by, otherwise from the start; again turns it round. */
 export function nextSort(sort: Sort, by: SortKey): Sort {
-  return { by, desc: sort.by === by ? !sort.desc : by === 'added' || by === 'last' };
+  return { by, desc: sort.by === by ? !sort.desc : by === 'added' || by === 'last' || by === 'score' };
 }

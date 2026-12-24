@@ -9,6 +9,7 @@ import { NeedsCard } from '@/components/dashboard/needs-card'
 import { RangeTabs, useRange } from '@/components/dashboard/range-tabs'
 import { SetupChecklist } from '@/components/dashboard/setup-checklist'
 import { Skeleton } from '@/components/dashboard/skeleton'
+import { ScoreCard } from '@/components/dashboard/score-card'
 import { SourcesCard } from '@/components/dashboard/sources-card'
 import { StatusTiles } from '@/components/dashboard/status-tiles'
 import { EventsCard, NewLeadsCard, PlanCard, RepliesCard } from '@/components/dashboard/trend-cards'
@@ -140,8 +141,9 @@ function Dashboard() {
             <RepliesCard board={board} />
             <EventsCard events={board.events} />
           </div>
-          <div className="grid gap-3.5 lg:grid-cols-2">
+          <div className="grid gap-3.5 lg:grid-cols-3">
             <SourcesCard results={board.sourceResults} />
+            <ScoreCard results={board.scoreResults} />
             <PlanCard plan={board.plan} />
           </div>
           <AdsCard days={range} />

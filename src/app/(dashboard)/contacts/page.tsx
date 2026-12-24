@@ -82,6 +82,7 @@ import {
   type Sort,
 } from '@/lib/contacts/lead-filters';
 import { TrashDialog } from '@/components/contacts/trash-dialog';
+import { LeadScoreBadge } from '@/components/leads/lead-score';
 import { TransferDialog } from '@/components/leads/transfer-dialog';
 import { TaskDialog } from '@/components/tasks/task-dialog';
 import { AfterCallDialog } from '@/components/inbox/after-call-dialog';
@@ -569,6 +570,21 @@ export default function ContactsPage() {
                 {stuck}
               </span>
             )}
+          </span>
+        ),
+      },
+      score: {
+        content: (
+          <span onClick={(e) => e.stopPropagation()}>
+            <LeadScoreBadge
+              contactId={contact.id}
+              score={chat.score}
+              isCustomer={stage?.meta_event === 'Purchase'}
+              canEdit={canEdit}
+              onChanged={refresh}
+              className="-ml-1"
+              emptyClassName="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:aria-expanded:opacity-100"
+            />
           </span>
         ),
       },

@@ -244,6 +244,10 @@
         "talking": "Ainda em conversa",
         "lost": "Não compraram",
         "rate": "Parte que virou cliente"
+      },
+      "scores": {
+        "title": "Leads quentes compram mais?",
+        "none": "Sem leads pontuados neste período"
       }
     },
     "ads": {
@@ -626,6 +630,7 @@
         "tags": "Tags",
         "source": "Origem",
         "stage": "Etapa",
+        "score": "Pontos",
         "last": "Último",
         "event": "Evento",
         "owner": "Responsável",
@@ -2553,7 +2558,9 @@
     "leadWaitingTitle": "Um lead espera sua resposta",
     "leadWaitingBody": "{contact} espera há {minutes} min",
     "transferAskTitle": "Uma transferência precisa da sua resposta",
-    "transferNoTitle": "Transferência de lead recusada"
+    "transferNoTitle": "Transferência de lead recusada",
+    "hotLeadTitle": "Um lead quente está esperando",
+    "hotLeadBody": "{contact} (nota {score}) espera há 15 minutos"
   },
   "Agents": {
     "title": "Agentes de IA",
@@ -2769,6 +2776,53 @@
         "removeTitle": "Remover a conexão",
         "removeHint": "O agente para, e a chave, suas instruções de venda e as configurações de transferência são excluídas. A base de conhecimento e as regras de etapas permanecem.",
         "typeModel": "Digitar outro nome"
+      },
+      "score": {
+        "title": "Pontuação de leads",
+        "description": "A IA lê cada conversa e dá ao lead uma nota de 0 a 100. Você decide o que conta.",
+        "off": "Desligada",
+        "usualRules": "Usando as regras prontas",
+        "ownRules": "Usando suas próprias regras",
+        "switch": "Pontuar novas mensagens",
+        "switchHint": "Usa um pouco da sua chave de IA em cada conversa. Funciona mesmo com o agente sem responder.",
+        "goals": "O objetivo de cada serviço",
+        "goalsHint": "O que o cliente deve fazer no final?",
+        "goalUsual": "Comprar, começar ou reservar",
+        "rules": "Regras e pontos",
+        "rulesHint": "Os pontos são somados, nunca acima de 100. A IA deve citar o cliente em cada regra.",
+        "groups": {
+          "goal": "Perto do objetivo (só a maior conta)",
+          "buying": "Perguntas de compra",
+          "need": "Necessidade",
+          "talking": "Conversa",
+          "minus": "Pontos a menos",
+          "own": "Suas próprias regras"
+        },
+        "ruleText": "O cliente",
+        "pointsFor": "Pontos: {name}",
+        "zero": "Nota 0",
+        "removeRule": "Remover: {name}",
+        "quiet": "Em silêncio {days} dias após sua resposta",
+        "addRule": "Adicionar regra",
+        "usual": "Voltar às regras prontas",
+        "words": "Diga à IA com suas palavras",
+        "wordsHint": "Ela transforma em regras. Você vê antes de adicionar.",
+        "wordsExample": "Exemplo: quem pede uma visita em casa está muito interessado. Estudantes, em geral, não.",
+        "toRules": "Transformar em regras",
+        "addThese": "Adicionar estas",
+        "draftFailed": "Não foi possível criar regras",
+        "limits": "Quente, morno e frio",
+        "limitsHint": "Você recebe um alerta quando um lead quente espera 15 minutos.",
+        "from": "{heat} a partir de",
+        "test": "Teste com seus leads",
+        "testHint": "Lê suas 5 conversas mais recentes com estas regras. Nada é salvo.",
+        "testButton": "Testar agora",
+        "testFailed": "O teste não funcionou",
+        "noChats": "Ainda não há conversas",
+        "noAnswer": "A IA não deu uma resposta clara. Tente de novo.",
+        "nothingYet": "Ainda sem pontuação",
+        "fromNext": "As novas regras valem a partir da próxima mensagem de cada cliente.",
+        "invalid": "Preencha cada regra e número. Morno deve ser menor que quente."
       }
     }
   },
@@ -3285,7 +3339,10 @@
         "alreadyDone": "Alguém já cuidou disto.",
         "leadMoved": "O lead foi movido nesse meio-tempo, então nada foi alterado."
       },
-      "withSomeoneElse": "Outra pessoa tem este lead"
+      "withSomeoneElse": "Outra pessoa tem este lead",
+      "leadScore": {
+        "noRules": "Não foi possível criar regras. Escreva o que um bom ou mau lead diz."
+      }
     },
     "automations": {
       "copyName": "{name} (Cópia)",
@@ -4361,6 +4418,38 @@
       "aboutOne": "{value}",
       "try": "Testar um lead",
       "clear": "Limpar testes"
+    }
+  },
+  "LeadScore": {
+    "label": "Pontuação {value} de 100, {heat}",
+    "none": "Ainda sem pontuação",
+    "noneHint": "Aparece quando o cliente diz o que quer.",
+    "customer": "Já é cliente",
+    "byHand": "Definida pela sua equipe. A IA não muda.",
+    "quiet": "Em silêncio há {days}+ dias",
+    "own": "Sua pontuação, 0 a 100",
+    "set": "Definir",
+    "backToAi": "Voltar à IA",
+    "saveFailed": "Não foi possível salvar a pontuação",
+    "heat": {
+      "hot": "Quente",
+      "warm": "Morno",
+      "cold": "Frio"
+    },
+    "rules": {
+      "goal_how": "Perguntou como começar",
+      "goal_yes": "Disse sim ou deu um dia",
+      "goal_done": "Começou ou reservou",
+      "price": "Perguntou o preço",
+      "process": "Perguntou sobre o processo",
+      "trust": "Perguntou se é seguro",
+      "what": "Disse do que precisa",
+      "when": "Disse quando precisa",
+      "replies": "Enviou 3 ou mais mensagens",
+      "detail": "Escreveu com detalhes",
+      "back": "Voltou outro dia",
+      "not_now": "Disse que agora não",
+      "not_a_lead": "Número errado, procura emprego, spam ou pediu para parar"
     }
   }
 }

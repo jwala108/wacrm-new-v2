@@ -26,6 +26,7 @@ const KIND_OF: Record<Notification['type'], PushKind> = {
   drip_problem: 'task_due',
   lead_given: 'assigned',
   lead_waiting: 'task_due',
+  hot_lead: 'task_due',
   lead_transfer_ask: 'assigned',
   lead_transfer_no: 'assigned',
 }
@@ -158,7 +159,7 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
       ? `/inbox?c=${notification.conversation_id}`
       : notification.type === 'needs_you' || notification.type === 'drip_problem'
         ? '/drip-campaigns'
-        : notification.type.startsWith('lead_')
+        : notification.type.startsWith('lead_') || notification.type === 'hot_lead'
           ? '/contacts'
           : '/tasks',
     tag: notification.task_id ?? notification.conversation_id ?? notification.id,

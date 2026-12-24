@@ -8,6 +8,7 @@ export const COLUMNS = [
   'tags',
   'source',
   'stage',
+  'score',
   'last',
   'event',
   'owner',

@@ -244,6 +244,10 @@
         "talking": "진행 중",
         "lost": "구매하지 않음",
         "rate": "고객이 된 비율"
+      },
+      "scores": {
+        "title": "점수가 높은 리드가 더 많이 구매하나요?",
+        "none": "이 기간에 점수가 있는 리드가 없습니다"
       }
     },
     "ads": {
@@ -626,6 +630,7 @@
         "tags": "태그",
         "source": "유입",
         "stage": "단계",
+        "score": "점수",
         "last": "최근",
         "event": "이벤트",
         "owner": "담당자",
@@ -2553,7 +2558,9 @@
     "leadWaitingTitle": "리드가 답장을 기다립니다",
     "leadWaitingBody": "{contact}님이 {minutes}분째 기다립니다",
     "transferAskTitle": "리드 넘기기에 답이 필요합니다",
-    "transferNoTitle": "리드 넘기기가 거절됐습니다"
+    "transferNoTitle": "리드 넘기기가 거절됐습니다",
+    "hotLeadTitle": "점수가 높은 리드가 기다립니다",
+    "hotLeadBody": "{contact} (점수 {score}) 님이 15분째 기다립니다"
   },
   "Agents": {
     "title": "AI 에이전트",
@@ -2769,6 +2776,53 @@
         "removeTitle": "연결 삭제",
         "removeHint": "에이전트가 중지되고 키, 판매 지침, 인계 설정이 삭제됩니다. 지식베이스와 리드 단계 규칙은 유지됩니다.",
         "typeModel": "다른 이름 직접 입력"
+      },
+      "score": {
+        "title": "리드 점수",
+        "description": "AI가 채팅을 읽고 리드에 100점 만점 점수를 줍니다. 기준은 직접 정합니다.",
+        "off": "꺼짐",
+        "usualRules": "기본 규칙 사용 중",
+        "ownRules": "직접 만든 규칙 사용 중",
+        "switch": "새 메시지 점수 매기기",
+        "switchHint": "채팅마다 AI 키를 조금 사용합니다. 에이전트가 답장하지 않을 때도 작동합니다.",
+        "goals": "서비스별 목표",
+        "goalsHint": "고객이 최종적으로 해야 할 일은 무엇인가요?",
+        "goalUsual": "구매, 시작 또는 예약",
+        "rules": "규칙과 점수",
+        "rulesHint": "점수는 합산되며 100을 넘지 않습니다. AI는 규칙마다 고객의 말을 인용해야 합니다.",
+        "groups": {
+          "goal": "목표에 근접 (가장 높은 것만 계산)",
+          "buying": "구매 관련 질문",
+          "need": "필요",
+          "talking": "대화",
+          "minus": "감점",
+          "own": "직접 만든 규칙"
+        },
+        "ruleText": "고객",
+        "pointsFor": "점수: {name}",
+        "zero": "0점",
+        "removeRule": "삭제: {name}",
+        "quiet": "답장 후 {days}일 동안 답이 없음",
+        "addRule": "규칙 추가",
+        "usual": "기본 규칙으로 되돌리기",
+        "words": "AI에게 직접 설명하기",
+        "wordsHint": "설명을 규칙으로 바꿉니다. 추가 전에 확인할 수 있습니다.",
+        "wordsExample": "예: 방문 상담을 요청하는 사람은 매우 진지합니다. 학생은 보통 그렇지 않습니다.",
+        "toRules": "규칙으로 바꾸기",
+        "addThese": "추가하기",
+        "draftFailed": "규칙을 만들지 못했습니다",
+        "limits": "높음, 보통, 낮음",
+        "limitsHint": "점수가 높은 리드가 15분 동안 답장을 기다리면 알림을 보냅니다.",
+        "from": "{heat} 기준",
+        "test": "내 리드로 테스트",
+        "testHint": "이 페이지의 규칙으로 최근 채팅 5개를 읽습니다. 저장되지 않습니다.",
+        "testButton": "지금 테스트",
+        "testFailed": "테스트에 실패했습니다",
+        "noChats": "아직 채팅이 없습니다",
+        "noAnswer": "AI가 명확한 답을 주지 않았습니다. 다시 시도하세요.",
+        "nothingYet": "아직 점수 없음",
+        "fromNext": "새 규칙은 각 고객의 다음 메시지부터 적용됩니다.",
+        "invalid": "모든 규칙과 숫자를 입력하세요. 보통은 높음보다 낮아야 합니다."
       }
     }
   },
@@ -3285,7 +3339,10 @@
         "alreadyDone": "이미 처리된 항목입니다.",
         "leadMoved": "그사이 리드가 이동되어 아무것도 변경하지 않았습니다."
       },
-      "withSomeoneElse": "다른 사람이 맡은 리드입니다"
+      "withSomeoneElse": "다른 사람이 맡은 리드입니다",
+      "leadScore": {
+        "noRules": "규칙을 만들 수 없습니다. 좋은 리드나 나쁜 리드가 하는 말을 적어 주세요."
+      }
     },
     "automations": {
       "copyName": "{name} (복사본)",
@@ -4361,6 +4418,38 @@
       "aboutOne": "{value}",
       "try": "예시 리드로 시험",
       "clear": "예시 지우기"
+    }
+  },
+  "LeadScore": {
+    "label": "점수 {value}/100, {heat}",
+    "none": "아직 점수 없음",
+    "noneHint": "고객이 원하는 것을 말하면 표시됩니다.",
+    "customer": "이미 고객입니다",
+    "byHand": "팀이 직접 정한 점수입니다. AI가 바꾸지 않습니다.",
+    "quiet": "{days}일 이상 답이 없음",
+    "own": "직접 점수 입력, 0~100",
+    "set": "설정",
+    "backToAi": "AI로 되돌리기",
+    "saveFailed": "점수를 저장하지 못했습니다",
+    "heat": {
+      "hot": "높음",
+      "warm": "보통",
+      "cold": "낮음"
+    },
+    "rules": {
+      "goal_how": "시작 방법을 물어봄",
+      "goal_yes": "동의했거나 날짜를 말함",
+      "goal_done": "시작했거나 예약함",
+      "price": "가격을 물어봄",
+      "process": "절차를 물어봄",
+      "trust": "안전한지 물어봄",
+      "what": "필요한 것을 말함",
+      "when": "필요한 시기를 말함",
+      "replies": "메시지를 3개 이상 보냄",
+      "detail": "자세히 작성함",
+      "back": "다른 날 다시 연락함",
+      "not_now": "지금은 아니라고 함",
+      "not_a_lead": "잘못된 번호, 구직자, 스팸 또는 중단 요청"
     }
   }
 }

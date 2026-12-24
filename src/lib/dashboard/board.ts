@@ -1,3 +1,4 @@
+import type { Heat } from '@/lib/ai/lead-score'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import type { LeadSource } from '@/lib/contacts/lead-source'
@@ -32,10 +33,19 @@ export interface SourceResult {
   lost: number
 }
 
+export interface ScoreResult {
+  heat: Heat
+  won: number
+  talking: number
+  lost: number
+}
+
 /** From `dashboard_board()` (migration 092). */
 export interface Board {
   /** From `lead_source_results()` (migration 094). */
   sourceResults: SourceResult[]
+  /** From `lead_score_results()` (migration 095). */
+  scoreResults: ScoreResult[]
   days: BoardRange
   /** When each bar of the period starts, in the viewer's time. */
   bars: string[]
@@ -73,12 +83,14 @@ export function browserTimeZone(): string {
 
 export async function loadBoard(db: SupabaseClient, days: BoardRange, timeZone: string): Promise<Board> {
   const args = { p_days: days, p_tz: timeZone }
-  const [board, sources] = await Promise.all([
+  const [board, sources, scores] = await Promise.all([
     db.rpc('dashboard_board', args),
     db.rpc('lead_source_results', args),
+    db.rpc('lead_score_results', args),
   ])
-  if (board.error ?? sources.error) throw board.error ?? sources.error
-  return { ...board.data, sourceResults: sources.data } as Board
+  const error = board.error ?? sources.error ?? scores.error
+  if (error) throw error
+  return { ...board.data, sourceResults: sources.data, scoreResults: scores.data } as Board
 }
 
 export type Health = 'good' | 'bad' | 'off'
