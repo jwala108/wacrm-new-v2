@@ -68,6 +68,10 @@ import {
   withBusinessReaction,
 } from "@/lib/inbox/business-reaction";
 import { toast } from "sonner";
+import { CallButton } from "@/components/inbox/call-button";
+import { RowStatusText } from "@/components/inbox/row-status-text";
+import { useCan } from "@/hooks/use-can";
+import type { RowStatus } from "@/lib/inbox/row-status";
 import { ScheduleFollowUp } from "@/components/drip/next-follow-up";
 import { Button } from "@/components/ui/button";
 import {
@@ -133,6 +137,10 @@ interface MessageThreadProps {
    */
   contactPanelOpen?: boolean;
   onToggleContactPanel?: () => void;
+  /** Shown under the header where the contact panel is not. */
+  status?: RowStatus | null;
+  now?: number;
+  onCall?: (contact: Contact) => void;
 }
 
 function formatDateSeparator(dateStr: string, t: ReturnType<typeof useTranslations>, locale: string): string {
@@ -192,11 +200,15 @@ export function MessageThread({
   onRefresh,
   contactPanelOpen,
   onToggleContactPanel,
+  status = null,
+  now: statusNow = 0,
+  onCall,
   jumpTo,
   onJumped,
 }: MessageThreadProps) {
   const t = useTranslations("Inbox.messageThread");
   const locale = useLocale();
+  const canSend = useCan("send-messages");
   const tTimer = useTranslations("Inbox.sessionTimer");
   const tQuote = useTranslations("Inbox.replyQuote");
 
@@ -1115,7 +1127,13 @@ export function MessageThread({
           </Badge>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
+          <CallButton
+            contact={contact}
+            name={displayName}
+            onCall={canSend ? onCall : undefined}
+            className="size-8"
+          />
           {/* Contact-panel toggle — desktop only. The contact sidebar
               eats a chunk of horizontal width that crowds the thread on
               smaller laptops; this lets agents reclaim it when they just
@@ -1256,6 +1274,21 @@ export function MessageThread({
           </DropdownMenu>
         </div>
       </div>
+
+      {status && (
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-1.5 text-xs text-muted-foreground sm:px-4">
+          <RowStatusText status={status} now={statusNow} />
+          {canSend && status.kind !== "closed" && (
+            <button
+              type="button"
+              onClick={() => setSchedulingFollowUp(true)}
+              className="shrink-0 rounded-md px-2 py-1 font-medium text-primary hover:bg-muted"
+            >
+              {t("setDate")}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Messages Area */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">

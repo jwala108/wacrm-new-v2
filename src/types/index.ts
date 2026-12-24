@@ -201,6 +201,7 @@ export interface Conversation {
   unread_count: number;
   last_inbound_at?: string | null;
   last_reply_at?: string | null;
+  last_call_at?: string | null;
   closed_at?: string | null;
   created_at: string;
   updated_at: string;

@@ -9,9 +9,12 @@ import {
   normalizeConversation,
 } from "@/lib/inbox/conversations";
 import type { Conversation, Message, Contact, ConversationStatus } from "@/types";
+import { useInboxRows } from "@/hooks/use-inbox-rows";
 import { useRealtime } from "@/hooks/use-realtime";
+import { AfterCallDialog } from "@/components/inbox/after-call-dialog";
 import { ConversationList } from "@/components/inbox/conversation-list";
 import { parseInboxFilter } from "@/lib/inbox/inbox-filters";
+import { rowStatus } from "@/lib/inbox/row-status";
 import { MessageThread } from "@/components/inbox/message-thread";
 import { ContactSidebar } from "@/components/inbox/contact-sidebar";
 import { NewConversationDialog } from "@/components/inbox/new-conversation-dialog";
@@ -72,6 +75,10 @@ function InboxPageInner() {
    * once on conversationId-change as usual.
    */
   const [resyncToken, setResyncToken] = useState(0);
+  const { rows, now, refresh: refreshRows } = useInboxRows(resyncToken);
+  // Here and not in the list, whose rows move while the window is open.
+  const [calling, setCalling] = useState<Contact | null>(null);
+  const [callsSaved, setCallsSaved] = useState(0);
 
   /**
    * Whether the desktop contact sidebar (tags / deals / notes) is shown.
@@ -246,6 +253,7 @@ function InboxPageInner() {
   const handleMessageEvent = useCallback(
     (event: { eventType: string; new: Message; old: Partial<Message> }) => {
       const newMsg = event.new;
+      refreshRows();
 
       if (event.eventType === "INSERT") {
         // Add to messages if it belongs to active conversation
@@ -294,7 +302,7 @@ function InboxPageInner() {
         );
       }
     },
-    [activeConversation, hydrateConversation]
+    [activeConversation, hydrateConversation, refreshRows]
   );
 
   // Handle realtime conversation events
@@ -305,6 +313,7 @@ function InboxPageInner() {
       old: Partial<Conversation>;
     }) => {
       const conv = event.new;
+      refreshRows();
 
       if (event.eventType === "INSERT") {
         // Prepend immediately for snappy UX so the new conv shows in the
@@ -356,7 +365,7 @@ function InboxPageInner() {
         }
       }
     },
-    [activeConversation, hydrateConversation]
+    [activeConversation, hydrateConversation, refreshRows]
   );
 
   // Subscribe to realtime. The `isConnected` flag below feeds the
@@ -661,6 +670,9 @@ function InboxPageInner() {
             initialFilter={parseInboxFilter(searchParams.get("filter"))}
             onNewConversation={handleOpenNewConversation}
             onOpenMessage={handleOpenMessage}
+            rows={rows}
+            now={now}
+            onCall={setCalling}
           />
         </div>
 
@@ -697,6 +709,17 @@ function InboxPageInner() {
             onJumped={handleJumped}
             contactPanelOpen={contactPanelOpen}
             onToggleContactPanel={handleToggleContactPanel}
+            // The panel already has the next follow-up in full.
+            status={
+              activeConversation && rows && !(contactPanelOpen && panelFits)
+                ? rowStatus(
+                    conversations.find((c) => c.id === activeConversation.id) ?? activeConversation,
+                    rows[activeConversation.id],
+                  )
+                : null
+            }
+            now={now}
+            onCall={setCalling}
           />
         </div>
 
@@ -706,10 +729,22 @@ function InboxPageInner() {
             toggle — which is itself desktop-only — never affects it. */}
         {contactPanelOpen && panelFits && (
           <div className="hidden lg:block">
-            <ContactSidebar contact={activeContact} />
+            <ContactSidebar contact={activeContact} resyncToken={callsSaved} />
           </div>
         )}
       </div>
+
+      {calling && (
+        <AfterCallDialog
+          key={calling.id}
+          contact={calling}
+          onClose={() => setCalling(null)}
+          onSaved={() => {
+            setCallsSaved((n) => n + 1);
+            refreshRows();
+          }}
+        />
+      )}
 
       <NewConversationDialog
         open={newConversationOpen}

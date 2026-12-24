@@ -364,7 +364,8 @@
       "searching": "검색 중…",
       "searchFailed": "메시지를 검색하지 못했습니다",
       "noMessagesFound": "해당 단어가 있는 메시지가 없습니다",
-      "us": "우리"
+      "us": "우리",
+      "unreadCount": "읽지 않음 {count}개"
     },
     "messageThread": {
       "backToConversations": "대화 목록으로 돌아가기",
@@ -403,7 +404,8 @@
       "networkError": "네트워크 오류",
       "documentFallback": "문서",
       "you": "나",
-      "jumpFailed": "해당 메시지를 열지 못했습니다"
+      "jumpFailed": "해당 메시지를 열지 못했습니다",
+      "setDate": "날짜 정하기"
     },
     "sessionTimer": {
       "expired": "만료됨",
@@ -572,6 +574,53 @@
       "resumed": "AI가 재개되었습니다.",
       "updateError": "AI 어시스턴트를 업데이트하지 못했습니다.",
       "networkError": "서버에 연결할 수 없습니다."
+    },
+    "rowStatus": {
+      "reply": "답장 대기 · {age}",
+      "late": "후속 연락 지연 · {age}",
+      "needed": "후속 연락 필요 · {age}",
+      "date": "후속 연락 · {day}",
+      "today": "오늘",
+      "none": "예정된 후속 연락 없음",
+      "closed": "종료됨"
+    },
+    "rowIcons": {
+      "source": {
+        "meta": "Meta 광고에서 유입",
+        "direct": "고객이 직접 연락",
+        "added": "추가하거나 가져옴"
+      },
+      "event": {
+        "sent": "Meta로 이벤트 전송됨",
+        "failed": "이벤트가 Meta에 전달되지 않음"
+      },
+      "ai": "AI가 응답 중",
+      "team": "팀이 응답 중",
+      "sent": {
+        "sending": "보내는 중",
+        "sent": "보냄",
+        "delivered": "전달됨",
+        "read": "읽음",
+        "failed": "전달되지 않음"
+      }
+    },
+    "call": {
+      "callName": "{name}에게 전화",
+      "title": "통화는 어떻게 됐나요?",
+      "talked": "통화함",
+      "noAnswer": "응답 없음",
+      "next": "다음 후속 연락",
+      "save": "저장",
+      "copy": "번호 복사",
+      "copied": "번호를 복사했습니다",
+      "copyFailed": "번호를 복사하지 못했습니다",
+      "done": "이 통화로 완료",
+      "task": "다시 전화하기",
+      "noteTalked": "전화: 통화함",
+      "noteNoAnswer": "전화: 응답 없음",
+      "saved": "저장했습니다. 다음 후속 연락: {day}",
+      "failed": "통화를 저장하지 못했습니다",
+      "loadFailed": "달력을 불러오지 못했습니다"
     }
   },
   "PhoneCountrySelect": {
@@ -3933,7 +3982,8 @@
       "closed": "없음. 리드가 종료되었습니다.",
       "change": "변경",
       "setDate": "날짜 정하기",
-      "cancel": "날짜 삭제"
+      "cancel": "날짜 삭제",
+      "late": "지연"
     }
   }
 }
