@@ -403,7 +403,7 @@ describe('resolveAudienceContacts', () => {
   });
 
   it('sends to everyone in the ticked stages who has not opted out', async () => {
-    const rows = contacts(5).map((c, i) => ({
+    const rows: Row[] = contacts(5).map((c, i) => ({
       ...c,
       lead_stage_id: i < 3 ? 'qualified' : 'lost',
       opted_out_at: i === 0 ? '2026-01-01' : null,
