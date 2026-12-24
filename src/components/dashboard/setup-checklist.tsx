@@ -6,11 +6,11 @@ import { useTranslations } from 'next-intl'
 
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { setupSteps, type OverviewSetup } from '@/lib/dashboard/overview'
+import { setupSteps, type BoardSetup } from '@/lib/dashboard/board'
 import { cn } from '@/lib/utils'
 
-export function SetupChecklist({ setup }: { setup: OverviewSetup }) {
-  const t = useTranslations('Dashboard.overview.setup')
+export function SetupChecklist({ setup }: { setup: BoardSetup }) {
+  const t = useTranslations('Dashboard.board.setup')
   const steps = setupSteps(setup)
   const done = steps.filter((s) => s.done).length
   const nextId = steps.find((s) => !s.done)?.id

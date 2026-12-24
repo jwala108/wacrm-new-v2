@@ -81,6 +81,13 @@ describe("applyInboxFilter", () => {
     expect(applyInboxFilter(list, "unassigned", NOW).map((c) => c.id)).toEqual(["recent", "answered"]);
   });
 
+  it("lists the chats that need one thing, as the dashboard counts them", () => {
+    const need = { old: "help", recent: "reply" } as const;
+    const needOf = (c: Conversation) => need[c.id as keyof typeof need] ?? null;
+    expect(applyInboxFilter(list, "help", NOW, undefined, needOf).map((c) => c.id)).toEqual(["old"]);
+    expect(applyInboxFilter(list, "reply", NOW, undefined, needOf).map((c) => c.id)).toEqual(["recent"]);
+  });
+
   it("keeps the existing unread and status filters", () => {
     expect(applyInboxFilter(list, "unread", NOW).map((c) => c.id)).toEqual(["unread"]);
     expect(applyInboxFilter(list, "pending", NOW).map((c) => c.id)).toEqual(["pending"]);

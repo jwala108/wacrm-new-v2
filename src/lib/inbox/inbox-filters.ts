@@ -1,9 +1,11 @@
+import { NEEDS, type Need } from "@/lib/dashboard/board";
 import type { Conversation, ConversationStatus } from "@/types";
 
 export const INBOX_FILTERS = [
   "all",
   "unread",
   "waiting",
+  ...NEEDS,
   "unassigned",
   "expiring",
   "open",
@@ -45,6 +47,8 @@ export function applyInboxFilter(
   /** Since when a chat waits for our answer. */
   waitingSince: (c: Conversation) => string | null = (c) =>
     isAwaitingReply(c) ? (c.last_inbound_at ?? null) : null,
+  /** What a chat needs from us, as the dashboard counts it. */
+  needOf: (c: Conversation) => Need | null = () => null,
 ): Conversation[] {
   switch (filter) {
     case "all":
@@ -55,6 +59,11 @@ export function applyInboxFilter(
       return conversations
         .filter((c) => waitingSince(c) !== null)
         .sort((a, b) => Date.parse(waitingSince(a)!) - Date.parse(waitingSince(b)!));
+    case "reply":
+    case "help":
+    case "late":
+    case "failed":
+      return conversations.filter((c) => needOf(c) === filter);
     case "expiring":
       return conversations.filter((c) => isWindowClosing(c, now)).sort(byOldestInbound);
     case "unassigned":

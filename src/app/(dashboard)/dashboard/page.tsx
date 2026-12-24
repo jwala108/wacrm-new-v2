@@ -1,35 +1,24 @@
 'use client'
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
-import { createClient } from '@/lib/supabase/client'
+import { AdsCard } from '@/components/dashboard/ads-card'
+import { FunnelCard } from '@/components/dashboard/funnel-card'
+import { NeedsCard } from '@/components/dashboard/needs-card'
+import { RangeTabs, useRange } from '@/components/dashboard/range-tabs'
+import { SetupChecklist } from '@/components/dashboard/setup-checklist'
+import { Skeleton } from '@/components/dashboard/skeleton'
+import { StatusTiles } from '@/components/dashboard/status-tiles'
+import { EventsCard, NewLeadsCard, PlanCard, RepliesCard } from '@/components/dashboard/trend-cards'
+import { Button } from '@/components/ui/button'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAuth } from '@/hooks/use-auth'
 import { useRealtime } from '@/hooks/use-realtime'
-import { Button } from '@/components/ui/button'
-import { loadActivity } from '@/lib/dashboard/queries'
-import type { ActivityItem } from '@/lib/dashboard/types'
-import {
-  browserTimeZone,
-  loadOverview,
-  needsSetup,
-  parseOverviewRange,
-  type DashboardOverview,
-  type OverviewRange,
-} from '@/lib/dashboard/overview'
-import { derivePresence } from '@/lib/presence'
-
-import { ActivityFeed } from '@/components/dashboard/activity-feed'
-import { AttentionRow } from '@/components/dashboard/attention-row'
-import { CampaignsCard } from '@/components/dashboard/campaigns-card'
-import { KpiRow } from '@/components/dashboard/kpi-row'
-import { MessageVolumeCard } from '@/components/dashboard/message-volume-card'
-import { OverviewHeader } from '@/components/dashboard/overview-header'
-import { PipelineCard } from '@/components/dashboard/pipeline-card'
-import { ReplyQueueCard } from '@/components/dashboard/reply-queue-card'
-import { SetupChecklist } from '@/components/dashboard/setup-checklist'
-import { TeamCard } from '@/components/dashboard/team-card'
+import { boardHealth, browserTimeZone, loadBoard, needsSetup, type Board, type BoardRange } from '@/lib/dashboard/board'
+import { createClient } from '@/lib/supabase/client'
+import { cn } from '@/lib/utils'
+import type { PhoneHealth } from '@/lib/whatsapp/phone-health'
 
 const POLL_MS = 60_000
 const REALTIME_DEBOUNCE_MS = 2_000
@@ -37,100 +26,72 @@ const REALTIME_DEBOUNCE_MS = 2_000
 export default function DashboardPage() {
   return (
     <Suspense fallback={null}>
-      <DashboardPageInner />
+      <TooltipProvider>
+        <Dashboard />
+      </TooltipProvider>
     </Suspense>
   )
 }
 
-function DashboardPageInner() {
-  const t = useTranslations('Dashboard.overview')
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const range = parseOverviewRange(searchParams.get('range'))
-  const { defaultCurrency, profile } = useAuth()
+function Dashboard() {
+  const t = useTranslations('Dashboard.board')
+  const range = useRange()
+  const { defaultCurrency } = useAuth()
 
-  const [overview, setOverview] = useState<DashboardOverview | null>(null)
+  const [loaded, setLoaded] = useState<Board | null>(null)
   const [failed, setFailed] = useState(false)
-  const [activity, setActivity] = useState<ActivityItem[] | null>(null)
-  const [activityLoading, setActivityLoading] = useState(true)
+  const [phone, setPhone] = useState<PhoneHealth | null>(null)
   const [now, setNow] = useState(() => Date.now())
-  const requestRef = useRef(0)
-  const debounceRef = useRef<number | null>(null)
+  const latest = useRef(0)
+  const debounce = useRef<number | null>(null)
 
-  const refresh = useCallback((days: OverviewRange) => {
-    const request = ++requestRef.current
-    loadOverview(createClient(), days, browserTimeZone())
-      .then((data) => {
-        if (request !== requestRef.current) return
-        setOverview(data)
+  const refresh = useCallback((days: BoardRange) => {
+    const mine = ++latest.current
+    loadBoard(createClient(), days, browserTimeZone())
+      .then((board) => {
+        if (mine !== latest.current) return
+        setLoaded(board)
         setFailed(false)
         setNow(Date.now())
       })
       .catch((err) => {
-        if (request !== requestRef.current) return
-        console.error('[dashboard] overview failed:', err)
+        if (mine !== latest.current) return
+        console.error('[dashboard] load failed:', err)
         setFailed(true)
       })
   }, [])
 
   useEffect(() => {
     refresh(range)
-  }, [range, refresh])
-
-  useEffect(() => {
-    loadActivity(createClient(), 50)
-      .then(setActivity)
-      .catch((err) => console.error('[dashboard] activity failed:', err))
-      .finally(() => setActivityLoading(false))
-  }, [])
-
-  useEffect(() => {
     const tick = window.setInterval(() => {
-      setNow(Date.now())
       if (document.visibilityState === 'visible') refresh(range)
     }, POLL_MS)
     return () => window.clearInterval(tick)
   }, [range, refresh])
 
-  useEffect(
-    () => () => {
-      if (debounceRef.current) window.clearTimeout(debounceRef.current)
-    },
-    [],
-  )
+  useEffect(() => {
+    let gone = false
+    fetch('/api/whatsapp/health')
+      .then((res) => (res.ok ? (res.json() as Promise<PhoneHealth>) : null))
+      .then((health) => {
+        if (!gone && health) setPhone(health)
+      })
+      .catch(() => {})
+    return () => {
+      gone = true
+      if (debounce.current) window.clearTimeout(debounce.current)
+    }
+  }, [])
 
-  const scheduleRefresh = useCallback(() => {
-    if (debounceRef.current) window.clearTimeout(debounceRef.current)
-    debounceRef.current = window.setTimeout(() => refresh(range), REALTIME_DEBOUNCE_MS)
+  const soon = useCallback(() => {
+    if (debounce.current) window.clearTimeout(debounce.current)
+    debounce.current = window.setTimeout(() => refresh(range), REALTIME_DEBOUNCE_MS)
   }, [range, refresh])
+  useRealtime({ channelName: 'dashboard-board', onMessageEvent: soon, onConversationEvent: soon })
 
-  useRealtime({
-    channelName: 'dashboard-overview',
-    onMessageEvent: scheduleRefresh,
-    onConversationEvent: scheduleRefresh,
-  })
+  const board = loaded?.days === range ? loaded : null
 
-  const handleRangeChange = useCallback(
-    (next: OverviewRange) => {
-      const params = new URLSearchParams(searchParams.toString())
-      params.set('range', String(next))
-      setFailed(false)
-      router.replace(`/dashboard?${params.toString()}`, { scroll: false })
-    },
-    [router, searchParams],
-  )
-
-  const data = overview?.days === range ? overview : null
-
-  const onlineCount = useMemo(
-    () =>
-      (overview?.replies.team ?? []).filter(
-        (m) => derivePresence(m.presence ?? undefined, m.lastSeenAt, now) === 'online',
-      ).length,
-    [overview, now],
-  )
-
-  if (failed && !data) {
+  if (failed && !board) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border py-16 text-center">
         <p className="text-sm text-muted-foreground">{t('loadFailed')}</p>
@@ -140,39 +101,58 @@ function DashboardPageInner() {
       </div>
     )
   }
+  if (board && needsSetup(board.setup)) return <SetupChecklist setup={board.setup} />
+
+  const health = board ? boardHealth(board.status, phone?.state) : null
+  const problems = health ? Object.values(health).filter((h) => h === 'bad').length : 0
 
   return (
-    <div className="space-y-4">
-      <OverviewHeader
-        data={data}
-        now={now}
-        name={profile?.full_name ?? null}
-        range={range}
-        onRangeChange={handleRangeChange}
-      />
-
-      {data && needsSetup(data.setup) ? (
-        <SetupChecklist setup={data.setup} />
-      ) : (
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {health ? (
+          <p
+            role="status"
+            className={cn(
+              'inline-flex items-center gap-2 rounded-full px-3 py-1 text-[13px] font-medium',
+              problems
+                ? 'bg-status-critical/12 text-[#b42828] dark:text-status-critical'
+                : 'bg-status-good/12 text-[#0b6f0b] dark:text-status-good',
+            )}
+          >
+            <span className="size-2 rounded-full bg-current" aria-hidden />
+            {problems ? t('problems', { count: problems }) : t('allGood')}
+          </p>
+        ) : (
+          <Skeleton className="h-7 w-44 rounded-full" />
+        )}
+        <RangeTabs />
+      </div>
+      {board && health ? (
         <>
-          <AttentionRow data={data} now={now} onlineCount={onlineCount} />
-          <KpiRow data={data} currency={defaultCurrency} />
-
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-            <MessageVolumeCard data={data} />
-            <ReplyQueueCard data={data} now={now} />
+          <StatusTiles status={board.status} health={health} phone={phone} now={now} />
+          <div className="grid gap-3.5 lg:grid-cols-3">
+            <FunnelCard funnel={board.funnel} currency={defaultCurrency} />
+            <NeedsCard needs={board.needs} />
           </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-            <PipelineCard data={data} currency={defaultCurrency} />
-            <TeamCard data={data} now={now} />
-            <div className="lg:col-span-2 2xl:col-span-1">
-              <CampaignsCard data={data} />
-            </div>
+          <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+            <NewLeadsCard board={board} now={now} />
+            <RepliesCard board={board} />
+            <EventsCard events={board.events} />
           </div>
-
-          <ActivityFeed items={activity} loading={activityLoading} />
+          <div className="grid gap-3.5 lg:grid-cols-2">
+            <PlanCard plan={board.plan} />
+            <AdsCard days={range} />
+          </div>
         </>
+      ) : (
+        <div className="grid gap-3.5 lg:grid-cols-3" aria-hidden>
+          <Skeleton className="h-28 rounded-xl lg:col-span-3" />
+          <Skeleton className="h-72 rounded-xl lg:col-span-2" />
+          <Skeleton className="h-72 rounded-xl" />
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-64 rounded-xl" />
+          ))}
+        </div>
       )}
     </div>
   )

@@ -35,18 +35,11 @@ function translator(namespace: string): Translate {
 
 describe('Portuguese messages in their UI context', () => {
   it.each([
-    [0, '0 clientes aguardam resposta; o maior tempo de espera é de 5 min.'],
-    [1, '1 cliente aguarda resposta há 5 min.'],
-    [3, '3 clientes aguardam resposta; o maior tempo de espera é de 5 min.'],
-  ])(
-    'renders the waiting summary for %i without leaking ICU syntax',
-    (count, expected) => {
-      const t = translator('Dashboard.overview.header');
-      const text = t('contextWaiting', { count, wait: '5 min' });
-      expect(text).toBe(expected);
-      expect(text).not.toMatch(/other|plural|[{}#]/);
-    }
-  );
+    [1, '1 problema'],
+    [3, '3 problemas'],
+  ])('counts %i dashboard problems without leaking ICU syntax', (count, expected) => {
+    expect(translator('Dashboard.board')('problems', { count })).toBe(expected);
+  });
 
   it.each([
     ['rowsReady', '1 linha pronta', '2 linhas prontas'],
