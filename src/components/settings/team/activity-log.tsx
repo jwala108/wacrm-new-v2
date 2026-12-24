@@ -99,6 +99,7 @@ export function ActivityLog() {
       who: e.actor_name ?? t('system'),
       member: String(d.member ?? ''),
       lead: String(d.lead ?? ''),
+      from: String(d.from ?? ''),
       to: String(d.to ?? ''),
       email: String(d.email ?? ''),
       name: String(d.name ?? ''),

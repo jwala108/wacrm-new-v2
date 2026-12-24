@@ -23,6 +23,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAdReport } from '@/hooks/use-ad-report'
 import { useAuth } from '@/hooks/use-auth'
 import { columnWidth, stageColumn, type ReportColumn } from '@/lib/ads/columns'
+import { adMoney, currencySymbol } from '@/lib/ads/money'
 import {
   addUp,
   cheapestKey,
@@ -99,16 +100,8 @@ function Report({ report, days }: { report: AdReport; days: Days }) {
   const { stages, others, ads, reach } = report
   const all = addUp(ads)
   const currency = report.currency ?? defaultCurrency
-  const money = (value: number) =>
-    new Intl.NumberFormat(APP_FORMAT_LOCALE, {
-      style: 'currency',
-      currency,
-      minimumFractionDigits: 0,
-      maximumFractionDigits: value > 0 && value < 10 ? 2 : 0,
-    }).format(value)
-  const symbol =
-    new Intl.NumberFormat(APP_FORMAT_LOCALE, { style: 'currency', currency }).formatToParts(0).find((p) => p.type === 'currency')
-      ?.value ?? currency
+  const money = adMoney(currency)
+  const symbol = currencySymbol(currency)
 
   const number = (row: ReportRow, key: NumberKey): string => {
     if (key === 'quality' || key === 'engagement' || key === 'conversion') {

@@ -159,6 +159,8 @@ export default function NotificationsPage() {
         router.push(`/inbox?c=${n.conversation_id}`);
       } else if (n.task_id) {
         router.push("/tasks");
+      } else if (n.ad_alert) {
+        router.push("/ads");
       } else if (n.type === "needs_you" || n.type === "drip_problem") {
         router.push("/drip-campaigns");
       } else if (n.type.startsWith("lead_")) {

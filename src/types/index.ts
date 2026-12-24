@@ -257,6 +257,8 @@ export interface Notification {
   conversation_id?: string;
   contact_id?: string;
   task_id?: string;
+  /** News about an ad: a `needs_you` row without a contact. `body` names the ads. */
+  ad_alert?: 'rejected' | 'rule' | 'rule_off' | null;
   /** Who triggered it. Null when an automation/system assigned it. */
   actor_user_id?: string;
   title: string;

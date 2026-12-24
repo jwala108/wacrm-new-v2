@@ -2750,7 +2750,12 @@
     "transferAskTitle": "A lead transfer needs your answer",
     "transferNoTitle": "Lead transfer declined",
     "hotLeadTitle": "A hot lead is waiting",
-    "hotLeadBody": "{contact} (score {score}) has waited 15 minutes"
+    "hotLeadBody": "{contact} (score {score}) has waited 15 minutes",
+    "adAlert": {
+      "rejected": "Meta rejected an ad",
+      "rule": "An ad needs a look",
+      "rule_off": "A rule turned an ad off"
+    }
   },
   "Agents": {
     "title": "AI Agents",
@@ -4450,7 +4455,11 @@
         "handoverShared": "<b>{who}</b> shared {count, plural, one {# lead} other {# leads}} of {member} between the team",
         "shared_free": "<b>{who}</b> shared {count, plural, one {# lead} other {# leads}} that had nobody",
         "rulesOn": "<b>{who}</b> saved the lead sharing rules (on)",
-        "rulesOff": "<b>{who}</b> saved the lead sharing rules (off)"
+        "rulesOff": "<b>{who}</b> saved the lead sharing rules (off)",
+        "ad_on": "<b>{who}</b> turned on the ad “{name}”",
+        "ad_off": "<b>{who}</b> turned off the ad “{name}”",
+        "ad_budget": "<b>{who}</b> changed the daily budget of “{name}” from {from} to {to}",
+        "ad_settings": "<b>{who}</b> changed the ad settings"
       }
     },
     "sharing": {
@@ -4650,6 +4659,99 @@
   "Ads": {
     "title": "Ads",
     "reports": "Reports",
-    "events": "Meta events"
+    "events": "Meta events",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "figures": "Totals",
+    "spent": "Spent",
+    "inPeriod": "in this period",
+    "leads": "Leads",
+    "fromAds": "from ads",
+    "perStage": "Per {stage} lead",
+    "per": "Per {stage}",
+    "target": "your target is {amount}",
+    "noTarget": "no target set",
+    "noneYet": "None yet",
+    "show": "Show",
+    "levels": {
+      "campaign": "Campaigns",
+      "adset": "Ad sets",
+      "ad": "Ad copies"
+    },
+    "level": {
+      "campaign": "Campaign",
+      "adset": "Ad set",
+      "ad": "Ad copy"
+    },
+    "newAd": "New ad in Meta",
+    "perDay": "Budget a day",
+    "wholeLife": "{amount} in all",
+    "onOff": "On or off",
+    "switch": "Switch {name} on or off",
+    "changeBudget": "Change the daily budget of {name}",
+    "state": {
+      "running": "Running",
+      "off": "Off",
+      "parentOff": "Off with its campaign or ad set",
+      "review": "In review",
+      "rejected": "Rejected, see why",
+      "problem": "Has a problem, see why"
+    },
+    "empty": "Nothing here yet",
+    "accountStopped": "Meta has stopped this ad account.",
+    "rejectedOne": "Meta rejected {name}.",
+    "rejectedMany": "Meta rejected {count} ads.",
+    "othersRun": "The other ads are running.",
+    "seeWhy": "See why",
+    "why": "What Meta says",
+    "whyUnknown": "Meta gave no reason here. Open the ad in Meta to see it.",
+    "fixInMeta": "Fix it in Meta",
+    "openMeta": "Open Meta",
+    "openWhatsapp": "Open WhatsApp settings",
+    "changesOff": "Ads can be seen here, not changed.",
+    "allow": "Allow changes",
+    "notReady": {
+      "not_connected": "Connect WhatsApp first. The same Meta access is used for your ads.",
+      "choose": "Which ad account is yours?",
+      "token": "Meta no longer accepts the access token. Connect WhatsApp again.",
+      "access": "Meta does not let the CRM see an ad account yet. In Meta, give the system user of your access token the ad account, with the right to manage campaigns.",
+      "failed": "Meta did not answer. Try again in a few minutes."
+    },
+    "turnOn": "Turn on {name}?",
+    "turnOff": "Turn off {name}?",
+    "on": "Turn on",
+    "off": "Turn off",
+    "turnOnNote": "It will spend up to {day} a day, about {month} a month.",
+    "turnOnUnknown": "Its budget is not set per day, so check in Meta what it may spend.",
+    "waitsForParent": "Its campaign or ad set is off, so it starts only when that is on too.",
+    "turnOffNote": "It stops spending. You can turn it on again any time.",
+    "budget": "Daily budget",
+    "budgetNow": "{name}, now {amount}",
+    "newBudget": "New budget in {symbol}",
+    "aMonth": "About {amount} a month.",
+    "budgetEmpty": "Write how much it may spend a day.",
+    "done": {
+      "on": "{name} is on",
+      "off": "{name} is off",
+      "budget": "{name} may now spend {amount} a day"
+    },
+    "refused": {
+      "limit": "Not changed. All ads together could then spend {total} a day, and your limit is {limit}.",
+      "changed": "Somebody changed this in Meta meanwhile. You now see the latest, please look again.",
+      "off": "Changing ads from the CRM is off. Allow it in the ad settings.",
+      "access": "Meta lets the CRM see the ads, but not change them. Give the system user of your access token the right to manage campaigns.",
+      "meta": "Meta said no: {message}",
+      "failed": "Not changed. Meta did not answer, try again."
+    },
+    "settings": {
+      "title": "Ad settings",
+      "note": "For the owner and admins.",
+      "allow": "Change ads from the CRM",
+      "allowNote": "Switch them on and off, and change the daily budget.",
+      "limit": "Most a day for all ads, in {symbol}",
+      "limitNote": "The CRM never goes over this. The ads that are on may spend {total} a day now.",
+      "failed": "Not saved. Try again."
+    }
   }
 }

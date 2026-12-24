@@ -45,6 +45,8 @@ interface MetaErrorResponse {
     error_subcode?: number
     type?: string
     fbtrace_id?: string
+    /** The Marketing API's words for a person. */
+    error_user_msg?: string
     /** WhatsApp-specific envelope — `details` is the human-readable part. */
     error_data?: { messaging_product?: string; details?: string }
   }
@@ -111,7 +113,7 @@ async function readMetaError(response: Response, fallback: string): Promise<Meta
     type: envelope?.type ?? null,
     fbtraceId: envelope?.fbtrace_id ?? null,
     httpStatus: response.status,
-    details: envelope?.error_data?.details ?? null,
+    details: envelope?.error_data?.details ?? envelope?.error_user_msg ?? null,
   })
 }
 
@@ -1510,6 +1512,8 @@ export async function sendConversionEvents(
   const data = (await response.json().catch(() => ({}))) as {
     events_received?: number
     fbtrace_id?: string
+    /** The Marketing API's words for a person. */
+    error_user_msg?: string
   }
   return {
     eventsReceived: data.events_received ?? 0,

@@ -45,6 +45,11 @@ learns which ad leads were qualified or bought.
   templates are tabs of Campaigns, the ad report is under Ads, and Pipelines
   is part of Contacts. Automations and Flows are reached from Settings. Old
   links keep working.
+- **Ads page.** Every campaign, ad set and ad with its state in Meta (running,
+  off, in review, rejected and why). The owner and admins can switch them on
+  and off and change the daily budget, up to a daily limit for all ads
+  together. Off until somebody allows it in the ad settings; needs the
+  `ads_management` right in Meta. A rejected ad is told about at once.
 - **Broadcast to a lead stage**, one or more at once.
 - **Ad report in your own columns.** Tick any lead stage (also Lost and Junk)
   and Meta's own numbers: impressions, reach, CTR, cost per chat, video,

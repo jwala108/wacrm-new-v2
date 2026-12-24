@@ -2750,7 +2750,12 @@
     "transferAskTitle": "리드 넘기기에 답이 필요합니다",
     "transferNoTitle": "리드 넘기기가 거절됐습니다",
     "hotLeadTitle": "점수가 높은 리드가 기다립니다",
-    "hotLeadBody": "{contact} (점수 {score}) 님이 15분째 기다립니다"
+    "hotLeadBody": "{contact} (점수 {score}) 님이 15분째 기다립니다",
+    "adAlert": {
+      "rejected": "Meta가 광고를 거부했습니다",
+      "rule": "확인이 필요한 광고가 있습니다",
+      "rule_off": "규칙이 광고를 껐습니다"
+    }
   },
   "Agents": {
     "title": "AI 에이전트",
@@ -4450,7 +4455,11 @@
         "handoverShared": "<b>{who}</b>님이 {member}님의 리드 {count}개를 팀에 나눴습니다",
         "shared_free": "<b>{who}</b>님이 담당자 없는 리드 {count}개를 배분했습니다",
         "rulesOn": "<b>{who}</b>님이 리드 배분 규칙을 저장했습니다 (켜짐)",
-        "rulesOff": "<b>{who}</b>님이 리드 배분 규칙을 저장했습니다 (꺼짐)"
+        "rulesOff": "<b>{who}</b>님이 리드 배분 규칙을 저장했습니다 (꺼짐)",
+        "ad_on": "<b>{who}</b>님이 광고 “{name}”을(를) 켰습니다",
+        "ad_off": "<b>{who}</b>님이 광고 “{name}”을(를) 껐습니다",
+        "ad_budget": "<b>{who}</b>님이 “{name}”의 하루 예산을 {from}에서 {to}(으)로 바꿨습니다",
+        "ad_settings": "<b>{who}</b>님이 광고 설정을 바꿨습니다"
       }
     },
     "sharing": {
@@ -4650,6 +4659,99 @@
   "Ads": {
     "title": "광고",
     "reports": "보고서",
-    "events": "Meta 이벤트"
+    "events": "Meta 이벤트",
+    "retry": "다시 시도",
+    "cancel": "취소",
+    "save": "저장",
+    "figures": "합계",
+    "spent": "지출",
+    "inPeriod": "이 기간",
+    "leads": "리드",
+    "fromAds": "광고에서",
+    "perStage": "{stage} 리드당",
+    "per": "{stage}당",
+    "target": "목표는 {amount}",
+    "noTarget": "목표 없음",
+    "noneYet": "아직 없음",
+    "show": "표시",
+    "levels": {
+      "campaign": "캠페인",
+      "adset": "광고 세트",
+      "ad": "광고"
+    },
+    "level": {
+      "campaign": "캠페인",
+      "adset": "광고 세트",
+      "ad": "광고"
+    },
+    "newAd": "Meta에서 새 광고",
+    "perDay": "하루 예산",
+    "wholeLife": "총 {amount}",
+    "onOff": "켜기/끄기",
+    "switch": "{name} 켜기 또는 끄기",
+    "changeBudget": "{name}의 하루 예산 변경",
+    "state": {
+      "running": "게재 중",
+      "off": "꺼짐",
+      "parentOff": "캠페인 또는 세트와 함께 꺼짐",
+      "review": "검토 중",
+      "rejected": "거부됨, 이유 보기",
+      "problem": "문제 있음, 이유 보기"
+    },
+    "empty": "아직 없습니다",
+    "accountStopped": "Meta가 이 광고 계정을 중지했습니다.",
+    "rejectedOne": "Meta가 {name} 광고를 거부했습니다.",
+    "rejectedMany": "Meta가 광고 {count}개를 거부했습니다.",
+    "othersRun": "다른 광고는 게재 중입니다.",
+    "seeWhy": "이유 보기",
+    "why": "Meta의 설명",
+    "whyUnknown": "Meta가 이유를 제공하지 않았습니다. Meta에서 광고를 열어 확인하세요.",
+    "fixInMeta": "Meta에서 수정",
+    "openMeta": "Meta 열기",
+    "openWhatsapp": "WhatsApp 설정 열기",
+    "changesOff": "여기서는 광고를 볼 수만 있고 변경할 수 없습니다.",
+    "allow": "변경 허용",
+    "notReady": {
+      "not_connected": "먼저 WhatsApp을 연결하세요. 광고에도 같은 Meta 액세스가 사용됩니다.",
+      "choose": "어떤 광고 계정을 사용하시나요?",
+      "token": "Meta가 액세스 토큰을 더 이상 허용하지 않습니다. WhatsApp을 다시 연결하세요.",
+      "access": "Meta가 아직 CRM에 광고 계정 접근을 허용하지 않습니다. Meta에서 토큰의 시스템 사용자에게 캠페인 관리 권한과 함께 광고 계정을 할당하세요.",
+      "failed": "Meta가 응답하지 않았습니다. 몇 분 후 다시 시도하세요."
+    },
+    "turnOn": "{name}을(를) 켤까요?",
+    "turnOff": "{name}을(를) 끌까요?",
+    "on": "켜기",
+    "off": "끄기",
+    "turnOnNote": "하루 최대 {day}, 한 달에 약 {month}를 지출합니다.",
+    "turnOnUnknown": "하루 예산이 설정되어 있지 않으니 Meta에서 지출 한도를 확인하세요.",
+    "waitsForParent": "캠페인 또는 광고 세트가 꺼져 있어 함께 켜져야 시작됩니다.",
+    "turnOffNote": "지출이 멈춥니다. 언제든 다시 켤 수 있습니다.",
+    "budget": "하루 예산",
+    "budgetNow": "{name}, 현재 {amount}",
+    "newBudget": "새 예산 ({symbol})",
+    "aMonth": "한 달에 약 {amount}.",
+    "budgetEmpty": "하루에 지출할 금액을 입력하세요.",
+    "done": {
+      "on": "{name} 켜짐",
+      "off": "{name} 꺼짐",
+      "budget": "{name}의 하루 예산은 이제 {amount}입니다"
+    },
+    "refused": {
+      "limit": "변경되지 않았습니다. 모든 광고의 하루 지출이 {total}이 되어 한도 {limit}를 넘습니다.",
+      "changed": "그 사이 Meta에서 변경되었습니다. 최신 상태를 확인하고 다시 시도하세요.",
+      "off": "CRM에서 광고 변경이 꺼져 있습니다. 광고 설정에서 허용하세요.",
+      "access": "Meta가 CRM에 광고 보기만 허용합니다. 토큰의 시스템 사용자에게 캠페인 관리 권한을 부여하세요.",
+      "meta": "Meta가 거절했습니다: {message}",
+      "failed": "변경되지 않았습니다. Meta가 응답하지 않았습니다."
+    },
+    "settings": {
+      "title": "광고 설정",
+      "note": "소유자와 관리자용입니다.",
+      "allow": "CRM에서 광고 변경",
+      "allowNote": "켜고 끄며 하루 예산을 바꿉니다.",
+      "limit": "모든 광고의 하루 최대 금액 ({symbol})",
+      "limitNote": "CRM은 이 금액을 넘지 않습니다. 현재 켜진 광고는 하루 {total}까지 지출할 수 있습니다.",
+      "failed": "저장되지 않았습니다. 다시 시도하세요."
+    }
   }
 }

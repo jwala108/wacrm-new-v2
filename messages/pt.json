@@ -2750,7 +2750,12 @@
     "transferAskTitle": "Uma transferência precisa da sua resposta",
     "transferNoTitle": "Transferência de lead recusada",
     "hotLeadTitle": "Um lead quente está esperando",
-    "hotLeadBody": "{contact} (nota {score}) espera há 15 minutos"
+    "hotLeadBody": "{contact} (nota {score}) espera há 15 minutos",
+    "adAlert": {
+      "rejected": "A Meta rejeitou um anúncio",
+      "rule": "Um anúncio precisa de atenção",
+      "rule_off": "Uma regra desligou um anúncio"
+    }
   },
   "Agents": {
     "title": "Agentes de IA",
@@ -4450,7 +4455,11 @@
         "handoverShared": "<b>{who}</b> dividiu {count, plural, one {# lead} other {# leads}} de {member} entre a equipe",
         "shared_free": "<b>{who}</b> dividiu {count, plural, one {# lead} other {# leads}} sem responsável",
         "rulesOn": "<b>{who}</b> salvou as regras de divisão (ativas)",
-        "rulesOff": "<b>{who}</b> salvou as regras de divisão (inativas)"
+        "rulesOff": "<b>{who}</b> salvou as regras de divisão (inativas)",
+        "ad_on": "<b>{who}</b> ligou o anúncio “{name}”",
+        "ad_off": "<b>{who}</b> desligou o anúncio “{name}”",
+        "ad_budget": "<b>{who}</b> mudou o orçamento diário de “{name}” de {from} para {to}",
+        "ad_settings": "<b>{who}</b> mudou as configurações de anúncios"
       }
     },
     "sharing": {
@@ -4650,6 +4659,99 @@
   "Ads": {
     "title": "Anúncios",
     "reports": "Relatórios",
-    "events": "Eventos da Meta"
+    "events": "Eventos da Meta",
+    "retry": "Tentar de novo",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "figures": "Totais",
+    "spent": "Gasto",
+    "inPeriod": "neste período",
+    "leads": "Leads",
+    "fromAds": "de anúncios",
+    "perStage": "Por lead {stage}",
+    "per": "Por {stage}",
+    "target": "sua meta é {amount}",
+    "noTarget": "sem meta",
+    "noneYet": "Nenhum ainda",
+    "show": "Mostrar",
+    "levels": {
+      "campaign": "Campanhas",
+      "adset": "Conjuntos",
+      "ad": "Anúncios"
+    },
+    "level": {
+      "campaign": "Campanha",
+      "adset": "Conjunto",
+      "ad": "Anúncio"
+    },
+    "newAd": "Novo anúncio na Meta",
+    "perDay": "Orçamento por dia",
+    "wholeLife": "{amount} no total",
+    "onOff": "Ligado ou desligado",
+    "switch": "Ligar ou desligar {name}",
+    "changeBudget": "Mudar o orçamento diário de {name}",
+    "state": {
+      "running": "Em exibição",
+      "off": "Desligado",
+      "parentOff": "Desligado com a campanha ou conjunto",
+      "review": "Em análise",
+      "rejected": "Rejeitado, ver motivo",
+      "problem": "Tem um problema, ver motivo"
+    },
+    "empty": "Nada aqui ainda",
+    "accountStopped": "A Meta parou esta conta de anúncios.",
+    "rejectedOne": "A Meta rejeitou {name}.",
+    "rejectedMany": "A Meta rejeitou {count} anúncios.",
+    "othersRun": "Os outros anúncios estão em exibição.",
+    "seeWhy": "Ver motivo",
+    "why": "O que a Meta diz",
+    "whyUnknown": "A Meta não deu motivo aqui. Abra o anúncio na Meta para ver.",
+    "fixInMeta": "Corrigir na Meta",
+    "openMeta": "Abrir a Meta",
+    "openWhatsapp": "Abrir configurações do WhatsApp",
+    "changesOff": "Aqui os anúncios podem ser vistos, não alterados.",
+    "allow": "Permitir mudanças",
+    "notReady": {
+      "not_connected": "Conecte o WhatsApp primeiro. Seus anúncios usam o mesmo acesso da Meta.",
+      "choose": "Qual é a sua conta de anúncios?",
+      "token": "A Meta não aceita mais o token de acesso. Conecte o WhatsApp de novo.",
+      "access": "A Meta ainda não deixa o CRM ver uma conta de anúncios. Na Meta, dê a conta ao usuário do sistema do seu token, com direito de gerenciar campanhas.",
+      "failed": "A Meta não respondeu. Tente de novo em alguns minutos."
+    },
+    "turnOn": "Ligar {name}?",
+    "turnOff": "Desligar {name}?",
+    "on": "Ligar",
+    "off": "Desligar",
+    "turnOnNote": "Vai gastar até {day} por dia, cerca de {month} por mês.",
+    "turnOnUnknown": "O orçamento não é por dia; veja na Meta quanto pode gastar.",
+    "waitsForParent": "A campanha ou conjunto está desligado; só começa quando ele também for ligado.",
+    "turnOffNote": "Para de gastar. Você pode ligar de novo quando quiser.",
+    "budget": "Orçamento diário",
+    "budgetNow": "{name}, agora {amount}",
+    "newBudget": "Novo orçamento em {symbol}",
+    "aMonth": "Cerca de {amount} por mês.",
+    "budgetEmpty": "Escreva quanto pode gastar por dia.",
+    "done": {
+      "on": "{name} está ligado",
+      "off": "{name} está desligado",
+      "budget": "{name} agora pode gastar {amount} por dia"
+    },
+    "refused": {
+      "limit": "Nada mudou. Todos os anúncios juntos poderiam gastar {total} por dia, e seu limite é {limit}.",
+      "changed": "Alguém mudou isso na Meta nesse meio tempo. Agora você vê o mais recente, confira de novo.",
+      "off": "Mudar anúncios pelo CRM está desligado. Permita nas configurações.",
+      "access": "A Meta deixa o CRM ver os anúncios, mas não mudar. Dê ao usuário do sistema do token o direito de gerenciar campanhas.",
+      "meta": "A Meta recusou: {message}",
+      "failed": "Nada mudou. A Meta não respondeu, tente de novo."
+    },
+    "settings": {
+      "title": "Configurações de anúncios",
+      "note": "Para o proprietário e os administradores.",
+      "allow": "Mudar anúncios pelo CRM",
+      "allowNote": "Ligar, desligar e mudar o orçamento diário.",
+      "limit": "Máximo por dia para todos os anúncios, em {symbol}",
+      "limitNote": "O CRM nunca passa disso. Os anúncios ligados podem gastar {total} por dia agora.",
+      "failed": "Não foi salvo. Tente de novo."
+    }
   }
 }

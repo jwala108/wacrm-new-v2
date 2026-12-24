@@ -146,7 +146,8 @@ interface Period {
 
 async function insights<Row>(
   accountId: string,
-  campaignIds: string[],
+  /** Null for the whole ad account. */
+  campaignIds: string[] | null,
   period: Period,
   token: string,
   params: Record<string, string>,
@@ -161,7 +162,7 @@ async function insights<Row>(
         ...params,
         time_range: JSON.stringify(period),
         filtering: JSON.stringify([
-          { field: 'campaign.id', operator: 'IN', value: campaignIds },
+          ...(campaignIds ? [{ field: 'campaign.id', operator: 'IN', value: campaignIds }] : []),
           ...(adId ? [{ field: 'ad.id', operator: 'IN', value: [adId] }] : []),
         ]),
         limit: '500',
@@ -285,4 +286,15 @@ export function addPeople(rows: PeopleRow[]): PeopleRow[] {
     else for (const k of ['spend', 'impressions', 'clicks', 'chats'] as const) s[k] += r[k]
   }
   return [...sums.values()]
+}
+
+/** Spend of every ad of the account, with the ad set and campaign it belongs to. */
+export async function getMetaSpendPerAd(accountId: string, period: Period, token: string) {
+  const rows = await insights<InsightRow>(accountId, null, period, token, {
+    level: 'ad',
+    fields: 'ad_id,ad_name,adset_id,campaign_id,spend',
+  })
+  return rows.map((r) => ({
+    adId: r.ad_id, name: r.ad_name, adsetId: r.adset_id, campaignId: r.campaign_id, spend: Number(r.spend ?? 0),
+  }))
 }
