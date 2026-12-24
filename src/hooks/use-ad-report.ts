@@ -3,30 +3,31 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { AdReport } from "@/lib/ads/report";
-import { browserTimeZone, type BoardRange } from "@/lib/dashboard/board";
+import { browserTimeZone } from "@/lib/dashboard/board";
+import type { Days } from "@/lib/dashboard/period";
 
 /** Leads, spend and names per ad for the period. `report` is null until it is there. */
-export function useAdReport(days: BoardRange) {
-  const [loaded, setLoaded] = useState<{ days: BoardRange; report: AdReport | null } | null>(null);
+export function useAdReport({ from, to }: Days) {
+  const [loaded, setLoaded] = useState<(Days & { report: AdReport | null }) | null>(null);
   const [again, setAgain] = useState(0);
 
   useEffect(() => {
     const abort = new AbortController();
-    const query = new URLSearchParams({ days: String(days), tz: browserTimeZone() });
+    const query = new URLSearchParams({ from, to, tz: browserTimeZone() });
     fetch(`/api/ads/report?${query}`, { signal: abort.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setLoaded({ days, report: (await res.json()) as AdReport });
+        setLoaded({ from, to, report: (await res.json()) as AdReport });
       })
       .catch((err) => {
         if (abort.signal.aborted) return;
         console.error("[ad report] load failed:", err);
-        setLoaded({ days, report: null });
+        setLoaded({ from, to, report: null });
       });
     return () => abort.abort();
-  }, [days, again]);
+  }, [from, to, again]);
 
-  const current = loaded?.days === days ? loaded : null;
+  const current = loaded?.from === from && loaded.to === to ? loaded : null;
   return {
     report: current?.report ?? null,
     failed: current !== null && current.report === null,

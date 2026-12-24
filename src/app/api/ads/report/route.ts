@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 
-import { getMetaAds, getMetaAdSpend, type MetaAd, type MetaAdSpend } from '@/lib/ads/meta-ads'
+import { getMetaAds, getMetaAdSpend, getMetaTimeZone, type MetaAd, type MetaAdSpend } from '@/lib/ads/meta-ads'
 import { buildAds, type AdLeads, type AdReport, type SpendState } from '@/lib/ads/report'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
@@ -27,15 +27,16 @@ export async function GET(request: Request) {
     if (!limit.success) return rateLimitResponse(limit)
 
     const params = new URL(request.url).searchParams
-    const { data, error } = await supabase.rpc('ad_leads', {
-      p_days: Number(params.get('days')),
-      p_tz: params.get('tz') ?? 'UTC',
-    })
+    const from = params.get('from') ?? ''
+    const to = params.get('to') ?? ''
+    const tz = params.get('tz') ?? 'UTC'
+    const countLeads = (p_tz: string) => supabase.rpc('ad_leads', { p_from: from, p_to: to, p_tz })
+    const { data, error } = await countLeads(tz)
     if (error) {
       console.error('[ads/report] ad_leads failed:', error.message)
-      return NextResponse.json({ error: 'Could not load the report' }, { status: error.code === '22023' ? 400 : 500 })
+      return NextResponse.json({ error: 'Could not load the report' }, { status: error.code?.startsWith('22') ? 400 : 500 })
     }
-    const counted = data as AdLeads
+    let counted = data as AdLeads
 
     const reply = (spend: SpendState, known: MetaAd[] = [], spent: MetaAdSpend[] | null = null) =>
       NextResponse.json({
@@ -67,13 +68,21 @@ export async function GET(request: Request) {
       for (const ad of known) {
         campaigns.set(ad.accountId, (campaigns.get(ad.accountId) ?? new Set()).add(ad.campaign.id))
       }
-      const spent = (
-        await Promise.all(
+      const [spends, zones] = await Promise.all([
+        Promise.all(
           [...campaigns].map(([account, of]) =>
-            getMetaAdSpend(account, [...of].sort(), { since: counted.since, until: counted.until }, token),
+            getMetaAdSpend(account, [...of].sort(), { since: from, until: to }, token),
           ),
-        )
-      ).flat()
+        ),
+        Promise.all([...campaigns.keys()].map((account) => getMetaTimeZone(account, token))),
+      ])
+      const spent = spends.flat()
+      // Meta's days are the ad account's days, so the leads are counted in the same.
+      const zone = new Set(zones).size === 1 ? zones[0] : null
+      if (zone && zone !== tz) {
+        const again = await countLeads(zone)
+        if (again.data) counted = again.data as AdLeads
+      }
       if (new Set(spent.map((ad) => ad.currency)).size > 1) return reply('mixed', known)
       // An old ad Meta forgot does not matter while it brings nobody.
       const names = new Set(known.map((ad) => ad.id))

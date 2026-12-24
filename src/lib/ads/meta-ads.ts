@@ -77,6 +77,16 @@ export async function getMetaAds(
   return { ads, error }
 }
 
+/** The zone Meta counts the account's days in. Null when it does not say. */
+export async function getMetaTimeZone(accountId: string, token: string): Promise<string | null> {
+  try {
+    const account = await get<{ timezone_name?: string }>(`act_${accountId}`, { fields: 'timezone_name' }, token, DAY)
+    return account.timezone_name ?? null
+  } catch {
+    return null
+  }
+}
+
 /** What every ad of these campaigns cost, also the ads that brought nobody. */
 export async function getMetaAdSpend(
   accountId: string,

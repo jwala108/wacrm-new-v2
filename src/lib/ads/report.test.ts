@@ -15,8 +15,6 @@ const lead = (id: string, reached: number[], won = 0, lost = 0) => ({
   id, headline: `headline ${id}`, body: null, leads: reached[0], won, lost, reached,
 })
 const counted = (...ads: AdLeads['ads']): AdLeads => ({
-  since: '2026-12-18',
-  until: '2026-12-24',
   onlyOwn: false,
   stages: [
     { id: 's1', name: 'Enquiry', target: 180 },

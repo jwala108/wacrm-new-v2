@@ -89,11 +89,19 @@
       "allGood": "모두 정상 작동 중",
       "problems": "{count, plural, =1 {문제 1건} other {문제 #건}}",
       "range": {
-        "label": "기간",
-        "1": "오늘",
-        "7": "7일",
-        "30": "30일",
-        "90": "90일"
+        "label": "날짜",
+        "today": "오늘",
+        "yesterday": "어제",
+        "last7": "최근 7일",
+        "last14": "최근 14일",
+        "last30": "최근 30일",
+        "last90": "최근 90일",
+        "thisWeek": "이번 주",
+        "lastWeek": "지난주",
+        "thisMonth": "이번 달",
+        "lastMonth": "지난달",
+        "custom": "직접 선택",
+        "apply": "적용"
       },
       "status": {
         "label": "모두 작동하고 있나요",

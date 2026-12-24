@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { AdsCard } from '@/components/dashboard/ads-card'
 import { FunnelCard } from '@/components/dashboard/funnel-card'
 import { NeedsCard } from '@/components/dashboard/needs-card'
-import { RangeTabs, useRange } from '@/components/dashboard/range-tabs'
+import { PeriodPicker, usePeriod } from '@/components/dashboard/period-picker'
 import { SetupChecklist } from '@/components/dashboard/setup-checklist'
 import { Skeleton } from '@/components/dashboard/skeleton'
 import { ScoreCard } from '@/components/dashboard/score-card'
@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAuth } from '@/hooks/use-auth'
 import { useRealtime } from '@/hooks/use-realtime'
-import { boardHealth, browserTimeZone, loadBoard, type Board, type BoardRange } from '@/lib/dashboard/board'
+import { boardHealth, browserTimeZone, loadBoard, type Board } from '@/lib/dashboard/board'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import type { PhoneHealth } from '@/lib/whatsapp/phone-health'
@@ -37,7 +37,8 @@ export default function DashboardPage() {
 
 function Dashboard() {
   const t = useTranslations('Dashboard.board')
-  const range = useRange()
+  const period = usePeriod()
+  const { from, to } = period
   const { defaultCurrency } = useAuth()
 
   const [loaded, setLoaded] = useState<Board | null>(null)
@@ -47,9 +48,9 @@ function Dashboard() {
   const latest = useRef(0)
   const debounce = useRef<number | null>(null)
 
-  const refresh = useCallback((days: BoardRange) => {
+  const refresh = useCallback((from: string, to: string) => {
     const mine = ++latest.current
-    loadBoard(createClient(), days, browserTimeZone())
+    loadBoard(createClient(), { from, to }, browserTimeZone())
       .then((board) => {
         if (mine !== latest.current) return
         setLoaded(board)
@@ -71,12 +72,12 @@ function Dashboard() {
   }, [])
 
   useEffect(() => {
-    refresh(range)
+    refresh(from, to)
     const tick = window.setInterval(() => {
-      if (document.visibilityState === 'visible') refresh(range)
+      if (document.visibilityState === 'visible') refresh(from, to)
     }, POLL_MS)
     return () => window.clearInterval(tick)
-  }, [range, refresh])
+  }, [from, to, refresh])
 
   useEffect(
     () => () => {
@@ -87,17 +88,17 @@ function Dashboard() {
 
   const soon = useCallback(() => {
     if (debounce.current) window.clearTimeout(debounce.current)
-    debounce.current = window.setTimeout(() => refresh(range), REALTIME_DEBOUNCE_MS)
-  }, [range, refresh])
+    debounce.current = window.setTimeout(() => refresh(from, to), REALTIME_DEBOUNCE_MS)
+  }, [from, to, refresh])
   useRealtime({ channelName: 'dashboard-board', onMessageEvent: soon, onConversationEvent: soon })
 
-  const board = loaded?.days === range ? loaded : null
+  const board = loaded?.from === from && loaded.to === to ? loaded : null
 
   if (failed && !board) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border py-16 text-center">
         <p className="text-sm text-muted-foreground">{t('loadFailed')}</p>
-        <Button variant="outline" size="sm" onClick={() => refresh(range)}>
+        <Button variant="outline" size="sm" onClick={() => refresh(from, to)}>
           {t('retry')}
         </Button>
       </div>
@@ -127,7 +128,7 @@ function Dashboard() {
         ) : (
           <Skeleton className="h-7 w-44 rounded-full" />
         )}
-        <RangeTabs />
+        <PeriodPicker />
       </div>
       {board && health ? (
         <>
@@ -146,7 +147,7 @@ function Dashboard() {
             <ScoreCard results={board.scoreResults} />
             <PlanCard plan={board.plan} />
           </div>
-          <AdsCard days={range} />
+          <AdsCard period={period} />
         </>
       ) : (
         <div className="grid gap-3.5 lg:grid-cols-3" aria-hidden>

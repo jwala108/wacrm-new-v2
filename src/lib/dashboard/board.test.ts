@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   boardHealth,
   localDate,
-  parseRange,
   setupSteps,
   splitDuration,
   type BoardSetup,
@@ -25,12 +24,6 @@ const setup = (over: Partial<BoardSetup> = {}): BoardSetup => ({
   memberCount: 1,
   hasConversations: false,
   ...over,
-})
-
-describe('parseRange', () => {
-  it('takes only the ranges on offer', () => {
-    expect(['1', '30', '365', 'x', null].map(parseRange)).toEqual([1, 30, 7, 7, 7])
-  })
 })
 
 describe('boardHealth', () => {

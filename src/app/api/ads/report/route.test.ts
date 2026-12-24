@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
+  rpc: vi.fn(),
   leads: {} as Record<string, unknown>,
   config: { access_token: 'enc' } as { access_token: string } | null,
 }))
@@ -10,7 +11,7 @@ vi.mock('@/lib/auth/account', () => ({
     userId: 'u1',
     accountId: 'acc-1',
     supabase: {
-      rpc: async () => ({ data: h.leads, error: null }),
+      rpc: h.rpc,
       from: () => {
         const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: h.config }) }
         return chain
@@ -35,17 +36,18 @@ const refuse = (code: number) => Response.json({ error: { message: 'no', code } 
 
 const meta = vi.fn<(url: URL) => Response>()
 const call = async () => {
-  const res = await GET(new Request('http://x/api/ads/report?days=7&tz=Asia/Kolkata'))
+  const res = await GET(new Request('http://x/api/ads/report?from=2026-12-18&to=2026-12-24&tz=Asia/Kolkata'))
   return { status: res.status, body: await res.json() }
 }
 
 beforeEach(() => {
   h.config = { access_token: 'enc' }
   h.leads = {
-    since: '2026-12-18', until: '2026-12-24', onlyOwn: false,
+    onlyOwn: false,
     stages: [{ id: 's1', name: 'Enquiry', target: 180 }, { id: 's2', name: 'Converted', target: null }],
     ads: [ad('11')],
   }
+  h.rpc.mockReset().mockImplementation(async () => ({ data: h.leads, error: null }))
   meta.mockReset()
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     expect(new Headers(init.headers).get('authorization')).toBe('Bearer secret-token')
@@ -59,6 +61,7 @@ describe('GET /api/ads/report', () => {
   it('adds names and spend from Meta, over all pages', async () => {
     meta.mockImplementation((url) => {
       if (url.pathname.endsWith('/11')) return Response.json(node('11'))
+      if (url.pathname.endsWith('/act_9')) return Response.json({ timezone_name: 'Asia/Kolkata' })
       expect(url.pathname).toMatch(/\/act_9\/insights$/)
       expect(JSON.parse(url.searchParams.get('time_range')!)).toEqual({ since: '2026-12-18', until: '2026-12-24' })
       expect(url.searchParams.get('filtering')).toContain('"c9"')
@@ -72,6 +75,27 @@ describe('GET /api/ads/report', () => {
       ['11', 'ad 11', 720.5],
       ['12', 'ad 12', 50],
     ])
+    expect(h.rpc).toHaveBeenCalledOnce()
+  })
+
+  it("counts the leads in the ad account's days", async () => {
+    h.rpc.mockImplementation(async (_, args: { p_tz: string }) => ({
+      data: args.p_tz === 'America/New_York' ? { ...h.leads, ads: [{ ...ad('11'), leads: 9 }] } : h.leads,
+      error: null,
+    }))
+    meta.mockImplementation((url) =>
+      url.pathname.endsWith('/11') ? Response.json(node('11'))
+      : url.pathname.endsWith('/insights') ? Response.json({ data: [spend('11', '100')] })
+      : Response.json({ timezone_name: 'America/New_York' }))
+    expect((await call()).body.ads[0]).toMatchObject({ leads: 9, spend: 100 })
+    expect(h.rpc).toHaveBeenLastCalledWith('ad_leads', {
+      p_from: '2026-12-18', p_to: '2026-12-24', p_tz: 'America/New_York',
+    })
+  })
+
+  it('refuses dates that are none', async () => {
+    h.rpc.mockResolvedValue({ data: null, error: { code: '22007', message: 'invalid input syntax for type date' } })
+    expect((await call()).status).toBe(400)
   })
 
   it.each([[190, 'token'], [200, 'access'], [100, 'access'], [2, 'failed']])(
