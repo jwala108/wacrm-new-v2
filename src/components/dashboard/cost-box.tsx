@@ -36,8 +36,9 @@ export function CostBox({
   const [draft, setDraft] = useState(saved)
 
   async function save() {
-    const next = Number(draft) > 0 ? Number(draft) : null
-    if (next === target) return setDraft(saved)
+    const next = draft === '' ? null : Number(draft)
+    // A typo such as "1.2.3" must not wipe the target.
+    if (next === target || (next !== null && !(next > 0))) return setDraft(saved)
     if (!(await onTarget(next))) setDraft(saved)
   }
 

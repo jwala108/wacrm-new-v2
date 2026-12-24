@@ -136,7 +136,6 @@ function Report({ report }: { report: AdReport }) {
 
   const rows = reportRows(ads, view)
   const compared = view === 'all' ? rows.filter((r) => r.kind === 'ad') : rows
-  // The last stage is the sale: that is what an ad is judged by.
   const cheapest = cheapestKey(compared, one >= 0 ? one : Math.min(COLUMNS, stages.length) - 1)
   const shown = rows.filter((r) => !r.parents.some((p) => shut.includes(p)))
   const most = Math.max(...rows.map((r) => r.leads), 1)

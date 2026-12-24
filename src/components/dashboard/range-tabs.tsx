@@ -1,6 +1,5 @@
 'use client'
 
-import { useCallback } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
@@ -18,12 +17,8 @@ export function RangeTabs() {
   const router = useRouter()
   const pathname = usePathname()
   const range = useRange()
-  const change = useCallback(
-    (value: string) => router.replace(`${pathname}?range=${value}`, { scroll: false }),
-    [router, pathname],
-  )
   return (
-    <Tabs value={String(range)} onValueChange={change}>
+    <Tabs value={String(range)} onValueChange={(value) => router.replace(`${pathname}?range=${value}`, { scroll: false })}>
       <TabsList aria-label={t('label')}>
         {BOARD_RANGES.map((r) => (
           <TabsTrigger key={r} value={String(r)} className="px-2.5 text-xs">
