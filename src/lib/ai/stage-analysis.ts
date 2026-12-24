@@ -1,6 +1,9 @@
 import { callProvider } from './generate'
+import { isRealQuote, parseJsonObject } from './quotes'
 import type { AiUsage, ChatMessage, ProviderConfig } from './types'
 import type { LeadStage, StageWithRule } from './stage-rules'
+
+export { isRealQuote, normalizeQuote, parseJsonObject } from './quotes'
 
 // ============================================================
 // Reading a chat: what the customer came for, and which lead stage rule
@@ -31,37 +34,6 @@ export interface ChatAnalysis {
 
 const ANALYSIS_MAX_TOKENS = 3000
 const SECOND_CHECK_MAX_TOKENS = 1500
-
-/** Lowercase words only, so punctuation and spacing never decide a match. */
-export function normalizeQuote(text: string): string {
-  return text
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
-    .trim()
-}
-
-/** True when `quote` really appears inside one customer message. */
-export function isRealQuote(quote: string, messages: ChatMessage[]): boolean {
-  const wanted = normalizeQuote(quote)
-  if (!wanted) return false
-  return messages.some(
-    (m) => m.role === 'user' && ` ${normalizeQuote(m.content)} `.includes(` ${wanted} `)
-  )
-}
-
-/** The JSON object in a model answer, tolerant of code fences and chatter. */
-export function parseJsonObject(raw: string): Record<string, unknown> | null {
-  const start = raw.indexOf('{')
-  const end = raw.lastIndexOf('}')
-  if (start < 0 || end <= start) return null
-  try {
-    const value = JSON.parse(raw.slice(start, end + 1))
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : null
-  } catch {
-    return null
-  }
-}
 
 function transcript(messages: ChatMessage[]): string {
   return messages

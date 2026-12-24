@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { ChevronLeft } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import type { ScoreSettings } from '@/lib/ai/lead-score';
 import type { AiProvider } from '@/lib/ai/types';
 import type { StageMode } from '@/lib/ai/stage-rules';
 import type { KnowledgeSection } from '@/lib/ai/sections';
@@ -58,6 +59,7 @@ export interface AgentSetupData {
   config: AgentConfig;
   sections: KnowledgeSection[];
   stages: StagesData;
+  score: ScoreSettings;
 }
 
 /** What every Setup screen gets. */

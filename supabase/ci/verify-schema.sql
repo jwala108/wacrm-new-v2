@@ -322,7 +322,7 @@ BEGIN
   IF has_function_privilege('anon', 'public.search_messages(text,integer)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon can search messages — migration 087 grants are wrong';
   END IF;
-  IF (SELECT COUNT(*) FROM cron.job WHERE jobname LIKE 'wacrm-%') <> 2 THEN
+  IF (SELECT COUNT(*) FROM cron.job WHERE jobname IN ('wacrm-timer', 'wacrm-daily-cleanup')) <> 2 THEN
     RAISE EXCEPTION 'the timer jobs are missing — migration 088 did not apply';
   END IF;
 
@@ -335,6 +335,13 @@ BEGIN
      OR has_function_privilege('anon', 'public.inbox_rows()', 'EXECUTE')
      OR has_function_privilege('anon', 'public.save_call(uuid,boolean,text,text,timestamptz,uuid[],jsonb)', 'EXECUTE') THEN
     RAISE EXCEPTION 'the inbox list functions are missing or open to anon — migration 090 did not apply';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'wacrm-lead-score')
+     OR has_table_privilege('authenticated', 'public.lead_scores', 'SELECT')
+     OR has_function_privilege('authenticated', 'public.lead_scores_now(uuid,uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.set_lead_score(uuid,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'the lead score timer is missing or scores are open to everyone — migration 095 did not apply';
   END IF;
 
   RAISE NOTICE 'schema verification passed';

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationsAccountFilter } from "@/lib/notifications/unread-count";
 import type { Notification } from "@/types";
-import { AlarmClock, ArrowLeftRight, Bell, BotOff, CalendarClock, ClipboardList, CheckCheck, Hand, Loader2, UserPlus } from "lucide-react";
+import { AlarmClock, ArrowLeftRight, Bell, BotOff, CalendarClock, ClipboardList, CheckCheck, Flame, Hand, Loader2, UserPlus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   drip_problem: AlarmClock,
   lead_given: ArrowLeftRight,
   lead_waiting: AlarmClock,
+  hot_lead: Flame,
   lead_transfer_ask: ArrowLeftRight,
   lead_transfer_no: ArrowLeftRight,
 };

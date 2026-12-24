@@ -9,12 +9,14 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { canEditSettings } from '@/lib/auth/roles';
 import { invalidateAiAccountStatus } from '@/lib/ai/account-status-cache';
+import type { ScoreSettings } from '@/lib/ai/lead-score';
 import type { KnowledgeSection } from '@/lib/ai/sections';
 
 import { ConnectionPanel } from './connection-panel';
 import { FirstVisit } from './first-visit';
 import { HandoverPanel } from './handover-panel';
 import { KnowledgePanel } from './knowledge-panel';
+import { ScorePanel } from './score-panel';
 import { SetupHome } from './setup-home';
 import { StagesPanel } from './stages-panel';
 import { TalksPanel } from './talks-panel';
@@ -28,7 +30,7 @@ import {
 } from './shared';
 
 export type SetupView =
-  'home' | 'knowledge' | 'talks' | 'stages' | 'handover' | 'connection';
+  'home' | 'knowledge' | 'talks' | 'stages' | 'score' | 'handover' | 'connection';
 
 /** The Setup tab: one overview, one screen per feature. */
 export function AgentSetup({ onTest }: { onTest: () => void }) {
@@ -42,12 +44,13 @@ export function AgentSetup({ onTest }: { onTest: () => void }) {
 
   const reload = useCallback(async () => {
     try {
-      const [config, knowledge, stages] = await Promise.all([
+      const [config, knowledge, stages, score] = await Promise.all([
         api<AgentConfig>('/api/ai/config'),
         api<{ sections: KnowledgeSection[] }>('/api/ai/knowledge'),
         api<StagesData>('/api/ai/lead-stages'),
+        api<ScoreSettings>('/api/ai/lead-score'),
       ]);
-      setData({ config, sections: knowledge.sections, stages });
+      setData({ config, sections: knowledge.sections, stages, score });
       setFailed(false);
       invalidateAiAccountStatus();
     } catch (err) {
@@ -86,6 +89,8 @@ export function AgentSetup({ onTest }: { onTest: () => void }) {
       return <TalksPanel {...panel} onTest={onTest} />;
     case 'stages':
       return <StagesPanel {...panel} canDecide={accountRole !== 'viewer'} />;
+    case 'score':
+      return <ScorePanel {...panel} />;
     case 'handover':
       return <HandoverPanel {...panel} />;
     case 'connection':

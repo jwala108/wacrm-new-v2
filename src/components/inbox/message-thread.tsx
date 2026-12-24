@@ -68,6 +68,7 @@ import {
   withBusinessReaction,
 } from "@/lib/inbox/business-reaction";
 import { toast } from "sonner";
+import { ChatLeadScore } from "@/components/leads/lead-score";
 import { CallButton } from "@/components/inbox/call-button";
 import { RowStatusText } from "@/components/inbox/row-status-text";
 import { useCan } from "@/hooks/use-can";
@@ -1111,6 +1112,7 @@ export function MessageThread({
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">
+          <ChatLeadScore contactId={contact.id} canEdit={canSend} changed={messages.length} />
           <CallButton
             contact={contact}
             name={displayName}
