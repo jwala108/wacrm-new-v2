@@ -91,6 +91,9 @@ export async function POST(request: Request, { params }: Params) {
       .update(update)
       .eq('id', conversationId)
       .eq('account_id', accountId)
+    if (upErr?.code === '42501') {
+      return NextResponse.json({ error: t('ai.withSomeoneElse') }, { status: 403 })
+    }
     if (upErr) {
       console.error('[ai/autoreply] update error:', upErr)
       return NextResponse.json(

@@ -29,7 +29,8 @@ export default function DripCampaignsPage() {
   const tGate = useTranslations("GatedButton");
   const router = useRouter();
   const { accountId } = useAuth();
-  const canEdit = useCan("send-messages");
+  const canEdit = useCan("campaigns");
+  const canAnswer = useCan("send-messages");
   const { setup, failed, reload } = useFollowUpSetup();
   const [creating, setCreating] = useState(false);
   const [standsStill, setStandsStill] = useState(false);
@@ -127,7 +128,7 @@ export default function DripCampaignsPage() {
             </Link>
           ))}
           <DayMessage setup={setup} canEdit={canEdit} onSaved={reload} />
-          <NeedsYou setup={setup} canEdit={canEdit} />
+          <NeedsYou setup={setup} canEdit={canAnswer} />
           <StoppedPeople />
         </>
       )}

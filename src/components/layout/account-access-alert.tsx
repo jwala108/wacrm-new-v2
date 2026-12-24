@@ -34,7 +34,8 @@ export function AccountAccessAlert() {
   if (
     accountStatus === "loading" ||
     accountStatus === "ready" ||
-    accountStatus === "blocked"
+    accountStatus === "blocked" ||
+    accountStatus === "member_blocked"
   ) {
     return null;
   }

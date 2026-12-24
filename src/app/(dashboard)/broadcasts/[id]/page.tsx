@@ -44,6 +44,7 @@ import {
 import { isBroadcastDeliveryInFlight } from '@/lib/whatsapp/broadcast-delivery-lease';
 import { BroadcastScheduleCard } from '@/components/broadcasts/broadcast-schedule-card';
 import { useTranslations } from 'next-intl';
+import { useCan } from '@/hooks/use-can';
 
 interface StatCardProps {
   label: string;
@@ -165,6 +166,7 @@ export default function BroadcastDetailPage() {
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const canChange = useCan('campaigns');
   const [deliveryInFlight, setDeliveryInFlight] = useState(false);
   const [resumingScope, setResumingScope] = useState<
     'pending' | 'failed' | null
@@ -415,7 +417,7 @@ export default function BroadcastDetailPage() {
           <Button
             variant="outline"
             size="sm"
-            disabled={broadcast.status === 'sending'}
+            disabled={broadcast.status === 'sending' || !canChange}
             onClick={() => setConfirmDelete(true)}
             title={
               broadcast.status === 'sending'
@@ -452,7 +454,7 @@ export default function BroadcastDetailPage() {
               <Button
                 size="sm"
                 onClick={() => handleResume('pending')}
-                disabled={resumingScope !== null}
+                disabled={resumingScope !== null || !canChange}
               >
                 {resumingScope === 'pending' ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -467,7 +469,7 @@ export default function BroadcastDetailPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => handleResume('failed')}
-                disabled={resumingScope !== null}
+                disabled={resumingScope !== null || !canChange}
                 className="border-border text-muted-foreground hover:bg-muted"
               >
                 {resumingScope === 'failed' ? (

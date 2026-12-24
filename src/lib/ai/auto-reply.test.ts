@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({
     conv: null as Record<string, unknown> | null,
     autoResponders: [] as { id: string }[],
     claim: true as boolean,
+    handOver: { user: null, waits: false } as { user: string | null; waits: boolean },
     pauseWins: true as boolean,
     updatePayload: null as Record<string, unknown> | null,
     updates: [] as { payload: Record<string, unknown>; isNull: string[] }[],
@@ -113,6 +114,9 @@ vi.mock('./admin-client', () => ({
     },
     rpc: (name: string, args: unknown) => {
       h.state.rpcCalls.push({ name, args })
+      if (name === 'hand_over_lead') {
+        return Promise.resolve({ data: h.state.handOver, error: null })
+      }
       return Promise.resolve({ data: h.state.claim, error: null })
     },
   }),
@@ -157,6 +161,7 @@ beforeEach(() => {
     ai_reply_count: 0,
   }
   h.state.autoResponders = []
+  h.state.handOver = { user: null, waits: false }
   h.state.claim = true
   h.state.pauseWins = true
   h.state.updatePayload = null
@@ -406,13 +411,12 @@ describe('dispatchInboundToAiReply — handoff', () => {
     expect(h.state.updatePayload).not.toHaveProperty('assigned_agent_id')
   })
 
-  it('still assigns the chat when the handover message fails', async () => {
+  it('still hands the chat over when the handover message fails', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }))
     h.generateReply.mockResolvedValue({ text: '', handoff: true })
     h.engineSendText.mockRejectedValue(new Error('Meta is down'))
     await dispatchInboundToAiReply(ARGS)
-    expect(h.state.updatePayload).toMatchObject({ assigned_agent_id: 'agent-7' })
+    expect(h.state.rpcCalls.map((c) => c.name)).toEqual(['hand_over_lead'])
     error.mockRestore()
   })
 
@@ -423,35 +427,24 @@ describe('dispatchInboundToAiReply — handoff', () => {
     expect(h.engineSendText).toHaveBeenCalledWith(
       expect.objectContaining({ text: READY_MADE_HANDOFF_MESSAGE }),
     )
-    expect(h.state.rpcCalls).toHaveLength(0)
+    expect(h.state.rpcCalls.map((c) => c.name)).toEqual(['hand_over_lead'])
     expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
     expect(h.state.updatePayload?.ai_handoff_summary).toContain(
       'AI agent handed off',
     )
-    // No handoff target configured → conversation left unassigned.
+  })
+
+  it('leaves it to the database who gets the chat, with the chosen person as a fallback', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }))
+    h.generateReply.mockResolvedValue({ text: '', handoff: true })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.rpcCalls).toEqual([
+      {
+        name: 'hand_over_lead',
+        args: { p_contact_id: 'contact-1', p_conversation_id: 'conv-1', p_fallback: 'agent-7' },
+      },
+    ])
     expect(h.state.updatePayload).not.toHaveProperty('assigned_agent_id')
-  })
-
-  it('routes to the configured handoff agent on handoff', async () => {
-    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }))
-    h.generateReply.mockResolvedValue({ text: '', handoff: true })
-    await dispatchInboundToAiReply(ARGS)
-    expect(h.state.updatePayload).toMatchObject({
-      ai_autoreply_disabled: true,
-      assigned_agent_id: 'agent-7',
-    })
-  })
-
-  it('assigns the handoff agent only while the thread is still unassigned', async () => {
-    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }))
-    h.generateReply.mockResolvedValue({ text: '', handoff: true })
-    await dispatchInboundToAiReply(ARGS)
-    const pause = h.state.updates.find((u) => 'ai_autoreply_disabled' in u.payload)
-    const assign = h.state.updates.find((u) => 'assigned_agent_id' in u.payload)
-    expect(pause?.payload).not.toHaveProperty('assigned_agent_id')
-    expect(pause?.isNull).toEqual(['assigned_agent_id'])
-    expect(assign?.payload).toEqual({ assigned_agent_id: 'agent-7' })
-    expect(assign?.isNull).toEqual(['assigned_agent_id'])
   })
 })
 
@@ -541,7 +534,7 @@ describe('dispatchInboundToAiReply — handover notification', () => {
     h.generateReply.mockResolvedValue({ text: '', handoff: true, unanswered: [] })
   })
 
-  it('notifies the owners and admins when nobody is chosen', async () => {
+  it('notifies the owners and admins when nobody gets it', async () => {
     await dispatchInboundToAiReply(ARGS)
     expect(h.notifyTeam).toHaveBeenCalledWith(
       expect.anything(),
@@ -549,8 +542,11 @@ describe('dispatchInboundToAiReply — handover notification', () => {
     )
   })
 
-  it('leaves it to the assignment when someone is chosen', async () => {
-    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-9' }))
+  it.each([
+    ['a person got it', { user: 'agent-9', waits: false }],
+    ['it waits for the morning', { user: null, waits: true }],
+  ])('stays quiet when %s', async (_name, result) => {
+    h.state.handOver = result
     await dispatchInboundToAiReply(ARGS)
     expect(h.notifyTeam).not.toHaveBeenCalled()
   })

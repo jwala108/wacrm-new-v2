@@ -17,6 +17,26 @@ learns which ad leads were qualified or bought.
 > **Migration required:** apply `supabase/migrations/075_capi_click_window.sql`
 > after 074 (remembers when the ad click behind each event happened).
 
+> **Migration required:** apply `supabase/migrations/093_team_members.sql`
+> after 092, before deploying this version. The app and the migration belong
+> together: `set_contact_owner()` is replaced by `transfer_leads()`.
+
+### Added
+
+- **Settings, Team members, rebuilt.** Switches per member (all leads,
+  transfer, campaigns, automations, delete deals, export), block and unblock
+  with a handover of leads, password reset, a 30-day report, invites for one
+  email, ownership transfer, and an activity log. Members are blocked, no
+  longer removed. Existing agents and viewers keep the rights they had.
+- **Lead sharing.** New leads can go to a person by rules, all of which can
+  be changed. Off until an admin turns it on.
+- **Transfer lead** with a reason, and a history of who handled each lead.
+  The history starts with this migration.
+
+### Changed
+
+- **The app opens in light mode.** Dark stays available by hand.
+
 ### Changed
 
 - **Default Graph API version is now `v27.0`** (was `v21.0`, which Meta

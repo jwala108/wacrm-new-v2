@@ -21,7 +21,7 @@ export function BroadcastScheduleCard({
 }) {
   const t = useTranslations('Broadcasts.schedule');
   const locale = useLocale();
-  const canSend = useCan('send-messages');
+  const canSend = useCan('campaigns');
   const [editing, setEditing] = useState(false);
   const [at, setAt] = useState('');
   const [busy, setBusy] = useState(false);

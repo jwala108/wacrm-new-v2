@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { toPeekResult } from "@/lib/auth/peek-result";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,6 +83,23 @@ function InviteSignupForm({ inviteToken }: { inviteToken: string }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const supabase = createClient();
+  // The invite is for one email; the person cannot use another.
+  const [invitedEmail, setInvitedEmail] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/invitations/${encodeURIComponent(inviteToken)}/peek`, { cache: "no-store" })
+      .then(async (res) => toPeekResult(res.status, await res.json().catch(() => null)))
+      .then((peek) => {
+        if (cancelled || !peek.ok || !peek.email) return;
+        setInvitedEmail(peek.email);
+        setEmail(peek.email);
+      })
+      // The form still works; the server checks the email.
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [inviteToken]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,6 +202,7 @@ function InviteSignupForm({ inviteToken }: { inviteToken: string }) {
                 type="email"
                 placeholder={t("emailPlaceholder")}
                 value={email}
+                readOnly={invitedEmail !== null}
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className="border-border bg-muted text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"

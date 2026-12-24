@@ -17,6 +17,8 @@ export interface Profile {
   full_name: string;
   email: string;
   avatar_url?: string;
+  /** Set while an admin has blocked this member. */
+  blocked_at?: string | null;
   /**
    * Legacy free-form role column from migration 001. Never read
    * by the app since 017_account_sharing.sql introduced the typed
@@ -76,6 +78,8 @@ export interface AccountMember {
   avatar_url: string | null;
   role: AccountRole;
   joined_at: string;
+  /** Cannot sign in; nothing new goes to them. */
+  blocked: boolean;
 }
 
 /**
@@ -231,7 +235,13 @@ export type NotificationType =
   | 'task_due'
   | 'task_assigned'
   | 'needs_you'
-  | 'drip_problem';
+  | 'drip_problem'
+  /** `body`: the lead and the reason; for several at once, how many. */
+  | 'lead_given'
+  /** `body`: minutes the customer has been waiting. */
+  | 'lead_waiting'
+  | 'lead_transfer_ask'
+  | 'lead_transfer_no';
 
 export interface Notification {
   id: string;

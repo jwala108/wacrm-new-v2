@@ -4,6 +4,7 @@ import { Suspense, useState, useCallback, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
+import { onLeadChanged } from "@/lib/leads/transfer";
 import {
   CONVERSATION_SELECT,
   normalizeConversation,
@@ -572,6 +573,27 @@ function InboxPageInner() {
     autoSelectedForDeepLinkRef.current = null;
     router.replace("/inbox", { scroll: false });
   }, [router]);
+
+  // A lead went to someone else: the list may have one chat less.
+  useEffect(() => onLeadChanged(() => setResyncToken((n) => n + 1)), []);
+
+  // An agent who sees only their own leads loses the open chat with the lead.
+  const activeId = activeConversation?.id;
+  useEffect(() => {
+    if (!activeId || resyncToken === 0) return;
+    let cancelled = false;
+    void createClient()
+      .from("conversations")
+      .select("id")
+      .eq("id", activeId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!cancelled && !error && !data) handleCloseConversation();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeId, resyncToken, handleCloseConversation]);
 
 
   const handleMessagesLoaded = useCallback(

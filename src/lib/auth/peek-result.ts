@@ -2,6 +2,8 @@ export interface PeekOk {
   ok: true;
   account_name: string;
   role: 'admin' | 'agent' | 'viewer';
+  /** Only this email can use the link. Null on links made before that rule. */
+  email: string | null;
   expires_at: string;
 }
 

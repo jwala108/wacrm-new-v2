@@ -14,6 +14,7 @@ import { unsubscribeFromPush } from "@/lib/push/client";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import type { Permissions } from "@/lib/auth/permissions";
 import {
   canEditSettings as canEditSettingsFor,
   canManageMembers as canManageMembersFor,
@@ -36,6 +37,7 @@ interface Profile {
   beta_features: string[];
   account_id: string | null;
   account_role: AccountRole | null;
+  permissions: Permissions;
 }
 
 interface AccountSummary {
@@ -69,7 +71,9 @@ export type AccountStatus =
    * (`current_account_blocked()`, migration 077). RLS denies everything,
    * so the dashboard shell renders a full-page notice instead of the app.
    */
-  | "blocked";
+  | "blocked"
+  /** An admin of this account blocked this one member (migration 093). */
+  | "member_blocked";
 
 interface AuthContextValue {
   user: User | null;
@@ -117,6 +121,8 @@ interface AuthContextValue {
   accountId: string | null;
   /** Role within that account. Null while loading. */
   accountRole: AccountRole | null;
+  /** Switches that differ from the role's default; read them with `useCan`. */
+  permissions: Permissions;
   /** Lightweight account meta — id + name + default_currency. Null while loading. */
   account: AccountSummary | null;
   /** Account default deal currency. Falls back to DEFAULT_CURRENCY
@@ -159,6 +165,8 @@ interface ProfileRow {
   beta_features: string[] | null;
   account_id: string | null;
   account_role: string | null;
+  permissions: Permissions | null;
+  blocked_at: string | null;
 }
 
 /**
@@ -181,6 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profileLoading, setProfileLoading] = useState(true);
   // current_account_blocked() answered true for the resolved profile.
   const [blocked, setBlocked] = useState(false);
+  const [memberBlocked, setMemberBlocked] = useState(false);
 
   // Tracks the user ID we've successfully initiated/completed fetching
   // a profile for. This prevents redundant re-fetches and toggling
@@ -201,7 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const result = await supabase
           .from("profiles")
           .select(
-            "id, full_name, email, avatar_url, role, beta_features, account_id, account_role",
+            "id, full_name, email, avatar_url, role, beta_features, account_id, account_role, permissions, blocked_at",
           )
           .eq("user_id", userId)
           .maybeSingle();
@@ -292,6 +301,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           });
         }
         setBlocked(isBlocked === true);
+        setMemberBlocked(data.blocked_at !== null);
 
         setProfile({
           id: data.id,
@@ -306,6 +316,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           beta_features: data.beta_features ?? [],
           account_id: data.account_id ?? null,
           account_role: accountRole,
+          permissions: data.permissions ?? {},
         });
         setAccount(accountRow);
         if (!data.account_id || !accountRole) {
@@ -394,6 +405,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile(null);
         setAccount(null);
         setBlocked(false);
+        setMemberBlocked(false);
         setProfileLoading(false);
       }
 
@@ -432,6 +444,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {
       accountRole: role,
       accountId: profile?.account_id ?? null,
+      permissions: profile?.permissions ?? {},
       isOwner: role === "owner",
       isAdmin: role === "admin",
       isAgent: role === "agent",
@@ -440,7 +453,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canEditSettings: role ? canEditSettingsFor(role) : false,
       canSendMessages: role ? canSendMessagesFor(role) : false,
     };
-  }, [profile?.account_role, profile?.account_id]);
+  }, [profile?.account_role, profile?.account_id, profile?.permissions]);
 
   // Signed out is not a broken account — the shell redirects to /login
   // before anything reads this.
@@ -452,6 +465,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ? "error"
         : blocked
           ? "blocked"
+          : memberBlocked
+          ? "member_blocked"
           : derived.accountId && derived.accountRole
             ? "ready"
             : "unlinked";
@@ -505,6 +520,7 @@ export function useAuth(): AuthContextValue {
       accountStatusDetail: null,
       accountId: null,
       accountRole: null,
+      permissions: {},
       isOwner: false,
       isAdmin: false,
       isAgent: false,

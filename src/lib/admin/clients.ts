@@ -187,16 +187,16 @@ export async function loadClientOwner(
   };
 }
 
-/** User ids of every profile in the account (owner included). */
+/** Everyone in the account (owner included), and who their own team has blocked. */
 export async function accountMemberIds(
   db: SupabaseClient,
   accountId: string,
-): Promise<string[]> {
+): Promise<{ userId: string; blocked: boolean }[]> {
   const rows = check(
-    await db.from("profiles").select("user_id").eq("account_id", accountId),
+    await db.from("profiles").select("user_id, blocked_at").eq("account_id", accountId),
     "account members",
-  ) as { user_id: string }[];
-  return rows.map((r) => r.user_id);
+  ) as { user_id: string; blocked_at: string | null }[];
+  return rows.map((r) => ({ userId: r.user_id, blocked: !!r.blocked_at }));
 }
 
 /** The given user ids minus platform admins: blocking never bans an admin. */

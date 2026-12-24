@@ -15,7 +15,8 @@
     "createAccount": "Criar conta",
     "noLoginAskAdmin": "Ainda não tem login? Peça um ao seu administrador.",
     "linkExpired": "Esse link expirou. Para redefinir a senha, use “Esqueceu a senha?” para pedir um novo; se estava confirmando seu e-mail, cadastre-se novamente.",
-    "linkInvalid": "Não foi possível entrar com esse link. Se estava confirmando seu e-mail, ele já pode estar verificado — basta entrar abaixo. Para redefinir a senha, peça um novo link e abra-o no mesmo navegador em que o solicitou."
+    "linkInvalid": "Não foi possível entrar com esse link. Se estava confirmando seu e-mail, ele já pode estar verificado — basta entrar abaixo. Para redefinir a senha, peça um novo link e abra-o no mesmo navegador em que o solicitou.",
+    "blocked": "Seu acesso está bloqueado. Fale com um administrador da sua equipe."
   },
   "Sidebar": {
     "title": "WACRM",
@@ -77,7 +78,9 @@
     "retry": "Tentar novamente",
     "blockedTitle": "Esta conta está bloqueada",
     "blockedBody": "O acesso a esta conta foi suspenso, então nada pode ser visto ou alterado. Fale com seu administrador para restaurá-lo.",
-    "signOut": "Sair"
+    "signOut": "Sair",
+    "memberBlockedTitle": "Você foi bloqueado",
+    "memberBlockedBody": "Um administrador da sua equipe desativou seu acesso. Peça para desbloquear você."
   },
   "Dashboard": {
     "board": {
@@ -345,10 +348,8 @@
       "loadingOlder": "Carregando…",
       "loadOlderFailed": "Não foi possível carregar as mensagens anteriores.",
       "refreshConversation": "Atualizar conversa",
-      "assign": "Atribuir",
       "assigned": "Atribuída",
       "unassign": "Remover atribuição",
-      "noTeammates": "Nenhum colega disponível",
       "me": " (eu)",
       "noMessagesYet": "Nenhuma mensagem ainda",
       "sendTemplateHint": "Envie um modelo para iniciar a conversa",
@@ -368,7 +369,13 @@
       "documentFallback": "Documento",
       "you": "Você",
       "jumpFailed": "Não foi possível abrir essa mensagem",
-      "setDate": "Definir data"
+      "setDate": "Definir data",
+      "takeChat": "Assumir esta conversa",
+      "transferLead": "Transferir lead",
+      "withSomeone": "Com {name}",
+      "nobodyYet": "Ninguém tem esta conversa ainda",
+      "withSomeoneElse": "Outra pessoa tem este lead",
+      "assign": "Atribuir"
     },
     "sessionTimer": {
       "expired": "Expirada",
@@ -654,12 +661,9 @@
       "exportAll": "Transferir todos os contactos em CSV",
       "exportFiltered": "Transferir os contactos filtrados em CSV",
       "exportFailed": "A exportação não resultou",
-      "assignOwner": "Definir responsável",
-      "noOwner": "Sem responsável",
-      "ownerSaved": "Responsável definido para {count} contactos",
-      "ownerFailed": "Não foi possível guardar o responsável",
       "optedOut": "Não quer ofertas",
-      "optedOutHint": "Não recebe difusões nem mensagens automáticas"
+      "optedOutHint": "Não recebe difusões nem mensagens automáticas",
+      "transfer": "Transferir"
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -887,10 +891,6 @@
       "offersIn": "Recebem ofertas"
     },
     "care": {
-      "owner": "Responsável",
-      "noOwner": "Ninguém",
-      "ownerSaved": "Responsável guardado",
-      "ownerFailed": "Não foi possível guardar o responsável",
       "optedOut": "Não quer ofertas",
       "getsOffers": "Recebe ofertas",
       "optOut": "Parar ofertas",
@@ -1826,42 +1826,8 @@
       "loading": "Carregando…"
     },
     "members": {
-      "title": "Membros da equipe",
-      "description": "Pessoas com acesso a esta conta. As funções controlam o que cada colega pode fazer.",
-      "inviteMember": "Convidar membro",
-      "online": "online",
-      "away": "ausente",
-      "offline": "offline",
-      "memberCount": "{count} {count, plural, =1 {membro} other {membros}}",
-      "you": "Você",
-      "unnamed": "Sem nome",
-      "joined": "Entrou em {date}",
-      "remove": "Remover",
-      "removedToast": "{name} removido",
-      "updatedToast": "{name} atualizado para {role}",
-      "pendingInvitations": "Convites pendentes",
-      "inviteHint": "Por segurança, a URL do convite em texto puro só é exibida uma vez, na criação — para compartilhar de novo, revogue o convite abaixo e crie outro.",
-      "noPendingTitle": "Nenhum convite pendente.",
-      "noPendingDesc": "Clique em <bold>Convidar membro</bold> acima para gerar um link compartilhável.",
-      "untitledInvite": "Convite sem título",
-      "created": "Criado em {date}",
-      "expiresInDays": "expira em {days} {days, plural, =1 {dia} other {dias}}",
-      "expiresInHours": "expira em {hours} {hours, plural, =1 {hora} other {horas}}",
-      "expired": "expirado",
-      "revoke": "Revogar",
-      "revokedToast": "Convite revogado",
-      "loadFailed": "Falha ao carregar os membros",
-      "loadInvitationsFailed": "Falha ao carregar os convites",
-      "updateRoleFailed": "Falha ao atualizar a função",
-      "removeFailed": "Falha ao remover o membro",
-      "revokeFailed": "Falha ao revogar o convite",
       "networkError": "Não foi possível conectar ao servidor",
-      "memberAlt": "Membro",
-      "removeDialogTitle": "Remover membro",
-      "removeDialogDesc": "Remover <bold>{name}</bold> da conta? A pessoa será desconectada desta conta e receberá uma nova conta pessoal no próximo login. O login dela não é excluído.",
       "cancel": "Cancelar",
-      "removing": "Removendo...",
-      "removeBtn": "Remover membro",
       "thisAccount": "esta conta",
       "leaveTitle": "Sair desta conta",
       "leaveDescription": "Deixe de ser membro desta conta. Você mantém seu login e continua na sua própria conta pessoal.",
@@ -1872,37 +1838,6 @@
       "leaving": "Saindo...",
       "leaveFailed": "Não foi possível sair da conta",
       "leftToast": "Você saiu de {account}"
-    },
-    "invite": {
-      "inviteCreated": "Convite criado",
-      "inviteCreatedDesc": "Compartilhe este link com o novo colega. Ele poderá se cadastrar (ou entrar) e ingressar na conta como <bold>{role}</bold>. O link é válido por <bold>{days} {days, plural, =1 {dia} other {dias}}</bold>.",
-      "inviteLink": "Link do convite",
-      "copy": "Copiar",
-      "saveLinkNow": "Salve este link agora.",
-      "saveLinkHint": "Nunca armazenamos o texto puro — ao fechar esta janela, a URL desaparece. Para compartilhar de novo, revogue este convite e crie outro.",
-      "sendViaWhatsApp": "Enviar pelo WhatsApp",
-      "done": "Concluído",
-      "dialogTitle": "Convidar um colega",
-      "networkError": "Não foi possível conectar ao servidor. Tentar novamente?",
-      "fallbackAccountName": "nossa conta do wacrm",
-      "dialogDesc": "Gere um link de convite de uso único. Compartilhe pelo WhatsApp, Slack ou qualquer outro canal — não é preciso serviço de e-mail.",
-      "roleLabel": "Função",
-      "validForLabel": "Link válido por",
-      "days1": "1 dia",
-      "days7": "7 dias",
-      "days30": "30 dias",
-      "labelTitle": "Rótulo",
-      "optional": "(opcional)",
-      "labelPlaceholder": "ex.: Sara — equipe de suporte",
-      "labelHint": "Ajuda você a lembrar para quem enviou o link na lista de pendentes abaixo.",
-      "cancel": "Cancelar",
-      "creating": "Criando...",
-      "generateLink": "Gerar link",
-      "labelTooLong": "O rótulo deve ter no máximo {max} caracteres",
-      "copied": "Link do convite copiado",
-      "clipboardBlocked": "Área de transferência bloqueada — copie o link manualmente",
-      "whatsappMessage": "Entre em {accountName} no wacrm usando este link (válido por {expiresInDays, plural, =1 {# dia} other {# dias}}): {url}",
-      "createFailed": "Falha ao criar o convite"
     },
     "tagsAndFields": {
       "title": "Campos e tags",
@@ -2430,13 +2365,6 @@
       },
       "denied": "As notificações estão bloqueadas para este site. Permita-as nas definições do navegador e tente de novo.",
       "failed": "Não resultou. Tente de novo."
-    },
-    "leadVisibility": {
-      "title": "Quem vê que leads",
-      "description": "Normalmente toda a equipa vê todos os contactos e conversas.",
-      "switch": "Agentes e leitores veem apenas os seus leads",
-      "saved": "Guardado",
-      "failed": "Não foi possível guardar"
     }
   },
   "SignupPage": {
@@ -2537,7 +2465,8 @@
     "signingOut": "Saindo…",
     "signOutSwitch": "Sair e usar outro e-mail",
     "createAndJoin": "Criar conta e entrar na equipe",
-    "haveAccount": "Já tenho uma conta"
+    "haveAccount": "Já tenho uma conta",
+    "forEmail": "Este convite é para {email}"
   },
   "Notifications": {
     "assignedTitle": "Nova conversa atribuída",
@@ -2562,7 +2491,14 @@
     "needsYouTitle": "Um lead precisa de você",
     "needsYouBody": "{contact} precisa de uma resposta, uma data ou uma decisão",
     "needsYouCount": "{count, plural, one {# pessoa ainda espera} other {# pessoas ainda esperam}} na lista Precisam de você",
-    "dripProblemTitle": "Uma campanha de gotejamento não está enviando"
+    "dripProblemTitle": "Uma campanha de gotejamento não está enviando",
+    "leadsGivenTitle": "Novos leads para você",
+    "leadsGivenBody": "Você recebeu {count, plural, one {# lead} other {# leads}}",
+    "leadGivenTitle": "Novo lead para você",
+    "leadWaitingTitle": "Um lead espera sua resposta",
+    "leadWaitingBody": "{contact} espera há {minutes} min",
+    "transferAskTitle": "Uma transferência precisa da sua resposta",
+    "transferNoTitle": "Transferência de lead recusada"
   },
   "Agents": {
     "title": "Agentes de IA",
@@ -2980,7 +2916,9 @@
         "admin": "Administrador",
         "agent": "Agente",
         "viewer": "Visualizador"
-      }
+      },
+      "memberBlocked": "Seu acesso está bloqueado. Fale com um administrador da sua equipe.",
+      "notAllowed": "Você não tem permissão para isto. Fale com um administrador da sua equipe."
     },
     "rateLimitExceeded": "Limite de requisições excedido",
     "send": {
@@ -3204,14 +3142,17 @@
         "notFound": "Convite não encontrado",
         "loadFailed": "Falha ao carregar os convites",
         "roleInvalid": "A função deve ser admin, agent ou viewer",
-        "labelTooLong": "O rótulo deve ter no máximo {max} caracteres",
-        "createFailed": "Falha ao criar o convite"
+        "createFailed": "Falha ao criar o convite",
+        "alreadyHere": "Esta pessoa já está na sua equipe"
       },
       "members": {
         "loadFailed": "Falha ao carregar os membros",
         "updateFailed": "Falha ao atualizar o membro",
         "roleInvalid": "A função deve ser owner, admin, agent ou viewer",
-        "useTransferOwnership": "Use POST /api/account/transfer-ownership para promover um membro a proprietário"
+        "useTransferOwnership": "Use POST /api/account/transfer-ownership para promover um membro a proprietário",
+        "protected": "Só o proprietário pode alterar um administrador, e ninguém a si mesmo",
+        "resetFailed": "Não foi possível redefinir a senha",
+        "emailFailed": "Não foi possível enviar o e-mail. Crie uma senha temporária."
       },
       "nameMustBeString": "O nome deve ser um texto",
       "nameEmpty": "O nome da conta não pode ficar vazio",
@@ -3227,6 +3168,10 @@
         "tooShort": "A senha deve ter pelo menos {min} caracteres",
         "failed": "Não foi possível atualizar a senha",
         "notRequired": "Sua senha não precisa ser alterada aqui. Use Configurações → Login e segurança."
+      },
+      "wrongPassword": "Sua senha não está correta",
+      "leadSharing": {
+        "invalid": "Algo nestas regras não é válido"
       }
     },
     "invitations": {
@@ -3284,7 +3229,8 @@
         "saveFailed": "Não foi possível salvar a regra.",
         "alreadyDone": "Alguém já cuidou disto.",
         "leadMoved": "O lead foi movido nesse meio-tempo, então nada foi alterado."
-      }
+      },
+      "withSomeoneElse": "Outra pessoa tem este lead"
     },
     "automations": {
       "copyName": "{name} (Cópia)",
@@ -3949,6 +3895,418 @@
       "setDate": "Definir data",
       "cancel": "Remover data",
       "late": "Atrasado"
+    }
+  },
+  "Team": {
+    "title": "Membros da equipe",
+    "inviteButton": "Convidar",
+    "loadFailed": "Não foi possível carregar a equipe",
+    "retry": "Tentar de novo",
+    "failed": "Não foi possível salvar",
+    "tabs": {
+      "members": "Membros",
+      "sharing": "Divisão de leads",
+      "activity": "Atividade"
+    },
+    "table": {
+      "member": "Membro",
+      "role": "Função",
+      "leads": "Leads abertos",
+      "see_all": "Todos",
+      "campaigns": "Campanhas",
+      "automations": "Automações",
+      "export": "Exportar",
+      "you": "{name} (você)",
+      "unnamed": "Sem nome",
+      "blocked": "Bloqueado, não pode entrar",
+      "open": "Abrir {name}",
+      "allowed": "Permitido",
+      "notAllowed": "Não permitido"
+    },
+    "free": {
+      "title": "{count, plural, one {# lead está} other {# leads estão}} sem responsável",
+      "share": "Dividir entre agentes",
+      "done": "{count, plural, one {# lead dividido} other {# leads divididos}}"
+    },
+    "invited": {
+      "title": "Convidados",
+      "anyone": "Qualquer pessoa com o link",
+      "expired": "Link expirado",
+      "days": "O link vale por mais {count, plural, one {# dia} other {# dias}}",
+      "renew": "Novo link",
+      "cancel": "Cancelar convite",
+      "cancelled": "Convite cancelado"
+    },
+    "invite": {
+      "title": "Convidar alguém",
+      "email": "E-mail",
+      "emailPlaceholder": "nome@empresa.com",
+      "emailHint": "Só este e-mail pode usar o link",
+      "role": "Função",
+      "create": "Criar link de convite",
+      "failed": "Não foi possível criar o convite",
+      "ready": "Link pronto para <b>{email}</b>. Vale uma vez, por 7 dias.",
+      "link": "Link de convite",
+      "once": "Mostrado só uma vez. Se perder, crie outro.",
+      "message": "Entre em {account} com este link, usando {email}: {url}"
+    },
+    "share": {
+      "whatsapp": "Enviar no WhatsApp",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copyFailed": "Não foi possível copiar. Selecione o texto e copie à mão."
+    },
+    "permissions": {
+      "see_all": "Ver os leads de todos",
+      "transfer": "Transferir os próprios leads",
+      "transferAny": "Transferir leads de qualquer um",
+      "campaigns": "Enviar transmissões e sequências",
+      "automations": "Alterar automações e fluxos",
+      "delete_deals": "Excluir negócios",
+      "export": "Exportar contatos"
+    },
+    "stats": {
+      "leads": "{count, plural, one {lead aberto} other {leads abertos}}",
+      "chats": "{count, plural, one {conversa} other {conversas}}",
+      "tasks": "{count, plural, one {tarefa aberta} other {tarefas abertas}}"
+    },
+    "member": {
+      "role": "Função",
+      "can": "O que {name} pode fazer",
+      "blockedSub": "Bloqueado, não pode entrar",
+      "ownerNote": "O proprietário pode tudo. Só ele pode adicionar ou bloquear administradores.",
+      "ownerOnly": "Só o proprietário pode alterar um administrador.",
+      "self": "É você. Outra pessoa precisa alterar suas permissões.",
+      "giveOwnership": "Passar a propriedade",
+      "reset": "Redefinir senha",
+      "block": "Bloquear",
+      "unblock": "Desbloquear",
+      "unblocked": "{name} pode entrar de novo",
+      "roleDone": "{name} agora é {role}",
+      "saved": "Salvo",
+      "failed": "Não foi possível salvar"
+    },
+    "report": {
+      "title": "Últimos 30 dias",
+      "reply": "para responder",
+      "late": "tarefas atrasadas",
+      "calls": "ligações",
+      "won": "ganhos",
+      "team": "Equipe {value}",
+      "min": "{count} min",
+      "hours": "{count} h",
+      "passed": "Passou {passed, plural, one {# lead} other {# leads}}, recebeu {received}"
+    },
+    "handOver": {
+      "titleBlock": "Bloquear {name}",
+      "titleViewer": "Tornar {name} visualizador",
+      "who": "Quem recebe?",
+      "share": "Dividir igualmente",
+      "each": "cerca de {count} cada",
+      "keep": "Deixar com {name}",
+      "keepText": "Para um bloqueio curto, de alguns dias",
+      "keys": "Desativar {count, plural, one {a chave de API} other {as # chaves de API}} que criou",
+      "note": "Sai de todos os dispositivos na hora. Você pode desbloquear quando quiser.",
+      "goBlock": "Bloquear {name}",
+      "goMoveBlock": "Mover e bloquear {name}",
+      "goViewer": "Mover e tornar visualizador",
+      "goViewerOnly": "Tornar visualizador",
+      "blocked": "{name} foi bloqueado",
+      "isViewer": "{name} agora é visualizador",
+      "failed": "Não foi possível salvar"
+    },
+    "password": {
+      "title": "Redefinir a senha de {name}",
+      "wayTemp": "Criar uma senha temporária",
+      "wayTempText": "Você entrega a {name}",
+      "wayEmail": "Enviar um link por e-mail",
+      "wayEmailText": "Para {email}",
+      "note": "{name} sai de todos os dispositivos.",
+      "go": "Redefinir senha",
+      "temp": "Senha temporária",
+      "once": "Mostrada só uma vez. {name} deve escolher uma nova ao entrar.",
+      "message": "Entre em {url} com {email} e esta senha temporária: {password}",
+      "sent": "Um link foi enviado a {name}",
+      "failed": "Não foi possível redefinir a senha"
+    },
+    "ownership": {
+      "title": "Passar a propriedade para",
+      "note": "Você vira administrador. Só o novo proprietário pode devolver.",
+      "password": "Sua senha",
+      "go": "Passar a propriedade",
+      "done": "{name} agora é o proprietário",
+      "nobody": "Ainda não há administrador ou agente.",
+      "failed": "Não foi possível passar a propriedade"
+    },
+    "transfer": {
+      "title": "Transferir {name}",
+      "titleMany": "Transferir {count, plural, one {# lead} other {# leads}}",
+      "to": "Dar para",
+      "onLeave": "De folga",
+      "load": "{count, plural, one {# lead aberto} other {# leads abertos}} agora",
+      "loadFull": "{count, plural, one {# lead aberto} other {# leads abertos}}, cheio",
+      "nobody": "Não há mais ninguém para receber.",
+      "reason": "Motivo",
+      "reasonPlaceholder": "Por que este lead vai para outra pessoa?",
+      "quick": {
+        "service": "Conhece este serviço",
+        "language": "Fala o idioma do cliente",
+        "leave": "Estou de folga",
+        "asked": "O cliente pediu"
+      },
+      "movesTasks": "A conversa e {count, plural, one {# tarefa aberta} other {# tarefas abertas}} vão junto.",
+      "moves": "A conversa e as tarefas abertas vão junto.",
+      "submit": "Transferir",
+      "done": "Dado a {name}, que recebeu um aviso.",
+      "sentToAdmin": "Enviado a um administrador para aprovação",
+      "askedToAccept": "{name} precisa aceitar",
+      "errors": {
+        "notYours": "Você não pode transferir este lead",
+        "noReason": "Escreva o motivo primeiro",
+        "cannotTake": "Esta pessoa não pode receber leads agora",
+        "gone": "Isto já foi decidido ou removido",
+        "failed": "Não foi possível transferir o lead"
+      }
+    },
+    "lead": {
+      "handledBy": "Responsável",
+      "nobody": "Ninguém ainda",
+      "waitsAdmin": "Aguardando um administrador. Vai para {name}.",
+      "waitsPerson": "Aguardando {name} aceitar.",
+      "approve": "Aprovar",
+      "accept": "Aceitar",
+      "cancel": "Cancelar transferência",
+      "decline": "Recusar",
+      "cancelled": "Transferência cancelada",
+      "declined": "Transferência recusada",
+      "transfer": "Transferir lead",
+      "give": "Dar a alguém",
+      "askAdmin": "Peça a um administrador para transferir este lead",
+      "notYours": "Só {name} ou um administrador pode transferir este lead",
+      "take": "Assumir este lead",
+      "taken": "Este lead agora é seu",
+      "history": "Quem atendeu este lead",
+      "showAll": "Mostrar todos os {count}",
+      "ai": "Agente de IA",
+      "someone": "Alguém",
+      "messages": "{count, plural, one {# mensagem} other {# mensagens}}",
+      "calls": "{count, plural, one {# ligação} other {# ligações}}",
+      "how": {
+        "taken": "Assumiu por conta própria",
+        "given": "{name} deu",
+        "transfer": "{name} transferiu",
+        "shared": "Dividido pelas regras",
+        "handover": "Movido na entrega dos leads de um membro",
+        "late": "Sem resposta em {minutes} min, movido pelas regras"
+      },
+      "now": "Agora",
+      "spanDays": "{days, plural, one {# dia} other {# dias}} {hours} h",
+      "spanHours": "{hours} h {minutes} min",
+      "spanMinutes": "{minutes} min",
+      "until": "Até {to}",
+      "beforeHistory": "Desde antes deste histórico",
+      "fromTo": "{from} a {to}",
+      "since": "Desde {from}",
+      "noReply": "Sem resposta"
+    },
+    "note": {
+      "late": "Sem resposta em {minutes} min. O lead foi para {to}",
+      "shared": "Este lead foi para {to}",
+      "gave": "{by} passou este lead para {to}",
+      "private": "Só sua equipe vê isto"
+    },
+    "activity": {
+      "filter": "Mostrar",
+      "kinds": {
+        "All": "Tudo",
+        "Team": "Equipe",
+        "Access": "Acesso",
+        "Leads": "Leads",
+        "Data": "Dados"
+      },
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "empty": "Nada aqui ainda",
+      "failed": "Não foi possível carregar a atividade",
+      "more": "Mostrar mais",
+      "system": "WACRM",
+      "did": {
+        "joined": "<b>{who}</b> entrou como {role}",
+        "left": "<b>{who}</b> saiu da equipe",
+        "invited": "<b>{who}</b> convidou {email} como {role}",
+        "new_owner": "<b>{who}</b> passou a propriedade para {member}",
+        "role": "<b>{who}</b> mudou a função de {member} para {role}",
+        "blocked": "<b>{who}</b> bloqueou {member}",
+        "unblocked": "<b>{who}</b> desbloqueou {member}",
+        "permissionOn": "<b>{who}</b> ativou “{what}” para {member}",
+        "permissionOff": "<b>{who}</b> desativou “{what}” para {member}",
+        "password": "<b>{who}</b> redefiniu a senha de {member}",
+        "key_made": "<b>{who}</b> criou a chave de API “{name}”",
+        "key_off": "<b>{who}</b> desativou a chave de API “{name}”",
+        "exported": "<b>{who}</b> exportou {count, plural, one {# contato} other {# contatos}}",
+        "transfer": "<b>{who}</b> passou {lead} para {to}",
+        "transfer_many": "<b>{who}</b> passou {count, plural, one {# lead} other {# leads}} para {to}",
+        "handover": "<b>{who}</b> moveu {count, plural, one {# lead} other {# leads}} de {member} para {to}",
+        "handoverShared": "<b>{who}</b> dividiu {count, plural, one {# lead} other {# leads}} de {member} entre a equipe",
+        "shared_free": "<b>{who}</b> dividiu {count, plural, one {# lead} other {# leads}} sem responsável",
+        "rulesOn": "<b>{who}</b> salvou as regras de divisão (ativas)",
+        "rulesOff": "<b>{who}</b> salvou as regras de divisão (inativas)"
+      }
+    },
+    "sharing": {
+      "switch": "Dividir leads automaticamente",
+      "isOn": "Novos leads vão para a pessoa certa por estas regras",
+      "isOff": "Novos leads esperam até alguém assumir",
+      "turnedOn": "Os leads agora são divididos automaticamente",
+      "turnedOff": "A divisão automática está desativada",
+      "save": "Salvar",
+      "saved": "Regras salvas",
+      "saveFailed": "Não foi possível salvar as regras",
+      "loadFailed": "Não foi possível carregar as regras",
+      "useRecommended": "Usar recomendadas",
+      "recommended": "As regras recomendadas voltaram. Salve para usar.",
+      "when": {
+        "title": "Quando dividir",
+        "ai": "Quando a IA passa a conversa",
+        "aiText": "A IA fala primeiro, depois uma pessoa assume",
+        "first": "Na primeira mensagem",
+        "firstText": "A IA para de responder nessa conversa"
+      },
+      "how": {
+        "title": "Como escolher",
+        "least": "Menos leads abertos",
+        "leastText": "Vai para quem está menos ocupado",
+        "turns": "Em rodízio",
+        "turnsText": "Um para cada, em ordem",
+        "share": "Parte fixa",
+        "shareText": "Você decide quanto cada um recebe",
+        "shareOf": "Parte de {name}"
+      },
+      "who": {
+        "title": "Quem recebe leads",
+        "upTo": "{count, plural, one {# pessoa} other {# pessoas}}, até {limit} leads abertos cada",
+        "noLimit": "{count, plural, one {# pessoa} other {# pessoas}}, sem limite",
+        "different": "{count, plural, one {# pessoa} other {# pessoas}}, limites diferentes",
+        "status": "Status",
+        "hours": "Horário",
+        "limit": "Limite",
+        "day": "Por dia",
+        "statusOf": "Status de {name}",
+        "hoursOf": "Horário de {name}",
+        "limitOf": "Limite de leads de {name}",
+        "dayOf": "Novos leads por dia para {name}",
+        "on": "Recebe leads",
+        "leave": "De folga",
+        "off": "Sem leads",
+        "team": "Horário da equipe",
+        "zero": "0 significa sem limite"
+      },
+      "hours": {
+        "title": "Horário de trabalho",
+        "summary": "{days}, das {from} às {till}",
+        "everyDay": "Todos os dias",
+        "days": "Dias de trabalho",
+        "from": "Início",
+        "to": "até",
+        "till": "Fim"
+      },
+      "night": {
+        "title": "Um lead chega fora do horário",
+        "wait": "Esperar o horário de trabalho",
+        "waitText": "A IA continua respondendo",
+        "now": "Dividir na hora",
+        "nowText": "Mesmo com a equipe fora do turno",
+        "one": "Dar a uma pessoa",
+        "oneText": "Alguém de plantão",
+        "person": "Pessoa de plantão"
+      },
+      "late": {
+        "title": "Se ninguém responder",
+        "moved": "Aviso após {alert} min, outra pessoa após {move} min",
+        "stays": "Aviso após {alert} min, nunca muda",
+        "alert": "Avisar o membro após",
+        "min": "min",
+        "move": "Passar para a próxima pessoa",
+        "moveAfter": "Passar após",
+        "most": "Passar no máximo",
+        "times": "vezes",
+        "keep": "Nunca mudar após a primeira resposta",
+        "clock": "Contar só o horário de trabalho",
+        "backup": "Se não sobrar ninguém, dar a"
+      },
+      "back": {
+        "title": "Leads que voltam",
+        "away": "A mesma pessoa, salvo ausência",
+        "awayText": "Outra pessoa se estiver de folga ou bloqueada",
+        "same": "Sempre a mesma pessoa",
+        "sameText": "O lead espera por ela",
+        "new": "Dividir de novo",
+        "newText": "Como um lead novo",
+        "cold": "Tratar como novo após",
+        "days": "dias"
+      },
+      "pass": {
+        "title": "Transferência manual",
+        "direct": "Vai na hora",
+        "directText": "A nova pessoa recebe um aviso",
+        "accept": "A nova pessoa precisa aceitar",
+        "acceptText": "Até lá o lead fica",
+        "admin": "Um administrador precisa aprovar",
+        "adminText": "Até lá o lead fica",
+        "withReason": "{how}, com motivo",
+        "needWhy": "O motivo é obrigatório"
+      },
+      "specs": {
+        "title": "Regras especiais",
+        "none": "Nenhuma",
+        "one": "{value} para {name}",
+        "about": "A regra é sobre",
+        "is": "é",
+        "value": "Valor",
+        "placeholder": "Digite aqui",
+        "to": "vai para",
+        "delete": "Excluir regra",
+        "add": "Adicionar regra",
+        "note": "A primeira que combinar vale. Se a pessoa estiver fora ou cheia, o lead é dividido como sempre.",
+        "kinds": {
+          "Service": "Serviço",
+          "Language": "Idioma",
+          "City": "Cidade",
+          "Ad": "Anúncio",
+          "Tag": "Etiqueta"
+        }
+      }
+    },
+    "next": {
+      "title": "O próximo lead vai para",
+      "waits": "Espera o horário de trabalho",
+      "why": {
+        "wait": "Dividido às {time}. A IA continua respondendo",
+        "night": "Pessoa de plantão",
+        "special": "Regra especial: {value}",
+        "least": "Menos leads abertos: {value}",
+        "turns": "É a vez dessa pessoa",
+        "share": "Para manter a parte fixa",
+        "backup": "Ninguém mais está livre"
+      },
+      "states": {
+        "blocked": "Bloqueado",
+        "leave": "De folga",
+        "off": "Sem leads",
+        "full": "Cheio",
+        "full_today": "Cheio por hoje",
+        "hours": "Fora do turno",
+        "had_it": "Já atendeu"
+      },
+      "of": "{open} de {limit}",
+      "time": "Horário",
+      "day": "No horário",
+      "night": "Fora do horário",
+      "about": "Lead de teste",
+      "any": "Qualquer lead",
+      "aboutOne": "{value}",
+      "try": "Testar um lead",
+      "clear": "Limpar testes"
     }
   }
 }

@@ -64,7 +64,7 @@ function LoginPageInner() {
     });
 
     if (error) {
-      setError(error.message);
+      setError(error.code === "user_banned" ? t("blocked") : error.message);
       setLoading(false);
       return;
     }

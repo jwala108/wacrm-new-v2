@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { BellOff, Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { MemberSelect } from "@/components/contacts/member-select";
+import { LeadOwner } from "@/components/leads/lead-owner";
 import { TaskDialog } from "@/components/tasks/task-dialog";
 import { TaskRow } from "@/components/tasks/task-row";
 import { useCan } from "@/hooks/use-can";
@@ -16,12 +16,11 @@ import { createClient } from "@/lib/supabase/client";
 import type { Task } from "@/lib/tasks/tasks";
 
 interface CareRow {
-  owner_id: string | null;
   opted_out_at: string | null;
   opted_out_source: OptOutSource | null;
 }
 
-/** Who looks after a contact, what is still to do, and whether offers may go out. */
+/** Who handles a contact, what is still to do, and whether offers may go out. */
 export function ContactCare({
   contactId,
   onUpdated,
@@ -45,7 +44,7 @@ export function ContactCare({
     const [contact, open] = await Promise.all([
       supabase
         .from("contacts")
-        .select("owner_id, opted_out_at, opted_out_source")
+        .select("opted_out_at, opted_out_source")
         .eq("id", contactId)
         .maybeSingle(),
       supabase
@@ -82,16 +81,6 @@ export function ContactCare({
     onUpdated?.();
   };
 
-  async function changeOwner(ownerId: string | null) {
-    const { error } = await createClient().rpc("set_contact_owner", {
-      p_contact_ids: [contactId],
-      p_owner_id: ownerId,
-    });
-    if (error) toast.error(t("ownerFailed"));
-    else toast.success(t("ownerSaved"));
-    changed();
-  }
-
   async function toggleOptOut(optedOut: boolean) {
     if (!accountId) return;
     if (!window.confirm(t(optedOut ? "optInConfirm" : "optOutConfirm"))) return;
@@ -109,19 +98,7 @@ export function ContactCare({
 
   return (
     <div className="space-y-4" data-testid="contact-care">
-      <div className="space-y-1">
-        <p className="px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {t("owner")}
-        </p>
-        <MemberSelect
-          aria-label={t("owner")}
-          members={members}
-          value={row?.owner_id ?? null}
-          onChange={(id) => void changeOwner(id)}
-          emptyLabel={t("noOwner")}
-          disabled={!canEdit || !row}
-        />
-      </div>
+      <LeadOwner contactId={contactId} openTasks={openTasks.length} onChanged={changed} />
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">

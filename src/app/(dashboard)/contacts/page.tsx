@@ -36,6 +36,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import {
+  ArrowLeftRight,
   Search,
   Plus,
   Upload,
@@ -68,6 +69,7 @@ import {
   type LeadFilters,
 } from '@/lib/contacts/lead-filters';
 import { TrashDialog } from '@/components/contacts/trash-dialog';
+import { TransferDialog } from '@/components/leads/transfer-dialog';
 import { memberName, useMembers } from '@/hooks/use-members';
 import { useAuth } from '@/hooks/use-auth';
 import { DUE_CLASS, formatDue, taskGroup } from '@/lib/tasks/tasks';
@@ -102,8 +104,10 @@ export default function ContactsPage() {
   const tLead = useTranslations('LeadStages');
   const supabase = createClient();
   const canEdit = useCan('send-messages');
-  // Owner and admin; also the ones who may delete and export.
+  // Owner and admin; also the ones who may delete.
   const canEditSettings = useCan('edit-settings');
+  const canExport = useCan('export');
+  const canTransfer = useCan('transfer');
   const { user } = useAuth();
   const userId = user?.id ?? '';
   const members = useMembers();
@@ -133,6 +137,7 @@ export default function ContactsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkSending, setBulkSending] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -422,17 +427,6 @@ export default function ContactsPage() {
     setBulkDeleteOpen(false);
   }
 
-  async function handleBulkOwner(ownerId: string | null) {
-    const ids = [...selected];
-    const { error } = await supabase.rpc('set_contact_owner', {
-      p_contact_ids: ids,
-      p_owner_id: ownerId,
-    });
-    if (error) toast.error(t('ownerFailed'));
-    else toast.success(t('ownerSaved', { count: ids.length }));
-    fetchContacts();
-  }
-
   async function handleExport() {
     setExporting(true);
     try {
@@ -534,26 +528,26 @@ export default function ContactsPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canEditSettings && (
-            <>
-              <Button
-                variant="outline"
-                onClick={() => setTrashOpen(true)}
-                className="border-border text-muted-foreground hover:bg-muted"
-              >
-                <Trash2 className="size-4" />
-                {t('trashBtn')}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => void handleExport()}
-                disabled={exporting || totalCount === 0}
-                title={hasActiveFilters ? t('exportFiltered') : t('exportAll')}
-                className="border-border text-muted-foreground hover:bg-muted"
-              >
-                {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-                {t('exportBtn')}
-              </Button>
-            </>
+            <Button
+              variant="outline"
+              onClick={() => setTrashOpen(true)}
+              className="border-border text-muted-foreground hover:bg-muted"
+            >
+              <Trash2 className="size-4" />
+              {t('trashBtn')}
+            </Button>
+          )}
+          {canExport && (
+            <Button
+              variant="outline"
+              onClick={() => void handleExport()}
+              disabled={exporting || totalCount === 0}
+              title={hasActiveFilters ? t('exportFiltered') : t('exportAll')}
+              className="border-border text-muted-foreground hover:bg-muted"
+            >
+              {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+              {t('exportBtn')}
+            </Button>
           )}
           {canEditSettings && (
             <Button
@@ -734,28 +728,11 @@ export default function ContactsPage() {
             {t('selectedCount', { count: selected.size })}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            {canEdit && (
-              // Back to the label after each choice: it is an action, not a value.
-              <select
-                aria-label={t('assignOwner')}
-                value=""
-                onChange={(e) =>
-                  void handleBulkOwner(e.target.value === 'none' ? null : e.target.value)
-                }
-                className="h-8 rounded-lg border border-border bg-background px-2 text-sm text-foreground"
-              >
-                <option value="" disabled>
-                  {t('assignOwner')}
-                </option>
-                {members
-                  .filter((m) => m.account_role !== 'viewer')
-                  .map((m) => (
-                    <option key={m.user_id} value={m.user_id}>
-                      {memberName(m)}
-                    </option>
-                  ))}
-                <option value="none">{t('noOwner')}</option>
-              </select>
+            {canTransfer && (
+              <Button variant="outline" size="sm" onClick={() => setTransferOpen(true)}>
+                <ArrowLeftRight className="size-4" />
+                {t('transfer')}
+              </Button>
             )}
             <Button
               variant="ghost"
@@ -1067,6 +1044,17 @@ export default function ContactsPage() {
         <CustomFieldsManager
           open={customFieldsOpen}
           onOpenChange={setCustomFieldsOpen}
+        />
+      )}
+
+      {transferOpen && selected.size > 0 && (
+        <TransferDialog
+          contactIds={[...selected]}
+          onClose={() => setTransferOpen(false)}
+          onDone={() => {
+            setSelected(new Set());
+            void fetchContacts();
+          }}
         />
       )}
 
