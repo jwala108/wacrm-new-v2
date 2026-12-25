@@ -944,6 +944,7 @@
         "cameFrom": "Llegó desde:",
         "ad": "Anuncio",
         "post": "Publicación",
+        "form": "Formulario",
         "other": "Referencia"
       },
       "name": "Nombre",
@@ -1162,6 +1163,9 @@
       "import": "Importación",
       "api": "API",
       "other": "Otro"
+    },
+    "formAnswers": {
+      "title": "Respuestas del formulario"
     },
     "board": {
       "loadFailed": "No se pudo cargar el tablero",
@@ -2449,12 +2453,36 @@
         "removeFailed": "No se pudo eliminar el código"
       }
     },
+    "metaPages": {
+      "title": "Facebook e Instagram",
+      "description": "Los leads de tus formularios de Meta llegan solos a Contactos.",
+      "adminOnly": "Solo el propietario y los administradores pueden cambiar esto.",
+      "loading": "Cargando",
+      "notConnected": "Conecta WhatsApp primero. El CRM usa el mismo acceso de Meta para tu página de Facebook.",
+      "loadFailed": "No se pudieron obtener tus páginas de Meta. {reason}",
+      "noPages": "El acceso de Meta del CRM aún no tiene ninguna página de Facebook. En la configuración del negocio de Meta, abre Usuarios del sistema, elige el usuario del CRM y añade tu página con control total. Luego vuelve a abrir esta página.",
+      "taken": "Otra cuenta ya trabaja con esta página",
+      "saveFailed": "No se pudo guardar",
+      "leads": {
+        "title": "Traer los leads de formularios a Contactos",
+        "text": "Los leads nuevos aparecen en 5 minutos, con sus respuestas, en tu primera etapa.",
+        "problem": "Ahora no se pueden leer los leads.",
+        "read": "Última revisión: {when}",
+        "bringOld": "Traer los leads de los últimos 90 días",
+        "brought": "{count, plural, =0 {No hay leads anteriores} =1 {1 lead añadido} other {# leads añadidos}}",
+        "bringFailed": "No se pudieron traer los leads",
+        "message": "Primer mensaje de WhatsApp",
+        "messageText": "Se envía enseguida a cada lead nuevo. Úsalo solo si tu formulario pide permiso para escribir por WhatsApp.",
+        "noMessage": "No enviar nada"
+      }
+    },
     "sections": {
       "overview": "Resumen",
       "profile": "Tu perfil",
       "security": "Acceso y seguridad",
       "appearance": "Apariencia",
       "whatsapp": "WhatsApp",
+      "meta-pages": "Facebook e Instagram",
       "templates": "Plantillas",
       "quick-replies": "Respuestas rápidas",
       "fields": "Campos y etiquetas",
@@ -2824,6 +2852,7 @@
     "leadsGivenTitle": "Nuevos leads para ti",
     "leadsGivenBody": "Recibiste {count, plural, one {# lead} other {# leads}}",
     "leadGivenTitle": "Nuevo lead para ti",
+    "formLeadTitle": "Nuevo lead de un formulario",
     "leadWaitingTitle": "Un lead espera tu respuesta",
     "leadWaitingBody": "{contact} lleva {minutes} min esperando",
     "transferAskTitle": "Un traspaso necesita tu respuesta",
@@ -4540,6 +4569,7 @@
         "ad_off": "<b>{who}</b> apagó el anuncio «{name}»",
         "ad_budget": "<b>{who}</b> cambió el presupuesto diario de «{name}» de {from} a {to}",
         "ad_settings": "<b>{who}</b> cambió los ajustes de anuncios",
+        "meta_page": "<b>{who}</b> cambió los ajustes de una página de Facebook",
         "lead_blocked": "<b>{who}</b> bloqueó a {lead} en WhatsApp",
         "lead_unblocked": "<b>{who}</b> desbloqueó a {lead} en WhatsApp",
         "wa_profile": "<b>{who}</b> cambió el perfil de WhatsApp",

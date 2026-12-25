@@ -944,6 +944,7 @@
         "cameFrom": "유입 경로:",
         "ad": "광고",
         "post": "게시물",
+        "form": "양식",
         "other": "추천"
       },
       "name": "이름",
@@ -1162,6 +1163,9 @@
       "import": "가져오기",
       "api": "API",
       "other": "기타"
+    },
+    "formAnswers": {
+      "title": "양식 답변"
     },
     "board": {
       "loadFailed": "보드를 불러오지 못했습니다",
@@ -2449,12 +2453,36 @@
         "removeFailed": "코드를 삭제하지 못했습니다"
       }
     },
+    "metaPages": {
+      "title": "Facebook 및 Instagram",
+      "description": "Meta 리드 양식의 리드가 자동으로 연락처에 들어옵니다.",
+      "adminOnly": "소유자와 관리자만 바꿀 수 있습니다.",
+      "loading": "불러오는 중",
+      "notConnected": "먼저 WhatsApp을 연결하세요. CRM은 Facebook 페이지에도 같은 Meta 액세스를 사용합니다.",
+      "loadFailed": "Meta에서 페이지를 가져오지 못했습니다. {reason}",
+      "noPages": "CRM의 Meta 액세스에 아직 Facebook 페이지가 없습니다. Meta 비즈니스 설정에서 시스템 사용자를 열고 CRM 사용자를 선택한 뒤 페이지를 모든 권한으로 추가하세요. 그런 다음 이 페이지를 다시 여세요.",
+      "taken": "다른 계정이 이미 이 페이지를 사용하고 있습니다",
+      "saveFailed": "저장하지 못했습니다",
+      "leads": {
+        "title": "양식 리드를 연락처로 가져오기",
+        "text": "새 리드가 5분 안에 답변과 함께 첫 번째 리드 단계에 표시됩니다.",
+        "problem": "지금은 리드를 읽을 수 없습니다.",
+        "read": "마지막 확인: {when}",
+        "bringOld": "최근 90일 리드 가져오기",
+        "brought": "{count, plural, =0 {이전 리드가 없습니다} other {리드 #개를 추가했습니다}}",
+        "bringFailed": "리드를 가져오지 못했습니다",
+        "message": "첫 WhatsApp 메시지",
+        "messageText": "새 양식 리드에게 바로 보냅니다. 양식에서 WhatsApp 연락 동의를 받는 경우에만 사용하세요.",
+        "noMessage": "보내지 않기"
+      }
+    },
     "sections": {
       "overview": "개요",
       "profile": "내 프로필",
       "security": "로그인 & 보안",
       "appearance": "화면 설정",
       "whatsapp": "WhatsApp",
+      "meta-pages": "Facebook 및 Instagram",
       "templates": "템플릿",
       "quick-replies": "빠른 답장",
       "fields": "필드 & 태그",
@@ -2824,6 +2852,7 @@
     "leadsGivenTitle": "새 리드가 배정됐습니다",
     "leadsGivenBody": "리드 {count}개를 받았습니다",
     "leadGivenTitle": "새 리드가 배정됐습니다",
+    "formLeadTitle": "양식에서 온 새 리드",
     "leadWaitingTitle": "리드가 답장을 기다립니다",
     "leadWaitingBody": "{contact}님이 {minutes}분째 기다립니다",
     "transferAskTitle": "리드 넘기기에 답이 필요합니다",
@@ -4540,6 +4569,7 @@
         "ad_off": "<b>{who}</b>님이 광고 “{name}”을(를) 껐습니다",
         "ad_budget": "<b>{who}</b>님이 “{name}”의 하루 예산을 {from}에서 {to}(으)로 바꿨습니다",
         "ad_settings": "<b>{who}</b>님이 광고 설정을 바꿨습니다",
+        "meta_page": "<b>{who}</b>님이 Facebook 페이지 설정을 바꿨습니다",
         "lead_blocked": "<b>{who}</b>님이 WhatsApp에서 {lead}을(를) 차단했습니다",
         "lead_unblocked": "<b>{who}</b>님이 WhatsApp에서 {lead}의 차단을 해제했습니다",
         "wa_profile": "<b>{who}</b>님이 WhatsApp 프로필을 변경했습니다",

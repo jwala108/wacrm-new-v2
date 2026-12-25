@@ -37,6 +37,7 @@ import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
 import { NextFollowUpBox } from "@/components/drip/next-follow-up";
 import { ContactCare } from "@/components/contacts/contact-care";
+import { FormAnswers } from "@/components/contacts/form-answers";
 import { LeadStageControl } from "@/components/contacts/lead-stage-control";
 
 interface ContactSidebarProps {
@@ -239,6 +240,8 @@ export function ContactSidebar({ contact, resyncToken }: ContactSidebarProps) {
           <LeadStageControl contactId={contact.id} />
 
           <div className="my-4 border-t border-border" />
+
+          <FormAnswers contactId={contact.id} className="mb-4 border-b border-border pb-4" />
 
           <ContactCare contactId={contact.id} />
 

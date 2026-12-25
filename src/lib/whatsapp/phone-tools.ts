@@ -8,7 +8,7 @@ import { isBusinessScopedUserId } from '@/lib/whatsapp/wa-identity'
 
 /** What the CRM changes on the WhatsApp number itself: who is blocked, the profile, QR codes. */
 
-async function call(token: string, path: string, method = 'GET', body?: unknown): Promise<Record<string, unknown>> {
+export async function metaCall(token: string, path: string, method = 'GET', body?: unknown): Promise<Record<string, unknown>> {
   const response = await fetch(`${metaApiBase()}/${path}`, {
     method,
     headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -24,7 +24,7 @@ interface BlockResult { failed_users?: { errors?: { code?: number; message?: str
 
 /** Meta answers 200 for a person it could not block, with the reason inside. */
 export async function setBlocked(token: string, phoneId: string, person: string, blocked: boolean): Promise<void> {
-  const data = await call(token, `${phoneId}/block_users`, blocked ? 'POST' : 'DELETE', {
+  const data = await metaCall(token, `${phoneId}/block_users`, blocked ? 'POST' : 'DELETE', {
     messaging_product: 'whatsapp',
     block_users: [isBusinessScopedUserId(person) ? { user_id: person } : { user: person }],
   })
@@ -41,7 +41,7 @@ export interface BusinessProfile extends ProfileText {
 }
 
 export async function getProfile(token: string, phoneId: string): Promise<BusinessProfile> {
-  const data = await call(token, `${phoneId}/whatsapp_business_profile?fields=about,address,description,email,profile_picture_url,websites`)
+  const data = await metaCall(token, `${phoneId}/whatsapp_business_profile?fields=about,address,description,email,profile_picture_url,websites`)
   const p = ((data.data as Record<string, unknown>[] | undefined)?.[0] ?? {}) as Record<string, string | undefined> & { websites?: string[] }
   const [website = '', ...otherSites] = (p.websites as string[] | undefined) ?? []
   return {
@@ -62,7 +62,7 @@ export async function saveProfile(
   otherSites: string[],
   photoHandle?: string,
 ): Promise<void> {
-  await call(token, `${phoneId}/whatsapp_business_profile`, 'POST', {
+  await metaCall(token, `${phoneId}/whatsapp_business_profile`, 'POST', {
     messaging_product: 'whatsapp',
     ...text,
     ...(website !== undefined ? { websites: [website, ...otherSites].filter(Boolean) } : {}),
@@ -74,7 +74,7 @@ export interface NewQr { code: string; link: string; image: string }
 
 /** Makes the code and reads its picture, as SVG text, because Meta does not list pictures. */
 export async function createQr(token: string, phoneId: string, message: string): Promise<NewQr> {
-  const made = await call(token, `${phoneId}/message_qrdls`, 'POST', { prefilled_message: message, generate_qr_image: 'SVG' })
+  const made = await metaCall(token, `${phoneId}/message_qrdls`, 'POST', { prefilled_message: message, generate_qr_image: 'SVG' })
   const code = String(made.code)
   try {
     const picture = await fetch(String(made.qr_image_url), { signal: AbortSignal.timeout(20_000) })
@@ -88,7 +88,7 @@ export async function createQr(token: string, phoneId: string, message: string):
 }
 
 export async function deleteQr(token: string, phoneId: string, code: string): Promise<void> {
-  await call(token, `${phoneId}/message_qrdls/${encodeURIComponent(code)}`, 'DELETE')
+  await metaCall(token, `${phoneId}/message_qrdls/${encodeURIComponent(code)}`, 'DELETE')
 }
 
 /** What Meta may change in a marketing message by itself. We want none of it. */
@@ -100,12 +100,12 @@ const CREATIVE_FEATURES = [
 
 /** True once the terms of the marketing route are accepted in Meta. */
 export async function marketingReady(token: string, wabaId: string): Promise<boolean> {
-  const data = await call(token, `${wabaId}?fields=marketing_messages_onboarding_status`)
+  const data = await metaCall(token, `${wabaId}?fields=marketing_messages_onboarding_status`)
   return data.marketing_messages_onboarding_status === 'ONBOARDED'
 }
 
 export async function keepMessagesAsWritten(token: string, wabaId: string): Promise<void> {
-  await call(token, wabaId, 'POST', {
+  await metaCall(token, wabaId, 'POST', {
     degrees_of_freedom_spec: {
       creative_features_spec: Object.fromEntries(CREATIVE_FEATURES.map((key) => [key, { enroll_status: 'OPT_OUT' }])),
     },
