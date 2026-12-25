@@ -124,6 +124,8 @@ export interface Contact {
   /** Who the person is on Instagram or Messenger (migration 104). */
   instagram_id?: string | null;
   instagram_username?: string | null;
+  /** A phone number written in an Instagram or Messenger chat (migration 111). */
+  said_phone?: string | null;
   messenger_id?: string | null;
   meta_page_id?: string | null;
   name?: string;
@@ -280,7 +282,7 @@ export type Channel = 'whatsapp' | 'instagram' | 'messenger';
 
 /** The comment or story a message belongs to (migration 104). */
 export type MessageAbout =
-  | { kind: 'comment'; id: string; parent_id?: string | null; post_url?: string | null; post_text?: string | null }
+  | { kind: 'comment'; id: string; parent_id?: string | null; post_url?: string | null; post_text?: string | null; post_id?: string | null; channel?: 'instagram' | 'messenger'; hidden?: boolean; deleted?: boolean }
   | { kind: 'story'; url?: string | null };
 
 export type SenderType = 'customer' | 'agent' | 'bot';
@@ -313,6 +315,8 @@ export interface Message {
   template_name?: string;
   message_id?: string;
   about?: MessageAbout | null;
+  /** The part of the CRM that wrote it by itself (migration 111). */
+  auto?: 'form' | 'comment' | 'private' | 'first_reply' | 'stop' | null;
   status: MessageStatus;
   created_at: string;
   reply_to_message_id?: string;

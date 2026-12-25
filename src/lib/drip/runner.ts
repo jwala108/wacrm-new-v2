@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { engineSendTemplate } from '@/lib/automations/meta-send'
+import type { Answer } from '@/lib/meta-pages/lead'
 import { MetaApiError } from '@/lib/whatsapp/meta-api'
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body'
 import { fillBlanks, templateProblem, type DripMessage } from './message'
@@ -56,6 +57,8 @@ interface DueMessage {
   conversation_id: string
   user_id: string
   message: DripMessage
+  /** Of a lead form, for the first message to its lead. */
+  answers?: Answer[]
 }
 
 interface Sent {
@@ -101,6 +104,7 @@ export async function sendDripMessage(db: SupabaseClient, due: DueMessage, follo
       contact,
       customValues,
       followUpDate,
+      answers: due.answers,
     })
     if (missing.length > 0) return { outcome: 'failed', wamid, error: MISSING_VALUE }
 

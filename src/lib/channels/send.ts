@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { metaToken } from '@/lib/ads/access'
 import { pageToken } from '@/lib/meta-pages/pages'
 import { resolveMetaMediaLink } from '@/lib/storage/media-access'
+import { MetaApiError } from '@/lib/whatsapp/meta-api'
 import { metaCall } from '@/lib/whatsapp/phone-tools'
 import type { MessageAbout } from '@/types'
 import type { FileKind, PageChannel } from './events'
@@ -54,7 +55,7 @@ export interface ChannelMessage {
   text?: string | null
   file?: { kind: FileKind; url: string; name?: string | null }
   /** The comment to answer: under the post, or with a private message. */
-  comment?: { about: Extract<MessageAbout, { kind: 'comment' }>; privately: boolean }
+  comment?: { about: Extract<MessageAbout, { kind: 'comment' }>; privately: boolean; button?: { title: string; url: string } }
   /** Written by a team member, not by the bot. */
   byPerson: boolean
 }
@@ -84,10 +85,21 @@ export async function sendOnChannel(
 
   if (comment) {
     if (file || !text) throw new ChannelError('A comment can only be answered with text.')
-    const { about, privately } = comment
+    const { about, privately, button } = comment
     if (privately) {
-      const sent = await metaCall(token, `${pageId}/messages`, 'POST', { recipient: { comment_id: about.id }, message: { text } })
-      return onSent({ mid: String(sent.message_id), text })
+      const reply = (message: Record<string, unknown>) =>
+        metaCall(token, `${pageId}/messages`, 'POST', { recipient: { comment_id: about.id }, message })
+      const written = button ? `${text}\n\n${button.title}: ${button.url}` : text
+      const sent = button
+        ? await reply({
+            attachment: { type: 'template', payload: { template_type: 'button', text, buttons: [{ type: 'web_url', ...button }] } },
+          }).catch((err) => {
+            // Refused with the button: the link goes in the text.
+            if (err instanceof MetaApiError && err.code !== 190) return reply({ text: written })
+            throw err
+          })
+        : await reply({ text })
+      return onSent({ mid: String(sent.message_id), text: written })
     }
     // Instagram takes answers only under the first comment of a thread.
     const sent = channel === 'instagram'

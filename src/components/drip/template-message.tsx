@@ -69,6 +69,7 @@ export function BlankFields({
   template,
   message,
   customFields,
+  questions = [],
   withDate,
   disabled,
   onChange,
@@ -76,6 +77,8 @@ export function BlankFields({
   template: MessageTemplate;
   message: DripMessage;
   customFields: FollowUpSetup["customFields"];
+  /** Of a lead form: its answers can fill a blank too. */
+  questions?: { key: string; label: string }[];
   /** Offer the follow-up day, which only a message for a day has. */
   withDate?: boolean;
   disabled?: boolean;
@@ -98,8 +101,9 @@ export function BlankFields({
             disabled={disabled}
             value={variable.type === "static" || variable.type === "follow_up_date" ? variable.type : `${variable.type}:${variable.value}`}
             onChange={(e) => {
-              const [type, value = ""] = e.target.value.split(":");
-              set(key, { type: type as DripVariable["type"], value });
+              // A question may have a colon of its own.
+              const [type, ...value] = e.target.value.split(":");
+              set(key, { type: type as DripVariable["type"], value: value.join(":") });
             }}
           >
             <option value="field:name">{t("name")}</option>
@@ -108,6 +112,11 @@ export function BlankFields({
             {customFields.map((field) => (
               <option key={field.id} value={`custom_field:${field.id}`}>
                 {field.field_name}
+              </option>
+            ))}
+            {questions.map((question) => (
+              <option key={question.key} value={`answer:${question.key}`}>
+                {t("answer", { question: question.label })}
               </option>
             ))}
             <option value="static">{t("sameText")}</option>

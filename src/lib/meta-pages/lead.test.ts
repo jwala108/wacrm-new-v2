@@ -34,7 +34,7 @@ describe('readLead', () => {
 
   it('takes the usual fields and keeps every answer', () => {
     expect(readLead(lead({ first_name: 'Asha', last_name: 'Rao', phone_number: '+919876543210', budget: '50k', note: '' }), '91')).toEqual({
-      phone: '919876543210', name: 'Asha Rao', email: null, company: null,
+      phone: '919876543210', typed_phone: '+919876543210', name: 'Asha Rao', email: null, company: null,
       answers: [
         { name: 'first_name', value: 'Asha' }, { name: 'last_name', value: 'Rao' },
         { name: 'phone_number', value: '+919876543210' }, { name: 'budget', value: '50k' },

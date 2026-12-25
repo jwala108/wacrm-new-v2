@@ -6,6 +6,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { connectPage } from '@/lib/channels/connect'
 import { listPages, savedPages, type MetaPage } from '@/lib/meta-pages/pages'
+import { readGiveTo } from '@/lib/meta-pages/rules'
 import { syncLeads } from '@/lib/meta-pages/sync-leads'
 import { siteBaseUrl } from '@/lib/site-url'
 import { metaRefused, notConnected } from '@/lib/whatsapp/phone-tools'
@@ -38,7 +39,29 @@ export async function GET() {
   }
 }
 
-/** Switches form leads, messages, comments and the AI agent on or off for a Page, or sets the first message. */
+const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : undefined)
+const oneOf = <T,>(value: unknown, of: readonly T[]) => of.find((v) => v === value)
+
+/** Everything of a Page that is only a setting. Left out: what was not sent, or makes no sense. */
+function readSettings(body: Record<string, unknown>): Partial<MetaPage> {
+  const words = Array.isArray(body.stop_words) ? body.stop_words.flatMap((w) => text(w, 60) || []).slice(0, 50) : undefined
+  const values: Partial<MetaPage> = {
+    check_minutes: oneOf(body.check_minutes, [1, 5, 15, 30]),
+    tell_who: oneOf(body.tell_who, ['admins', 'owner', 'team'] as const),
+    quiet_hours: oneOf(body.quiet_hours, [0, 6, 12, 24]),
+    chats_to: 'chats_to' in body ? readGiveTo(body.chats_to) : undefined,
+    reply_day: text(body.reply_day, 1000),
+    reply_night: text(body.reply_night, 1000),
+    // An empty list would stop nobody: back to the usual words.
+    stop_words: words && (words.length ? words : null),
+    stop_reply: text(body.stop_reply, 1000),
+    ...Object.fromEntries((['messages_on', 'instagram_on', 'comments_on', 'ai_on', 'tell_stop', 'new_forms_on', 'reply_on', 'stop_on'] as const)
+      .flatMap((key) => (typeof body[key] === 'boolean' ? [[key, body[key]]] : []))),
+  }
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined))
+}
+
+/** Switches the parts of a Page on or off, and saves its settings. */
 export async function PUT(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
@@ -59,16 +82,12 @@ export async function PUT(request: Request) {
       if (!name) return NextResponse.json({ error: 'bad_request' }, { status: 400 })
     }
 
-    const values: Partial<MetaPage> = {}
+    const values = readSettings(body)
     if (typeof body.leads_on === 'boolean') {
       values.leads_on = body.leads_on
       if (body.leads_on && !saved?.leads_on) values.leads_since = new Date().toISOString()
-      if (!body.leads_on) values.leads_problem = null
+      if (!body.leads_on) Object.assign(values, { leads_problem: null, leads_failing_since: null, stop_told_at: null })
     }
-    for (const key of ['messages_on', 'comments_on', 'ai_on'] as const) {
-      if (typeof body[key] === 'boolean') values[key] = body[key]
-    }
-    if ('first_message' in body) values.first_message = body.first_message as MetaPage['first_message']
 
     const db = supabaseAdmin()
     const { data, error } = await db.from('meta_pages')
@@ -79,11 +98,9 @@ export async function PUT(request: Request) {
     if (error) throw new Error(error.message)
     await logTeam(accountId, userId, 'Data', 'meta_page')
     const page = data as MetaPage
-    if (values.messages_on !== undefined || values.comments_on !== undefined) {
-      const connected = page.messages_on || page.comments_on
-        ? await connectPage(db, page, token, `${siteBaseUrl(request)}/api/whatsapp/webhook`)
-        : { messages_problem: null }
-      const { error: saveError } = await db.from('meta_pages').update(connected).eq('id', page.id)
+    if ((['leads_on', 'messages_on', 'instagram_on', 'comments_on'] as const).some((key) => values[key] !== undefined)) {
+      const connected = await connectPage(db, page, token, `${siteBaseUrl(request)}/api/whatsapp/webhook`)
+      const { error: saveError } = await db.from('meta_pages').update(connected.values).eq('id', page.id)
       if (saveError) throw new Error(saveError.message)
     }
     if (values.leads_on) await syncLeads(db, page)

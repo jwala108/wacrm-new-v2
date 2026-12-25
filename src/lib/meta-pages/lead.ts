@@ -8,6 +8,16 @@ export interface MetaLead {
   ad_id?: string
   form_id?: string
   field_data?: { name: string; values?: string[] }[]
+  /** Only when the token may read ads. */
+  ad_name?: string
+  adset_id?: string
+  adset_name?: string
+  campaign_id?: string
+  campaign_name?: string
+  /** fb or ig. */
+  platform?: string
+  /** The permission boxes of the form. */
+  custom_disclaimer_responses?: { checkbox_key?: string; is_checked?: string | boolean }[]
 }
 
 export interface Answer {
@@ -33,20 +43,38 @@ export function leadPhone(raw: string, callingCode: string | null): string | nul
   return isValidE164(full) ? full : null
 }
 
-/** Who filled it in, out of the answers. Own questions can have any name. */
-export function readLead(lead: MetaLead, callingCode: string | null) {
+export const answerFor = (answers: Answer[], name: string) => answers.find((a) => a.name === name)?.value
+
+/** Meta fills its own test leads with "<test lead: dummy data for full_name>". */
+export const isTestLead = (answers: Answer[]) => answers.some((a) => a.value.startsWith('<test lead:'))
+
+/** Ticked a permission box. Null when the form has none. */
+export function consentOf(lead: MetaLead): boolean | null {
+  const boxes = lead.custom_disclaimer_responses
+  // Meta sends "1", a true, or nothing for a box left empty.
+  return boxes?.length ? boxes.some((b) => b.is_checked === true || b.is_checked === '1' || b.is_checked === 'true') : null
+}
+
+/**
+ * Who filled it in, out of the answers. Own questions can have any name;
+ * `fields` says where an answer goes when somebody chose it in the settings.
+ */
+export function readLead(lead: Pick<MetaLead, 'field_data'>, callingCode: string | null, fields: Record<string, string> = {}) {
   const answers: Answer[] = (lead.field_data ?? [])
     .map(({ name, values }) => ({ name, value: (values ?? []).join(', ').trim() }))
     .filter((a) => a.value)
-  const answer = (name: string) => answers.find((a) => a.name === name)?.value
-  const phone =
+  const chosen = (to: string) => answers.find((a) => fields[a.name] === to)?.value
+  // An answer sent somewhere else no longer fills this by its name.
+  const answer = (name: string) => (fields[name] ? undefined : answerFor(answers, name))
+  const phone = chosen('phone') ??
     ['phone_number', 'whatsapp_number', 'work_phone_number'].map(answer).find(Boolean) ??
-    answers.find((a) => /phone|mobile|whats ?app/i.test(a.name) && leadPhone(a.value, callingCode))?.value
+    answers.find((a) => !fields[a.name] && /phone|mobile|whats ?app/i.test(a.name) && leadPhone(a.value, callingCode))?.value
   return {
     phone: phone ? leadPhone(phone, callingCode) : null,
-    name: answer('full_name') ?? ([answer('first_name'), answer('last_name')].filter(Boolean).join(' ') || null),
-    email: answer('email') ?? answer('work_email') ?? null,
-    company: answer('company_name') ?? null,
+    typed_phone: phone ?? null,
+    name: chosen('name') ?? answer('full_name') ?? ([answer('first_name'), answer('last_name')].filter(Boolean).join(' ') || null),
+    email: chosen('email') ?? answer('email') ?? answer('work_email') ?? null,
+    company: chosen('company') ?? answer('company_name') ?? null,
     answers,
   }
 }

@@ -7,12 +7,14 @@ import { metaToken } from '@/lib/ads/access'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { pauseForTeamReply } from '@/lib/ai/pause'
 import { resolveAuditUserId } from '@/lib/api/v1/contacts'
+import { OPTED_IN_REPLY, OPTED_OUT_REPLY, optOutIntent, setOptOut } from '@/lib/contacts/opt-out'
 import { isUniqueViolation, restoreIfTrashed } from '@/lib/contacts/dedupe'
 import { captureReferralSource } from '@/lib/contacts/referral-source'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
-import { pageToken, type MetaPage } from '@/lib/meta-pages/pages'
-import { syncLeads } from '@/lib/meta-pages/sync-leads'
+import { leadPhone } from '@/lib/meta-pages/lead'
+import { pageToken, reasonOf, type MetaPage } from '@/lib/meta-pages/pages'
+import { ownCallingCode, receiveLead } from '@/lib/meta-pages/sync-leads'
 import { pushInboundMessage } from '@/lib/push/send'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { isSignedByAccountApp } from '@/lib/whatsapp/app-binding'
@@ -21,7 +23,9 @@ import { metaCall } from '@/lib/whatsapp/phone-tools'
 import { findOrCreateConversationRow } from '@/lib/whatsapp/resolve-conversation'
 import type { WebhookSigner } from '@/lib/whatsapp/webhook-signature'
 import type { Contact, Conversation } from '@/types'
+import { planCommentAnswer } from './comment-rules'
 import { readEntry, type ChannelEvent, type MetaEntry, type PageChannel } from './events'
+import { saveSent, sendOnChannel } from './send'
 
 /** Our own answers come back from Meta, sometimes before they are saved here. */
 const ECHO_WAIT_MS = 5000
@@ -30,7 +34,7 @@ interface Delivery { object?: unknown; entry?: unknown }
 
 export const isPageDelivery = (body: Delivery) => body.object === 'page' || body.object === 'instagram'
 
-interface Desk {
+export interface Desk {
   db: SupabaseClient
   page: MetaPage
   channel: PageChannel
@@ -51,8 +55,9 @@ export async function processPageDelivery(db: SupabaseClient, body: Delivery, si
     if (!config || !(await isSignedByAccountApp(db, config, signer))) continue
 
     const events = readEntry(channel, ownId, entry)
-    if (events.newLead && page.leads_on) await syncLeads(db, page)
-    if (!page.messages_on && !page.comments_on) continue
+    if (page.leads_on) for (const lead of events.leads) await receiveLead(db, page, lead.id, lead.formId)
+    const messagesOn = channel === 'instagram' ? page.instagram_on : page.messages_on
+    if (!messagesOn && !page.comments_on) continue
 
     let token: Promise<string> | undefined
     const desk: Desk = {
@@ -60,7 +65,7 @@ export async function processPageDelivery(db: SupabaseClient, body: Delivery, si
       userId: await resolveAuditUserId(db, page.account_id),
       token: () => (token ??= metaToken(db, page.account_id).then((own) => pageToken(own ?? '', page.page_id))),
     }
-    const wanted = [...(page.messages_on ? events.messages : []), ...(page.comments_on ? events.comments : [])]
+    const wanted = [...(messagesOn ? events.messages : []), ...(page.comments_on ? events.comments : [])]
     for (const event of wanted) {
       // One that fails must not take the others with it.
       try {
@@ -70,6 +75,10 @@ export async function processPageDelivery(db: SupabaseClient, body: Delivery, si
       }
     }
     for (const mid of events.deleted) await forget(desk, mid)
+    for (const { person, status, until } of messagesOn ? events.seen : []) {
+      const contact = await findContact(desk, person)
+      if (contact) await db.rpc('mark_chat_seen', { p_account_id: page.account_id, p_contact_id: contact.id, p_status: status, p_until: until.toISOString() })
+    }
   }
 }
 
@@ -143,7 +152,7 @@ async function aboutPost(desk: Desk, event: ChannelEvent): Promise<ChannelEvent[
 }
 
 /** Saves the message, one row for each file. False when it was here already. */
-async function save(desk: Desk, conversationId: string, event: ChannelEvent, from: Record<string, unknown>): Promise<boolean> {
+export async function save(desk: Desk, conversationId: string, event: ChannelEvent, from: Record<string, unknown>): Promise<boolean> {
   const { db } = desk
   const { data: quoted } = event.replyTo
     ? await db.from('messages').select('id').eq('conversation_id', conversationId).eq('message_id', event.replyTo).maybeSingle()
@@ -204,10 +213,20 @@ async function receive(desk: Desk, event: ChannelEvent): Promise<void> {
   await db.from('tasks').update({ customer_replied_at: receivedAt }).eq('contact_id', contact.id).is('completed_at', null)
   if (blocked) return
 
+  if (!contact.owner_id) await db.rpc('give_new_chat', { p_page_id: page.page_id, p_contact_id: contact.id })
   after(() => pushInboundMessage(db, { conversationId: id, contactName: contact.name ?? '', text: preview(event) }))
 
-  // A comment is public, so the bot stays out of it.
-  if (event.about?.kind !== 'comment') {
+  if (event.about?.kind === 'comment') {
+    // A comment is public, so the bot stays out of it. The rules may answer.
+    if (!contact.blocked_at) {
+      await planCommentAnswer(db, page.page_id, {
+        id: event.about.id, channel, text: event.text, postId: event.about.post_id ?? null, isReply: Boolean(event.about.parent_id),
+        contactId: contact.id, conversationId: id,
+      })
+    }
+  } else if (!(await handleStop(desk, contact, id, event.text))) {
+    await noteNumber(desk, contact, event.text)
+    await firstReply(desk, contact, conversation)
     await dispatchInboundToAiReply({
       accountId, conversationId: id, contactId: contact.id, configOwnerUserId: userId, inboundMessageId: event.mid,
     })
@@ -219,6 +238,52 @@ async function receive(desk: Desk, event: ChannelEvent): Promise<void> {
     content_type: event.files[0]?.kind ?? 'text',
     text: event.text,
   })
+}
+
+/** An automatic text of the CRM itself. One that fails must not lose the message. */
+async function say(desk: Desk, contact: Contact, conversationId: string, text: string, auto: 'first_reply' | 'stop') {
+  const { db, page, channel } = desk
+  try {
+    await sendOnChannel(db, { accountId: page.account_id, conversationId, channel, contact }, { text, byPerson: false },
+      async (part) => { await saveSent(db, conversationId, part, { sender_type: 'bot', auto }) })
+  } catch (err) {
+    console.error(`[channels] ${auto}:`, reasonOf(err))
+  }
+}
+
+/** STOP ends marketing on every channel, START begins it again. True when it was one of the two. */
+async function handleStop(desk: Desk, contact: Contact, conversationId: string, text: string | null): Promise<boolean> {
+  const { db, page } = desk
+  const intent = page.stop_on ? optOutIntent(text, page.stop_words) : null
+  if (!intent) return false
+  const changed = await setOptOut(db, page.account_id, contact.id, intent === 'stop' ? 'keyword' : null)
+  // "Start" from someone who never left is an ordinary message.
+  if (!changed) return intent === 'stop'
+  await say(desk, contact, conversationId, intent === 'stop' ? page.stop_reply || OPTED_OUT_REPLY : OPTED_IN_REPLY, 'stop')
+  return true
+}
+
+/** A phone number written in the chat: may be somebody who is on WhatsApp too. */
+async function noteNumber({ db, page }: Desk, contact: Contact, text: string | null): Promise<void> {
+  if (contact.phone) return
+  const typed = text?.match(/\+?\d[\d\s().-]{6,18}\d/)?.[0]
+  if (!typed) return
+  const phone = leadPhone(typed, await ownCallingCode(db, page.account_id))
+  if (!phone || phone === contact.said_phone) return
+  await db.from('contacts').update({ said_phone: phone, said_phone_at: new Date().toISOString() }).eq('id', contact.id)
+}
+
+/** Once, to the first message of a person. The AI agent answers by itself. */
+async function firstReply(desk: Desk, contact: Contact, conversation: Conversation): Promise<void> {
+  const { db, page } = desk
+  if (!page.reply_on || contact.blocked_at || (page.ai_on && !conversation.ai_autoreply_disabled)) return
+  const { count } = await db.from('messages').select('id', { count: 'exact', head: true })
+    .eq('conversation_id', conversation.id).or('about.is.null,about->>kind.neq.comment')
+  if (count !== 1) return
+  const { data: open } = await db.rpc('in_work_time', { p_account_id: page.account_id, p_minutes: 0 })
+  // Outside working hours it gives the next morning.
+  const text = Date.parse(open) - Date.now() < 60_000 ? page.reply_day : page.reply_night || page.reply_day
+  if (text) await say(desk, contact, conversation.id, text, 'first_reply')
 }
 
 /** Written in the Facebook or Instagram app: shown here too, in chats the CRM knows. */

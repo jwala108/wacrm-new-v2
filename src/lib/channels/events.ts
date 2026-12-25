@@ -30,8 +30,10 @@ export interface EntryEvents {
   messages: ChannelEvent[]
   comments: ChannelEvent[]
   deleted: string[]
-  /** Somebody filled in a lead form. */
-  newLead: boolean
+  /** Lead forms somebody filled in. */
+  leads: { id: string; formId?: string }[]
+  /** Up to when a person has read, or was given, our messages. */
+  seen: { person: string; status: 'delivered' | 'read'; until: Date }[]
 }
 
 /** One `entry` of a delivery. Everything may be missing. */
@@ -58,10 +60,16 @@ interface MessagingItem {
     referral?: unknown
   }
   postback?: { mid?: string; title?: string; referral?: unknown }
+  // Messenger says up to when; Instagram names the newest message.
+  read?: { watermark?: number; mid?: string }
+  delivery?: { watermark?: number }
   referral?: unknown
 }
 
 interface CommentValue {
+  // Lead form
+  leadgen_id?: string | number
+  form_id?: string | number
   // Facebook
   item?: string
   verb?: string
@@ -123,7 +131,7 @@ function readMessage(item: MessagingItem): ChannelEvent | null {
   }
 }
 
-function readComment(ownId: string, entry: MetaEntry, value: CommentValue): ChannelEvent | null {
+function readComment(channel: PageChannel, ownId: string, entry: MetaEntry, value: CommentValue): ChannelEvent | null {
   const id = value.comment_id ?? value.id
   if (!id || !value.from?.id) return null
   const ours = value.from.id === ownId
@@ -143,6 +151,8 @@ function readComment(ownId: string, entry: MetaEntry, value: CommentValue): Chan
       id,
       parent_id: parent,
       post_url: value.post?.permalink_url ?? null,
+      post_id: value.media?.id ?? value.post_id ?? null,
+      channel,
     },
     postId: value.media?.id ?? value.post_id,
     replyTo: parent,
@@ -151,21 +161,28 @@ function readComment(ownId: string, entry: MetaEntry, value: CommentValue): Chan
 }
 
 export function readEntry(channel: PageChannel, ownId: string, entry: MetaEntry): EntryEvents {
-  const events: EntryEvents = { messages: [], comments: [], deleted: [], newLead: false }
+  const events: EntryEvents = { messages: [], comments: [], deleted: [], leads: [], seen: [] }
   for (const item of entry.messaging ?? []) {
     if (item.message?.is_deleted) {
       if (item.message.mid) events.deleted.push(item.message.mid)
+      continue
+    }
+    const mark = item.read ?? item.delivery
+    if (mark && item.sender?.id) {
+      events.seen.push({ person: item.sender.id, status: item.read ? 'read' : 'delivered', until: dateOf(mark.watermark ?? item.timestamp) })
       continue
     }
     const message = readMessage(item)
     if (message) events.messages.push(message)
   }
   for (const { field, value } of entry.changes ?? []) {
-    if (field === 'leadgen') events.newLead = true
+    if (field === 'leadgen' && value?.leadgen_id) {
+      events.leads.push({ id: String(value.leadgen_id), formId: value.form_id ? String(value.form_id) : undefined })
+    }
     const isComment = channel === 'instagram'
       ? field === 'comments'
       : field === 'feed' && value?.item === 'comment' && value.verb === 'add'
-    const comment = isComment && value ? readComment(ownId, entry, value) : null
+    const comment = isComment && value ? readComment(channel, ownId, entry, value) : null
     if (comment) events.comments.push(comment)
   }
   return events
