@@ -43,9 +43,9 @@ export function SettingsRail({
     activeRef.current?.scrollIntoView({
       inline: 'center',
       block: 'nearest',
-      behavior: 'smooth',
     });
-  }, [active]);
+    // The connections come a moment later, once the role is known.
+  }, [active, connections]);
 
   return (
     <nav

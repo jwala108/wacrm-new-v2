@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+
 import { cn } from '@/lib/utils';
 
 /** The parts of one settings page, as a line of tabs. */
@@ -14,11 +16,16 @@ export function SettingsTabs<T extends string>({
   tabs: { value: T; label: string }[];
   onPick: (value: T) => void;
 }) {
+  // On a phone the open tab may lie outside the line.
+  const open = useRef<HTMLButtonElement>(null);
+  useEffect(() => open.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' }), [value]);
+
   return (
     <div role="tablist" aria-label={label} className="mb-6 flex gap-6 overflow-x-auto border-b border-border [scrollbar-width:none]">
       {tabs.map((tab) => (
         <button
           key={tab.value}
+          ref={tab.value === value ? open : undefined}
           type="button"
           role="tab"
           aria-selected={tab.value === value}

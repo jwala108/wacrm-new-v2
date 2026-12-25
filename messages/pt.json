@@ -228,13 +228,13 @@
         "used": "{count} de {limit} usados hoje",
         "off": "Desligado",
         "bot": {
-          "name": "Bot de IA",
+          "name": "Agente de IA",
           "on": "Pronto para responder",
           "share": "{percent}% das respostas",
           "failed": "{count, plural, =1 {1 resposta falhou} other {# respostas falharam}}"
         },
         "meta": {
-          "name": "API de conversões",
+          "name": "Eventos de anúncios",
           "ready": "Pronto",
           "sent": "Enviado {ago}",
           "failed": "{count, plural, =1 {1 evento falhou} other {# eventos falharam}}"
@@ -2218,7 +2218,6 @@
   },
   "Settings": {
     "pageTitle": "Configurações",
-    "pageDesc": "Tudo em um só lugar — sua conta e seu espaço de trabalho. Escolha uma seção para gerenciá-la.",
     "sectionsNav": "Seções de configurações",
     "members": {
       "networkError": "Não foi possível conectar ao servidor",
@@ -2396,7 +2395,7 @@
       "ownerHint": "Controle total da conta e do faturamento"
     },
     "whatsapp": {
-      "tokenCorrupted": "Não foi possível descriptografar o token armazenado",
+      "tokenCorrupted": "É preciso conectar o WhatsApp de novo",
       "resetting": "Redefinindo...",
       "resetConfig": "Redefinir configuração",
       "verifyWithMeta": "Verificar com a Meta",
@@ -2425,7 +2424,7 @@
       "mediaTitle": "Armazenamento de anexos",
       "mediaDesc": "A Meta exclui as mídias recebidas cerca de 30 dias após a chegada. Os anexos podem ser copiados para o seu próprio armazenamento para continuarem visíveis.",
       "mirrorInbound": "Manter anexos recebidos",
-      "mirrorInboundDesc": "Salva uma cópia de cada foto, vídeo, mensagem de voz e documento enviado pelos clientes. Usa seu armazenamento do Supabase; arquivos acima de 16 MB são ignorados.",
+      "mirrorInboundDesc": "Salva uma cópia de cada foto, vídeo, mensagem de voz e documento enviado pelos clientes. Arquivos acima de 16 MB são ignorados.",
       "mirrorInboundOffWarning": "Novos anexos deixarão de ser copiados e ficarão indisponíveis cerca de 30 dias após a chegada.",
       "mirrorInboundSaveFailed": "Não foi possível atualizar a configuração de anexos.",
       "loadFailed": "Falha ao carregar a configuração do WhatsApp",
@@ -4486,7 +4485,7 @@
     "whatsappConfig": {
       "fetchFailed": "Falha ao buscar a configuração",
       "noConfig": "Nenhuma configuração do WhatsApp salva ainda. Preencha o formulário e clique em Salvar configuração.",
-      "tokenCorrupted": "O token de acesso salvo não pode ser descriptografado com a ENCRYPTION_KEY atual. Isso geralmente significa que a chave mudou ou é diferente entre ambientes (local vs Hostinger vs Vercel). Clique em \"Redefinir configuração\" abaixo e salve novamente.",
+      "tokenCorrupted": "Os dados salvos do WhatsApp não podem mais ser lidos. Clique em \"Redefinir configuração\" e digite-os de novo.",
       "credentialsRequired": "access_token e phone_number_id são obrigatórios",
       "phoneIdDigits": "O Phone Number ID deve conter apenas dígitos — é o ID numérico exibido em Meta → WhatsApp → API Setup, não o número de telefone em si.",
       "wabaIdDigits": "O WhatsApp Business Account ID deve conter apenas dígitos — copie-o de Meta → WhatsApp → API Setup.",
@@ -4498,7 +4497,7 @@
       "saveFailed": "Falha ao salvar a configuração",
       "deleteFailed": "Falha ao excluir a configuração",
       "noConfigShort": "Nenhuma configuração do WhatsApp salva ainda.",
-      "tokenUndecryptable": "Não é possível descriptografar o token de acesso salvo — provavelmente a ENCRYPTION_KEY mudou. Informe o token novamente para corrigir.",
+      "tokenUndecryptable": "O token salvo não pode mais ser lido. Digite-o de novo.",
       "phoneCheckFailed": "Falha na verificação dos dados do número: {message}",
       "wabaNoApps": "O WABA não tem apps inscritos. Salve a configuração novamente para inscrevê-lo.",
       "wabaCheckFailed": "Falha na verificação da inscrição do WABA: {message}",

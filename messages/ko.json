@@ -228,13 +228,13 @@
         "used": "오늘 {limit} 중 {count} 사용",
         "off": "꺼짐",
         "bot": {
-          "name": "AI 봇",
+          "name": "AI 에이전트",
           "on": "답변 준비됨",
           "share": "답변의 {percent}%",
           "failed": "{count, plural, other {답변 #개 실패}}"
         },
         "meta": {
-          "name": "전환 API",
+          "name": "광고 이벤트",
           "ready": "준비됨",
           "sent": "{ago} 전송",
           "failed": "{count, plural, other {이벤트 #개 실패}}"
@@ -2218,7 +2218,6 @@
   },
   "Settings": {
     "pageTitle": "설정",
-    "pageDesc": "계정과 워크스페이스에 관한 모든 것을 한곳에서 관리하세요. 관리할 섹션을 선택하세요.",
     "sectionsNav": "설정 섹션",
     "members": {
       "networkError": "서버에 연결할 수 없습니다",
@@ -2396,7 +2395,7 @@
       "ownerHint": "계정과 결제에 대한 전체 권한"
     },
     "whatsapp": {
-      "tokenCorrupted": "저장된 토큰을 복호화할 수 없습니다",
+      "tokenCorrupted": "WhatsApp을 다시 연결해야 합니다",
       "resetting": "초기화 중...",
       "resetConfig": "설정 초기화",
       "verifyWithMeta": "Meta로 확인",
@@ -2425,7 +2424,7 @@
       "mediaTitle": "첨부파일 저장",
       "mediaDesc": "Meta는 수신된 미디어를 도착 후 약 30일이 지나면 삭제합니다. 첨부파일을 자체 스토리지에 복사해 두면 계속 볼 수 있습니다.",
       "mirrorInbound": "수신 첨부파일 보관",
-      "mirrorInboundDesc": "고객이 보낸 사진, 동영상, 음성 메모, 문서를 모두 복사해 저장합니다. Supabase 스토리지를 사용하며 16MB를 초과하는 파일은 건너뜁니다.",
+      "mirrorInboundDesc": "고객이 보낸 사진, 동영상, 음성 메모, 문서를 모두 복사해 저장합니다. 16MB를 초과하는 파일은 건너뜁니다.",
       "mirrorInboundOffWarning": "새 첨부파일이 더 이상 복사되지 않으며, 도착 후 약 30일이 지나면 볼 수 없게 됩니다.",
       "mirrorInboundSaveFailed": "첨부파일 설정을 업데이트하지 못했습니다.",
       "loadFailed": "WhatsApp 설정을 불러오지 못했습니다",
@@ -4486,7 +4485,7 @@
     "whatsappConfig": {
       "fetchFailed": "설정을 가져오지 못했습니다",
       "noConfig": "아직 저장된 WhatsApp 설정이 없습니다. 양식을 작성하고 설정 저장을 클릭하세요.",
-      "tokenCorrupted": "저장된 액세스 토큰을 현재 ENCRYPTION_KEY로 복호화할 수 없습니다. 보통 키가 변경되었거나 환경마다 다르기 때문입니다(local vs Hostinger vs Vercel). 아래의 \"설정 초기화\"를 클릭한 후 다시 저장하세요.",
+      "tokenCorrupted": "저장된 WhatsApp 정보를 더 이상 읽을 수 없습니다. \"설정 초기화\"를 누른 뒤 다시 입력하세요.",
       "credentialsRequired": "access_token과 phone_number_id는 필수입니다",
       "phoneIdDigits": "Phone Number ID는 숫자만 포함해야 합니다 — 전화번호 자체가 아니라 Meta → WhatsApp → API Setup에 표시되는 숫자 ID입니다.",
       "wabaIdDigits": "WhatsApp Business Account ID는 숫자만 포함해야 합니다 — Meta → WhatsApp → API Setup에서 복사하세요.",
@@ -4498,7 +4497,7 @@
       "saveFailed": "설정을 저장하지 못했습니다",
       "deleteFailed": "설정을 삭제하지 못했습니다",
       "noConfigShort": "아직 저장된 WhatsApp 설정이 없습니다.",
-      "tokenUndecryptable": "저장된 액세스 토큰을 복호화할 수 없습니다 — ENCRYPTION_KEY가 변경되었을 가능성이 높습니다. 토큰을 다시 입력해 복구하세요.",
+      "tokenUndecryptable": "저장된 액세스 토큰을 읽을 수 없습니다. 다시 입력하세요.",
       "phoneCheckFailed": "전화번호 메타데이터 확인 실패: {message}",
       "wabaNoApps": "WABA에 구독된 앱이 없습니다. 설정을 다시 저장해 구독하세요.",
       "wabaCheckFailed": "WABA 구독 확인 실패: {message}",

@@ -58,6 +58,7 @@ export function SetupHome({
   const t = useTranslations('Agents.setup');
   const providerLabel = useProviderLabel();
   const [saving, setSaving] = useState(false);
+  const [silent, setSilent] = useState(false);
   const { config, sections, stages, score } = data;
   const on = isAgentOn(config);
   const questions = openQuestionCount(sections);
@@ -81,12 +82,12 @@ export function SetupHome({
 
   return (
     <div className="space-y-4">
-      {on ? <Silenced /> : null}
+      {on ? <Silenced onFound={setSilent} /> : null}
       <Box className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-foreground flex flex-wrap items-center gap-2 text-base font-semibold">
             {on ? t('home.on') : t('home.off')}
-            <Badge
+            {!(on && silent) && <Badge
               variant="outline"
               className={cn(
                 on &&
@@ -94,7 +95,7 @@ export function SetupHome({
               )}
             >
               {on ? t('home.replying') : t('home.notReplying')}
-            </Badge>
+            </Badge>}
           </p>
           <p className="text-muted-foreground mt-0.5">
             {on ? t('home.onHint') : t('home.offHint')}
@@ -222,7 +223,7 @@ export function SetupHome({
 }
 
 /** Active automations that answer every message: the AI agent then answers none (auto-reply.ts). */
-function Silenced() {
+function Silenced({ onFound }: { onFound: (silent: boolean) => void }) {
   const t = useTranslations('Agents.setup.home');
   const canStop = useCan('automations');
   const { accountId } = useAuth();
@@ -238,7 +239,8 @@ function Silenced() {
       .eq('is_active', true)
       .in('trigger_type', ['new_message_received', 'keyword_match']);
     setFound(data ?? []);
-  }, [accountId]);
+    onFound(Boolean(data?.length));
+  }, [accountId, onFound]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

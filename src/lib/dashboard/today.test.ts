@@ -45,6 +45,7 @@ describe('featureHealth', () => {
     expect(featureHealth(board(0, 0), today({ works: sent }), 'connected', null)).toMatchObject({ broadcasts: 'bad', templates: 'off', adReport: 'off' })
     // Meta was never asked about the cost, so there is no tick.
     expect(featureHealth(board(0, 0), today(), 'connected', report([ad('1', 0, 0)], 'hidden')).adReport).toBe('off')
+    expect(featureHealth(board(0, 0), today(), 'connected', report([{ ...ad('1', 0, 0), spend: null }])).adReport).toBe('off')
     expect(featureHealth(board(0, 0), today(), 'connected', report([ad('1', 0, 0)])).adReport).toBe('good')
   })
 })

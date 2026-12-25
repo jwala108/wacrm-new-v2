@@ -68,8 +68,8 @@ export function featureHealth(
 ): Record<Feature | 'whatsapp', Health> {
   const { broadcasts, templates, score, phones } = today.works
   const adReport =
-    // 'hidden': Meta was not asked what the ads cost, so nothing is known.
-    !report || report.spend === 'hidden' || (report.spend === 'ok' && report.ads.length === 0)
+    // Without a cost from Meta nothing is known, so no tick.
+    !report || report.spend === 'hidden' || (report.spend === 'ok' && report.ads.every((a) => a.spend === null))
       ? 'off'
       : ['ok', 'partial', 'mixed'].includes(report.spend)
         ? 'good'

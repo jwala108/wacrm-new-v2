@@ -228,13 +228,13 @@
         "used": "{count} de {limit} usados hoy",
         "off": "Apagado",
         "bot": {
-          "name": "Bot de IA",
+          "name": "Agente de IA",
           "on": "Listo para responder",
           "share": "{percent}% de las respuestas",
           "failed": "{count, plural, =1 {1 respuesta falló} other {# respuestas fallaron}}"
         },
         "meta": {
-          "name": "API de conversiones",
+          "name": "Eventos de anuncios",
           "ready": "Listo",
           "sent": "Enviado {ago}",
           "failed": "{count, plural, =1 {1 evento falló} other {# eventos fallaron}}"
@@ -2218,7 +2218,6 @@
   },
   "Settings": {
     "pageTitle": "Configuración",
-    "pageDesc": "Todo en un solo lugar: tu cuenta y tu espacio de trabajo. Elige una sección para administrarla.",
     "sectionsNav": "Secciones de configuración",
     "members": {
       "networkError": "No se pudo conectar con el servidor",
@@ -2396,7 +2395,7 @@
       "ownerHint": "Control total de la cuenta y la facturación"
     },
     "whatsapp": {
-      "tokenCorrupted": "No se puede descifrar el token almacenado",
+      "tokenCorrupted": "Hay que conectar WhatsApp de nuevo",
       "resetting": "Restableciendo...",
       "resetConfig": "Restablecer configuración",
       "verifyWithMeta": "Verificar con Meta",
@@ -2425,7 +2424,7 @@
       "mediaTitle": "Almacenamiento de adjuntos",
       "mediaDesc": "Meta elimina los archivos recibidos unos 30 días después de su llegada. Los adjuntos pueden copiarse a tu propio almacenamiento para que sigan visibles.",
       "mirrorInbound": "Conservar adjuntos entrantes",
-      "mirrorInboundDesc": "Guarda una copia de cada foto, video, nota de voz y documento que envían los clientes. Usa tu almacenamiento de Supabase; los archivos de más de 16 MB se omiten.",
+      "mirrorInboundDesc": "Guarda una copia de cada foto, video, nota de voz y documento que envían los clientes. Los archivos de más de 16 MB se omiten.",
       "mirrorInboundOffWarning": "Los nuevos adjuntos dejarán de copiarse y quedarán inaccesibles unos 30 días después de su llegada.",
       "mirrorInboundSaveFailed": "No se pudo actualizar la configuración de adjuntos.",
       "loadFailed": "Error al cargar la configuración de WhatsApp",
@@ -4486,7 +4485,7 @@
     "whatsappConfig": {
       "fetchFailed": "Error al obtener la configuración",
       "noConfig": "Aún no hay ninguna configuración de WhatsApp guardada. Completa el formulario y haz clic en Guardar configuración.",
-      "tokenCorrupted": "El token de acceso guardado no se puede descifrar con la ENCRYPTION_KEY actual. Normalmente significa que la clave cambió o que es distinta entre entornos (local vs Hostinger vs Vercel). Haz clic en \"Restablecer configuración\" abajo y vuelve a guardar.",
+      "tokenCorrupted": "Los datos guardados de WhatsApp ya no se pueden leer. Pulsa «Restablecer configuración» y escríbelos de nuevo.",
       "credentialsRequired": "access_token y phone_number_id son obligatorios",
       "phoneIdDigits": "El Phone Number ID debe contener solo dígitos: es el ID numérico que aparece en Meta → WhatsApp → API Setup, no el número de teléfono en sí.",
       "wabaIdDigits": "El WhatsApp Business Account ID debe contener solo dígitos: cópialo de Meta → WhatsApp → API Setup.",
@@ -4498,7 +4497,7 @@
       "saveFailed": "Error al guardar la configuración",
       "deleteFailed": "Error al eliminar la configuración",
       "noConfigShort": "Aún no hay ninguna configuración de WhatsApp guardada.",
-      "tokenUndecryptable": "No se puede descifrar el token de acceso guardado; probablemente cambió ENCRYPTION_KEY. Vuelve a ingresar el token para repararlo.",
+      "tokenUndecryptable": "El token guardado ya no se puede leer. Escríbelo de nuevo.",
       "phoneCheckFailed": "Falló la verificación de los datos del número: {message}",
       "wabaNoApps": "La WABA no tiene apps suscritas. Vuelve a guardar la configuración para suscribirla.",
       "wabaCheckFailed": "Falló la verificación de la suscripción de la WABA: {message}",

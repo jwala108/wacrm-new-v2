@@ -28,7 +28,7 @@ export function Segments<T extends string>({
           disabled={disabled}
           onClick={() => o.value !== value && onPick(o.value)}
           className={cn(
-            "min-h-10 min-w-0 flex-1 rounded-lg px-3 text-sm font-medium transition-colors disabled:opacity-60",
+            "min-h-10 min-w-0 flex-1 rounded-lg px-1.5 text-sm sm:px-3 font-medium transition-colors disabled:opacity-60",
             o.value === value
               ? "bg-card text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground",

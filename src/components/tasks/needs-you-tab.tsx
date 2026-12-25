@@ -35,7 +35,7 @@ export function NeedsYouTab({ canEdit, onChanged }: { canEdit: boolean; onChange
       <NeedsYou setup={setup} canEdit={canEdit} onChanged={onChanged} />
       {stages && stages.pending.length > 0 && (
         <Box title={t("stages")} text={t("stagesText")} aside={<Pill tone="todo">{stages.pending.length}</Pill>}>
-          <ul className="space-y-2">
+          <ul className="space-y-2 text-sm">
             {stages.pending.map((row) => (
               <SuggestionItem key={row.id} row={row} stages={stages.stages} canDecide={canEdit} reload={load} />
             ))}

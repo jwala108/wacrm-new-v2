@@ -228,13 +228,13 @@
         "used": "{count} of {limit} used today",
         "off": "Off",
         "bot": {
-          "name": "AI bot",
+          "name": "AI Agent",
           "on": "Ready to answer",
           "share": "{percent}% of replies",
           "failed": "{count, plural, =1 {1 reply failed} other {# replies failed}}"
         },
         "meta": {
-          "name": "Conversions API",
+          "name": "Ad events",
           "ready": "Ready",
           "sent": "Sent {ago}",
           "failed": "{count, plural, =1 {1 event failed} other {# events failed}}"
@@ -2218,7 +2218,6 @@
   },
   "Settings": {
     "pageTitle": "Settings",
-    "pageDesc": "Everything in one place — your account and your workspace. Pick a section to manage it.",
     "sectionsNav": "Settings sections",
     "members": {
       "networkError": "Could not reach the server",
@@ -2396,7 +2395,7 @@
       "ownerHint": "Full control over account and billing"
     },
     "whatsapp": {
-      "tokenCorrupted": "Stored token can't be decrypted",
+      "tokenCorrupted": "WhatsApp needs connecting again",
       "resetting": "Resetting...",
       "resetConfig": "Reset Configuration",
       "verifyWithMeta": "Verify with Meta",
@@ -2425,7 +2424,7 @@
       "mediaTitle": "Attachment Storage",
       "mediaDesc": "Meta deletes received media about 30 days after it arrives. Attachments can be copied to your own storage so they stay viewable.",
       "mirrorInbound": "Keep inbound attachments",
-      "mirrorInboundDesc": "Save a copy of every photo, video, voice note and document customers send. Uses your Supabase storage; files over 16 MB are skipped.",
+      "mirrorInboundDesc": "Save a copy of every photo, video, voice note and document customers send. Files over 16 MB are skipped.",
       "mirrorInboundOffWarning": "New attachments will stop being copied and will become unavailable about 30 days after they arrive.",
       "mirrorInboundSaveFailed": "Could not update the attachment setting.",
       "loadFailed": "Failed to load WhatsApp configuration",
@@ -4486,7 +4485,7 @@
     "whatsappConfig": {
       "fetchFailed": "Failed to fetch configuration",
       "noConfig": "No WhatsApp configuration saved yet. Fill in the form and click Save Configuration.",
-      "tokenCorrupted": "The stored access token cannot be decrypted with the current ENCRYPTION_KEY. This usually means the key changed, or it differs between environments (local vs Hostinger vs Vercel). Click \"Reset Configuration\" below, then re-save.",
+      "tokenCorrupted": "The saved WhatsApp details can no longer be read. Press \"Reset Configuration\", then enter them again.",
       "credentialsRequired": "access_token and phone_number_id are required",
       "phoneIdDigits": "Phone Number ID must contain only digits — it is the numeric id shown under Meta → WhatsApp → API Setup, not the phone number itself.",
       "wabaIdDigits": "WhatsApp Business Account ID must contain only digits — copy it from Meta → WhatsApp → API Setup.",
@@ -4498,7 +4497,7 @@
       "saveFailed": "Failed to save configuration",
       "deleteFailed": "Failed to delete configuration",
       "noConfigShort": "No WhatsApp configuration saved yet.",
-      "tokenUndecryptable": "Stored access token can't be decrypted — likely ENCRYPTION_KEY changed. Re-enter the token to repair.",
+      "tokenUndecryptable": "The saved access token can no longer be read. Enter it again.",
       "phoneCheckFailed": "Phone metadata check failed: {message}",
       "wabaNoApps": "WABA has no subscribed apps. Re-save the configuration to subscribe.",
       "wabaCheckFailed": "WABA subscription check failed: {message}",
