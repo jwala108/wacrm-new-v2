@@ -61,6 +61,25 @@ async function downloadPicture({ downloadUrl }: { downloadUrl: string }) {
   return { buffer: Buffer.from(await response.arrayBuffer()), contentType }
 }
 
+const fileOf = (link: string | undefined) => (isMetaPicture(link) ? new URL(link).pathname : null)
+
+/**
+ * Meta's link often names a server inside the customer's own network, which
+ * ours cannot reach. Another click on the same ad may have brought the picture.
+ */
+async function samePicture(
+  db: SupabaseClient, row: { account_id: string; referral: ContactReferralSource }, link: string,
+): Promise<string | null> {
+  if (!row.referral.source_id) return null
+  const { data } = await db
+    .from('ad_clicks').select('picture, referral').eq('account_id', row.account_id)
+    .eq('referral->>source_id', row.referral.source_id).not('picture', 'is', null)
+    .order('clicked_at', { ascending: false }).limit(20)
+  const same = (data as { picture: string; referral: ContactReferralSource }[] | null)?.find((other) =>
+    [other.referral.image_url, other.referral.thumbnail_url].some((l) => fileOf(l) === fileOf(link)))
+  return same?.picture ?? null
+}
+
 /** Copies ad pictures into our storage: Meta's own links stop working after some days. */
 export async function keepAdPictures(db: SupabaseClient, until: number): Promise<void> {
   const { data, error } = await db
@@ -70,12 +89,13 @@ export async function keepAdPictures(db: SupabaseClient, until: number): Promise
   for (const row of data as { id: string; account_id: string; clicked_at: string; referral: ContactReferralSource; picture_tries: number }[]) {
     if (Date.now() > until) return
     const link = [row.referral.image_url, row.referral.thumbnail_url].find(isMetaPicture)
-    const picture = link
+    const copied = link
       ? await mirrorInboundMedia({
           storage: db.storage, accountId: row.account_id, mediaId: `ad-${row.id}`, downloadUrl: link,
           messageTimestamp: Date.parse(row.clicked_at) / 1000, download: downloadPicture,
         })
       : null
+    const picture = copied ?? (link ? await samePicture(db, row, link) : null)
     await db.from('ad_clicks').update({ picture, picture_tries: link ? row.picture_tries + 1 : 5 }).eq('id', row.id)
   }
 }
