@@ -3,9 +3,12 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { Inter } from "next/font/google";
 import Script from "next/script";
+import { cache } from "react";
 import "./globals.css";
 import { ThemeProvider } from "@/hooks/use-theme";
+import { BrandProvider } from "@/components/brand/brand";
 import { ThemedToaster } from "@/components/themed-toaster";
+import { currentBrand } from "@/lib/brand/server";
 import {
   DEFAULT_MODE,
   DEFAULT_THEME,
@@ -21,27 +24,28 @@ const inter = Inter({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Metadata");
+  const [t, { accountId, brand }] = await Promise.all([getTranslations("Metadata"), loadBrand()]);
   return {
     ...metadata,
+    title: { default: brand.name, template: `%s — ${brand.name}` },
     description: t("description"),
+    icons: {
+      icon: [{ url: brand.logo ?? "/icon" }],
+      apple: [{ url: brand.logo ?? "/icons/apple-touch-icon.png" }],
+    },
+    appleWebApp: { capable: true, title: brand.name },
+    manifest: `/api/brand/manifest${accountId ? `?a=${accountId}` : ""}`,
   };
 }
 
+// The title and the page ask for it; one read serves both.
+const loadBrand = cache(currentBrand);
+
 const metadata: Metadata = {
-  title: {
-    default: "WACRM",
-    template: "%s — WACRM",
-  },
   robots: {
     index: false,
     follow: false,
   },
-  icons: {
-    icon: [{ url: "/icon" }],
-    apple: [{ url: "/icons/apple-touch-icon.png" }],
-  },
-  appleWebApp: { capable: true, title: "WACRM" },
   formatDetection: {
     email: false,
     address: false,
@@ -93,6 +97,7 @@ export default async function RootLayout({
 }>) {
   const locale = await getLocale();
   const messages = await getMessages();
+  const { brand } = await loadBrand();
 
   return (
     <html
@@ -119,7 +124,7 @@ export default async function RootLayout({
       <body className="min-h-full bg-background text-foreground font-sans">
         <NextIntlClientProvider messages={messages} locale={locale}>
           <ThemeProvider>
-            {children}
+            <BrandProvider brand={brand}>{children}</BrandProvider>
             <ThemedToaster />
           </ThemeProvider>
         </NextIntlClientProvider>

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { generateVAPIDKeys, sendNotification } from 'web-push'
 
+import { brandOf } from '@/lib/brand/brand'
 import { getT } from '@/lib/i18n/translate'
 import { isPageNews, notificationText } from '@/lib/notifications/notification-text'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
@@ -107,7 +108,11 @@ export async function sendPush(
   if (targets.length === 0) return 0
 
   const { publicKey, privateKey, subject } = await vapidKeys(db)
-  const payload = JSON.stringify(message)
+  // The people of one alert are all in one account.
+  const { data: person } = await db.from('profiles').select('account_id').eq('user_id', userIds[0]).maybeSingle()
+  const { data: account } = await db.from('accounts').select('id, brand_name, brand_logo_at').eq('id', person?.account_id ?? '').maybeSingle()
+  const icon = brandOf(account).logo
+  const payload = JSON.stringify({ ...message, ...(icon && { icon }) })
   const results = await Promise.all(
     targets.map(async (device) => {
       try {
@@ -172,7 +177,9 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
         ? '/settings?tab=whatsapp'
       : notification.ad_alert
         ? notification.ad_alert === 'event_failed' ? '/settings?tab=ad-events' : '/ads'
-      : notification.type === 'needs_you' || notification.type === 'drip_problem'
+      : notification.type === 'needs_you'
+        ? '/tasks?tab=needs-you'
+      : notification.type === 'drip_problem'
         ? '/drip-campaigns'
         : notification.type.startsWith('lead_') || notification.type === 'hot_lead'
           ? '/contacts'

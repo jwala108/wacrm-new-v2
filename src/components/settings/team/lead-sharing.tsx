@@ -16,6 +16,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
@@ -44,7 +45,6 @@ const FIELD =
   'h-11 max-w-full rounded-lg border border-input bg-card px-2.5 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm';
 /** Monday first; 0 is Sunday. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
-const TIMES = Array.from({ length: 48 }, (_, i) => `${String(i >> 1).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
 
 type Section = 'when' | 'how' | 'who' | 'hours' | 'late' | 'back' | 'pass' | 'specs';
 
@@ -268,37 +268,10 @@ export function LeadSharing({ members }: { members: TeamMember[] }) {
     ),
     hours: (
       <div className="space-y-4">
-        <div role="group" aria-label={t('hours.days')} className="flex flex-wrap gap-1.5">
-          {WEEK.map((d) => {
-            const on = rules.days.includes(d);
-            return (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={on}
-                // At least one day, or nobody would ever get a lead.
-                disabled={on && rules.days.length === 1}
-                onClick={() => set({ days: on ? rules.days.filter((x) => x !== d) : [...rules.days, d] })}
-                className={cn(
-                  'min-h-11 min-w-13 rounded-lg border px-2 text-sm font-medium',
-                  on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground',
-                )}
-              >
-                {dayName(d)}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5 text-sm">
-          <select aria-label={t('hours.from')} value={rules.from} onChange={(e) => set({ from: e.target.value })} className={FIELD}>
-            {TIMES.filter((x) => x < rules.till).map((x) => <option key={x}>{x}</option>)}
-          </select>
-          {t('hours.to')}
-          <select aria-label={t('hours.till')} value={rules.till} onChange={(e) => set({ till: e.target.value })} className={FIELD}>
-            {TIMES.filter((x) => x > rules.from).map((x) => <option key={x}>{x}</option>)}
-          </select>
-          <span className="text-xs text-muted-foreground">{rules.tz.replaceAll('_', ' ')}</span>
-        </div>
+        <p className="text-sm">
+          {summary.hours}.{' '}
+          <Link href="/settings?tab=account&view=business" className="font-medium text-primary hover:underline">{t('hours.change')}</Link>
+        </p>
         <div className="space-y-2">
           <h4 className="text-sm font-semibold text-foreground">{t('night.title')}</h4>
           {options('night', ['wait', 'now', 'one'])}

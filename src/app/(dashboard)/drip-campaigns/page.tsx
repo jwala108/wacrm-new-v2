@@ -9,14 +9,11 @@ import { toast } from "sonner";
 
 import { CampaignTabs } from "@/components/broadcasts/campaign-tabs";
 import { DayMessage } from "@/components/drip/day-message";
-import { NeedsYou } from "@/components/drip/needs-you";
 import { Pill } from "@/components/drip/parts";
-import { StoppedPeople } from "@/components/drip/stopped-people";
 import { useFollowUpSetup } from "@/components/drip/use-follow-up-setup";
 import { GatedButton } from "@/components/ui/gated-button";
 import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
-import { browserTimeZone } from "@/lib/automations/time-of-day";
 import { STEP_WAITS, type DripCampaign } from "@/lib/drip/types";
 import { createClient } from "@/lib/supabase/client";
 
@@ -31,7 +28,6 @@ export default function DripCampaignsPage() {
   const router = useRouter();
   const { accountId } = useAuth();
   const canEdit = useCan("campaigns");
-  const canAnswer = useCan("send-messages");
   const { setup, failed, reload } = useFollowUpSetup();
   const [creating, setCreating] = useState(false);
   const [standsStill, setStandsStill] = useState(false);
@@ -61,7 +57,10 @@ export default function DripCampaignsPage() {
         name: t("newName"),
         steps: STEP_WAITS.map((wait_days) => ({ wait_days, message: null })),
         stage_ids: setup.stages.filter((stage) => stage.kind === "open").map((stage) => stage.id),
-        timezone: browserTimeZone(),
+        timezone: setup.hours.timezone,
+        send_days: setup.hours.send_days,
+        send_from: setup.hours.from,
+        send_to: setup.hours.to,
       })
       .select("id")
       .single();
@@ -127,8 +126,10 @@ export default function DripCampaignsPage() {
             </Link>
           ))}
           <DayMessage setup={setup} canEdit={canEdit} onSaved={reload} />
-          <NeedsYou setup={setup} canEdit={canAnswer} />
-          <StoppedPeople />
+          <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <Link href="/tasks?tab=needs-you" className="text-primary hover:underline">{t("needsYou")}</Link>
+            <Link href="/contacts?show=stopped" className="text-primary hover:underline">{t("stopped")}</Link>
+          </p>
         </>
       )}
       </div>

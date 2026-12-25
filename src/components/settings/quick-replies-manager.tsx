@@ -15,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { SettingsPanelHead } from "./settings-panel-head";
 import {
   InteractiveBuilder,
   blankButtonsPayload,
@@ -127,16 +126,10 @@ export function QuickRepliesManager() {
 
   return (
     <div>
-      <SettingsPanelHead
-        title={t("title")}
-        description={t("description")}
-        action={
-          <Button onClick={openCreate}>
-            <Plus className="mr-1 h-4 w-4" />
-            {t("new")}
-          </Button>
-        }
-      />
+      <Button onClick={openCreate} className="mb-4 h-10">
+        <Plus className="mr-1 h-4 w-4" />
+        {t("new")}
+      </Button>
 
       {loading ? (
         <div className="flex justify-center py-10">
@@ -167,14 +160,15 @@ export function QuickRepliesManager() {
                 </p>
               </div>
               <div className="flex shrink-0 gap-1">
-                <Button variant="ghost" size="icon-sm" onClick={() => openEdit(qr)}>
+                <Button variant="ghost" size="icon-sm" aria-label={t("editOne", { name: qr.title })} onClick={() => openEdit(qr)}>
                   <Pencil className="h-4 w-4" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => remove(qr.id)}
-                  className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                  aria-label={t("delete", { name: qr.title })}
+                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>

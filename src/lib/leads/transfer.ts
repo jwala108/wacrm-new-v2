@@ -1,5 +1,6 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 
+import type { OfficeTiming } from "@/lib/drip/types";
 import { RECOMMENDED, type LeadRules } from "./sharing";
 
 /** One line of lead_history() (migration 093), newest first. */
@@ -44,16 +45,20 @@ export async function loadLeadRules(
   db: SupabaseClient,
   accountId: string,
 ): Promise<{ enabled: boolean; saved: boolean; rules: LeadRules }> {
-  const { data, error } = await db
-    .from("lead_sharing")
-    .select("enabled, rules")
-    .eq("account_id", accountId)
-    .maybeSingle();
-  if (error) throw error;
+  const [{ data, error }, account] = await Promise.all([
+    db.from("lead_sharing").select("enabled, rules").eq("account_id", accountId).maybeSingle(),
+    db.from("accounts").select("office_hours").eq("id", accountId).maybeSingle(),
+  ]);
+  if (error || account.error) throw error ?? account.error;
+  const office = account.data?.office_hours as OfficeTiming | null | undefined;
   return {
     enabled: data?.enabled ?? false,
-    saved: !!data,
-    rules: { ...RECOMMENDED, ...(data?.rules as Partial<LeadRules> | undefined) },
+    saved: !!data || !!office,
+    rules: {
+      ...RECOMMENDED,
+      ...(data?.rules as Partial<LeadRules> | undefined),
+      ...(office && { days: office.days, from: office.from, till: office.to, tz: office.tz }),
+    },
   };
 }
 

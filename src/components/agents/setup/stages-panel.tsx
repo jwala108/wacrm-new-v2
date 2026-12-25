@@ -122,7 +122,7 @@ export function StagesPanel({
           {t.rich('stages.settingsNote', {
             link: (chunks) => (
               <Link
-                href="/settings?tab=conversions"
+                href="/settings?tab=stages"
                 className="text-primary font-medium hover:underline"
               >
                 {chunks}
@@ -292,7 +292,8 @@ function RuleForm({
   );
 }
 
-function SuggestionItem({
+/** One lead the agent moved or wants to move. */
+export function SuggestionItem({
   row,
   stages,
   canDecide,

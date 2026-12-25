@@ -16,7 +16,7 @@ export async function POST() {
     const sent = await sendPush(supabaseAdmin(), [userId], null, {
       title: t('testTitle'),
       body: t('testBody'),
-      url: '/settings?tab=profile',
+      url: '/settings?tab=account&view=notifications',
       tag: 'test',
     })
     return NextResponse.json({ sent })

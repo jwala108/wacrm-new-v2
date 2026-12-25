@@ -20,7 +20,7 @@ export function AdTabs({ children }: { children?: ReactNode }) {
       ]}
     >
       {canEditSettings ? (
-        <Link href="/settings?tab=conversions" className="px-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+        <Link href="/settings?tab=ad-events" className="px-2 text-sm font-medium text-muted-foreground hover:text-foreground">
           {t('events')}
         </Link>
       ) : null}

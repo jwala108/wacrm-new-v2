@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import {
+  ChevronDown,
   Eye,
   EyeOff,
   Copy,
@@ -84,7 +85,7 @@ export function WhatsAppConfig() {
   const [testing, setTesting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [showToken, setShowToken] = useState(false);
-  const [config, setConfig] = useState<WhatsAppConfigType | null>(null);
+  const [config, setConfig] = useState<(WhatsAppConfigType & { health_told?: string | null }) | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('unknown');
   const [resetReason, setResetReason] = useState<ResetReason>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
@@ -563,6 +564,14 @@ export function WhatsAppConfig() {
     connectionStatus === 'connected' &&
     wabaOnOtherAppWithoutAppId(config?.meta_app_id, wabaSubscription);
 
+  const state =
+    connectionStatus !== 'connected' ? (config ? 'off' : 'empty')
+    : wabaOnOtherApp ? 'otherApp'
+    : wabaSubscription?.subscribed === false ? 'notSubscribed'
+    : !isRegistered ? 'notRegistered'
+    : 'working';
+  const working = state === 'working';
+
   // Step + code + trace id in small muted text, so a user can quote
   // them to Meta support (issue #505). The step names are wire values
   // from the route, shown verbatim.
@@ -597,27 +606,24 @@ export function WhatsAppConfig() {
   );
 
   return (
-    <section className="animate-in fade-in-50 duration-200">
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-      {/* Main config form */}
-      <div className="space-y-6">
+    <section className="max-w-3xl animate-in fade-in-50 space-y-4 duration-200">
         {/* Corrupted-token reset banner */}
         {showResetBanner && (
-          <Alert className="bg-amber-950/40 border-amber-600/40">
+          <Alert className="border-amber-500/40 bg-amber-500/10">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="size-5 text-amber-400 mt-0.5 shrink-0" />
+              <AlertTriangle className="size-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
               <div className="flex-1">
-                <AlertTitle className="text-amber-200 mb-1">
+                <AlertTitle className="text-foreground mb-1">
                   {t('tokenCorrupted')}
                 </AlertTitle>
-                <AlertDescription className="text-amber-100/80 text-sm">
+                <AlertDescription className="text-muted-foreground text-sm">
                   {statusMessage}
                 </AlertDescription>
                 <Button
                   onClick={handleReset}
                   disabled={resetting}
                   size="sm"
-                  className="mt-3 bg-amber-600 hover:bg-amber-700 text-white"
+                  className="mt-3"
                 >
                   {resetting ? (
                     <>
@@ -638,12 +644,12 @@ export function WhatsAppConfig() {
 
         {/* Last save failed — why, which field, and what to quote to Meta */}
         {saveFailure && (
-          <Alert className="bg-red-950/30 border-red-700/50">
+          <Alert className="border-destructive/40 bg-destructive/5">
             <div className="flex items-start gap-3">
-              <XCircle className="size-5 text-red-400 mt-0.5 shrink-0" />
+              <XCircle className="size-5 text-destructive mt-0.5 shrink-0" />
               <div className="flex-1 min-w-0">
-                <AlertTitle className="text-red-200 mb-1">{t('lastSaveFailed')}</AlertTitle>
-                <AlertDescription className="text-red-100/80 text-sm">
+                <AlertTitle className="text-foreground mb-1">{t('lastSaveFailed')}</AlertTitle>
+                <AlertDescription className="text-muted-foreground text-sm">
                   {saveFailure.message}
                 </AlertDescription>
                 {saveFailure.meta && renderMetaDetails(saveFailure.meta)}
@@ -655,15 +661,15 @@ export function WhatsAppConfig() {
         {/* Saved, but Meta refused /{app_id}/subscriptions — the two
             values to paste into the client's Meta App by hand. */}
         {webhookSetupFailure && (
-          <Alert className="bg-amber-950/30 border-amber-700/50">
+          <Alert className="border-amber-500/40 bg-amber-500/10">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="size-5 text-amber-400 mt-0.5 shrink-0" />
+              <AlertTriangle className="size-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
               <div className="flex-1 min-w-0 space-y-3">
                 <div>
-                  <AlertTitle className="text-amber-200 mb-1">
+                  <AlertTitle className="text-foreground mb-1">
                     {t('appWebhookFailedTitle')}
                   </AlertTitle>
-                  <AlertDescription className="text-amber-100/80 text-sm">
+                  <AlertDescription className="text-muted-foreground text-sm">
                     {webhookSetupFailure.error}
                   </AlertDescription>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -701,168 +707,32 @@ export function WhatsAppConfig() {
           </Alert>
         )}
 
-        {/* Connection Status */}
-        <Alert className="bg-card border-border">
-          <div className="flex items-center gap-2">
-            {connectionStatus === 'connected' ? (
-              <CheckCircle2 className="size-4 text-primary" />
+        {/* What stopped is said above, by WhatsAppStopped. */}
+        {!showResetBanner && !(connectionStatus !== 'connected' && config?.health_told) && (
+          <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
+            {working ? (
+              <CheckCircle2 className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             ) : (
-              <XCircle className="size-4 text-red-500" />
+              <AlertTriangle className="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
             )}
-            <AlertTitle className="text-foreground mb-0">
-              {connectionStatus === 'connected' ? t('credentialsValid') : t('notConnected')}
-            </AlertTitle>
-          </div>
-          <AlertDescription className="text-muted-foreground">
-            {connectionStatus === 'connected'
-              ? t('connectedDesc')
-              : statusMessage ||
-                t('notConnectedDesc')}
-          </AlertDescription>
-          {connectionStatus === 'connected' && wabaSubscription?.checked && !wabaOnOtherApp && (
-            <p
-              className={
-                'mt-1 text-xs ' +
-                (wabaSubscription.subscribed === false
-                  ? 'text-amber-300'
-                  : 'text-muted-foreground')
-              }
-            >
-              {wabaSubscription.subscribed === false
-                ? t('wabaNotSubscribed')
-                : wabaSubscription.subscribed === true
-                  ? t('wabaSubscribed')
-                  : wabaSubscription.error}
-            </p>
-          )}
-          {connectionStatus !== 'connected' && statusMeta && renderMetaDetails(statusMeta)}
-        </Alert>
-
-        {/* No App ID saved, but the WABA sits on another Meta app: its
-            deliveries are signed with a secret we don't hold. */}
-        {wabaOnOtherApp && (
-          <Alert className="bg-amber-950/30 border-amber-700/50">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="size-5 text-amber-400 mt-0.5 shrink-0" />
-              <AlertDescription className="text-amber-100/90 text-sm">
-                {t('wabaOtherApp')}
-              </AlertDescription>
+            <div className="min-w-0 flex-[1_1_16rem]">
+              <p className="font-semibold text-foreground">{t(`state.${state}.title`)}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {(state === 'off' && statusMessage) || t(`state.${state}.text`)}
+              </p>
             </div>
-          </Alert>
-        )}
-
-        {/* Registration Status — the "is it actually live?" check.
-            Credentials being valid is necessary but not sufficient;
-            without a successful /register call the number won't
-            receive inbound events. Surface this dimension separately
-            so users don't trust a misleading green banner. */}
-        {config && (
-          <Alert
-            className={
-              isRegistered
-                ? 'bg-emerald-950/30 border-emerald-700/50'
-                : 'bg-amber-950/30 border-amber-700/50'
-            }
-          >
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2">
-                {isRegistered ? (
-                  <CheckCircle2 className="size-4 text-emerald-400" />
-                ) : (
-                  <AlertTriangle className="size-4 text-amber-400" />
-                )}
-                <AlertTitle
-                  className={
-                    'mb-0 ' + (isRegistered ? 'text-emerald-200' : 'text-amber-200')
-                  }
-                >
-                  {isRegistered
-                    ? t('registered')
-                    : t('notRegistered')}
-                </AlertTitle>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleVerifyRegistration}
-                disabled={verifyingRegistration}
-                className="border-border bg-transparent text-foreground hover:bg-muted h-7"
-              >
-                {verifyingRegistration ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Zap className="size-3.5" />
-                )}
+            {config && canEditSettings && (
+              <Button variant="outline" onClick={handleVerifyRegistration} disabled={verifyingRegistration}>
+                {verifyingRegistration ? <Loader2 className="size-4 animate-spin" /> : <Zap className="size-4" />}
                 {t('verifyWithMeta')}
               </Button>
-            </div>
-            <AlertDescription className="text-muted-foreground mt-2 text-xs leading-relaxed">
-              {isRegistered ? (
-                <span
-                  dangerouslySetInnerHTML={{
-                    __html: t('subscribedSince', {
-                      date: config.registered_at
-                        ? new Date(config.registered_at).toLocaleString()
-                        : t('unknownDate'),
-                    }),
-                  }}
-                />
-              ) : lastRegistrationError ? (
-                <>
-                  {t('lastAttemptFailed')}
-                  <span className="text-red-300">
-                    &quot;{lastRegistrationError}&quot;
-                  </span>
-                  . {t('retryHint')}
-                </>
-              ) : (
-                <>{t('noRegistrationHint')}</>
-              )}
-            </AlertDescription>
-
-            {registrationProbe && (
-              <div className="mt-3 rounded border border-border bg-card/60 px-3 py-2 space-y-1.5 text-[11px]">
-                <p className="font-medium text-foreground">
-                  {t('diagnosticLastRun')}
-                  <span className={registrationProbe.live ? 'text-emerald-400' : 'text-amber-400'}>
-                    {registrationProbe.live ? t('live') : t('notLive')}
-                  </span>
-                </p>
-                <ul className="space-y-0.5 text-muted-foreground">
-                  {Object.entries(registrationProbe.checks).map(([k, v]) => (
-                    <li key={k} className="flex items-center gap-1.5">
-                      {v === true ? (
-                        <CheckCircle2 className="size-3 text-emerald-400 shrink-0" />
-                      ) : v === false ? (
-                        <XCircle className="size-3 text-red-400 shrink-0" />
-                      ) : (
-                        <span className="size-3 rounded-full border border-border shrink-0" />
-                      )}
-                      <code className="text-muted-foreground">{k}</code>
-                    </li>
-                  ))}
-                </ul>
-                {(registrationProbe.errors ?? []).length > 0 && (
-                  <ul className="pt-1 space-y-0.5 text-red-300">
-                    {registrationProbe.errors?.map((e, i) => (
-                      <li key={i}>• {e}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
             )}
-          </Alert>
+          </div>
         )}
 
-        {/* API Credentials */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-foreground">{t('apiCredentialsTitle')}</CardTitle>
-            <CardDescription className="text-muted-foreground">
-              {t('apiCredentialsDesc')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        {canEditSettings && (
+        <Fold title={t('apiCredentialsTitle')} open={!config}>
+          <div className="space-y-4">
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('phoneNumberId')}</Label>
               <Input
@@ -996,18 +866,6 @@ export function WhatsAppConfig() {
                 {t('metaAppOnlyThisApp')}
               </p>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Webhook URL */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-foreground">{t('webhookTitle')}</CardTitle>
-            <CardDescription className="text-muted-foreground">
-              {t('webhookDesc')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('webhookUrl')}</Label>
               <div className="flex gap-2">
@@ -1020,53 +878,14 @@ export function WhatsAppConfig() {
                   variant="outline"
                   size="icon"
                   onClick={handleCopyWebhookUrl}
+                  aria-label={t('copyCallbackUrl')}
                   className="shrink-0 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                 >
                   <Copy className="size-4" />
                 </Button>
               </div>
+              <p className="text-xs text-muted-foreground">{t('webhookDesc')}</p>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Attachment retention. Only meaningful once a number is
-            connected, since it governs what the webhook does with
-            inbound media. */}
-        {config && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-foreground">{t('mediaTitle')}</CardTitle>
-              <CardDescription className="text-muted-foreground">
-                {t('mediaDesc')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    {t('mirrorInbound')}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t('mirrorInboundDesc')}
-                  </p>
-                  {!mirrorMedia && (
-                    <p className="mt-1 text-xs text-amber-600 dark:text-amber-500">
-                      {t('mirrorInboundOffWarning')}
-                    </p>
-                  )}
-                </div>
-                <Switch
-                  checked={mirrorMedia}
-                  onCheckedChange={handleToggleMirrorMedia}
-                  disabled={savingMirror || !canEditSettings}
-                  aria-label={t('mirrorInbound')}
-                />
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Action Buttons */}
         <div className="flex flex-wrap gap-3">
           <Button
             onClick={handleSave}
@@ -1105,7 +924,7 @@ export function WhatsAppConfig() {
               variant="outline"
               onClick={handleReset}
               disabled={resetting}
-              className="border-red-900 text-red-400 hover:text-red-300 hover:bg-red-950/40"
+              className="border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive"
             >
               {resetting ? (
                 <>
@@ -1121,18 +940,97 @@ export function WhatsAppConfig() {
             </Button>
           )}
         </div>
-      </div>
+          </div>
+        </Fold>
+        )}
 
-      {/* Setup Instructions Sidebar */}
-      <div>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-foreground text-base">{t('setupInstructions')}</CardTitle>
-            <CardDescription className="text-muted-foreground">
-              {t('setupInstructionsDesc')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+        {/* Attachment retention. Only meaningful once a number is
+            connected, since it governs what the webhook does with
+            inbound media. */}
+        {config && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-foreground">{t('mediaTitle')}</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                {t('mediaDesc')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    {t('mirrorInbound')}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t('mirrorInboundDesc')}
+                  </p>
+                  {!mirrorMedia && (
+                    <p className="mt-1 text-xs text-amber-600 dark:text-amber-500">
+                      {t('mirrorInboundOffWarning')}
+                    </p>
+                  )}
+                </div>
+                <Switch
+                  checked={mirrorMedia}
+                  onCheckedChange={handleToggleMirrorMedia}
+                  disabled={savingMirror || !canEditSettings}
+                  aria-label={t('mirrorInbound')}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {config && (
+          <Fold title={t('technical')}>
+            <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+              <p>
+                {isRegistered
+                  ? t('registeredOn', { date: new Date(config.registered_at!).toLocaleString() })
+                  : lastRegistrationError
+                    ? `${t('lastAttemptFailed')}"${lastRegistrationError}". ${t('retryHint')}`
+                    : t('noRegistrationHint')}
+              </p>
+              {wabaSubscription?.checked && !wabaOnOtherApp && (
+                <p>
+                  {wabaSubscription.subscribed === false
+                    ? t('wabaNotSubscribed')
+                    : wabaSubscription.subscribed
+                      ? t('wabaSubscribed')
+                      : wabaSubscription.error}
+                </p>
+              )}
+              {statusMeta && renderMetaDetails(statusMeta)}
+              {registrationProbe && (
+                <div className="space-y-1.5 rounded-lg border border-border px-3 py-2">
+                  <p className="font-medium text-foreground">
+                    {t('diagnosticLastRun')}
+                    {registrationProbe.live ? t('live') : t('notLive')}
+                  </p>
+                  <ul className="space-y-0.5">
+                    {Object.entries(registrationProbe.checks).map(([k, v]) => (
+                      <li key={k} className="flex items-center gap-1.5">
+                        {v === true ? (
+                          <CheckCircle2 className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        ) : v === false ? (
+                          <XCircle className="size-3 shrink-0 text-red-600 dark:text-red-400" />
+                        ) : (
+                          <span className="size-3 shrink-0 rounded-full border border-border" />
+                        )}
+                        <code>{k}</code>
+                      </li>
+                    ))}
+                  </ul>
+                  {(registrationProbe.errors ?? []).map((e, i) => (
+                    <p key={i} className="text-red-700 dark:text-red-400">{e}</p>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Fold>
+        )}
+
+        <Fold title={t('setupInstructions')} open={!config}>
             <Accordion>
               <AccordionItem className="border-border">
                 <AccordionTrigger className="text-muted-foreground hover:text-foreground hover:no-underline">
@@ -1214,10 +1112,19 @@ export function WhatsAppConfig() {
                 {t('metaDocs')}
               </a>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+        </Fold>
     </section>
+  );
+}
+
+function Fold({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
+  return (
+    <details open={open} className="group rounded-xl border border-border bg-card">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="border-t border-border p-4">{children}</div>
+    </details>
   );
 }

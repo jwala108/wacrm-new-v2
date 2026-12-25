@@ -6,6 +6,8 @@ import { readPlaygroundMessages } from '@/lib/ai/playground'
 import { analyzeChat, secondCheck } from '@/lib/ai/stage-analysis'
 import { canMove, loadStagesWithRules } from '@/lib/ai/stage-rules'
 import { AiError } from '@/lib/ai/types'
+import { logAiUsage } from '@/lib/ai/usage'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -42,9 +44,17 @@ export async function POST(request: Request) {
     const analysis = await analyzeChat({ config, messages, stages: candidates, current: start })
 
     const decided = candidates.find((s) => s.id === analysis.decision?.stageId)
-    const agreed = decided
-      ? (await secondCheck({ config, messages, stage: decided })).agrees
-      : null
+    const second = decided ? await secondCheck({ config, messages, stage: decided }) : null
+    for (const usage of [analysis.usage, second?.usage ?? null]) {
+      await logAiUsage(supabaseAdmin(), {
+        accountId,
+        conversationId: null,
+        mode: 'test_chat',
+        provider: config.provider,
+        model: config.model,
+        usage,
+      })
+    }
 
     return NextResponse.json({
       came_for: analysis.cameFor,
@@ -57,7 +67,7 @@ export async function POST(request: Request) {
         })
         .filter((s) => s.conditions.length > 0),
       decided_stage_id: decided?.id ?? null,
-      second_check_agreed: agreed,
+      second_check_agreed: second?.agrees ?? null,
     })
   } catch (err) {
     if (err instanceof AiError) {

@@ -9,6 +9,8 @@ import { generateFreshReply } from '@/lib/ai/generate'
 import { buildSystemPrompt } from '@/lib/ai/defaults'
 import { recentCustomerText } from '@/lib/ai/query'
 import { AiError } from '@/lib/ai/types'
+import { logAiUsage } from '@/lib/ai/usage'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -75,10 +77,18 @@ export async function POST(request: Request) {
       chatStarted: messages.some((m) => m.role === 'assistant'),
     })
 
-    const { text, handoff, silent, unanswered } = await generateFreshReply({
+    const { text, handoff, silent, unanswered, usage } = await generateFreshReply({
       config,
       systemPrompt,
       messages,
+    })
+    await logAiUsage(supabaseAdmin(), {
+      accountId,
+      conversationId: null,
+      mode: 'test_chat',
+      provider: config.provider,
+      model: config.model,
+      usage,
     })
     const handsOver = handoff || (!text && !silent)
     return NextResponse.json({

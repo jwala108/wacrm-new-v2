@@ -74,6 +74,15 @@ export function TodayList({
           act: t('hot.act'),
         }
       }
+      case 'needs':
+        return { title: t('needs.title', { count: today.needs }), why: t('needs.why'), act: t('needs.act'), href: '/tasks?tab=needs-you' }
+      case 'overdue':
+        return {
+          title: t('overdue.title', { count: today.overdue.count }),
+          why: t('overdue.why', { time: waited(today.overdue.since) }),
+          act: t('overdue.act'),
+          href: '/tasks',
+        }
       case 'few':
         return {
           title: t('few.title', { stage: item.stage }),

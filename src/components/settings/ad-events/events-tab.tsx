@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,6 +10,7 @@ import { ContactDetailView } from '@/components/contacts/contact-detail-view';
 import { PlatformIcon, TickDisc, useEventText } from '@/components/contacts/event-tick';
 import { Button } from '@/components/ui/button';
 import { isStalePending } from '@/lib/capi/dispatch-rules';
+import { isWithinClickWindow } from '@/lib/capi/events';
 import { eventHealthHint } from '@/lib/capi/health';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -23,6 +25,7 @@ const WEEK = 7 * 86_400_000;
 export function EventsTab({ canRetry }: { canRetry: boolean }) {
   const t = useTranslations('AdEvents.events');
   const tHealth = useTranslations('LeadStages.settings.health');
+  const tSettings = useTranslations('LeadStages.settings');
   const locale = useLocale();
   const text = useEventText();
   const [data, setData] = useState<{ rows: Row[]; failed: Row[]; counts: number[] } | null>(null);
@@ -74,6 +77,7 @@ export function EventsTab({ canRetry }: { canRetry: boolean }) {
   const { failed, counts } = data;
   const problem = failed[0];
   const hint = failed.length && problem.platform === 'meta' ? eventHealthHint(failed.filter((r) => r.platform === 'meta')) : null;
+  const notice = problem ? null : eventHealthHint(data.rows.filter((r) => r.platform === 'meta'));
 
   return (
     <div className="space-y-4">
@@ -87,7 +91,7 @@ export function EventsTab({ canRetry }: { canRetry: boolean }) {
               })}
             </p>
             <p className="mt-0.5 text-xs leading-relaxed wrap-break-word text-red-900/80 dark:text-red-200/80">
-              {hint === 'token' || hint === 'permission' ? tHealth(hint) : problem.error_message}
+              {hint && hint !== 'failing' ? tHealth(hint) : problem.error_message}
             </p>
           </div>
           {canRetry ? (
@@ -97,6 +101,10 @@ export function EventsTab({ canRetry }: { canRetry: boolean }) {
             </Button>
           ) : null}
         </section>
+      ) : null}
+
+      {notice ? (
+        <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed">{tHealth(notice)}</p>
       ) : null}
 
       <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -125,6 +133,9 @@ export function EventsTab({ canRetry }: { canRetry: boolean }) {
               </button>
               <span className={cn('min-w-0 flex-[1_1_14rem] wrap-break-word', row.status === 'failed' ? 'text-red-700 dark:text-red-400' : 'text-muted-foreground')}>
                 {text(row)}
+                {row.platform === 'meta' && row.status === 'sent' && !isWithinClickWindow(row.click_at, new Date(row.event_time)) ? (
+                  <span className="block text-xs text-amber-700 dark:text-amber-400">{tSettings('lateNote')}</span>
+                ) : null}
               </span>
               <time dateTime={row.created_at} className="text-xs text-muted-foreground">
                 {new Date(row.created_at).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}
@@ -139,6 +150,7 @@ export function EventsTab({ canRetry }: { canRetry: boolean }) {
       {data.rows.length > shown ? (
         <Button variant="ghost" size="sm" onClick={() => setShown((n) => n + PAGE)}>{t('more')}</Button>
       ) : null}
+      <Link href="/ads/reports" className="block w-fit text-sm font-medium text-primary hover:underline">{t('reports')}</Link>
       <ContactDetailView open={lead !== null} contactId={lead} onOpenChange={(open) => !open && setLead(null)} onUpdated={() => void load()} />
     </div>
   );

@@ -173,7 +173,9 @@ export default function NotificationsPage() {
         router.push("/settings?tab=whatsapp");
       } else if (n.ad_alert) {
         router.push(n.ad_alert === "event_failed" ? "/settings?tab=ad-events" : "/ads");
-      } else if (n.type === "needs_you" || n.type === "drip_problem") {
+      } else if (n.type === "needs_you") {
+        router.push("/tasks?tab=needs-you");
+      } else if (n.type === "drip_problem") {
         router.push("/drip-campaigns");
       } else if (n.type.startsWith("lead_")) {
         router.push("/contacts");

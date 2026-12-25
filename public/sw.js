@@ -8,9 +8,9 @@ self.addEventListener('push', (event) => {
     // An empty push still has to show something, or the browser objects.
   }
   event.waitUntil(
-    self.registration.showNotification(message.title || 'WACRM', {
+    self.registration.showNotification(message.title || 'CRM', {
       body: message.body || '',
-      icon: '/icons/icon-192.png',
+      icon: message.icon || '/icons/icon-192.png',
       badge: '/icons/badge-96.png',
       tag: message.tag,
       renotify: Boolean(message.tag),

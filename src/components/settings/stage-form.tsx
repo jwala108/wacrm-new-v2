@@ -2,20 +2,20 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowDown, ArrowUp, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
-import { deleteStage, makeFirstStage, swapStages } from '@/lib/capi/stage-edits';
+import { deleteStage } from '@/lib/capi/stage-edits';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 import type { LeadStage, LeadStageKind } from '@/types';
-import { FIELD } from './event-form';
+import { FIELD } from './ad-events/event-form';
 
 const COLORS = ['#3b82f6', '#f59e0b', '#22c55e', '#a855f7', '#ef4444', '#14b8a6', '#ec4899', '#9ca3af'];
 
-/** Name, colour, order, open or closed, and delete, for one stage. New leads start in the top one. */
+/** Name, colour, open or closed, and delete, for one stage. */
 export function StageForm({ stage, stages, onChanged, onClose }: {
   /** Null for a new one. */
   stage: LeadStage | null;
@@ -32,8 +32,6 @@ export function StageForm({ stage, stages, onChanged, onClose }: {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const first = stage?.is_default ?? false;
-  const at = stage ? stages.findIndex((s) => s.id === stage.id) : -1;
-  // A colour picked on the other page stays on offer.
   const colors = COLORS.includes(color.toLowerCase()) ? COLORS : [color, ...COLORS];
 
   async function run(work: () => PromiseLike<{ error: { code?: string } | null }>, close: boolean) {
@@ -56,19 +54,6 @@ export function StageForm({ stage, stages, onChanged, onClose }: {
       return db.from('lead_stages').insert({ account_id: accountId, position, ...values });
     }, true);
   }
-
-  /** The stage that comes to the top takes the new leads, so a closed one cannot go there. */
-  const canMove = (step: -1 | 1) => {
-    const other = stages[at + step];
-    return Boolean(other) && (Math.min(at, at + step) > 0 || (step < 0 ? stages[at] : other).kind !== 'closed');
-  };
-  const move = (step: -1 | 1) => run(async () => {
-    const db = createClient();
-    const other = stages[at + step];
-    const moved = await swapStages(db, stages[at], other);
-    const top = step < 0 ? stages[at] : other;
-    return moved.error || Math.min(at, at + step) > 0 || top.is_default ? moved : makeFirstStage(db, top);
-  }, false);
 
   return (
     <form
@@ -95,6 +80,14 @@ export function StageForm({ stage, stages, onChanged, onClose }: {
             style={{ backgroundColor: c }}
           />
         ))}
+        <input
+          type="color"
+          aria-label={t('otherColor')}
+          title={t('otherColor')}
+          value={color}
+          onChange={(e) => setColor(e.target.value)}
+          className="size-7 cursor-pointer rounded-full border border-border bg-transparent p-0.5"
+        />
       </div>
       <label className="flex flex-col gap-1 text-xs font-semibold">
         {t('kind')}
@@ -103,24 +96,6 @@ export function StageForm({ stage, stages, onChanged, onClose }: {
           <option value="closed">{t('closed')}</option>
         </select>
       </label>
-      {stage ? (
-        <div className="flex gap-2">
-          {([['up', -1, ArrowUp], ['down', 1, ArrowDown]] as const).map(([word, step, Icon]) => (
-            <Button
-              key={word}
-              type="button"
-              size="sm"
-              variant="outline"
-              className="flex-1"
-              disabled={busy || !canMove(step)}
-              onClick={() => void move(step)}
-            >
-              <Icon className="size-3.5" />
-              {t(word)}
-            </Button>
-          ))}
-        </div>
-      ) : null}
       {asking || error ? (
         <p role="alert" className="text-xs leading-relaxed text-red-700 dark:text-red-400">
           {error || (first ? t('deleteFirst') : t('deleteAsk', { name: stages.find((s) => s.is_default)?.name ?? '-' }))}

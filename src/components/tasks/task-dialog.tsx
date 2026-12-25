@@ -19,11 +19,13 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
 import type { Member } from "@/hooks/use-members";
 import { nextFullHour, toLocalInput } from "@/lib/local-datetime";
+import { LeadPick } from "@/components/tasks/lead-pick";
 import { createClient } from "@/lib/supabase/client";
 import type { Task } from "@/lib/tasks/tasks";
 
 interface TaskDialogProps {
-  contactId: string;
+  /** Left out: the person picks the lead first. */
+  contactId?: string;
   /** Set to change a task; leave out to make one. */
   task?: Task;
   members: Member[];
@@ -42,11 +44,13 @@ export function TaskDialog({ contactId, task, members, onClose, onSaved }: TaskD
   const [assignee, setAssignee] = useState<string | null>(
     task ? task.assigned_to : (user?.id ?? null),
   );
+  const [lead, setLead] = useState<Parameters<typeof LeadPick>[0]["lead"]>(null);
   const [saving, setSaving] = useState(false);
+  const forId = contactId ?? task?.contact_id ?? lead?.id;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (!accountId || !title.trim() || !due) return;
+    if (!accountId || !title.trim() || !due || !forId) return;
     setSaving(true);
     const values = {
       title: title.trim(),
@@ -58,7 +62,7 @@ export function TaskDialog({ contactId, task, members, onClose, onSaved }: TaskD
       ? await supabase.from("tasks").update(values).eq("id", task.id)
       : await supabase
           .from("tasks")
-          .insert({ ...values, account_id: accountId, contact_id: contactId });
+          .insert({ ...values, account_id: accountId, contact_id: forId });
     setSaving(false);
     if (error) {
       toast.error(t("saveFailed"));
@@ -76,6 +80,12 @@ export function TaskDialog({ contactId, task, members, onClose, onSaved }: TaskD
           <DialogTitle>{t(task ? "editTitle" : "newTitle")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={save} className="space-y-4">
+          {!contactId && !task && (
+            <div className="space-y-1.5">
+              <Label htmlFor="task-lead">{t("lead.label")}</Label>
+              <LeadPick id="task-lead" lead={lead} onPick={setLead} />
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="task-title">{t("what")}</Label>
             <Input
@@ -85,7 +95,7 @@ export function TaskDialog({ contactId, task, members, onClose, onSaved }: TaskD
               placeholder={t("whatPlaceholder")}
               maxLength={300}
               required
-              autoFocus
+              autoFocus={Boolean(forId)}
             />
           </div>
           <div className="space-y-1.5">
@@ -112,7 +122,7 @@ export function TaskDialog({ contactId, task, members, onClose, onSaved }: TaskD
             <Button type="button" variant="outline" onClick={onClose}>
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={saving || !title.trim() || !due}>
+            <Button type="submit" disabled={saving || !title.trim() || !due || !forId}>
               {saving && <Loader2 className="size-4 animate-spin" />}
               {t("save")}
             </Button>

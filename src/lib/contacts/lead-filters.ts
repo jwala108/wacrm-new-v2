@@ -108,7 +108,7 @@ export function hasAnyLeadFilter(f: LeadFilters): boolean {
   return !sameFilters(f, EMPTY_LEAD_FILTERS);
 }
 
-export type BuiltInViewId = 'all' | 'waiting' | 'my_leads' | 'ad_leads' | 'check_source' | 'meta_failed' | 'customers';
+export type BuiltInViewId = 'all' | 'waiting' | 'my_leads' | 'ad_leads' | 'check_source' | 'meta_failed' | 'customers' | 'opted_out';
 
 export interface QuickView {
   id: string;
@@ -137,6 +137,7 @@ export function builtInViews(stages: LeadStage[]): QuickView[] {
       filters: { ...EMPTY_LEAD_FILTERS, leadStageIds: purchase },
     });
   }
+  views.push({ id: 'builtin:opted_out', builtIn: 'opted_out', name: '', filters: { ...EMPTY_LEAD_FILTERS, optedOut: true } });
   return views;
 }
 

@@ -5,23 +5,23 @@ import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { Segments } from '@/components/ui/segments';
 import { useAuth } from '@/hooks/use-auth';
 import { canSendMessages } from '@/lib/auth/roles';
 import type { AdEvent } from '@/lib/capi/ad-events';
 import { createClient } from '@/lib/supabase/client';
 import type { LeadStage } from '@/types';
 import { SettingsPanelHead } from '../settings-panel-head';
+import { AD_EVENT_VIEWS, type AdEventView } from '../settings-sections';
+import { SettingsTabs } from '../settings-tabs';
 import { ConnectionsTab } from './connections-tab';
 import { EventListTab } from './event-list-tab';
 import { EventsTab } from './events-tab';
 import { StagesTab } from './stages-tab';
 
 /** Settings > Ad events: what Meta and Google hear about their leads. */
-export function AdEventsPanel() {
+export function AdEventsPanel({ view: tab, onPick: setTab }: { view: AdEventView; onPick: (view: AdEventView) => void }) {
   const t = useTranslations('AdEvents');
   const { accountRole, canEditSettings } = useAuth();
-  const [tab, setTab] = useState<'events' | 'stages' | 'list' | 'connect'>('events');
   const [data, setData] = useState<{ stages: LeadStage[]; events: AdEvent[] } | null>(null);
 
   const load = useCallback(async () => {
@@ -42,19 +42,17 @@ export function AdEventsPanel() {
     void load();
   }, [load]);
 
-  const tabs = canEditSettings ? (['events', 'stages', 'list', 'connect'] as const) : (['events', 'stages', 'list'] as const);
   return (
     <section className="animate-in fade-in-50 space-y-4 duration-200">
       <SettingsPanelHead title={t('title')} description={t('description')} />
-      <Segments
+      <SettingsTabs
         label={t('title')}
         value={tab}
         onPick={setTab}
-        options={tabs.map((value) => ({ value, label: t(`tabs.${value}`) }))}
-        className="max-w-xl overflow-x-auto max-sm:[&>button]:flex-auto max-sm:[&>button]:px-2 max-sm:[&>button]:text-[13px] [&>button]:whitespace-nowrap"
+        tabs={AD_EVENT_VIEWS.filter((v) => canEditSettings || v !== 'connect').map((value) => ({ value, label: t(`tabs.${value}`) }))}
       />
       {tab === 'events' ? <EventsTab canRetry={accountRole ? canSendMessages(accountRole) : false} />
-        : tab === 'connect' ? <ConnectionsTab />
+        : tab === 'connect' ? <ConnectionsTab stages={data?.stages ?? []} />
         : !data ? <Loader2 className="size-5 animate-spin text-muted-foreground" />
         : tab === 'stages' ? <StagesTab {...data} canEdit={canEditSettings} reload={load} onEditList={() => setTab('list')} />
         : <EventListTab {...data} canEdit={canEditSettings} reload={load} />}

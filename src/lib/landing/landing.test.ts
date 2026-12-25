@@ -80,7 +80,7 @@ describe('buildWebEvent', () => {
   it('sends a later stage as coming from the CRM, with the amount of a sale', () => {
     expect(buildWebEvent({ ...input, eventName: 'Purchase', onPage: false, value: 500, currency: 'inr' })).toMatchObject({
       action_source: 'system_generated',
-      custom_data: { event_source: 'crm', lead_event_source: 'WACRM', value: 500, currency: 'INR' },
+      custom_data: { event_source: 'crm', lead_event_source: 'CRM', value: 500, currency: 'INR' },
     })
   })
 })

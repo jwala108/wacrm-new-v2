@@ -24,8 +24,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { GitBranch, Plus, ChevronDown, Columns3, Settings } from "lucide-react";
+import { GitBranch, Plus, ChevronDown, Settings } from "lucide-react";
 import { toast } from "sonner";
+import { Segments } from "@/components/ui/segments";
 import { useCan } from "@/hooks/use-can";
 import { useAuth } from "@/hooks/use-auth";
 import { GatedButton } from "@/components/ui/gated-button";
@@ -71,10 +72,12 @@ export function PipelinesView({
   const { accountId, defaultCurrency } = useAuth();
 
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [stages, setStages] = useState<PipelineStage[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const selectedPipeline =
     pipeline === "first" ? pipelines[0] : pipelines.find((p) => p.id === pipeline);
+  const onDeals = pipeline !== null;
   const selectedPipelineId = selectedPipeline?.id ?? "";
 
   // Dialog / sheet state
@@ -130,7 +133,10 @@ export function PipelinesView({
   }, [loadPipelines]);
 
   useEffect(() => {
-    void loadPipelines().then(setPipelines);
+    void loadPipelines().then((found) => {
+      setPipelines(found);
+      setLoaded(true);
+    });
   }, [loadPipelines]);
 
   // Load stages + deals whenever selected pipeline changes.
@@ -282,14 +288,20 @@ export function PipelinesView({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
+          <Segments
+            label={t("show")}
+            value={onDeals ? "deals" : "leads"}
+            options={[{ value: "leads", label: t("leads") }, { value: "deals", label: t("deals") }]}
+            onPick={(v) => onPipeline(v === "deals" ? "first" : null)}
+          />
           {/* Pipeline selector dropdown */}
-          <DropdownMenu>
+          {onDeals && <DropdownMenu>
             <DropdownMenuTrigger
               className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors data-[popup-open]:bg-muted"
             >
-              {selectedPipeline ? <GitBranch className="h-4 w-4 text-primary" /> : <Columns3 className="h-4 w-4 text-primary" />}
+              <GitBranch className="h-4 w-4 text-primary" />
               <span className="font-semibold">
-                {selectedPipeline?.name ?? t("leadStages")}
+                {selectedPipeline?.name ?? t("noPipeline")}
               </span>
               <ChevronDown className="h-4 w-4 text-muted-foreground" />
             </DropdownMenuTrigger>
@@ -297,13 +309,6 @@ export function PipelinesView({
               align="start"
               className="w-64 border-border bg-popover text-popover-foreground"
             >
-              <DropdownMenuItem
-                onClick={() => onPipeline(null)}
-                className={selectedPipeline ? "text-popover-foreground" : "text-primary"}
-              >
-                <Columns3 className="mr-2 h-3.5 w-3.5" />
-                {t("leadStages")}
-              </DropdownMenuItem>
               {pipelines.map((p) => (
                 <DropdownMenuItem
                   key={p.id}
@@ -318,7 +323,7 @@ export function PipelinesView({
                   {p.name}
                 </DropdownMenuItem>
               ))}
-              <DropdownMenuSeparator className="bg-border" />
+              {pipelines.length > 0 && <DropdownMenuSeparator className="bg-border" />}
               {selectedPipeline && (
                 <DropdownMenuItem
                   onClick={() => setSettingsOpen(true)}
@@ -335,7 +340,7 @@ export function PipelinesView({
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
         </div>
 
         {selectedPipeline && (
@@ -353,8 +358,10 @@ export function PipelinesView({
       </div>
 
       {/* Board */}
-      {!selectedPipeline ? (
+      {!onDeals ? (
         leadBoard
+      ) : !selectedPipeline ? (
+        <p className="py-16 text-center text-sm text-muted-foreground">{loaded ? t("noDeals") : null}</p>
       ) : (
         <>
           <PipelineAnalytics stages={stages} deals={deals} />

@@ -30,7 +30,7 @@ export function useNeedText() {
   };
 }
 
-export function NeedsYou({ setup, canEdit }: { setup: FollowUpSetup; canEdit: boolean }) {
+export function NeedsYou({ setup, canEdit, onChanged }: { setup: FollowUpSetup; canEdit: boolean; onChanged: () => void }) {
   const t = useTranslations("Drip.needsYou");
   const needText = useNeedText();
   const { accountId } = useAuth();
@@ -72,6 +72,7 @@ export function NeedsYou({ setup, canEdit }: { setup: FollowUpSetup; canEdit: bo
   const done = () => {
     setDating(null);
     void load();
+    onChanged();
   };
 
   return (

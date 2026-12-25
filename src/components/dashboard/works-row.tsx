@@ -19,14 +19,14 @@ export const HEALTH_TEXT: Record<Health, string> = {
 export const FEATURE_HREF: Record<Feature | 'whatsapp', string> = {
   whatsapp: '/settings?tab=whatsapp',
   bot: '/agents',
-  meta: '/settings?tab=conversions',
+  meta: '/settings?tab=ad-events',
   followUps: '/drip-campaigns',
   broadcasts: '/broadcasts',
   adReport: '/ads/reports',
   templates: '/broadcasts/templates',
   score: '/agents',
   pages: '/settings?tab=meta-pages',
-  phones: '/settings?tab=profile',
+  phones: '/settings?tab=account&view=notifications',
 }
 
 /** The number, and a tick for every feature that works. */

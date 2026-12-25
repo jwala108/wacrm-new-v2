@@ -155,7 +155,8 @@ function Contacts() {
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [viewCounts, setViewCounts] = useState<ViewCounts>({});
-  const [leadFilters, setLeadFilters] = useState<LeadFilters>(EMPTY_LEAD_FILTERS);
+  const [leadFilters, setLeadFilters] = useState<LeadFilters>(() =>
+    params.get('show') === 'stopped' ? { ...EMPTY_LEAD_FILTERS, optedOut: true } : EMPTY_LEAD_FILTERS);
   const formFilters = useFormFilters();
   const [sort, setSort] = useState<Sort>({ by: 'added', desc: true });
   const columns = useColumns();
@@ -213,7 +214,7 @@ function Contacts() {
   }, [supabase]);
 
   const fetchCounts = useCallback(async () => {
-    const views = { waiting: { p_waiting: true }, check_source: { p_meta_status: 'check_source' }, meta_failed: { p_meta_status: 'failed' } };
+    const views = { waiting: { p_waiting: true }, check_source: { p_meta_status: 'check_source' }, meta_failed: { p_meta_status: 'failed' }, opted_out: { p_opted_out: true } };
     const counts = await Promise.all(Object.entries(views).map(async ([view, args]) => {
       const { data } = await supabase.rpc('list_contacts', { ...args, p_limit: 1 });
       return [view, Number(data?.[0]?.total_count ?? 0)];

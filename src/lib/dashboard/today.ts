@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { judgeCost, reportRows, type AdReport } from '@/lib/ads/report'
+import { countNeeds } from '@/lib/tasks/needs'
 import type { PhoneHealth } from '@/lib/whatsapp/phone-health'
 import { boardHealth, percent, total, type Board, type Health } from './board'
 import type { Days } from './period'
@@ -26,20 +27,31 @@ export interface Today {
     score: { on: boolean; lastAt: string | null; behind: number }
     phones: number
   }
+  /** Leads that Drip, a date message or the AI agent could not finish. */
+  needs: number
+  /** My own tasks that are late, and when the oldest was due. */
+  overdue: { count: number; since: string | null }
   colors: Record<string, string>
   /** The Facebook Pages in use, and why one does not work. */
   pages: { name: string; problem: string | null }[]
 }
 
 export async function loadToday(db: SupabaseClient, { from, to }: Days, timeZone: string): Promise<Today> {
-  const [{ data, error }, pages] = await Promise.all([
+  const { data: session } = await db.auth.getSession()
+  const [{ data, error }, pages, needs, tasks] = await Promise.all([
     db.rpc('dashboard_today', { p_from: from, p_to: to, p_tz: timeZone }),
     db.from('meta_pages').select('name, leads_problem, messages_problem, instant_problem, comments_problem')
       .or('leads_on.eq.true,messages_on.eq.true,instagram_on.eq.true,comments_on.eq.true'),
+    countNeeds(db),
+    db.from('tasks').select('due_at', { count: 'exact' }).eq('assigned_to', session.session!.user.id)
+      .is('completed_at', null).lt('due_at', new Date().toISOString()).order('due_at').limit(1),
   ])
-  if (error ?? pages.error) throw error ?? pages.error
+  const failed = error ?? pages.error ?? tasks.error
+  if (failed) throw failed
   return {
     ...data,
+    needs,
+    overdue: { count: tasks.count ?? 0, since: tasks.data![0]?.due_at ?? null },
     pages: pages.data!.map((p) => ({ name: p.name, problem: p.leads_problem ?? p.messages_problem ?? p.instant_problem ?? p.comments_problem })),
   } as Today
 }
@@ -56,9 +68,10 @@ export function featureHealth(
 ): Record<Feature | 'whatsapp', Health> {
   const { broadcasts, templates, score, phones } = today.works
   const adReport =
-    !report || (report.spend === 'ok' && report.ads.length === 0)
+    // Without a cost from Meta nothing is known, so no tick.
+    !report || report.spend === 'hidden' || (report.spend === 'ok' && report.ads.every((a) => a.spend === null))
       ? 'off'
-      : ['ok', 'partial', 'mixed', 'hidden'].includes(report.spend)
+      : ['ok', 'partial', 'mixed'].includes(report.spend)
         ? 'good'
         : 'bad'
   return {
@@ -79,7 +92,7 @@ const ENOUGH_GOOD = 5
 
 export type TodayItem = { id: string; tone: 'red' | 'amber' | 'green' } & (
   | { kind: 'stop'; feature: Feature | 'whatsapp' }
-  | { kind: 'late' | 'hot' }
+  | { kind: 'late' | 'hot' | 'needs' | 'overdue' }
   | { kind: 'cost' | 'well'; ad: string; stage: string; spend: number; count: number; target: number }
   | { kind: 'few'; stage: string; now: number; of: number; before: number; ofBefore: number }
 )
@@ -99,6 +112,9 @@ export function todayItems(
   }
   if (today.waiting.count) items.push({ id: 'late', tone: 'red', kind: 'late' })
   if (today.hot.count) items.push({ id: 'hot', tone: 'red', kind: 'hot' })
+
+  if (today.needs) items.push({ id: 'needs', tone: 'amber', kind: 'needs' })
+  if (today.overdue.count) items.push({ id: 'overdue', tone: 'amber', kind: 'overdue' })
 
   const [first, second] = board.funnel.stages
   const { leads, second: secondBefore } = today.before

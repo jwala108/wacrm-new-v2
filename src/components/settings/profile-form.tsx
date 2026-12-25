@@ -17,9 +17,6 @@ import {
 } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from 'next-intl';
-import { SettingsPanelHead } from './settings-panel-head';
-import { BrowserNotificationsCard } from './browser-notifications-card';
-import { PushNotificationsCard } from './push-notifications-card';
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const ALLOWED_MIME = new Set([
@@ -36,7 +33,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ProfileForm() {
   const t = useTranslations('Settings.profile');
-  const { user, profile, refreshProfile } = useAuth();
+  const tRoles = useTranslations('Settings.roles');
+  const { user, profile, accountRole, refreshProfile } = useAuth();
   const supabase = createClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -208,10 +206,6 @@ export function ProfileForm() {
 
   return (
     <section className="max-w-2xl animate-in fade-in-50 duration-200">
-      <SettingsPanelHead
-        title={t('title')}
-        description={t('description')}
-      />
       <form onSubmit={onSubmit} className="space-y-4">
         <Card>
           <CardContent className="space-y-6">
@@ -312,8 +306,8 @@ export function ProfileForm() {
             <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-muted-foreground">{t('role')}</dt>
-                <dd className="mt-0.5 font-mono text-foreground">
-                  {profile?.role ?? 'user'}
+                <dd className="mt-0.5 text-foreground">
+                  {accountRole ? tRoles(accountRole) : '—'}
                 </dd>
               </div>
               <div>
@@ -352,11 +346,6 @@ export function ProfileForm() {
           </Button>
         </div>
       </form>
-
-      {/* Device-scoped, so it lives outside the profile form and its
-          Save button — flipping the switch applies immediately. */}
-      <BrowserNotificationsCard className="mt-6" />
-      <PushNotificationsCard className="mt-6" />
     </section>
   );
 }

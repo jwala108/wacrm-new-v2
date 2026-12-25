@@ -5,6 +5,7 @@ import { CheckCircle2, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { useBrand } from '@/components/brand/brand';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -38,7 +39,8 @@ export function InviteMemberDialog({
 }) {
   const t = useTranslations('Team.invite');
   const tRoles = useTranslations('Settings.roles');
-  const { account, isOwner } = useAuth();
+  const { isOwner } = useAuth();
+  const brand = useBrand();
   const [draft, setDraft] = useState<InviteDraft>(renew ?? { email: '', role: 'agent', permissions: {} });
   const [url, setUrl] = useState<string | null>(renew?.url ?? null);
   const [busy, setBusy] = useState(false);
@@ -83,7 +85,7 @@ export function InviteMemberDialog({
               className="h-11 bg-muted"
             />
             <p className="text-xs text-muted-foreground">{t('once')}</p>
-            <ShareOnce copy={url} message={t('message', { account: account?.name ?? 'WACRM', email, url })} />
+            <ShareOnce copy={url} message={t('message', { account: brand.name, email, url })} />
           </div>
         ) : (
           <form onSubmit={create} className="space-y-4">

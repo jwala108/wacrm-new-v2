@@ -1,7 +1,7 @@
 {
   "LoginPage": {
     "titleAccept": "Entre para aceitar",
-    "titleWelcome": "Bem-vindo de volta",
+    "titleWelcome": "Boas-vindas a {brand}",
     "descAccept": "Entre e levaremos você até o convite.",
     "descWelcome": "Entre na sua conta",
     "emailLabel": "E-mail",
@@ -19,7 +19,6 @@
     "blocked": "Seu acesso está bloqueado. Fale com um administrador da sua equipe."
   },
   "Sidebar": {
-    "title": "WACRM",
     "primaryNav": "Principal",
     "dashboard": "Painel",
     "inbox": "Caixa de entrada",
@@ -229,13 +228,13 @@
         "used": "{count} de {limit} usados hoje",
         "off": "Desligado",
         "bot": {
-          "name": "Bot de IA",
+          "name": "Agente de IA",
           "on": "Pronto para responder",
           "share": "{percent}% das respostas",
           "failed": "{count, plural, =1 {1 resposta falhou} other {# respostas falharam}}"
         },
         "meta": {
-          "name": "API de conversões",
+          "name": "Eventos de anúncios",
           "ready": "Pronto",
           "sent": "Enviado {ago}",
           "failed": "{count, plural, =1 {1 evento falhou} other {# eventos falharam}}"
@@ -260,7 +259,7 @@
           "good": "Lendo o gasto da Meta",
           "bad": "Não lê o gasto da Meta",
           "asking": "Consultando a Meta",
-          "none": "Nenhum lead de anúncio"
+          "none": "Nada para mostrar ainda"
         },
         "templates": {
           "name": "Modelos",
@@ -335,6 +334,16 @@
           "title": "{ad} está indo bem",
           "why": "Um lead {stage} custa {cost} e sua meta é {target}. Você poderia aumentar o orçamento.",
           "act": "Ver o anúncio"
+        },
+        "needs": {
+          "title": "{count, plural, one {# lead precisa de você} other {# leads precisam de você}}",
+          "why": "O drip, uma mensagem com data ou o agente de IA não conseguiram concluir.",
+          "act": "Abrir lista"
+        },
+        "overdue": {
+          "title": "{count, plural, one {# tarefa atrasada} other {# tarefas atrasadas}}",
+          "why": "A mais antiga venceu há {time}.",
+          "act": "Abrir tarefas"
         }
       },
       "hotLeads": {
@@ -627,7 +636,7 @@
       "document": "Documento",
       "voiceNote": "Mensagem de voz",
       "sendTemplate": "Enviar modelo",
-      "aiNotConfigured": "A IA ainda não está configurada — ative-a em Agentes de IA → Configuração.",
+      "aiNotConfigured": "A IA ainda não está configurada. Ative em Agente de IA.",
       "draftFailed": "Não foi possível redigir uma resposta.",
       "draftEmpty": "O assistente não retornou uma resposta.",
       "aiUnreachable": "Não foi possível conectar ao assistente de IA.",
@@ -640,7 +649,7 @@
       "moreActions": "Mais",
       "interactiveMessage": "Mensagem interativa",
       "quickReplies": "Respostas rápidas",
-      "quickRepliesEmpty": "Nenhuma resposta rápida ainda. Adicione algumas em Configurações → Respostas rápidas.",
+      "quickRepliesEmpty": "Nenhuma resposta rápida ainda. Adicione em Agente de IA, Respostas rápidas.",
       "saveAsQuickReply": "Salvar como resposta rápida",
       "send": "Enviar",
       "quickReplyNamePrompt": "Dê um nome a esta resposta rápida:",
@@ -735,7 +744,7 @@
       "fillPlaceholders": "Preencha as variáveis para visualizar este modelo. A Meta exige um valor para cada variável.",
       "pickTemplate": "Escolha um modelo aprovado do WhatsApp para enviar a este contato.",
       "noApprovedTemplates": "Nenhum modelo aprovado",
-      "noApprovedTemplatesHint": "Crie um modelo no Gerenciador do WhatsApp da Meta, aguarde a aprovação e depois sincronize-o em Configurações → Modelos.",
+      "noApprovedTemplatesHint": "Aprove um modelo no WhatsApp Manager da Meta e sincronize em Campanhas, Modelos.",
       "preview": "Pré-visualização",
       "headerValuePlaceholder": "Valor para a variável do cabeçalho",
       "bodyValuePlaceholder": "Valor para {val}",
@@ -975,7 +984,7 @@
       "sendToMetaConfirm": "Enviar o evento da Meta da etapa atual de {count, plural, one {# contato} other {# contatos}}? Só leads de anúncio numa etapa com evento são enviados, e nada é enviado duas vezes.",
       "sendToMetaResult": "Enviados {sent}, com falha {failed}, ignorados {skipped}",
       "sendToMetaFailed": "Não foi possível enviar para a Meta",
-      "sendToMetaDisabled": "Meta Conversions está desligado. Ative em Configurações → Etapas e Meta.",
+      "sendToMetaDisabled": "O envio à Meta está desligado. Ligue em Configurações, Eventos de anúncios, Conexões.",
       "trashBtn": "Lixo",
       "exportBtn": "Exportar",
       "exportAll": "Transferir todos os contactos em CSV",
@@ -1183,7 +1192,8 @@
         "my_leads": "Os meus leads",
         "all": "Todos",
         "waiting": "Resposta pendente",
-        "check_source": "Conferir origem"
+        "check_source": "Conferir origem",
+        "opted_out": "Pediram para parar"
       },
       "saveView": "Salvar visão",
       "savePrompt": "Nome da visão",
@@ -1339,8 +1349,12 @@
         "negotiation": "Negociação",
         "won": "Ganho"
       },
-      "leadStages": "Etapas do lead",
-      "leadWon": "{name} foi para {stage}"
+      "leadWon": "{name} foi para {stage}",
+      "show": "O que o quadro mostra",
+      "leads": "Leads",
+      "deals": "Negócios",
+      "noPipeline": "Nenhum funil",
+      "noDeals": "Nenhum funil ainda. O proprietário ou um administrador adiciona um na lista acima."
     },
     "board": {
       "dropDealHere": "Solte um negócio aqui",
@@ -2204,25 +2218,7 @@
   },
   "Settings": {
     "pageTitle": "Configurações",
-    "pageDesc": "Tudo em um só lugar — sua conta e seu espaço de trabalho. Escolha uma seção para gerenciá-la.",
     "sectionsNav": "Seções de configurações",
-    "overview": {
-      "notSetup": "Ainda não configurado",
-      "connected": "Conectado",
-      "needsReconnecting": "Precisa reconectar",
-      "viewTeamMembers": "Ver membros da equipe",
-      "membersCount": "{count} {count, plural, =1 {membro} other {membros}}",
-      "pendingInvites": "{count} {count, plural, =1 {convite pendente} other {convites pendentes}}",
-      "manageTemplates": "Gerenciar modelos de mensagem",
-      "templatesCount": "{count} {count, plural, =1 {modelo} other {modelos}}",
-      "pendingReview": "{count} em análise",
-      "tagsAndFields": "Tags e campos personalizados",
-      "tagsCount": "{count} {count, plural, =1 {tag} other {tags}}",
-      "fieldsCount": "{count} {count, plural, =1 {campo personalizado} other {campos personalizados}}",
-      "appearance": "modo {mode} · destaque {theme}",
-      "yourAccount": "Sua conta",
-      "loading": "Carregando…"
-    },
     "members": {
       "networkError": "Não foi possível conectar ao servidor",
       "cancel": "Cancelar",
@@ -2355,8 +2351,8 @@
       "saveResubmit": "Salvar e reenviar",
       "submitApproval": "Enviar para aprovação",
       "deleteDialogTitle": "Excluir modelo?",
-      "deleteMetaDesc": "\"{name}\" será excluído da Meta e do wacrm. Disparos ativos que usam este modelo começarão a falhar no próximo envio. Não é possível desfazer.",
-      "deleteLocalDesc": "\"{name}\" será excluído do wacrm. Ele nunca foi enviado à Meta, então não há limpeza remota necessária.",
+      "deleteMetaDesc": "\"{name}\" será excluído da Meta e do CRM. Disparos ativos que usam este modelo começarão a falhar no próximo envio. Não é possível desfazer.",
+      "deleteLocalDesc": "\"{name}\" será excluído do CRM. Ele nunca foi enviado à Meta, então não há limpeza remota necessária.",
       "deleting": "Excluindo…",
       "delete": "Excluir",
       "toastLoadFailed": "Falha ao carregar os modelos",
@@ -2399,26 +2395,17 @@
       "ownerHint": "Controle total da conta e do faturamento"
     },
     "whatsapp": {
-      "tokenCorrupted": "Não foi possível descriptografar o token armazenado",
+      "tokenCorrupted": "É preciso conectar o WhatsApp de novo",
       "resetting": "Redefinindo...",
       "resetConfig": "Redefinir configuração",
-      "credentialsValid": "Credenciais válidas",
-      "notConnected": "Não conectado",
-      "connectedDesc": "Seu token de acesso autentica com a Meta. Veja o status de registro abaixo para saber se os webhooks estão realmente conectados.",
-      "notConnectedDesc": "Configure abaixo suas credenciais da API da Meta para conectar sua conta do WhatsApp Business.",
-      "registered": "Registrado — a Meta entregará eventos ao wacrm",
-      "notRegistered": "Não registrado — a Meta não entregará eventos",
       "verifyWithMeta": "Verificar com a Meta",
-      "subscribedSince": "Inscrito desde {date}. Clique em Verificar com a Meta se os eventos pararem de chegar.",
-      "unknownDate": "desconhecida",
       "lastAttemptFailed": "A última tentativa falhou com: ",
       "retryHint": "Informe (ou corrija) o PIN de duas etapas abaixo e clique em Salvar configuração para tentar novamente.",
       "noRegistrationHint": "Este número foi salvo antes de existir o acompanhamento de registro, ou o registro foi ignorado. Informe o PIN de duas etapas abaixo e clique em Salvar configuração para inscrevê-lo.",
       "diagnosticLastRun": "Diagnóstico — última execução: ",
       "live": "ativo",
       "notLive": "inativo",
-      "apiCredentialsTitle": "Credenciais da API",
-      "apiCredentialsDesc": "Informe suas credenciais da API do WhatsApp Business da Meta.",
+      "apiCredentialsTitle": "Dados da conexão",
       "phoneNumberId": "Phone Number ID",
       "wabaId": "ID da conta do WhatsApp Business",
       "accessToken": "Token de acesso permanente",
@@ -2431,14 +2418,13 @@
       "twoStepPin": "PIN de verificação em duas etapas",
       "optional": "(opcional)",
       "pinPlaceholder": "PIN de 6 dígitos do Gerenciador do WhatsApp da Meta",
-      "pinHint": "Necessário apenas para receber mensagens em um número de produção. Defina-o em Meta Business Manager → Contas do WhatsApp → Números de telefone → Verificação em duas etapas e cole-o aqui para que o wacrm possa inscrever o número — caso contrário, a Meta encaminha os eventos recebidos para o último app que reivindicou o número (o sintoma que afeta segundos números em um WABA compartilhado). Números de teste da Meta não têm PIN e já vêm registrados — deixe em branco para eles. Deixar em branco também mantém um registro existente intacto.",
-      "webhookTitle": "Configuração do webhook",
+      "pinHint": "Necessário apenas para receber mensagens em um número de produção. Defina-o em Meta Business Manager → Contas do WhatsApp → Números de telefone → Verificação em duas etapas e cole-o aqui para que o CRM possa inscrever o número — caso contrário, a Meta encaminha os eventos recebidos para o último app que reivindicou o número (o sintoma que afeta segundos números em um WABA compartilhado). Números de teste da Meta não têm PIN e já vêm registrados — deixe em branco para eles. Deixar em branco também mantém um registro existente intacto.",
       "webhookDesc": "Use esta URL como callback do webhook no painel do app da Meta.",
       "webhookUrl": "URL de callback do webhook",
       "mediaTitle": "Armazenamento de anexos",
       "mediaDesc": "A Meta exclui as mídias recebidas cerca de 30 dias após a chegada. Os anexos podem ser copiados para o seu próprio armazenamento para continuarem visíveis.",
       "mirrorInbound": "Manter anexos recebidos",
-      "mirrorInboundDesc": "Salva uma cópia de cada foto, vídeo, mensagem de voz e documento enviado pelos clientes. Usa seu armazenamento do Supabase; arquivos acima de 16 MB são ignorados.",
+      "mirrorInboundDesc": "Salva uma cópia de cada foto, vídeo, mensagem de voz e documento enviado pelos clientes. Arquivos acima de 16 MB são ignorados.",
       "mirrorInboundOffWarning": "Novos anexos deixarão de ser copiados e ficarão indisponíveis cerca de 30 dias após a chegada.",
       "mirrorInboundSaveFailed": "Não foi possível atualizar a configuração de anexos.",
       "loadFailed": "Falha ao carregar a configuração do WhatsApp",
@@ -2467,8 +2453,7 @@
       "saveConfig": "Salvar configuração",
       "testing": "Testando...",
       "testConnection": "Testar conexão com a API",
-      "setupInstructions": "Instruções de configuração",
-      "setupInstructionsDesc": "Siga estas etapas para conectar sua API do WhatsApp Business.",
+      "setupInstructions": "Como conectar, passo a passo",
       "step1": "Crie um app na Meta",
       "step1_1": "Acesse developers.facebook.com",
       "step1_2": "Clique em \"Meus apps\" e depois em \"Criar app\"",
@@ -2500,7 +2485,6 @@
       "wabaIdNotNumeric": "O ID da conta do WhatsApp Business deve conter apenas dígitos. Copie-o em Meta → WhatsApp → Configuração da API.",
       "wabaSubscribed": "A conta do WhatsApp Business está inscrita neste app — os webhooks de entrada podem ser entregues.",
       "wabaNotSubscribed": "A conta do WhatsApp Business não está inscrita neste app, então a Meta não entregará webhooks de entrada. Informe novamente o token de acesso e salve de novo para inscrevê-la.",
-      "wabaOtherApp": "Seu número está inscrito em outro app da Meta. Informe o ID e a chave secreta desse app, ou as mensagens não chegarão.",
       "metaAppTitle": "Seu app da Meta",
       "metaAppId": "ID do app da Meta",
       "metaAppIdPlaceholder": "ex.: 123456789012345",
@@ -2583,7 +2567,35 @@
         "removeText": "As cópias já impressas deixarão de funcionar. Não é possível desfazer.",
         "removeYes": "Excluir",
         "removeFailed": "Não foi possível excluir o código"
-      }
+      },
+      "state": {
+        "working": {
+          "title": "O WhatsApp está funcionando",
+          "text": "As mensagens entram e saem."
+        },
+        "off": {
+          "title": "É preciso conectar o WhatsApp de novo",
+          "text": "A Meta não aceita os dados salvos. Digite-os de novo em Dados da conexão."
+        },
+        "empty": {
+          "title": "O WhatsApp ainda não está conectado",
+          "text": "Siga os passos abaixo e salve os dados da conexão."
+        },
+        "otherApp": {
+          "title": "As mensagens não chegam",
+          "text": "Seu número pertence a outro app da Meta. Digite o ID e a chave secreta dele em Dados da conexão."
+        },
+        "notSubscribed": {
+          "title": "As mensagens não chegam",
+          "text": "Digite de novo o token de acesso em Dados da conexão e salve."
+        },
+        "notRegistered": {
+          "title": "As mensagens podem ainda não chegar",
+          "text": "Digite o PIN de duas etapas em Dados da conexão e salve."
+        }
+      },
+      "technical": "Detalhes técnicos",
+      "registeredOn": "Registrado na Meta em {date}."
     },
     "metaPages": {
       "title": "Facebook e Instagram",
@@ -2711,7 +2723,7 @@
         "stage": "Etapa do lead",
         "give": "Dar o lead para",
         "tags": "Etiquetas",
-        "noTags": "Ainda não há etiquetas. Crie em Configurações > Campos e etiquetas.",
+        "noTags": "Ainda não há tags. Crie em Configurações, Etapas e tags.",
         "known": "Quando a pessoa já está em Contatos",
         "knownHint": "O mesmo telefone, ou o mesmo e-mail se não houver telefone.",
         "keep": {
@@ -3108,30 +3120,6 @@
         "days": "{days, plural, =0 {Nunca} one {Após # dia} many {Após # dias} other {Após # dias}}"
       }
     },
-    "sections": {
-      "overview": "Visão geral",
-      "profile": "Seu perfil",
-      "security": "Login e segurança",
-      "appearance": "Aparência",
-      "whatsapp": "WhatsApp",
-      "meta-pages": "Facebook e Instagram",
-      "templates": "Modelos",
-      "quick-replies": "Respostas rápidas",
-      "fields": "Campos e tags",
-      "deals": "Negócios e moeda",
-      "inbox": "Caixa de entrada",
-      "members": "Membros da equipe",
-      "api": "Chaves de API",
-      "conversions": "Etapas de lead e Meta",
-      "automations": "Automações",
-      "flows": "Fluxos",
-      "ad-events": "Eventos de anúncios"
-    },
-    "groups": {
-      "account": "Conta",
-      "workspace": "Espaço de trabalho",
-      "hidden": "Fora do menu"
-    },
     "profile": {
       "title": "Seu perfil",
       "description": "Como você aparece no app. Seu avatar e nome aparecem no cabeçalho, na barra lateral e em todo lugar onde seus colegas veem você.",
@@ -3256,7 +3244,7 @@
     },
     "apiKeys": {
       "title": "Chaves de API",
-      "description": "As chaves autenticam a API REST pública (<apiCode>/api/v1</apiCode>) para que você crie suas próprias automações. Envie-as como <headerCode>Authorization: Bearer &lt;key&gt;</headerCode>.",
+      "description": "As chaves autenticam a API REST pública (<apiCode>/api/v1</apiCode>) para que você crie suas próprias automações. Envie-as como <headerCode>Authorization: Bearer YOUR_KEY</headerCode>.",
       "newApiKey": "Nova chave de API",
       "noApiKeys": "Nenhuma chave de API ainda.",
       "createOneHint": "Clique em <bold>Nova chave de API</bold> para criar uma.",
@@ -3292,33 +3280,6 @@
       "done": "Concluído",
       "networkError": "Não foi possível conectar ao servidor"
     },
-    "deals": {
-      "title": "Negócios e moeda",
-      "description": "A moeda usada em novos negócios e nos totais do pipeline e do painel.",
-      "defaultCurrency": "Moeda padrão",
-      "defaultCurrencyDesc": "Novos negócios usam esta moeda por padrão, e os totais do pipeline e do painel são exibidos nela. Negócios existentes mantêm a moeda com que foram salvos.",
-      "currencyLabel": "Moeda",
-      "adminOnlyHint": "Somente administradores da conta podem alterar a moeda padrão.",
-      "save": "Salvar",
-      "saving": "Salvando...",
-      "saveFailed": "Falha ao salvar a moeda padrão",
-      "saveSuccess": "Moeda padrão atualizada"
-    },
-    "inbox": {
-      "title": "Caixa de entrada",
-      "description": "Como o painel mede o tempo de resposta da sua equipe.",
-      "replyTarget": "Meta de tempo de resposta",
-      "replyTargetDesc": "O painel destaca as conversas que esperam mais do que isso pela primeira resposta e compara sua mediana de resposta com essa meta.",
-      "minutesLabel": "Minutos",
-      "hint": "Um número inteiro de 1 a 1440 (24 horas).",
-      "invalid": "Informe um número inteiro de 1 a 1440.",
-      "adminOnlyHint": "Somente administradores da conta podem alterar a meta.",
-      "save": "Salvar",
-      "saving": "Salvando...",
-      "saveFailed": "Não foi possível salvar a meta de tempo de resposta",
-      "saveSuccess": "Meta de tempo de resposta atualizada",
-      "loadFailed": "Não foi possível carregar a meta de tempo de resposta"
-    },
     "quickReplies": {
       "nameRequired": "Dê um nome à resposta rápida.",
       "saveError": "Não foi possível salvar a resposta rápida.",
@@ -3337,7 +3298,9 @@
       "kindInteractive": "Interativa",
       "textPlaceholder": "O texto da mensagem a inserir",
       "cancel": "Cancelar",
-      "save": "Salvar"
+      "save": "Salvar",
+      "editOne": "Editar {name}",
+      "delete": "Excluir {name}"
     },
     "pushNotifications": {
       "title": "Notificações no telemóvel",
@@ -3361,6 +3324,125 @@
       "testBody": "Os alertas chegam a este dispositivo.",
       "testSent": "Alerta de teste enviado",
       "testFailed": "Nenhum dispositivo recebeu o alerta. Desligue e ligue os alertas de novo."
+    },
+    "sections": {
+      "overview": "Visão geral",
+      "account": "Minha conta",
+      "members": "Equipe",
+      "stages": "Etapas e tags",
+      "whatsapp": "WhatsApp",
+      "meta-pages": "Facebook e Instagram",
+      "ad-events": "Eventos de anúncios",
+      "api": "Chaves de API"
+    },
+    "groups": {
+      "you": "Você",
+      "business": "Negócio",
+      "connections": "Conexões"
+    },
+    "views": {
+      "profile": "Perfil",
+      "notifications": "Notificações",
+      "security": "Segurança",
+      "appearance": "Aparência",
+      "business": "Negócio",
+      "stages": "Etapas",
+      "tags": "Tags",
+      "fields": "Campos"
+    },
+    "overview": {
+      "connections": "Conexões",
+      "business": "Negócio",
+      "unknown": "Não foi possível verificar",
+      "working": "Funcionando",
+      "connected": "Conectado",
+      "notConnected": "Não conectado",
+      "connectAgain": "Precisa conectar de novo",
+      "needsLook": "Precisa de atenção",
+      "lastFailed": "O último evento falhou",
+      "keys": "{count, plural, one {# chave} other {# chaves}}",
+      "noKeys": "Nenhuma chave",
+      "rows": {
+        "whatsapp": {
+          "title": "WhatsApp",
+          "text": "O número do seu negócio"
+        },
+        "pages": {
+          "title": "Facebook e Instagram",
+          "text": "Leads e mensagens das suas Páginas"
+        },
+        "meta": {
+          "title": "Eventos de anúncios: Meta",
+          "text": "Informa à Meta quais leads de anúncios foram bons"
+        },
+        "google": {
+          "title": "Eventos de anúncios: Google Ads",
+          "text": "Só é necessário para anúncios do Google"
+        },
+        "keys": {
+          "title": "Chaves de API",
+          "text": "Só é necessário para seu próprio software"
+        }
+      },
+      "membersCount": "{count, plural, one {# membro} other {# membros}}",
+      "stagesCount": "{stages, plural, one {# etapa} other {# etapas}}, {tags, plural, one {# tag} other {# tags}}",
+      "businessDetails": "Dados do negócio",
+      "timing": "{days}, das {from} às {to}",
+      "everyDay": "Todos os dias"
+    },
+    "business": {
+      "loadFailed": "Não foi possível carregar",
+      "saveFailed": "Não foi possível salvar",
+      "saved": "Salvo",
+      "save": "Salvar",
+      "brand": {
+        "title": "Nome e logo",
+        "text": "Sua equipe vê isso em todo o CRM.",
+        "upload": "Enviar logo",
+        "remove": "Remover",
+        "fileHint": "Uma imagem quadrada funciona melhor. PNG, JPG ou WebP.",
+        "name": "Nome do CRM",
+        "signIn": "Página de login",
+        "app": "Menu",
+        "badFile": "Não foi possível ler a imagem. Escolha PNG, JPG ou WebP."
+      },
+      "money": {
+        "title": "Moeda e tempo de resposta",
+        "text": "Para negócios, custos de anúncios e o painel.",
+        "currency": "Moeda",
+        "currencyHint": "Os valores já salvos mantêm o número.",
+        "reply": "Responder em até (minutos)",
+        "replyHint": "O painel mostra as conversas que esperam mais.",
+        "replyWrong": "Informe um número inteiro de 1 a 1440."
+      },
+      "office": {
+        "title": "Horário de atendimento",
+        "text": "Usado na distribuição de leads, nas campanhas drip e nas primeiras respostas.",
+        "days": "Dias",
+        "from": "De",
+        "to": "Até",
+        "zone": "Fuso horário",
+        "wrong": "O fim deve ser depois do início.",
+        "mine": "Usar meu fuso horário ({zone})",
+        "campaigns": "Uma campanha drip com horário próprio o mantém."
+      }
+    },
+    "stages": {
+      "loadFailed": "Não foi possível carregar",
+      "moveFailed": "Não foi possível mover a etapa",
+      "text": "Os passos de um lead. Os novos começam no topo.",
+      "readOnly": "Os passos de um lead. O proprietário e os administradores os alteram.",
+      "add": "Adicionar etapa",
+      "newLeads": "Novos leads",
+      "open": "Aberta",
+      "closed": "Fechada",
+      "up": "Mover {name} para cima",
+      "down": "Mover {name} para baixo",
+      "edit": "Editar {name}",
+      "events": "O que a Meta e o Google recebem",
+      "eventsText": "Escolha o evento de cada etapa em Eventos de anúncios.",
+      "qualifier": "Qualificador de leads",
+      "qualifierText": "Deixe o agente de IA marcar a etapa pelas suas regras."
     }
   },
   "SignupPage": {
@@ -3530,18 +3612,15 @@
     "messageFailedTitle": "A primeira mensagem não chegou a {contact}"
   },
   "Agents": {
-    "title": "Agentes de IA",
-    "description": "Seu agente de IA para WhatsApp. Ensine seu negócio em Configuração, teste na Área de testes e deixe-o responder.",
-    "tabPlayground": "Área de testes",
-    "tabSetup": "Configuração",
-    "tabUsage": "Uso",
+    "title": "Agente de IA",
+    "description": "Responde aos seus clientes e organiza seus leads.",
     "playground": {
       "title": "Conversa de teste",
       "subtitle": "Não é enviado a ninguém.",
       "reset": "Começar de novo",
       "emptyTitle": "Escreva como um cliente para ver como seu agente responde.",
       "emptyDesc": "Ele usa sua base de conhecimento e suas instruções, como em uma conversa real.",
-      "goToSetup": "Ainda não configurou? Vá para Configuração",
+      "goToSetup": "Ainda não configurou? Configure",
       "handoff": "Aqui a conversa passa para sua equipe",
       "silent": "O agente não envia nada aqui: esta mensagem não precisa de resposta",
       "thinking": "Pensando…",
@@ -3551,31 +3630,13 @@
       "unreachable": "Não foi possível conectar ao agente.",
       "unanswered": "Ele não sabia isto. Em uma conversa real, apareceria na base de conhecimento para você responder: {question}"
     },
-    "usage": {
-      "title": "Uso de tokens",
-      "description": "Tokens gastos com a chave do seu provedor por rascunhos e pelo bot de resposta automática. Apenas contagens — nenhum conteúdo de mensagem é armazenado aqui.",
-      "window": "Últimos {days} dias",
-      "loadFailed": "Falha ao carregar o uso",
-      "empty": "Nenhum uso de IA nos últimos {days} dias ainda.",
-      "emptyHint": "Isto é preenchido conforme o assistente redige e responde automaticamente.",
-      "totalTokens": "Total de tokens",
-      "llmCalls": "Chamadas ao LLM",
-      "autoReply": "Resposta automática",
-      "drafts": "Rascunhos",
-      "tokens": "Tokens",
-      "tokensPerDay": "Tokens por dia",
-      "byModel": "Por modelo",
-      "modelCalls": "{tokens} tok · {count, plural, =1 {# chamada} other {# chamadas}}",
-      "partialWindow": "Exibindo uma janela parcial — o uso é alto o suficiente para que apenas os registros mais recentes sejam resumidos aqui.",
-      "stageChecks": "Etapas de lead"
-    },
     "understood": {
       "title": "O que o agente entendeu",
       "empty": "Envie uma mensagem e aparecerá aqui.",
       "cameFor": "Veio por",
       "wants": "Quer",
       "notClear": "Ainda não está claro",
-      "noRules": "Nenhuma etapa de lead tem uma regra. Adicione uma em Configuração, Etapas de lead.",
+      "noRules": "Nenhuma etapa tem uma regra. Adicione uma em Qualificador de leads.",
       "noStage": "Nada corresponde ainda a uma regra de etapa de lead.",
       "progress": "{stage}? {met} de {total}",
       "met": "atendido",
@@ -3584,16 +3645,15 @@
       "notYet": "O agente só marca um lead quando toda a regra é atendida.",
       "secondNo": "Uma segunda verificação não concordou, então um lead real ficaria onde está.",
       "wouldMark": "Uma segunda verificação concordou. Um lead real seria marcado agora.",
-      "wouldAsk": "Uma segunda verificação concordou. Um lead real aguardaria agora seu Aceitar em Etapas de lead."
+      "wouldAsk": "Uma segunda verificação concordou. Um lead real aguardaria agora seu Aceitar em Qualificador de leads."
     },
     "setup": {
-      "back": "Configuração",
+      "back": "Voltar",
       "adminOnly": "Somente proprietários e administradores podem alterar isto.",
       "loading": "Carregando…",
       "loadFailed": "Não foi possível carregar a configuração.",
       "saveFailed": "Não foi possível salvar. Tente novamente.",
       "tryAgain": "Tentar novamente",
-      "testIt": "Testar",
       "save": "Salvar",
       "saveChanges": "Salvar alterações",
       "saved": "Salvo",
@@ -3621,7 +3681,22 @@
         "rules": "{count, plural, =1 {Marca # etapa pela sua regra} other {Marca # etapas pelas suas regras}}",
         "toMember": "Vai para uma pessoa",
         "toQueue": "Vai para a fila sem responsável",
-        "connected": "{provider}, conectado"
+        "connected": "{provider}, conectado",
+        "testChat": "Chat de teste",
+        "usage": "Uso",
+        "answers": "Como responde",
+        "leads": "O que faz com os leads",
+        "ready": "Respostas prontas e regras",
+        "quickReplies": "Respostas rápidas",
+        "automations": "Automações",
+        "flows": "Fluxos",
+        "replies": "{count, plural, =0 {Nenhuma ainda} one {# resposta pronta} other {# respostas prontas}}",
+        "active": "{count, plural, =0 {Nenhum ligado} other {# em uso}}",
+        "silent": "Seu agente de IA está em silêncio",
+        "silentText": "Ele não responde a ninguém enquanto {count, plural, one {esta automação estiver ligada} other {estas automações estiverem ligadas}}: {names}",
+        "stopThem": "{count, plural, one {Desligar essa automação} other {Desligar essas automações}}",
+        "stopped": "Desligado. O agente de IA volta a responder.",
+        "stopFailed": "Não foi possível desligar"
       },
       "first": {
         "title": "Configure seu agente em 3 passos",
@@ -3632,7 +3707,7 @@
         "serviceHint": "Dê um nome e escreva o que quiser sobre ele.",
         "later": "Depois",
         "test": "Teste e depois ligue",
-        "testHint": "Converse com ele primeiro na Área de testes. Os clientes não recebem respostas até você ligar."
+        "testHint": "Converse com ele primeiro no chat de teste. Os clientes não recebem respostas até você ligar."
       },
       "knowledge": {
         "title": "Base de conhecimento",
@@ -3676,7 +3751,7 @@
         "saveAndTest": "Salvar e testar"
       },
       "stages": {
-        "title": "Etapas de lead",
+        "title": "Qualificador de leads",
         "description": "O agente lê a conversa e marca o lead pelas suas regras.",
         "toCheck": "Leads para verificar",
         "toCheckHint": "O lead só muda depois que você aceitar.",
@@ -3687,7 +3762,7 @@
         "noRule": "Ainda sem regra, então o agente não marca isto.",
         "setRule": "Definir regra",
         "setRuleFor": "Definir a regra de {name}",
-        "settingsNote": "Para adicionar ou renomear uma etapa ou mudar o evento da Meta, vá em <link>Configurações, Etapas de lead e Meta</link>.",
+        "settingsNote": "Para adicionar ou renomear uma etapa, vá em <link>Configurações, Etapas e tags</link>.",
         "tellsMeta": "Meta: {event}",
         "whoMarks": "Quem marca",
         "mode": {
@@ -3791,6 +3866,69 @@
         "nothingYet": "Ainda sem pontuação",
         "fromNext": "As novas regras valem a partir da próxima mensagem de cada cliente.",
         "invalid": "Preencha cada regra e número. Morno deve ser menor que quente."
+      },
+      "testIt": "Testar"
+    },
+    "testText": "Escreva como um cliente. Nada é enviado a ninguém.",
+    "usage": {
+      "title": "Uso",
+      "description": "Tokens gastos na sua própria chave de IA. Aqui só ficam as quantidades, nunca as mensagens.",
+      "period": "Período",
+      "window": "Últimos {days} dias",
+      "loadFailed": "Não foi possível carregar",
+      "retry": "Tentar de novo",
+      "empty": "A IA não foi usada nos últimos {days} dias",
+      "emptyHint": "Os números aparecem quando ela responde a um cliente ou escreve um rascunho.",
+      "tokens": "Tokens",
+      "totalTokens": "Total de tokens",
+      "timesUsed": "Vezes usado",
+      "perDay": "Média por dia",
+      "highestDay": "Dia mais alto",
+      "where": "Onde os tokens foram gastos",
+      "most": "{name} usou mais, {share} de todos os tokens.",
+      "usedFor": "Usado para",
+      "share": "Parte",
+      "eachTime": "Tokens por vez",
+      "total": "Total",
+      "underOne": "menos de 1%",
+      "countedTogether": "Antes de 26 de dezembro de 2026, Pontuação de leads e Datas dos clientes contavam em Qualificador de leads.",
+      "tokensPerDay": "Tokens por dia",
+      "everyDay": "Todos os dias em uma lista",
+      "day": "Dia",
+      "readAndWrote": "O que a IA leu e escreveu",
+      "read": "Leu",
+      "readText": "A conversa do cliente, sua base de conhecimento e suas instruções",
+      "wrote": "Escreveu",
+      "wroteText": "As respostas, rascunhos e marcações",
+      "tokensShare": "{tokens} tokens, {share}",
+      "byModel": "Por modelo de IA",
+      "modelCalls": "{tokens} tokens, usado {count, plural, one {# vez} other {# vezes}}",
+      "partialWindow": "Há tanto uso que aqui só conta a parte mais recente.",
+      "modes": {
+        "auto_reply": {
+          "name": "Resposta automática",
+          "text": "Respostas que a IA enviou sozinha aos clientes"
+        },
+        "draft": {
+          "name": "Rascunhos",
+          "text": "Respostas que escreveu para sua equipe na caixa de entrada"
+        },
+        "stage_check": {
+          "name": "Qualificador de leads",
+          "text": "Verificações para marcar a etapa de um lead"
+        },
+        "lead_score": {
+          "name": "Pontuação de leads",
+          "text": "Verificações para pontuar um lead"
+        },
+        "day_read": {
+          "name": "Datas dos clientes",
+          "text": "Ler um dia que o cliente pediu"
+        },
+        "test_chat": {
+          "name": "Chat de teste",
+          "text": "Seus próprios testes. Nada vai aos clientes"
+        }
       }
     }
   },
@@ -3853,7 +3991,7 @@
     "lastMessage": " Última mensagem do cliente: “{message}”"
   },
   "Metadata": {
-    "description": "WACRM — CRM auto-hospedável para WhatsApp."
+    "description": "CRM auto-hospedável para WhatsApp."
   },
   "Currency": {
     "USD": "Dólar americano",
@@ -3894,7 +4032,7 @@
       "text": "Obrigado pela sua mensagem! Nosso horário de atendimento é das 9h às 18h. Estamos fora do expediente e responderemos assim que o atendimento for retomado."
     },
     "lead_qualifier": {
-      "name": "Qualificador de leads",
+      "name": "Perguntas de preço",
       "description": "Faça perguntas de qualificação para filtrar leads recebidos.",
       "keywords": "preço,orçamento,comprar",
       "text": "Ótimo — será um prazer ajudar com os preços! Uma pergunta rápida: quantas licenças, aproximadamente, você precisa?"
@@ -4245,7 +4383,7 @@
       "password": {
         "tooShort": "A senha deve ter pelo menos {min} caracteres",
         "failed": "Não foi possível atualizar a senha",
-        "notRequired": "Sua senha não precisa ser alterada aqui. Use Configurações → Login e segurança."
+        "notRequired": "Não é preciso mudar a senha aqui. Use Configurações, Minha conta, Segurança."
       },
       "wrongPassword": "Sua senha não está correta",
       "leadSharing": {
@@ -4280,11 +4418,11 @@
       "deleteConfigFailed": "Falha ao excluir a configuração de IA",
       "conversationIdRequired": "conversation_id é obrigatório",
       "storedKeyUndecryptable": "Não foi possível descriptografar a chave de API salva.",
-      "notConfigured": "A IA não está configurada. Ative-a em Agentes de IA, Configuração.",
+      "notConfigured": "A IA não está configurada. Ative em Agente de IA.",
       "noMessages": "Ainda não há mensagens para gerar um rascunho.",
       "messagesRequired": "messages é obrigatório",
       "sendMessageToTest": "Envie uma mensagem para testar o agente.",
-      "noAgentConfigured": "Nenhum agente configurado ainda. Adicione a chave do seu provedor em Configuração.",
+      "noAgentConfigured": "O agente de IA ainda não está configurado. Conecte sua IA em Agente de IA.",
       "enterApiKey": "Informe uma chave de API para testar.",
       "validateFailed": "Não foi possível validar a chave de API.",
       "loadUsageFailed": "Falha ao carregar o uso",
@@ -4347,19 +4485,19 @@
     "whatsappConfig": {
       "fetchFailed": "Falha ao buscar a configuração",
       "noConfig": "Nenhuma configuração do WhatsApp salva ainda. Preencha o formulário e clique em Salvar configuração.",
-      "tokenCorrupted": "O token de acesso salvo não pode ser descriptografado com a ENCRYPTION_KEY atual. Isso geralmente significa que a chave mudou ou é diferente entre ambientes (local vs Hostinger vs Vercel). Clique em \"Redefinir configuração\" abaixo e salve novamente.",
+      "tokenCorrupted": "Os dados salvos do WhatsApp não podem mais ser lidos. Clique em \"Redefinir configuração\" e digite-os de novo.",
       "credentialsRequired": "access_token e phone_number_id são obrigatórios",
       "phoneIdDigits": "O Phone Number ID deve conter apenas dígitos — é o ID numérico exibido em Meta → WhatsApp → API Setup, não o número de telefone em si.",
       "wabaIdDigits": "O WhatsApp Business Account ID deve conter apenas dígitos — copie-o de Meta → WhatsApp → API Setup.",
       "pinDigits": "O PIN deve ter exatamente 6 dígitos.",
       "validateFailed": "Falha ao validar a configuração",
-      "numberLinkedElsewhere": "Este número do WhatsApp já está vinculado a outra conta nesta instância. Cada número de telefone só pode ser conectado a um usuário do wacrm.",
+      "numberLinkedElsewhere": "Este número do WhatsApp já está vinculado a outra conta nesta instância. Cada número de telefone só pode ser conectado a um usuário do CRM.",
       "encryptFailed": "Falha ao criptografar o token. Verifique se a ENCRYPTION_KEY é uma string hexadecimal válida de 64 caracteres nas suas variáveis de ambiente.",
       "updateFailed": "Falha ao atualizar a configuração",
       "saveFailed": "Falha ao salvar a configuração",
       "deleteFailed": "Falha ao excluir a configuração",
       "noConfigShort": "Nenhuma configuração do WhatsApp salva ainda.",
-      "tokenUndecryptable": "Não é possível descriptografar o token de acesso salvo — provavelmente a ENCRYPTION_KEY mudou. Informe o token novamente para corrigir.",
+      "tokenUndecryptable": "O token salvo não pode mais ser lido. Digite-o de novo.",
       "phoneCheckFailed": "Falha na verificação dos dados do número: {message}",
       "wabaNoApps": "O WABA não tem apps inscritos. Salve a configuração novamente para inscrevê-lo.",
       "wabaCheckFailed": "Falha na verificação da inscrição do WABA: {message}",
@@ -4454,34 +4592,11 @@
     "clickExpired": "O clique no anúncio foi há {days} dias. A Meta ainda aceita eventos, mas não os credita mais ao anúncio.",
     "sentLate": "{event} enviado, mas mais de 7 dias após o clique no anúncio, então a Meta não credita o anúncio.",
     "settings": {
-      "title": "Etapas de lead e Meta",
-      "description": "Defina as etapas pelas quais seus leads passam e qual evento da API de Conversões cada uma informa aos seus anúncios de clique para o WhatsApp.",
-      "stagesTitle": "Etapas de lead",
-      "stagesDesc": "Novos contatos começam na etapa padrão. Uma etapa com evento avisa a Meta quando um lead de anúncio chega a ela.",
-      "name": "Nome da etapa",
-      "color": "Cor da etapa",
-      "event": "Evento da Meta",
-      "noEvent": "Não enviar à Meta",
-      "defaultBadge": "Padrão",
-      "moveUp": "Subir",
-      "moveDown": "Descer",
-      "makeDefault": "Tornar padrão",
-      "delete": "Excluir etapa",
-      "deleteConfirm": "Excluir a etapa \"{name}\"? Os contatos dela vão para a etapa padrão.",
-      "deleted": "Etapa excluída",
-      "newStageName": "Nome da nova etapa",
-      "newStagePlaceholder": "ex.: Visita agendada",
-      "addStage": "Adicionar etapa",
-      "addFailed": "Não foi possível adicionar a etapa (o nome já existe?)",
       "saveFailed": "Não foi possível salvar a alteração",
-      "deleteFailed": "Não foi possível excluir a etapa",
-      "adminOnly": "Somente administradores podem editar as etapas.",
-      "junkHint": "A Meta não tem evento de “lixo”: deixe essas etapas em “Não enviar à Meta”. A Meta aprende com os leads que você marca como qualificados ou vendidos.",
       "metaTitle": "API de Conversões da Meta",
       "metaDesc": "Envia à Meta as mudanças de etapa dos leads de anúncios usando seu token do WhatsApp. O token precisa da permissão whatsapp_business_manage_events e o dataset deve estar vinculado à sua conta do WhatsApp Business.",
       "datasetId": "ID do dataset",
       "fetchFromMeta": "Buscar na Meta",
-      "fetching": "Buscando…",
       "fetched": "ID do dataset obtido",
       "fetchFailed": "Não foi possível obter o ID do dataset",
       "datasetHint": "“Buscar na Meta” usa seu dataset ou cria um se você não tiver. Você também pode colar o ID do Events Manager → Fontes de dados.",
@@ -4492,13 +4607,7 @@
       "save": "Salvar",
       "saving": "Salvando…",
       "saved": "Configurações salvas",
-      "eventsTitle": "Eventos recentes",
-      "eventsDesc": "Os últimos eventos que o wacrm tentou enviar à Meta.",
-      "eventsEmpty": "Nada enviado ainda.",
-      "retry": "Tentar de novo",
       "lateNote": "Enviado mais de 7 dias após o clique no anúncio: a Meta não credita nenhum anúncio.",
-      "retryOk": "Evento enviado de novo",
-      "retryFailed": "A nova tentativa falhou",
       "status": {
         "pending": "Pendente",
         "sent": "Enviado",
@@ -4540,35 +4649,10 @@
         "test_mode": "Há um código de evento de teste. A Meta continua contando estes eventos para seus anúncios; apague o código ao terminar os testes.",
         "late_click": "Vários leads de anúncios foram marcados mais de 7 dias após o clique. A Meta os aceitou, mas não credita nenhum anúncio. Marque-os em até 7 dias."
       },
-      "reportTitle": "Resultados por anúncio",
-      "reportDesc": "Leads de cada anúncio de clique para o WhatsApp (primeiro contato), onde estão agora e o que chegou à Meta.",
-      "reportRange": "Período",
-      "ranges": {
-        "7": "Últimos 7 dias",
-        "30": "Últimos 30 dias",
-        "90": "Últimos 90 dias",
-        "all": "Todo o período"
-      },
-      "reportEmpty": "Nenhum lead de anúncio neste período.",
-      "reportAd": "Anúncio",
-      "reportLeads": "Leads",
-      "reportSent": "Enviados à Meta",
-      "reportFailed": "Com falha",
-      "reportPurchases": "Compras",
-      "reportUnknownAd": "Anúncio desconhecido",
-      "reportOpenAd": "Abrir anúncio",
-      "kind": "Aberta / Fechada",
-      "kindOpen": "Aberta",
-      "kindClosed": "Fechada",
-      "eventEnabled": "Enviar evento ao Meta",
-      "saveConfig": "Salvar configuração",
-      "configSaved": "Configuração das etapas salva",
       "testEvent": "Testar evento",
       "testEventHint": "Testar evento: usa o clique do seu lead de anúncio mais recente, então a Meta o conta para seus anúncios",
       "testSent": "Evento de teste {event} enviado ao Events Manager",
-      "testFailed": "Não foi possível enviar o evento de teste",
-      "lastDelivery": "Último: {event} — {status}",
-      "unsavedHint": "Alterações não salvas"
+      "testFailed": "Não foi possível enviar o evento de teste"
     },
     "confirmSend": "Isto envia {event} à empresa do anúncio deste lead. Continuar?",
     "openStages": "Etapas abertas",
@@ -4686,7 +4770,7 @@
       "today": "Hoje",
       "upcoming": "Próximas"
     },
-    "none": "Nada por fazer. Adicione uma tarefa a partir de um contacto ou de uma conversa.",
+    "none": "Nada a fazer.",
     "noneDone": "Ainda não há tarefas concluídas.",
     "noneForContact": "Sem tarefas por fazer.",
     "add": "Adicionar tarefa",
@@ -4766,6 +4850,19 @@
       "sending": "Enviando",
       "sent": "Mensagem enviada para {name}",
       "sendFailed": "Não foi possível enviar a mensagem. {reason}"
+    },
+    "lead": {
+      "label": "Qual lead?",
+      "search": "Nome ou telefone",
+      "none": "Ninguém encontrado",
+      "change": "Escolher outra pessoa"
+    },
+    "needsTab": "Precisam de você ({count})",
+    "needs": {
+      "title": "Precisam de você",
+      "loadFailed": "Não foi possível carregar a lista",
+      "stages": "Esta é a etapa certa?",
+      "stagesText": "O agente de IA quer mover estes leads e pergunta antes."
     }
   },
   "Drip": {
@@ -4784,7 +4881,10 @@
         "draft": "Rascunho",
         "on": "Ativa",
         "off": "Pausada"
-      }
+      },
+      "title": "Campanhas drip",
+      "needsYou": "Leads que precisam de você, em Tarefas",
+      "stopped": "Pessoas que pediram para parar, em Contatos"
     },
     "template": {
       "choose": "Escolha um modelo",
@@ -4868,13 +4968,6 @@
       "saveFailed": "Não foi possível salvar",
       "sampleName": "Ana",
       "sampleDate": "30 de dezembro"
-    },
-    "stopped": {
-      "title": "Pessoas que pediram para parar",
-      "text": "Nenhuma campanha ou transmissão envia mensagens de marketing para elas.",
-      "empty": "Ninguém por enquanto. A lista se preenche sozinha.",
-      "blocked": "Sem marketing",
-      "more": "E mais {count}."
     },
     "campaign": {
       "notFound": "Não foi possível abrir esta campanha.",
@@ -5287,7 +5380,7 @@
       "empty": "Nada aqui ainda",
       "failed": "Não foi possível carregar a atividade",
       "more": "Mostrar mais",
-      "system": "WACRM",
+      "system": "CRM",
       "did": {
         "joined": "<b>{who}</b> entrou como {role}",
         "left": "<b>{who}</b> saiu da equipe",
@@ -5377,10 +5470,7 @@
         "title": "Horário de trabalho",
         "summary": "{days}, das {from} às {till}",
         "everyDay": "Todos os dias",
-        "days": "Dias de trabalho",
-        "from": "Início",
-        "to": "até",
-        "till": "Fim"
+        "change": "Altere em Minha conta, Negócio"
       },
       "night": {
         "title": "Um lead chega fora do horário",
@@ -5838,7 +5928,7 @@
     "description": "Escolha o que a Meta e o Google sabem dos leads dos anúncios deles e veja o que foi enviado.",
     "tabs": {
       "events": "Eventos",
-      "stages": "Etapas",
+      "stages": "O que é enviado",
       "list": "Lista de eventos",
       "connect": "Conexões"
     },
@@ -5867,14 +5957,13 @@
       "notSent": "Não enviados, últimos 7 dias",
       "noClick": "Leads de anúncios sem ID de clique",
       "empty": "Ainda sem eventos. Eles aparecem quando um lead de anúncio chega a uma etapa com evento.",
-      "more": "Mostrar mais"
+      "more": "Mostrar mais",
+      "reports": "Leads e etapas de cada anúncio, em Anúncios, Relatórios"
     },
     "stages": {
       "when": "Quando a etapa passa a",
       "goesTo": "Vai para {to}",
       "startsHere": "Novos leads começam aqui",
-      "editStage": "Editar etapa {name}",
-      "add": "Adicionar etapa",
       "none": "Não enviar",
       "addEvent": "Adicionar evento",
       "editEvent": "Editar {name}",
@@ -5882,7 +5971,8 @@
       "save": "Salvar",
       "saved": "Salvo",
       "failed": "Não foi possível salvar",
-      "note": "Leads diretos do WhatsApp, do Instagram, manuais e importados não têm clique em anúncio, então nada é enviado. Purchase vai uma vez por clique, com o valor. Um formulário da Meta precisa de um evento diferente em cada etapa; senão a Meta vê duas etapas como uma."
+      "note": "Leads diretos do WhatsApp, do Instagram, manuais e importados não têm clique em anúncio, então nada é enviado. Purchase vai uma vez por clique, com o valor. Um formulário da Meta precisa de um evento diferente em cada etapa; senão a Meta vê duas etapas como uma.",
+      "editStages": "Adicione, renomeie ou mova etapas em Etapas e tags"
     },
     "stage": {
       "add": "Adicionar etapa",
@@ -5893,8 +5983,6 @@
       "kind": "Um lead nesta etapa está",
       "open": "Ainda aberto",
       "closed": "Fechado",
-      "up": "Subir",
-      "down": "Descer",
       "save": "Salvar",
       "cancel": "Cancelar",
       "delete": "Excluir",
@@ -5903,7 +5991,8 @@
       "deleteFirst": "Novos leads começam aqui. Leve outra etapa ao topo e depois exclua esta.",
       "nameEmpty": "Escreva um nome para a etapa",
       "nameTaken": "Já existe uma etapa com este nome",
-      "failed": "Não foi possível salvar"
+      "failed": "Não foi possível salvar",
+      "otherColor": "Outra cor"
     },
     "form": {
       "add": "Adicionar evento",
@@ -5925,7 +6014,7 @@
       "failed": "Não foi possível salvar"
     },
     "list": {
-      "text": "Estes eventos aparecem nas listas de Etapas.",
+      "text": "Estes eventos aparecem nas listas de O que é enviado.",
       "add": "Adicionar evento",
       "used": "{event} é usado em {stages}. Escolha antes outro evento lá.",
       "metas": "Nome da própria Meta",
@@ -6018,7 +6107,8 @@
         "bad_phone": "Escreva o número com o código do país",
         "bad_text": "A mensagem pode ter até 200 caracteres",
         "slug_taken": "Este link já está em uso. Escolha outro final."
-      }
+      },
+      "metaSettings": "Configurações"
     },
     "origin": {
       "title": "De onde veio este lead",

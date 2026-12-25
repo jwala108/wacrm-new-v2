@@ -1,8 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
-import Link from 'next/link';
-import { Workflow, Zap } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
@@ -27,11 +25,12 @@ const RAIL_DESKTOP_MIN_PX = 1024;
 export function SettingsRail({
   active,
   onSelect,
-  hints,
+  connections,
 }: {
   active: SettingsSection;
   onSelect: (section: SettingsSection) => void;
-  hints?: Partial<Record<SettingsSection, ReactNode>>;
+  /** Show the Connections group. */
+  connections: boolean;
 }) {
   const t = useTranslations('Settings');
   const activeRef = useRef<HTMLButtonElement>(null);
@@ -44,9 +43,9 @@ export function SettingsRail({
     activeRef.current?.scrollIntoView({
       inline: 'center',
       block: 'nearest',
-      behavior: 'smooth',
     });
-  }, [active]);
+    // The connections come a moment later, once the role is known.
+  }, [active, connections]);
 
   return (
     <nav
@@ -57,7 +56,7 @@ export function SettingsRail({
         'lg:sticky lg:top-0 lg:flex-col lg:overflow-visible lg:border-b-0 lg:pb-0',
       )}
     >
-      {RAIL_GROUPS.map(({ label, group }) => {
+      {RAIL_GROUPS.filter((group) => connections || group !== 'connections').map((group) => {
         const items = SETTINGS_SECTIONS.filter(
           (s) => SECTION_META[s].group === group,
         );
@@ -66,7 +65,7 @@ export function SettingsRail({
             key={group}
             className="flex shrink-0 gap-1 lg:flex-col lg:gap-0.5"
           >
-            {label ? (
+            {group !== 'top' ? (
               <div className="hidden px-3 pt-3.5 pb-1.5 text-[11px] font-semibold tracking-[0.09em] text-muted-foreground uppercase lg:block">
                 {t(`groups.${group}`)}
               </div>
@@ -92,37 +91,12 @@ export function SettingsRail({
                 >
                   <Icon className="size-4 shrink-0" />
                   <span className="flex-1">{t(`sections.${s}`)}</span>
-                  {hints?.[s] != null ? (
-                    <span
-                      className={cn(
-                        'hidden items-center gap-1.5 text-xs lg:inline-flex',
-                        isActive ? 'text-primary' : 'text-muted-foreground',
-                      )}
-                    >
-                      {hints[s]}
-                    </span>
-                  ) : null}
                 </button>
               );
             })}
           </div>
         );
       })}
-      <div className="flex shrink-0 gap-1 lg:flex-col lg:gap-0.5">
-        <div className="hidden px-3 pt-3.5 pb-1.5 text-[11px] font-semibold tracking-[0.09em] text-muted-foreground uppercase lg:block">
-          {t('groups.hidden')}
-        </div>
-        {([['/automations', 'automations', Zap], ['/flows', 'flows', Workflow]] as const).map(([href, name, Icon]) => (
-          <Link
-            key={href}
-            href={href}
-            className="flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:w-full"
-          >
-            <Icon className="size-4 shrink-0" />
-            {t(`sections.${name}`)}
-          </Link>
-        ))}
-      </div>
     </nav>
   );
 }

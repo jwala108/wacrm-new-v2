@@ -91,7 +91,7 @@ export async function readScore(
   await logAiUsage(db, {
     accountId,
     conversationId,
-    mode: 'stage_check',
+    mode: 'lead_score',
     provider: config.provider,
     model: config.model,
     usage: result.usage,

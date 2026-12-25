@@ -1,289 +1,201 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronRight, Loader2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
-import { createClient } from '@/lib/supabase/client';
+import { dayName, MONDAY_FIRST } from '@/components/drip/campaign-rules';
 import { useAuth } from '@/hooks/use-auth';
-import { useTheme } from '@/hooks/use-theme';
-import { CURRENCIES } from '@/lib/currency';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Card } from '@/components/ui/card';
+import { officeHours } from '@/lib/drip/types';
+import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
+import { ask } from './meta-pages/parts';
+import type { SettingsSection } from './settings-sections';
 
-import { SECTION_META, type SettingsSection } from './settings-sections';
-import { SettingsChip, StatusDot } from './settings-chip';
-import { ROLE_META } from './role-meta';
-
-interface OverviewCounts {
-  members: number | null;
-  pendingInvites: number | null;
-  templates: number | null;
-  templatesPending: number | null;
-  tags: number | null;
-  customFields: number | null;
+type Tone = 'ok' | 'bad' | 'off';
+interface State {
+  tone: Tone;
+  text: string;
+  detail?: string;
 }
 
-interface WhatsAppStatus {
-  configured: boolean;
-  connected: boolean;
-}
+const DOT: Record<Tone, string> = { ok: 'bg-emerald-600', bad: 'bg-amber-500', off: 'bg-muted-foreground/40' };
 
-export function SettingsOverview({
-  onSelect,
-}: {
-  onSelect: (section: SettingsSection) => void;
-}) {
-  const { user, profile, accountId, accountRole, defaultCurrency, canManageMembers } =
-    useAuth();
-  const { mode, theme } = useTheme();
+type Open = (section: SettingsSection, view?: string) => void;
+
+/** Settings > Overview: what works, what needs a look, and where the rest is. */
+export function SettingsOverview({ onSelect }: { onSelect: Open }) {
   const t = useTranslations('Settings.overview');
-  const tRoles = useTranslations('Settings.roles');
-  const tSections = useTranslations('Settings.sections');
-  const tAppearance = useTranslations('Settings.appearance');
-
-  const [counts, setCounts] = useState<OverviewCounts | null>(null);
-  const [countsLoading, setCountsLoading] = useState(true);
-  // WhatsApp status is tracked separately: its health check decrypts the
-  // token and pings Meta, which is far slower than the cheap count
-  // queries. Gating it independently keeps a slow/flaky Meta round-trip
-  // from blanking the rest of the landing.
-  const [whatsapp, setWhatsapp] = useState<WhatsAppStatus | null>(null);
-  const [whatsappLoading, setWhatsappLoading] = useState(true);
-
-  useEffect(() => {
-    if (!user || !accountId) return;
-    let cancelled = false;
-    const supabase = createClient();
-    const acctId = accountId;
-
-    // Cheap counts — resolve fast, render immediately.
-    (async () => {
-      setCountsLoading(true);
-      const [membersRes, invitesRes, templatesTotal, templatesPending, tagsRes, fieldsRes] =
-        await Promise.allSettled([
-          fetch('/api/account/members', { cache: 'no-store' }).then((r) => r.json()),
-          canManageMembers
-            ? fetch('/api/account/invitations', { cache: 'no-store' }).then((r) =>
-                r.json(),
-              )
-            : Promise.resolve(null),
-          supabase
-            .from('message_templates')
-            .select('id', { count: 'exact', head: true })
-            .eq('account_id', acctId),
-          supabase
-            .from('message_templates')
-            .select('id', { count: 'exact', head: true })
-            .eq('account_id', acctId)
-            .eq('status', 'PENDING'),
-          supabase
-            .from('tags')
-            .select('id', { count: 'exact', head: true })
-            .eq('account_id', acctId),
-          supabase.from('custom_fields').select('id', { count: 'exact', head: true }),
-        ]);
-
-      if (cancelled) return;
-
-      const members =
-        membersRes.status === 'fulfilled' && Array.isArray(membersRes.value?.members)
-          ? membersRes.value.members.filter((m: { blocked: boolean }) => !m.blocked).length
-          : null;
-      const pendingInvites =
-        invitesRes.status === 'fulfilled' &&
-        invitesRes.value &&
-        Array.isArray(invitesRes.value.invitations)
-          ? invitesRes.value.invitations.length
-          : null;
-
-      setCounts({
-        members,
-        pendingInvites,
-        templates:
-          templatesTotal.status === 'fulfilled'
-            ? templatesTotal.value.count ?? null
-            : null,
-        templatesPending:
-          templatesPending.status === 'fulfilled'
-            ? templatesPending.value.count ?? null
-            : null,
-        tags: tagsRes.status === 'fulfilled' ? tagsRes.value.count ?? null : null,
-        customFields:
-          fieldsRes.status === 'fulfilled' ? fieldsRes.value.count ?? null : null,
-      });
-      setCountsLoading(false);
-    })();
-
-    // WhatsApp connection status — slower, independent.
-    (async () => {
-      setWhatsappLoading(true);
-      const [row, health] = await Promise.allSettled([
-        supabase
-          .from('whatsapp_config')
-          .select('phone_number_id')
-          .eq('account_id', acctId)
-          .maybeSingle(),
-        fetch('/api/whatsapp/config', { cache: 'no-store' }).then((r) => r.json()),
-      ]);
-      if (cancelled) return;
-      setWhatsapp({
-        configured: row.status === 'fulfilled' && !!row.value.data?.phone_number_id,
-        connected: health.status === 'fulfilled' && !!health.value?.connected,
-      });
-      setWhatsappLoading(false);
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id, accountId, canManageMembers]);
-
-  const displayName = profile?.full_name || profile?.email || t('yourAccount');
-  const initial = (profile?.full_name || profile?.email || 'U').charAt(0).toUpperCase();
-  const roleMeta = accountRole ? ROLE_META[accountRole] : null;
-  const RoleIcon = roleMeta?.icon;
-
-  const currencyLabel =
-    CURRENCIES.find((c) => c.code === defaultCurrency)?.label ?? defaultCurrency;
-  const themeName = tAppearance(`themes.${theme}.name`);
-
-  // Per-tile loading + subtitle. `null` counts render as a graceful
-  // fallback so a single failed query never blanks a tile.
-  const tiles: {
-    section: SettingsSection;
-    loading: boolean;
-    subtitle: ReactNode;
-  }[] = [
-    {
-      section: 'whatsapp',
-      loading: whatsappLoading,
-      subtitle: !whatsapp?.configured ? (
-        t('notSetup')
-      ) : whatsapp.connected ? (
-        <>
-          <StatusDot tone="ok" /> {t('connected')}
-        </>
-      ) : (
-        <>
-          <StatusDot tone="muted" /> {t('needsReconnecting')}
-        </>
-      ),
-    },
-    {
-      section: 'members',
-      loading: countsLoading,
-      subtitle:
-        counts?.members == null
-          ? t('viewTeamMembers')
-          : `${t('membersCount', { count: counts.members })}${
-              counts.pendingInvites
-                ? ` · ${t('pendingInvites', { count: counts.pendingInvites })}`
-                : ''
-            }`,
-    },
-    {
-      section: 'templates',
-      loading: countsLoading,
-      subtitle:
-        counts?.templates == null
-          ? t('manageTemplates')
-          : `${t('templatesCount', { count: counts.templates })}${
-              counts.templatesPending
-                ? ` · ${t('pendingReview', { count: counts.templatesPending })}`
-                : ''
-            }`,
-    },
-    {
-      section: 'deals',
-      loading: false,
-      subtitle: `${defaultCurrency} — ${currencyLabel}`,
-    },
-    {
-      section: 'fields',
-      loading: countsLoading,
-      subtitle:
-        counts?.tags == null && counts?.customFields == null
-          ? t('tagsAndFields')
-          : `${t('tagsCount', { count: counts?.tags ?? 0 })} · ${t('fieldsCount', {
-              count: counts?.customFields ?? 0,
-            })}`,
-    },
-    {
-      section: 'appearance',
-      loading: false,
-      subtitle: t('appearance', { mode: tAppearance(`modes.${mode}`), theme: themeName }),
-    },
-  ];
-
+  const { canEditSettings } = useAuth();
   return (
-    <section className="animate-in fade-in-50 duration-200">
-      {/* Identity */}
-      <Card className="flex-row items-center gap-4 px-5 py-5">
-        <Avatar size="lg" className="size-14">
-          {profile?.avatar_url ? (
-            <AvatarImage src={profile.avatar_url} alt={displayName} />
-          ) : null}
-          <AvatarFallback className="bg-primary/10 text-xl text-primary">
-            {initial}
-          </AvatarFallback>
-        </Avatar>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-base font-semibold text-foreground">
-            {displayName}
-          </div>
-          {profile?.email ? (
-            <div className="truncate text-sm text-muted-foreground">
-              {profile.email}
-            </div>
-          ) : null}
+    <section className="max-w-3xl animate-in fade-in-50 space-y-6 duration-200">
+      {canEditSettings ? (
+        <div className="space-y-2">
+          <h2 className="text-sm font-semibold">{t('connections')}</h2>
+          <Connections onSelect={onSelect} />
         </div>
-        {roleMeta && RoleIcon ? (
-          <SettingsChip variant={roleMeta.variant}>
-            <RoleIcon />
-            {tRoles(accountRole!)}
-          </SettingsChip>
-        ) : null}
-      </Card>
-
-      {/* Status tiles */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {tiles.map(({ section, loading, subtitle }) => {
-          const meta = SECTION_META[section];
-          const Icon = meta.icon;
-          return (
-            <button
-              key={section}
-              type="button"
-              onClick={() => onSelect(section)}
-              className={cn(
-                'group flex items-start gap-3.5 rounded-xl border border-border bg-card p-4 text-left transition-colors',
-                'hover:border-primary-soft-2 hover:bg-card-2',
-              )}
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
-                <Icon className="size-4" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-foreground">
-                  {tSections(section)}
-                </span>
-                <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  {loading ? (
-                    <>
-                      <Loader2 className="size-3 animate-spin" /> {t('loading')}
-                    </>
-                  ) : (
-                    subtitle
-                  )}
-                </span>
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-            </button>
-          );
-        })}
+      ) : null}
+      <div className="space-y-2">
+        <h2 className="text-sm font-semibold">{t('business')}</h2>
+        <Business onSelect={onSelect} />
       </div>
     </section>
+  );
+}
+
+function List({ children }: { children: React.ReactNode }) {
+  return <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">{children}</div>;
+}
+
+function Row({ title, state, detail, onClick }: { title: string; state?: State | null; detail?: string; onClick: () => void }) {
+  const under = state?.detail ?? detail;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+    >
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="min-w-0 flex-[1_1_12rem]">
+          <span className="block text-sm font-semibold">{title}</span>
+          {under ? <span className="block text-xs text-muted-foreground">{under}</span> : null}
+        </span>
+        {state === null ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : null}
+        {state ? (
+          <span className="flex items-center gap-2 text-xs font-medium">
+            <span aria-hidden className={cn('size-2 rounded-full', DOT[state.tone])} />
+            {state.text}
+          </span>
+        ) : null}
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+    </button>
+  );
+}
+
+const CONNECTIONS = ['whatsapp', 'pages', 'meta', 'google', 'keys'] as const;
+type Connection = (typeof CONNECTIONS)[number];
+const OPENS: Record<Connection, [SettingsSection, string?]> = {
+  whatsapp: ['whatsapp'],
+  pages: ['meta-pages'],
+  meta: ['ad-events', 'connect'],
+  google: ['ad-events', 'connect'],
+  keys: ['api'],
+};
+
+function Connections({ onSelect }: { onSelect: Open }) {
+  const t = useTranslations('Settings.overview');
+  const { accountId } = useAuth();
+  const [states, setStates] = useState<Partial<Record<Connection, State>>>({});
+
+  useEffect(() => {
+    if (!accountId) return;
+    let gone = false;
+    const db = createClient();
+    const unknown: State = { tone: 'off', text: t('unknown') };
+    // Each line comes as soon as its own answer is there.
+    const read: Record<Connection, () => Promise<State>> = {
+      async whatsapp() {
+        const { ok, answer } = await ask('/api/whatsapp/config');
+        if (!ok) return unknown;
+        if (answer.connected) return { tone: 'ok', text: t('working'), detail: answer.phone_info?.display_phone_number };
+        return answer.reason === 'no_config' ? { tone: 'off', text: t('notConnected') } : { tone: 'bad', text: t('connectAgain') };
+      },
+      async pages() {
+        const { data, error } = await db.from('meta_pages').select('name, leads_on, messages_on, leads_problem, messages_problem').eq('account_id', accountId);
+        if (error) return unknown;
+        const on = data.filter((p) => p.leads_on || p.messages_on);
+        if (!on.length) return { tone: 'off', text: t('notConnected') };
+        const detail = on.map((p) => p.name).join(', ');
+        return on.some((p) => p.leads_problem || p.messages_problem)
+          ? { tone: 'bad', text: t('needsLook'), detail }
+          : { tone: 'ok', text: t('working'), detail };
+      },
+      async meta() {
+        const [{ ok, answer }, last] = await Promise.all([
+          ask('/api/capi/config'),
+          db.from('capi_events_log').select('status').eq('account_id', accountId).eq('platform', 'meta').in('status', ['sent', 'failed']).order('created_at', { ascending: false }).limit(1),
+        ]);
+        if (!ok) return unknown;
+        if (!answer.dataset_id || !answer.is_enabled) return { tone: 'off', text: t('notConnected') };
+        if (last.data?.[0]?.status === 'failed') return { tone: 'bad', text: t('lastFailed') };
+        return { tone: 'ok', text: t('connected') };
+      },
+      async google() {
+        const { ok, answer } = await ask('/api/google-ads');
+        if (!ok) return unknown;
+        return answer.connected ? { tone: 'ok', text: t('connected') } : { tone: 'off', text: t('notConnected') };
+      },
+      async keys() {
+        const { count, error } = await db.from('api_keys').select('id', { count: 'exact', head: true }).eq('account_id', accountId).is('revoked_at', null);
+        if (error) return unknown;
+        return count ? { tone: 'ok', text: t('keys', { count }) } : { tone: 'off', text: t('noKeys') };
+      },
+    };
+    for (const key of CONNECTIONS) {
+      void read[key]().catch(() => unknown).then((state) => {
+        if (!gone) setStates((now) => ({ ...now, [key]: state }));
+      });
+    }
+    return () => {
+      gone = true;
+    };
+  }, [accountId, t]);
+
+  return (
+    <List>
+      {CONNECTIONS.map((key) => (
+        <Row key={key} title={t(`rows.${key}.title`)} detail={t(`rows.${key}.text`)} state={states[key] ?? null} onClick={() => onSelect(...OPENS[key])} />
+      ))}
+    </List>
+  );
+}
+
+function Business({ onSelect }: { onSelect: Open }) {
+  const t = useTranslations('Settings.overview');
+  const tSections = useTranslations('Settings.sections');
+  const tRoles = useTranslations('Settings.roles');
+  const locale = useLocale();
+  const { accountId, accountRole, profile, defaultCurrency, canEditSettings } = useAuth();
+  const [counts, setCounts] = useState<{ members: number; stages: number; tags: number; timing: string } | null>(null);
+
+  useEffect(() => {
+    if (!accountId) return;
+    let gone = false;
+    const db = createClient();
+    const count = (table: 'lead_stages' | 'tags') => db.from(table).select('id', { count: 'exact', head: true }).eq('account_id', accountId);
+    void Promise.all([
+      ask('/api/account/members'),
+      count('lead_stages'),
+      count('tags'),
+      db.from('accounts').select('office_hours').eq('id', accountId).single(),
+      db.from('drip_campaigns').select('timezone, send_days, send_from, send_to').eq('account_id', accountId).order('created_at').limit(1),
+      db.from('follow_up_settings').select('timezone, send_time').eq('account_id', accountId).maybeSingle(),
+    ]).then(([members, stages, tags, account, campaigns, settings]) => {
+      if (gone || !members.ok || stages.error || tags.error || account.error) return;
+      const office = officeHours(campaigns.data ?? [], settings.data, account.data.office_hours);
+      const days = office.send_days;
+      setCounts({
+        members: (members.answer.members as { blocked: boolean }[]).filter((m) => !m.blocked).length,
+        stages: stages.count ?? 0,
+        tags: tags.count ?? 0,
+        timing: t('timing', { days: days.length === 7 ? t('everyDay') : MONDAY_FIRST.filter((d) => days.includes(d)).map((d) => dayName(d, locale)).join(', '), from: office.from, to: office.to }),
+      });
+    });
+    return () => {
+      gone = true;
+    };
+  }, [accountId, locale, t]);
+
+  const me = [profile?.full_name || profile?.email, accountRole ? tRoles(accountRole) : null].filter(Boolean).join(', ');
+  return (
+    <List>
+      <Row title={tSections('members')} detail={counts ? t('membersCount', { count: counts.members }) : ' '} onClick={() => onSelect('members')} />
+      <Row title={tSections('stages')} detail={counts ? t('stagesCount', { stages: counts.stages, tags: counts.tags }) : ' '} onClick={() => onSelect('stages')} />
+      <Row title={tSections('account')} detail={me} onClick={() => onSelect('account')} />
+      {canEditSettings ? (
+        <Row title={t('businessDetails')} detail={[defaultCurrency, counts?.timing].filter(Boolean).join(', ')} onClick={() => onSelect('account', 'business')} />
+      ) : null}
+    </List>
   );
 }

@@ -15,6 +15,7 @@ import type { KnowledgeSection } from '@/lib/ai/sections';
 import { ConnectionPanel } from './connection-panel';
 import { FirstVisit } from './first-visit';
 import { HandoverPanel } from './handover-panel';
+import { QuickRepliesPanel } from './quick-replies-panel';
 import { KnowledgePanel } from './knowledge-panel';
 import { ScorePanel } from './score-panel';
 import { SetupHome } from './setup-home';
@@ -29,17 +30,28 @@ import {
   type StagesData,
 } from './shared';
 
-export type SetupView =
-  'home' | 'knowledge' | 'talks' | 'stages' | 'score' | 'handover' | 'connection';
+export const SETUP_VIEWS = [
+  'home', 'knowledge', 'talks', 'connection', 'stages', 'score', 'handover', 'quick-replies',
+] as const;
+export type SetupView = (typeof SETUP_VIEWS)[number];
 
-/** The Setup tab: one overview, one screen per feature. */
-export function AgentSetup({ onTest }: { onTest: () => void }) {
+/** One overview, one screen per feature. The address of the page says which. */
+export function AgentSetup({
+  view,
+  onView: setView,
+  onTest,
+  onUsage,
+}: {
+  view: SetupView;
+  onView: (view: SetupView) => void;
+  onTest: () => void;
+  onUsage?: () => void;
+}) {
   const t = useTranslations('Agents.setup');
   const { accountId, accountRole, profileLoading } = useAuth();
   const canEdit = accountRole ? canEditSettings(accountRole) : false;
   const [data, setData] = useState<AgentSetupData | null>(null);
   const [failed, setFailed] = useState(false);
-  const [view, setView] = useState<SetupView>('home');
   const loadedAccount = useRef<string | null>(null);
 
   const reload = useCallback(async () => {
@@ -66,6 +78,9 @@ export function AgentSetup({ onTest }: { onTest: () => void }) {
     void reload();
   }, [accountId, reload]);
 
+  const home = () => setView('home');
+  // Needs nothing of the agent itself.
+  if (view === 'quick-replies') return <QuickRepliesPanel onBack={home} />;
   if (!data || profileLoading) {
     return failed ? (
       <div className="text-muted-foreground flex flex-col items-center gap-3 py-16 text-sm">
@@ -81,7 +96,7 @@ export function AgentSetup({ onTest }: { onTest: () => void }) {
     );
   }
 
-  const panel = { data, canEdit, reload, onBack: () => setView('home') };
+  const panel = { data, canEdit, reload, onBack: home };
   switch (view) {
     case 'knowledge':
       return <KnowledgePanel {...panel} />;
@@ -111,6 +126,7 @@ export function AgentSetup({ onTest }: { onTest: () => void }) {
       reload={reload}
       onOpen={setView}
       onTest={onTest}
+      onUsage={onUsage}
     />
   ) : (
     <SetupHome
@@ -119,6 +135,7 @@ export function AgentSetup({ onTest }: { onTest: () => void }) {
       reload={reload}
       onOpen={setView}
       onTest={onTest}
+      onUsage={onUsage}
     />
   );
 }
