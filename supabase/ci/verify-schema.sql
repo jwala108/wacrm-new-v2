@@ -344,6 +344,12 @@ BEGIN
     RAISE EXCEPTION 'the lead score timer is missing or scores are open to everyone — migration 095 did not apply';
   END IF;
 
+  IF to_regclass('public.landing_pages') IS NULL
+     OR has_table_privilege('anon', 'public.landing_pages', 'SELECT')
+     OR has_function_privilege('authenticated', 'public.add_form_lead(uuid,uuid,jsonb,boolean)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'landing pages are missing or open to anon — migration 105 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

@@ -1190,7 +1190,12 @@
       "other": "Otro"
     },
     "formAnswers": {
-      "title": "Respuestas del formulario"
+      "title": "Respuestas del formulario",
+      "first": "Llegó primero por",
+      "latest": "Lo más reciente",
+      "page": "Página de destino",
+      "campaign": "Campaña",
+      "consent": "Aceptó"
     },
     "board": {
       "loadFailed": "No se pudo cargar el tablero",
@@ -4968,6 +4973,62 @@
       "removeTitle": "¿Eliminar “{name}”?",
       "removeText": "También se elimina de Meta. Los anuncios que la usan pueden detenerse. Tus contactos no cambian.",
       "removeYes": "Eliminar"
+    },
+    "landing": {
+      "title": "Páginas de destino",
+      "adminsOnly": "Solo un propietario o administrador puede cambiar las páginas de destino.",
+      "intro": "Una página propia para anuncios y enlaces. Quien rellena el formulario aparece al momento en Contactos.",
+      "new": "Nueva página",
+      "empty": "Aún no hay páginas de destino.",
+      "loadFailed": "No se pudieron cargar las páginas de destino.",
+      "leads": "{count, plural, one {lead} other {leads}}",
+      "open": "Abrir página",
+      "copy": "Copiar enlace",
+      "copyAd": "Copiar enlace para anuncios de Meta",
+      "copied": "Enlace copiado",
+      "edit": "Editar",
+      "on": "{name} está publicada",
+      "off": "Desactivada",
+      "live": "Publicada",
+      "saveFailed": "No se pudo guardar",
+      "taken": "Este enlace ya está en uso. Elige otro.",
+      "saved": "Guardado",
+      "save": "Guardar",
+      "back": "Todas las páginas",
+      "preview": "Vista previa",
+      "name": "Nombre en el CRM",
+      "slug": "Enlace",
+      "slugHint": "Minúsculas, números y guiones.",
+      "country": "País de los números",
+      "pageTitle": "Textos de la página",
+      "headline": "Titular",
+      "text": "Texto",
+      "points": "Motivos, uno por línea",
+      "nameLabel": "Campo del nombre",
+      "phoneLabel": "Campo del número",
+      "button": "Botón",
+      "consent": "Línea bajo el botón",
+      "consentHint": "Nombra tu empresa y di que escribirás por WhatsApp. Se guarda con cada lead.",
+      "thanks": "Después de enviar",
+      "message": "Primer mensaje de WhatsApp",
+      "messageText": "Se envía al momento a cada lead nuevo. Solo pueden salir plantillas aprobadas.",
+      "noMessage": "No enviar nada",
+      "delete": "Eliminar página",
+      "deleteTitle": "¿Eliminar {name}?",
+      "deleteText": "El enlace deja de funcionar. Los leads que llegaron por él siguen en Contactos.",
+      "cancel": "Cancelar",
+      "defaults": {
+        "name": "Nueva página de destino",
+        "headline": "Tu oferta en una línea",
+        "text": "Di en dos frases qué obtiene la gente.",
+        "points": "Primer motivo\nSegundo motivo\nTercer motivo",
+        "nameLabel": "Tu nombre",
+        "phoneLabel": "Número de WhatsApp",
+        "button": "Enviar",
+        "consent": "Al enviar aceptas recibir mensajes de WhatsApp de {business}.",
+        "business": "nuestra empresa",
+        "thanks": "¡Gracias! Te escribiremos pronto por WhatsApp."
+      }
     }
   }
 }

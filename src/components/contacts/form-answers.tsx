@@ -3,10 +3,22 @@
 import { useEffect, useState } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 
+import { LeadSourceIcon } from '@/components/contacts/lead-source-icon'
+import { safeReferralUrl } from '@/lib/contacts/referral-source'
+import type { LeadSource } from '@/lib/contacts/lead-source'
 import type { Answer } from '@/lib/meta-pages/lead'
 import { createClient } from '@/lib/supabase/client'
 
-interface FormLead { id: string; form_name: string | null; answers: Answer[]; lead_at: string }
+interface FormLead {
+  id: string
+  form_name: string | null
+  answers: Answer[]
+  lead_at: string
+  source: LeadSource
+  /** Only from a landing page. */
+  web: { url: string | null; consent: string } | null
+  contacts: { lead_source: LeadSource; ctwa_clid_at: string | null }
+}
 
 /** "what_is_your_budget?" is how Meta names a question. */
 const question = (name: string) => {
@@ -14,22 +26,35 @@ const question = (name: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-/** What this person wrote in the Meta lead forms. Nothing when there is no form. */
+/** What this person wrote in Meta lead forms and landing pages. Nothing when there is no form. */
 export function FormAnswers({ contactId, className }: { contactId: string; className?: string }) {
   const t = useTranslations('Contacts.formAnswers')
+  const tSource = useTranslations('Contacts.sources')
   const format = useFormatter()
   const [leads, setLeads] = useState<{ contactId: string; rows: FormLead[] } | null>(null)
 
   useEffect(() => {
     void createClient()
-      .from('form_leads').select('id, form_name, answers, lead_at').eq('contact_id', contactId)
+      .from('form_leads').select('id, form_name, answers, lead_at, source, web, contacts(lead_source, ctwa_clid_at)').eq('contact_id', contactId)
       .order('lead_at', { ascending: false }).limit(5)
-      .then(({ data }) => setLeads({ contactId, rows: (data ?? []) as FormLead[] }))
+      .then(({ data }) => setLeads({ contactId, rows: (data ?? []) as unknown as FormLead[] }))
   }, [contactId])
 
   if (leads?.contactId !== contactId || !leads.rows.length) return null
+  const [newest] = leads.rows
+  const { lead_source: first, ctwa_clid_at: clickedAt } = newest.contacts
+  // An ad clicked after the last form is the newest thing that brought them.
+  const latest = clickedAt && Date.parse(clickedAt) > Date.parse(newest.lead_at) ? 'meta' : newest.source
   return (
     <section aria-label={t('title')} className={className}>
+      <dl className="mb-3 grid grid-cols-2 gap-2 px-1 text-sm">
+        {([['first', first], ['latest', latest]] as const).map(([key, source]) => (
+          <div key={key}>
+            <dt className="text-xs text-muted-foreground">{t(key)}</dt>
+            <dd className="mt-0.5 flex items-center gap-1.5"><LeadSourceIcon source={source} /><span aria-hidden>{tSource(source)}</span></dd>
+          </div>
+        ))}
+      </dl>
       <p className="px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">{t('title')}</p>
       {leads.rows.map((lead) => (
         <div key={lead.id} className="mt-2 px-1">
@@ -44,8 +69,37 @@ export function FormAnswers({ contactId, className }: { contactId: string; class
               </div>
             ))}
           </dl>
+          {lead.web && <CameThrough web={lead.web} />}
         </div>
       ))}
     </section>
+  )
+}
+
+/** The landing page, the campaign in its link, and the line the person agreed to. */
+function CameThrough({ web }: { web: NonNullable<FormLead['web']> }) {
+  const t = useTranslations('Contacts.formAnswers')
+  const url = safeReferralUrl(web.url)
+  const page = url ? new URL(url) : null
+  const campaign = page?.searchParams.get('utm_campaign')
+  return (
+    <dl className="mt-1.5 space-y-1.5 text-sm">
+      {page && (
+        <div>
+          <dt className="text-xs text-muted-foreground">{t('page')}</dt>
+          <dd><a href={page.origin + page.pathname} target="_blank" rel="noopener noreferrer" className="break-all text-foreground underline underline-offset-2 hover:text-primary">{page.host + page.pathname}</a></dd>
+        </div>
+      )}
+      {campaign && (
+        <div>
+          <dt className="text-xs text-muted-foreground">{t('campaign')}</dt>
+          <dd className="break-words text-foreground">{campaign}</dd>
+        </div>
+      )}
+      <div>
+        <dt className="text-xs text-muted-foreground">{t('consent')}</dt>
+        <dd className="break-words text-foreground">{web.consent}</dd>
+      </div>
+    </dl>
   )
 }

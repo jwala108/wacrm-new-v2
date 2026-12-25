@@ -37,7 +37,15 @@ learns which ad leads were qualified or bought.
 > **Migration required:** apply `103_form_leads.sql` and `104_channels.sql` from
 > `supabase/migrations/` after 102, in that order, before deploying this version.
 
+> **Migration required:** apply `supabase/migrations/105_landing_pages.sql`
+> after 104, before deploying this version.
+
 ### Added
+
+- **Landing pages** (Ads > Landing pages): a page of your own with a form for
+  name and WhatsApp number. The lead is in Contacts at once, with its first and
+  latest source, the page and the line the person agreed to. It is shared with
+  the team, can get a WhatsApp template, and Meta is told about leads of its ads.
 
 - **Instagram, Messenger and comments in the Inbox.** Switched on in Settings >
   Facebook & Instagram. Every chat shows where it came from, and an answer goes

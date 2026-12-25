@@ -1190,7 +1190,12 @@
       "other": "Other"
     },
     "formAnswers": {
-      "title": "Form answers"
+      "title": "Form answers",
+      "first": "First came from",
+      "latest": "Latest",
+      "page": "Landing page",
+      "campaign": "Campaign",
+      "consent": "Agreed to"
     },
     "board": {
       "loadFailed": "Couldn't load the board",
@@ -4968,6 +4973,62 @@
       "removeTitle": "Delete “{name}”?",
       "removeText": "It is taken out of Meta too. Ads that use it can stop running. Your contacts stay as they are.",
       "removeYes": "Delete"
+    },
+    "landing": {
+      "title": "Landing pages",
+      "adminsOnly": "Only an owner or admin can change landing pages.",
+      "intro": "A page of your own for ads and links. Whoever fills in the form is in Contacts at once.",
+      "new": "New page",
+      "empty": "No landing page yet.",
+      "loadFailed": "Landing pages could not be loaded.",
+      "leads": "{count, plural, one {lead} other {leads}}",
+      "open": "Open page",
+      "copy": "Copy link",
+      "copyAd": "Copy link for Meta ads",
+      "copied": "Link copied",
+      "edit": "Edit",
+      "on": "{name} is live",
+      "off": "Off",
+      "live": "Live",
+      "saveFailed": "Could not save",
+      "taken": "This link is already used. Choose another one.",
+      "saved": "Saved",
+      "save": "Save",
+      "back": "All pages",
+      "preview": "Preview",
+      "name": "Name in the CRM",
+      "slug": "Link",
+      "slugHint": "Small letters, numbers and dashes.",
+      "country": "Country of the numbers",
+      "pageTitle": "Words on the page",
+      "headline": "Headline",
+      "text": "Text",
+      "points": "Reasons, one per line",
+      "nameLabel": "Name field",
+      "phoneLabel": "Number field",
+      "button": "Button",
+      "consent": "Line under the button",
+      "consentHint": "Name your business and say that you will write on WhatsApp. It is saved with every lead.",
+      "thanks": "After sending",
+      "message": "First WhatsApp message",
+      "messageText": "Goes to each new lead at once. Only approved templates can go out.",
+      "noMessage": "Send nothing",
+      "delete": "Delete page",
+      "deleteTitle": "Delete {name}?",
+      "deleteText": "The link stops working. Leads that came through it stay in Contacts.",
+      "cancel": "Cancel",
+      "defaults": {
+        "name": "New landing page",
+        "headline": "Your offer in one line",
+        "text": "Say in two sentences what people get.",
+        "points": "First reason\nSecond reason\nThird reason",
+        "nameLabel": "Your name",
+        "phoneLabel": "WhatsApp number",
+        "button": "Submit",
+        "consent": "By submitting you agree to get WhatsApp messages from {business}.",
+        "business": "our business",
+        "thanks": "Thank you! We will message you on WhatsApp soon."
+      }
     }
   }
 }

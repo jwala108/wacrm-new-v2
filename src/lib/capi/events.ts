@@ -77,6 +77,69 @@ export function isWithinClickWindow(
   return left === null || left >= 0;
 }
 
+/** What a landing page saved about the visitor (form_leads.web). */
+export interface WebVisitor {
+  url: string | null;
+  fbc: string | null;
+  fbp: string | null;
+  ip: string;
+  agent: string | null;
+}
+
+/** The click of an ad that led to a landing page, not to WhatsApp. */
+export const isWebClick = (click: string | null | undefined) => Boolean(click?.startsWith('fb.'));
+
+/**
+ * An event of a landing page lead. `Lead` is the filled-in form itself, on the
+ * website, with the same id as the page's Pixel; the others are stages that
+ * were set later, in the CRM.
+ * Spec: https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/server-event
+ */
+export function buildWebEvent(input: {
+  eventName: MetaEvent | 'Lead';
+  eventId: string;
+  eventTime: Date;
+  /** Meta's "fbc", never hashed. */
+  fbc: string;
+  /** SHA-256 of the digits with country code. */
+  phoneHash: string | null;
+  visitor: WebVisitor | null;
+  value?: number | null;
+  currency?: string | null;
+}): Record<string, unknown> {
+  const { visitor } = input;
+  const onPage = input.eventName === 'Lead';
+  return {
+    event_name: input.eventName,
+    event_time: Math.floor(input.eventTime.getTime() / 1000),
+    event_id: input.eventId,
+    action_source: onPage ? 'website' : 'system_generated',
+    ...(onPage && visitor?.url && { event_source_url: visitor.url }),
+    user_data: {
+      fbc: input.fbc,
+      ...(input.phoneHash && { ph: [input.phoneHash] }),
+      ...(visitor?.fbp && { fbp: visitor.fbp }),
+      ...(visitor && visitor.ip !== 'unknown' && { client_ip_address: visitor.ip }),
+      ...(visitor?.agent && { client_user_agent: visitor.agent }),
+    },
+    ...(!onPage && {
+      custom_data: {
+        event_source: 'crm',
+        lead_event_source: 'WACRM',
+        ...(input.eventName === 'Purchase' && purchaseData(input)),
+      },
+    }),
+  };
+}
+
+function purchaseData(input: { value?: number | null; currency?: string | null }) {
+  const value = Number(input.value ?? 0);
+  return {
+    currency: (input.currency || 'USD').toUpperCase(),
+    value: Number.isFinite(value) && value > 0 ? value : 0,
+  };
+}
+
 export interface BuildEventInput {
   eventName: MetaEvent;
   /** Unique per logical event; also what we dedupe on locally. */
@@ -109,11 +172,7 @@ export function buildCtwaEvent(input: BuildEventInput): Record<string, unknown> 
   };
 
   if (eventCarriesValue(input.eventName)) {
-    const value = Number(input.value ?? 0);
-    event.custom_data = {
-      currency: (input.currency || 'USD').toUpperCase(),
-      value: Number.isFinite(value) && value > 0 ? value : 0,
-    };
+    event.custom_data = purchaseData(input);
   }
   return event;
 }
