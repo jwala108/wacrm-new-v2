@@ -1072,7 +1072,8 @@ export function MessageThread({
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">
-          <ChatLeadScore contactId={contact.id} canEdit={canSend} changed={messages.length} />
+          {/* The panel beside the chat has the score already. */}
+          {!(contactPanelOpen && !onOpenLead) && <ChatLeadScore contactId={contact.id} canEdit={canSend} changed={messages.length} />}
           <CallButton
             contact={contact}
             name={displayName}

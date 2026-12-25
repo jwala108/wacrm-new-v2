@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { AlertTriangle, Clock, History, Loader2, RotateCw } from 'lucide-react';
+import { ChevronDown, Loader2 } from 'lucide-react';
 
 import { TickDisc, useEventText } from '@/components/contacts/event-tick';
+import { Act, PanelNote, PanelRow } from '@/components/leads/panel-parts';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { canSendMessages } from '@/lib/auth/roles';
@@ -13,8 +16,8 @@ import { putLeadStage } from '@/lib/capi/client';
 import { isStalePending } from '@/lib/capi/dispatch-rules';
 import { stageChoice } from '@/lib/capi/ad-events';
 import { clickKind, clickWindowDaysLeft, isWithinClickWindow, type ClickKind } from '@/lib/capi/events';
-import { cn } from '@/lib/utils';
-import type { CapiEventLog, LeadStage, LeadStageHistory } from '@/types';
+import { CLOSED_REASONS, type ClosedReason } from '@/lib/contacts/closed-reason';
+import type { CapiEventLog, LeadStage } from '@/types';
 
 type StageRow = LeadStage & { google: { label: string } | null };
 
@@ -23,40 +26,41 @@ interface ContactLeadState {
   lead_value: number | null;
   ctwa_clid: string | null;
   ctwa_clid_at: string | null;
+  closed_reason: ClosedReason | null;
+  /** The reason given on the "Not messaged" list. */
+  cleared_why: ClosedReason | null;
 }
 
 /**
- * Lead stage dropdown for one contact, shared by the inbox sidebar and
- * the contact page. Changing it goes through
- * PUT /api/contacts/[id]/lead-stage, which also fires the mapped Meta
- * Conversions API event. Shows what happened to that event so agents
- * never have to open Events Manager to find out.
+ * The lead's stage in the panel. Changing it goes through
+ * PUT /api/contacts/[id]/lead-stage, which also fires the mapped Meta or
+ * Google event; the line below tells what happened to that event.
  */
-export function LeadStageControl({ contactId }: { contactId: string }) {
+export function LeadStageControl({ contactId, version, onChanged }: {
+  contactId: string;
+  /** Load again when it changes. */
+  version: number;
+  onChanged: () => void;
+}) {
   const t = useTranslations('LeadStages');
-  const locale = useLocale();
-  const eventText = useEventText();
   const { accountRole } = useAuth();
   const canEdit = accountRole ? canSendMessages(accountRole) : false;
 
   const [stages, setStages] = useState<StageRow[]>([]);
   const [state, setState] = useState<ContactLeadState | null>(null);
   const [events, setEvents] = useState<CapiEventLog[]>([]);
-  const [showEvents, setShowEvents] = useState(false);
   const [busy, setBusy] = useState(false);
   // The server's last word on whether a Purchase waits for its amount.
   const [held, setHeld] = useState<{ contactId: string; needsValue: boolean } | null>(null);
-  const [valueDraft, setValueDraft] = useState('');
-  const [history, setHistory] = useState<LeadStageHistory[]>([]);
-  const [showHistory, setShowHistory] = useState(false);
+  const [choosing, setChoosing] = useState(false);
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    const [stagesRes, contactRes, eventRes, historyRes] = await Promise.all([
+    const [stagesRes, contactRes, eventRes] = await Promise.all([
       supabase.from('lead_stages').select('*, google:ad_events(label)').order('position'),
       supabase
         .from('contacts')
-        .select('lead_stage_id, lead_value, ctwa_clid, ctwa_clid_at')
+        .select('lead_stage_id, lead_value, ctwa_clid, ctwa_clid_at, closed_reason, cleared_why')
         .eq('id', contactId)
         .maybeSingle(),
       supabase
@@ -65,24 +69,15 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
         .eq('contact_id', contactId)
         .order('created_at', { ascending: false })
         .limit(20),
-      supabase
-        .from('lead_stage_history')
-        .select('*')
-        .eq('contact_id', contactId)
-        .order('changed_at', { ascending: false })
-        .limit(10),
     ]);
     setStages((stagesRes.data as StageRow[] | null) ?? []);
-    const contact = contactRes.data as ContactLeadState | null;
-    setState(contact);
-    setValueDraft(contact?.lead_value != null ? String(contact.lead_value) : '');
+    setState(contactRes.data as ContactLeadState | null);
     setEvents((eventRes.data as CapiEventLog[] | null) ?? []);
-    setHistory((historyRes.data as LeadStageHistory[] | null) ?? []);
   }, [contactId]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    void load();
+  }, [load, version]);
 
   // The event is sent in the background, so re-check shortly after a change.
   const reloadSoon = useCallback(() => {
@@ -120,6 +115,7 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
       setHeld({ contactId, needsValue: result === 'needs_value' });
       await load();
       reloadSoon();
+      onChanged();
       return true;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : failMessage);
@@ -129,8 +125,8 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
     }
   }
 
-  async function saveValue() {
-    const trimmed = valueDraft.trim();
+  async function saveValue(draft: string) {
+    const trimmed = draft.trim();
     const next = trimmed === '' ? null : Number(trimmed);
     if (next !== null && (!Number.isFinite(next) || next < 0)) {
       toast.error(t('valueInvalid'));
@@ -140,6 +136,16 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
     if (await put({ lead_value: next }, t('changeFailed'))) {
       toast.success(t('valueSaved'));
     }
+  }
+
+  async function saveReason(reason: ClosedReason) {
+    setBusy(true);
+    const { error } = await createClient().from('contacts').update({ closed_reason: reason }).eq('id', contactId);
+    if (error) toast.error(t('changeFailed'));
+    else setChoosing(false);
+    await load();
+    setBusy(false);
+    onChanged();
   }
 
   async function retry(eventId: string) {
@@ -162,158 +168,125 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
 
   if (stages.length === 0) return null;
 
+  const reason = state?.closed_reason ?? state?.cleared_why ?? null;
+  const lost = selected?.kind === 'closed' && selected.meta_event !== 'Purchase';
   return (
-    <div className="space-y-2" data-testid="lead-stage-control">
-      <label className="block px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-        {t('label')}
-      </label>
-      <div className="flex items-center gap-2">
+    <PanelRow label={t('row')} data-testid="lead-stage-control">
+      <div className="relative -ml-2 flex min-h-10 items-center">
         <span
           aria-hidden
-          className="size-2.5 shrink-0 rounded-full"
+          className="pointer-events-none absolute left-2 size-2.5 rounded-full"
           style={{ backgroundColor: selected?.color ?? '#9ca3af' }}
         />
         <select
           aria-label={t('label')}
+          title={stageEvent ? t('sendsEvent', { event: stageEvent, to: toGoogle ? 'Google' : 'Meta' }) : undefined}
           value={state?.lead_stage_id ?? ''}
           disabled={!canEdit || busy || !state}
-          onChange={(e) =>
-            e.target.value &&
-            put({ stage_id: e.target.value }, t('changeFailed'))
-          }
-          className="h-8 w-full rounded-lg border border-border bg-muted px-2 text-sm text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
+          onChange={(e) => {
+            setChoosing(false);
+            if (e.target.value) void put({ stage_id: e.target.value }, t('changeFailed'));
+          }}
+          className="h-9 w-full cursor-pointer appearance-none truncate rounded-lg bg-transparent pr-8 pl-6.5 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:hover:bg-transparent [&_option]:bg-popover"
         >
-          {state?.lead_stage_id ? null : <option value="">—</option>}
-          {stages.some((s) => s.kind !== 'closed') ? (
-            <optgroup label={t('openStages')}>
-              {stages
-                .filter((s) => s.kind !== 'closed')
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-            </optgroup>
-          ) : null}
-          {stages.some((s) => s.kind === 'closed') ? (
-            <optgroup label={t('closedStages')}>
-              {stages
-                .filter((s) => s.kind === 'closed')
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-            </optgroup>
-          ) : null}
+          {state?.lead_stage_id ? null : <option value="">–</option>}
+          {(['open', 'closed'] as const).map((kind) => {
+            const group = stages.filter((s) => (s.kind === 'closed') === (kind === 'closed'));
+            return group.length ? (
+              <optgroup key={kind} label={t(`${kind}Stages`)}>
+                {group.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </optgroup>
+            ) : null;
+          })}
         </select>
-        {busy ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : null}
+        {busy ? (
+          <Loader2 className="absolute right-2 size-4 animate-spin text-muted-foreground" />
+        ) : canEdit ? (
+          <ChevronDown aria-hidden className="pointer-events-none absolute right-2 size-4 text-muted-foreground" />
+        ) : null}
       </div>
 
-      {stageEvent ? (
-        <p className="px-1 text-xs text-muted-foreground">
-          {t('sendsEvent', { event: stageEvent, to: toGoogle ? 'Google' : 'Meta' })}
-        </p>
-      ) : null}
-
       {selected?.meta_event === 'Purchase' ? (
-        <div className="flex items-center gap-2">
-          <input
-            type="number"
-            min={0}
-            step="0.01"
-            inputMode="decimal"
-            aria-label={t('valueLabel')}
-            placeholder={t('valuePlaceholder')}
-            value={valueDraft}
-            disabled={!canEdit || busy}
-            onChange={(e) => setValueDraft(e.target.value)}
-            onBlur={saveValue}
-            className="h-8 w-full rounded-lg border border-border bg-muted px-2 text-sm text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-60"
-          />
+        <AmountField key={String(state?.lead_value)} saved={state?.lead_value ?? null} disabled={!canEdit || busy} onSave={saveValue} />
+      ) : null}
+      {purchaseHeld ? (
+        <PanelNote className="mt-0 text-amber-700 dark:text-amber-400" title={t('amountMissing', { count: 1 })}>
+          {t('addAmount')}
+        </PanelNote>
+      ) : null}
+      {lost && reason && !choosing ? (
+        <PanelNote>
+          {t('reason', { reason: t(`reasons.${reason}`) })}
+          {canEdit ? <Act className="ml-2 py-0" onClick={() => setChoosing(true)}>{t('changeReason')}</Act> : null}
+        </PanelNote>
+      ) : lost && canEdit ? (
+        <div className="space-y-1.5 pb-2.5">
+          <p className="text-[13px] text-muted-foreground">{t('askReason')}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {CLOSED_REASONS.map((r) => (
+              <Button key={r} type="button" size="sm" variant="outline" disabled={busy} onClick={() => void saveReason(r)}>
+                {t(`reasons.${r}`)}
+              </Button>
+            ))}
+          </div>
         </div>
       ) : null}
 
-      {purchaseHeld ? (
-        <p className="flex items-start gap-1 px-1 text-xs text-amber-600">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-          {t('amountMissing', { count: 1 })}
-        </p>
-      ) : null}
-
-      <CapiStatusLine
+      <EventLine
         event={lastEvent}
         kind={kind}
+        clickAt={state?.ctwa_clid_at ?? null}
+        open={selected?.kind !== 'closed'}
+        wantsEvent={Boolean(selected?.meta_event)}
         canRetry={canEdit && !busy}
         onRetry={retry}
       />
-
-      {events.length > 1 ? (
-        <div className="px-1">
-          <button
-            type="button"
-            aria-expanded={showEvents}
-            onClick={() => setShowEvents((v) => !v)}
-            className="cursor-pointer text-xs font-medium text-primary hover:underline"
-          >
-            {t(showEvents ? 'hideEvents' : 'allEvents')}
-          </button>
-          {showEvents ? (
-            <ul className="mt-1.5 space-y-2 rounded-lg bg-muted/60 p-2.5 text-xs" data-testid="lead-events">
-              {events.map((e) => (
-                <li key={e.id} className="flex items-start gap-2">
-                  <TickDisc status={e.status} className="size-4" />
-                  <span className="min-w-0 flex-1 wrap-break-word text-foreground">{eventText(e)}</span>
-                  <time dateTime={e.created_at} className="shrink-0 text-muted-foreground">
-                    {new Date(e.created_at).toLocaleString(locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
-                  </time>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
-
-      {state?.ctwa_clid && !toGoogle ? <ClickWindowNote clickAt={state.ctwa_clid_at} /> : null}
-
-      {history.length > 0 ? (
-        <div className="px-1">
-          <button
-            type="button"
-            onClick={() => setShowHistory((v) => !v)}
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-            style={{ cursor: 'pointer' }}
-          >
-            <History className="size-3" />
-            {t('historyToggle', { count: history.length })}
-          </button>
-          {showHistory ? (
-            <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground" data-testid="lead-stage-history">
-              {history.map((h) => (
-                <li key={h.id}>
-                  {t('historyRow', {
-                    from: h.from_stage_name ?? '-',
-                    to: h.to_stage_name ?? '-',
-                    when: new Date(h.changed_at).toLocaleString(),
-                  })}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+    </PanelRow>
   );
 }
 
-function CapiStatusLine({
-  event,
-  kind,
-  canRetry,
-  onRetry,
-}: {
+/** What a sale is worth. Starts over once another amount is saved. */
+function AmountField({ saved, disabled, onSave }: { saved: number | null; disabled: boolean; onSave: (draft: string) => Promise<void> }) {
+  const t = useTranslations('LeadStages');
+  const [draft, setDraft] = useState(saved != null ? String(saved) : '');
+  return (
+    <form
+      className="flex items-center gap-2 pb-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void onSave(draft);
+      }}
+    >
+      <Input
+        type="number"
+        min={0}
+        step="0.01"
+        inputMode="decimal"
+        aria-label={t('valueLabel')}
+        placeholder={t('valueLabel')}
+        value={draft}
+        disabled={disabled}
+        onChange={(e) => setDraft(e.target.value)}
+        className="h-8 min-w-0 flex-1"
+      />
+      <Button type="submit" size="sm" variant="outline" disabled={disabled || draft === (saved != null ? String(saved) : '')}>
+        {t('saveValue')}
+      </Button>
+    </form>
+  );
+}
+
+/**
+ * One short line about the last event; all of it on hover. Meta credits an ad
+ * lead to the ad only within 7 days of the click, so the days left stand there.
+ */
+function EventLine({ event, kind, clickAt, open, wantsEvent, canRetry, onRetry }: {
   event: CapiEventLog | null;
   kind: ClickKind | null;
+  clickAt: string | null;
+  open: boolean;
+  /** The stage tells Meta or Google something. */
+  wantsEvent: boolean;
   canRetry: boolean;
   onRetry: (id: string) => void;
 }) {
@@ -323,44 +296,44 @@ function CapiStatusLine({
   // Read once: the time that is left need not tick.
   const [now] = useState(() => Date.now());
 
+  const left = kind && kind !== 'google' && open ? clickWindowDaysLeft(clickAt) : null;
+  const days = left === null || left < 0 ? null : Math.max(1, Math.ceil(left));
   if (!event || event.status === 'skipped_no_clid') {
-    return <p className="px-1 text-xs text-muted-foreground">{t(kind ? `from.${kind}` : 'noAdClick')}</p>;
+    if (!kind) return wantsEvent ? <PanelNote>{t('noAdClick')}</PanelNote> : null;
+    if (left === null) return null;
+    return days === null ? (
+      <PanelNote className="text-amber-700 dark:text-amber-400" data-testid="click-window-expired">
+        {t('clickExpired', { days: Math.floor(7 - left) })}
+      </PanelNote>
+    ) : (
+      <PanelNote title={t('clickDaysLeft', { days })} data-testid="click-window-left">{t('daysToMark', { days })}</PanelNote>
+    );
   }
+
   const stuck = isStalePending(event);
   const failed = event.status === 'failed' || stuck;
   const late = event.status === 'sent' && event.platform !== 'google' && !isWithinClickWindow(event.click_at, new Date(event.event_time));
+  if (failed) {
+    return (
+      <PanelNote className="space-y-0.5">
+        <p className="text-red-700 dark:text-red-400">{stuck ? t('stuck') : text(event, false)}</p>
+        {event.status === 'failed' && event.error_message ? <p>{event.error_message}</p> : null}
+        {event.status === 'failed' && event.next_try_at ? (
+          <p>{t('triesAgain', { when: untilText(Date.parse(event.next_try_at) - now, locale) })}</p>
+        ) : null}
+        {canRetry ? <Act className="py-0.5 text-primary hover:underline" onClick={() => onRetry(event.id)}>{t('retry')}</Act> : null}
+      </PanelNote>
+    );
+  }
+  if (late) return <PanelNote className="text-amber-700 dark:text-amber-400">{t('sentLate', { event: event.event_name })}</PanelNote>;
+  const sent = event.status === 'sent';
   return (
-    <div className="space-y-1 px-1 text-xs">
-      <p
-        className={cn(
-          'flex items-start gap-1.5',
-          failed ? 'text-red-700 dark:text-red-400'
-            : event.status === 'sent' && !late ? 'text-emerald-700 dark:text-emerald-400'
-            : 'text-amber-700 dark:text-amber-400',
-        )}
-      >
-        <TickDisc status={stuck ? 'failed' : event.status} className="size-4" />
-        <span className="min-w-0 wrap-break-word">
-          {stuck ? t('stuck') : late ? t('sentLate', { event: event.event_name }) : text(event, false)}
-        </span>
-      </p>
-      {event.status === 'failed' && event.error_message ? (
-        <p className="wrap-break-word text-muted-foreground">{event.error_message}</p>
-      ) : null}
-      {event.status === 'failed' && event.next_try_at ? (
-        <p className="text-muted-foreground">{t('triesAgain', { when: untilText(Date.parse(event.next_try_at) - now, locale) })}</p>
-      ) : null}
-      {failed && canRetry ? (
-        <button
-          type="button"
-          onClick={() => onRetry(event.id)}
-          className="inline-flex cursor-pointer items-center gap-1 text-primary hover:underline"
-        >
-          <RotateCw className="size-3" />
-          {t('retry')}
-        </button>
-      ) : null}
-    </div>
+    <PanelNote className="flex items-center gap-1.5" title={[text(event, false), days && t('clickDaysLeft', { days })].filter(Boolean).join('. ')}>
+      <TickDisc status={event.status} className="size-4" />
+      <span className="min-w-0">
+        {[sent ? t('sentTo', { to: event.platform === 'google' ? 'Google' : 'Meta' }) : text(event, false), days && t('daysLeft', { days })].filter(Boolean).join(' · ')}
+      </span>
+    </PanelNote>
   );
 }
 
@@ -369,29 +342,4 @@ function untilText(ms: number, locale: string): string {
   const minutes = Math.max(1, Math.round(ms / 60_000));
   const format = new Intl.RelativeTimeFormat(locale);
   return minutes < 90 ? format.format(minutes, 'minute') : format.format(Math.round(minutes / 60), 'hour');
-}
-
-/**
- * Meta credits an ad lead to the ad only when it is marked within 7 days
- * of the click. Tell the agent how long is left, or that it is too late.
- */
-function ClickWindowNote({ clickAt }: { clickAt: string | null }) {
-  const t = useTranslations('LeadStages');
-  const left = clickWindowDaysLeft(clickAt);
-  if (left === null) return null;
-  if (left < 0) {
-    const ago = Math.floor(7 - left);
-    return (
-      <p className="flex items-start gap-1 px-1 text-xs text-amber-600" data-testid="click-window-expired">
-        <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-        {t('clickExpired', { days: ago })}
-      </p>
-    );
-  }
-  return (
-    <p className="flex items-center gap-1 px-1 text-xs text-muted-foreground" data-testid="click-window-left">
-      <Clock className="size-3.5 shrink-0" />
-      {t('clickDaysLeft', { days: Math.max(1, Math.ceil(left)) })}
-    </p>
-  );
 }

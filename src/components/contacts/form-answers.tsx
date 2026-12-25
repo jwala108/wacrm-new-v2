@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 
+import { Fold } from '@/components/leads/panel-parts'
 import { safeReferralUrl } from '@/lib/contacts/referral-source'
 import { questionText, type Answer } from '@/lib/meta-pages/lead'
 import { readRules } from '@/lib/meta-pages/rules'
@@ -46,28 +47,27 @@ export async function loadFormLeads(contactId: string, limit: number): Promise<F
 }
 
 /** What this person wrote in Meta lead forms and landing pages. Nothing when there is no form. */
-export function FormAnswers({ contactId, className }: { contactId: string; className?: string }) {
+export function FormAnswers({ contactId, version, open, onToggle }: { contactId: string; version: number; open: boolean; onToggle: () => void }) {
   const t = useTranslations('Contacts.formAnswers')
   const format = useFormatter()
   const [leads, setLeads] = useState<{ contactId: string; rows: FormLead[] } | null>(null)
 
   useEffect(() => {
     void loadFormLeads(contactId, 5).then((rows) => setLeads({ contactId, rows: rows ?? [] }))
-  }, [contactId])
+  }, [contactId, version])
 
   if (leads?.contactId !== contactId || !leads.rows.length) return null
   return (
-    <section aria-label={t('title')} className={className}>
-      <p className="px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">{t('title')}</p>
+    <Fold title={t('title')} hint={leads.rows[0].form_name} open={open} onToggle={onToggle}>
       {leads.rows.map((lead) => (
-        <div key={lead.id} className="mt-2 px-1">
+        <div key={lead.id} className="border-border not-first:border-t not-first:pt-3">
           <p className="text-xs text-muted-foreground">
             {[lead.form_name, format.dateTime(new Date(lead.lead_at), { dateStyle: 'medium', timeStyle: 'short' })].filter(Boolean).join(', ')}
           </p>
           <Answers lead={lead} />
         </div>
       ))}
-    </section>
+    </Fold>
   )
 }
 
