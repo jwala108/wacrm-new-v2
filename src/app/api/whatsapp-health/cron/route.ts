@@ -6,7 +6,7 @@ import { watchWhatsApp } from '@/lib/whatsapp/health-watch'
 
 export const maxDuration = 60
 
-/** Looks whether WhatsApp still works. Called every 5 minutes by the timer (migration 125). */
+/** Looks whether WhatsApp still works. Called every 5 minutes by the timer (migration 126). */
 export async function GET(request: Request) {
   const db = supabaseAdmin()
   const refused = await refuseUnlessCron(request, db)
