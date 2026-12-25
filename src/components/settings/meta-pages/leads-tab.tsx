@@ -61,7 +61,7 @@ export function LeadsTab({ page, busy, lists, list, onSave, onChange }: {
       )}
       <SettingRow
         title={t('backup')}
-        text={<>{t('backupText')} {page.leads_read_at && t('read', { when: format.relativeTime(new Date(page.leads_read_at), now) })}</>}
+        text={<>{t('backupText')} {page.leads_read_at && t('read', { when: format.relativeTime(new Date(page.leads_read_at), Math.max(now.getTime(), Date.parse(page.leads_read_at))) })}</>}
       >
         <Button variant="outline" disabled={busy || checking} onClick={() => void check()}>
           {checking && <Loader2 className="animate-spin" />}

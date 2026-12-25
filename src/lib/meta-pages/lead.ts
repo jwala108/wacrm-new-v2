@@ -33,8 +33,18 @@ export function callingCodeOf(phone: string | null | undefined): string | null {
     .sort((a, b) => b.length - a.length)[0] ?? null
 }
 
+/** Countries where every number is equally long: one digit less is a typing mistake. */
+const DIGITS: Record<string, number> = { '91': 10, '1': 10 }
+const isWhole = (phone: string) =>
+  Object.entries(DIGITS).every(([code, digits]) => !phone.startsWith(code) || phone.length === code.length + digits)
+
 /** Meta fills in "+91…" itself, but people may type their number without it. */
 export function leadPhone(raw: string, callingCode: string | null): string | null {
+  const phone = readPhone(raw, callingCode)
+  return phone && isWhole(phone) ? phone : null
+}
+
+function readPhone(raw: string, callingCode: string | null): string | null {
   const international = parseInternationalPhone(raw)
   if (international || raw.trim().startsWith('+')) return international
   const digits = raw.replace(/\D/g, '').replace(/^0+/, '')

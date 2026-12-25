@@ -17,6 +17,9 @@ describe('leadPhone', () => {
     expect(leadPhone('9876543210', null)).toBeNull()
     expect(leadPhone('call me', '91')).toBeNull()
     expect(leadPhone('+12', '91')).toBeNull()
+    // A digit is missing.
+    expect(leadPhone('98765 5550', '91')).toBeNull()
+    expect(leadPhone('+91 98765 5550', '91')).toBeNull()
   })
 })
 

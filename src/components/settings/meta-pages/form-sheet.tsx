@@ -28,6 +28,9 @@ const usualField = (key: string) =>
       : /^(work_)?email$/.test(key) ? 'email'
         : key === 'company_name' ? 'company' : 'show'
 
+/** The result stands on top; the button was pressed further down. */
+const intoView = (element: HTMLElement | null) => element?.scrollIntoView({ block: 'nearest' })
+
 export function FormSheet({ page, form, others, count, lists, onSwitch, onSaved, onClose }: {
   page: Page; form: MetaForm; others: MetaForm[]; count: number; lists: Lists
   onSwitch: (on: boolean) => void; onSaved: (form: MetaForm) => void; onClose: () => void
@@ -107,9 +110,9 @@ export function FormSheet({ page, form, others, count, lists, onSwitch, onSaved,
         </>
       }
     >
-      {busy === 'test' && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="size-4 animate-spin" />{t('testing')}</p>}
+      {busy === 'test' && <p ref={intoView} className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="size-4 animate-spin" />{t('testing')}</p>}
       {test && (
-        <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
+        <div ref={intoView} className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
           <p className="text-sm font-semibold">{t('testTitle')}</p>
           <Steps steps={testSteps} />
         </div>

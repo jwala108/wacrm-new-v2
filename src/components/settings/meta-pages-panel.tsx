@@ -121,7 +121,7 @@ function PageBox({ page, lists, onChange }: { page: Page; lists: Lists | null; o
       </div>
       <Tabs defaultValue="leads" className="gap-0">
         <div className="overflow-x-auto border-y border-border px-3">
-          <TabsList variant="line" className="h-11 gap-2">
+          <TabsList variant="line" className="gap-2 group-data-horizontal/tabs:h-11">
             {TABS.map((tab) => (
               <TabsTrigger key={tab} value={tab} className="px-3 group-data-horizontal/tabs:after:bottom-0">
                 {tab !== 'history' && <Dot tone={tones[tab]} label={t(`dot.${tones[tab]}`)} />}
