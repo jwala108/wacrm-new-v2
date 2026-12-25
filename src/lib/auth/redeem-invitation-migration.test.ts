@@ -64,6 +64,9 @@ const tablesWithoutDomainData = new Set([
   "whatsapp_qr_codes",
   "ad_audiences",
   "ad_rules",
+  // 103: Pages need a whatsapp_config row, form leads a contact.
+  "meta_pages",
+  "form_leads",
 ]);
 
 function accountScopedTables(): Set<string> {

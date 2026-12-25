@@ -17,6 +17,7 @@ const today = (over: Partial<Today> = {}): Today => ({
   goal: { goal: null, sold: 0 },
   works: { broadcasts: null, templates: { approved: 1, stopped: 0 }, score: { on: true, lastAt: null, behind: 0 }, phones: 1 },
   colors: {},
+  pages: [],
   ...over,
 })
 

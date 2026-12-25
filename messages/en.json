@@ -274,6 +274,10 @@
           "name": "Phone alerts",
           "on": "{count, plural, =1 {On 1 phone} other {On # phones}}",
           "none": "No phone yet"
+        },
+        "pages": {
+          "name": "Facebook & Instagram",
+          "bad": "Needs a look"
         }
       },
       "today": {
@@ -564,8 +568,8 @@
     "sessionTimer": {
       "expired": "Expired",
       "xhRemaining": "{hours}h remaining",
-      "xmRemaining": "{minutes}m remaining",
-      "noCustomerMessages": "No customer messages"
+      "noCustomerMessages": "No customer messages",
+      "xdRemaining": "{days}d left"
     },
     "composer": {
       "draftHint": "Tap the ✨ to draft a reply with AI — you can edit it before sending",
@@ -611,7 +615,14 @@
         "audio": "audio"
       },
       "uploadFailed": "Upload failed.",
-      "scheduleFollowUp": "Schedule follow-up"
+      "scheduleFollowUp": "Schedule follow-up",
+      "channelExpiredHint": "You can send a message again when they write to you. A comment can still be answered.",
+      "channelExpiredPlaceholder": "Waiting for a message from them",
+      "commentAnswer": "How to answer this comment",
+      "answerPublic": "Reply under the post",
+      "answerPrivate": "Private message",
+      "publicHint": "Everyone can see it.",
+      "privateHint": "Meta allows one per comment, within 7 days."
     },
     "bubble": {
       "photo": "Photo",
@@ -791,6 +802,18 @@
       "unblock": "Unblock",
       "blockFailed": "Could not block this number",
       "unblockFailed": "Could not unblock this number"
+    },
+    "channel": {
+      "all": "All channels",
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger"
+    },
+    "about": {
+      "comment": "Comment on",
+      "publicReply": "Reply under the post",
+      "story": "About your story",
+      "open": "Open in Facebook or Instagram"
     }
   },
   "PhoneCountrySelect": {
@@ -944,6 +967,7 @@
         "cameFrom": "Came from:",
         "ad": "Ad",
         "post": "Post",
+        "form": "Form",
         "other": "Referral"
       },
       "name": "Name",
@@ -1155,6 +1179,8 @@
       "meta": "Meta ad",
       "google": "Google",
       "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger",
       "website": "Website",
       "referral": "Referral",
       "walkin": "Walk-in",
@@ -1162,6 +1188,9 @@
       "import": "Import",
       "api": "API",
       "other": "Other"
+    },
+    "formAnswers": {
+      "title": "Form answers"
     },
     "board": {
       "loadFailed": "Couldn't load the board",
@@ -2449,12 +2478,47 @@
         "removeFailed": "Could not delete the code"
       }
     },
+    "metaPages": {
+      "title": "Facebook & Instagram",
+      "description": "Leads, messages and comments of your Page come into the CRM.",
+      "adminOnly": "Only the owner and admins can change this.",
+      "loading": "Loading",
+      "notConnected": "Connect WhatsApp first. The CRM uses the same Meta access for your Facebook Page.",
+      "loadFailed": "Couldn't get your Pages from Meta. {reason}",
+      "noPages": "The CRM's Meta access has no Facebook Page yet. In Meta Business Settings, open System users, choose the CRM's user and add your Page with full control. Then open this page again.",
+      "taken": "Another account already works with this Page",
+      "saveFailed": "Couldn't save",
+      "leads": {
+        "title": "Bring form leads into Contacts",
+        "text": "New leads show up within 5 minutes, with their answers, in your first lead stage.",
+        "problem": "Leads can't be read right now.",
+        "read": "Last checked {when}",
+        "bringOld": "Bring leads of the last 90 days",
+        "brought": "{count, plural, =0 {No older leads found} =1 {1 lead added} other {# leads added}}",
+        "bringFailed": "Couldn't bring the leads",
+        "message": "First WhatsApp message",
+        "messageText": "Goes to each new form lead right away. Use it only if your form asks for permission to write on WhatsApp.",
+        "noMessage": "Send nothing"
+      },
+      "inbox": {
+        "messages": "Messages in the Inbox",
+        "messagesText": "Messenger and Instagram messages show up next to WhatsApp. You answer from the same place.",
+        "messagesBoth": "Messenger and Instagram (@{username}) messages show up next to WhatsApp. You answer from the same place.",
+        "comments": "Comments in the Inbox",
+        "commentsText": "Answer under the post or with a private message. Everyone who comments is added to Contacts.",
+        "ai": "AI agent answers new chats",
+        "aiText": "Only messages, never comments. Old chats stay with your team.",
+        "problem": "Messages can't come in yet.",
+        "again": "Check again"
+      }
+    },
     "sections": {
       "overview": "Overview",
       "profile": "Your profile",
       "security": "Login & security",
       "appearance": "Appearance",
       "whatsapp": "WhatsApp",
+      "meta-pages": "Facebook & Instagram",
       "templates": "Templates",
       "quick-replies": "Quick replies",
       "fields": "Fields & tags",
@@ -2824,6 +2888,7 @@
     "leadsGivenTitle": "New leads for you",
     "leadsGivenBody": "You got {count, plural, one {# lead} other {# leads}}",
     "leadGivenTitle": "New lead for you",
+    "formLeadTitle": "New lead from a form",
     "leadWaitingTitle": "A lead is waiting for your reply",
     "leadWaitingBody": "{contact} has waited {minutes} min",
     "transferAskTitle": "A lead transfer needs your answer",
@@ -3757,7 +3822,7 @@
     "retryOk": "Sent to Meta",
     "retryFailed": "Retry failed",
     "fromAd": "From a click-to-WhatsApp ad",
-    "noAdClick": "Not from an ad, so nothing is sent to Meta",
+    "noAdClick": "No WhatsApp ad click, so nothing is sent to Meta",
     "pending": "Sending to Meta…",
     "stuck": "Sending got stuck. Retry to send it again.",
     "clickDaysLeft": "{days, plural, one {# day} other {# days}} left to mark this ad lead, so Meta credits the ad",
@@ -4540,6 +4605,7 @@
         "ad_off": "<b>{who}</b> turned off the ad “{name}”",
         "ad_budget": "<b>{who}</b> changed the daily budget of “{name}” from {from} to {to}",
         "ad_settings": "<b>{who}</b> changed the ad settings",
+        "meta_page": "<b>{who}</b> changed a Facebook Page's settings",
         "lead_blocked": "<b>{who}</b> blocked {lead} on WhatsApp",
         "lead_unblocked": "<b>{who}</b> unblocked {lead} on WhatsApp",
         "wa_profile": "<b>{who}</b> changed the WhatsApp profile",

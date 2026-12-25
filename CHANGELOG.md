@@ -34,7 +34,19 @@ learns which ad leads were qualified or bought.
 > `101_whatsapp_tools.sql` and `102_ad_audiences_rules.sql` from
 > `supabase/migrations/` after 098, in that order, before deploying this version.
 
+> **Migration required:** apply `103_form_leads.sql` and `104_channels.sql` from
+> `supabase/migrations/` after 102, in that order, before deploying this version.
+
 ### Added
+
+- **Instagram, Messenger and comments in the Inbox.** Switched on in Settings >
+  Facebook & Instagram. Every chat shows where it came from, and an answer goes
+  back the same way; a comment is answered under the post or with a private
+  message. The AI agent can answer new message chats, never comments.
+- **Leads from Meta lead forms.** Switched on in the same place. New leads come
+  into Contacts in the first lead stage with their answers, joined with a contact
+  that has the same number; leads of the last 90 days can be brought in, and an
+  approved template can go out first.
 
 - **Rules for ads.** "If one Qualified lead costs over ₹600 after ₹1,000 spent,
   tell me", or turn the ad off. Checked every hour, with what each rule would

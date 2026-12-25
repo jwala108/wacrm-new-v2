@@ -169,7 +169,8 @@ export async function dispatchInboundToAiReply(
     // 25 s or when our reply lands, whichever is first, so there's
     // nothing to undo on the handoff / no-text path. Strictly
     // best-effort: a failed indicator must never cost us the reply.
-    if (inboundMessageId) {
+    // Only WhatsApp has it: its message ids start with "wamid.".
+    if (inboundMessageId?.startsWith('wamid.')) {
       await showTypingIndicator(db, accountId, inboundMessageId)
     }
 

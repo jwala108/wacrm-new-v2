@@ -12,8 +12,8 @@ import {
  * The `META_APP_SECRET` env secrets are tried first, exactly as before.
  * If none matches, the secrets accounts saved for their own Meta App
  * (`account_meta_app_secrets`) are tried — but only those of the
- * accounts whose WABA or phone number the delivery names, so a body
- * cannot make us decrypt every stored secret.
+ * accounts whose WABA, phone number, Page or Instagram account the
+ * delivery names, so a body cannot make us decrypt every stored secret.
  *
  * Matching a secret here only proves the delivery came from *some*
  * connected app. `isSignedByAccountApp` must still confirm, per account,
@@ -55,11 +55,12 @@ function collectIds(body: unknown): { wabaIds: string[]; phoneNumberIds: string[
 
 async function accountIdsFor(
   db: SupabaseClient,
-  column: 'waba_id' | 'phone_number_id',
+  table: 'whatsapp_config' | 'meta_pages',
+  column: 'waba_id' | 'phone_number_id' | 'page_id' | 'instagram_id',
   ids: string[],
 ): Promise<string[]> {
   if (ids.length === 0) return []
-  const { data, error } = await db.from('whatsapp_config').select('account_id').in(column, ids)
+  const { data, error } = await db.from(table).select('account_id').in(column, ids)
   if (error) {
     console.error(`[webhook] account secret lookup by ${column} failed:`, error.message)
     return []
@@ -84,12 +85,18 @@ export async function resolveWebhookSigner(
     return null
   }
 
+  // An entry's id is the WABA, the Page or the Instagram account.
   const { wabaIds, phoneNumberIds } = collectIds(body)
-  const [byWaba, byNumber] = await Promise.all([
-    accountIdsFor(db, 'waba_id', wabaIds),
-    accountIdsFor(db, 'phone_number_id', phoneNumberIds),
-  ])
-  const accountIds = [...new Set([...byWaba, ...byNumber])].slice(0, MAX_ACCOUNTS)
+  const object = (body as { object?: unknown } | null)?.object
+  const found = await Promise.all(
+    object === 'page' || object === 'instagram'
+      ? [accountIdsFor(db, 'meta_pages', object === 'page' ? 'page_id' : 'instagram_id', wabaIds)]
+      : [
+          accountIdsFor(db, 'whatsapp_config', 'waba_id', wabaIds),
+          accountIdsFor(db, 'whatsapp_config', 'phone_number_id', phoneNumberIds),
+        ],
+  )
+  const accountIds = [...new Set(found.flat())].slice(0, MAX_ACCOUNTS)
   if (accountIds.length === 0) return null
 
   const { data, error } = await db

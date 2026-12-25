@@ -47,6 +47,7 @@ import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { ContactReferralSourceLine } from '@/components/contacts/contact-referral-source';
 import { ContactCare } from '@/components/contacts/contact-care';
+import { FormAnswers } from '@/components/contacts/form-answers';
 import { LeadStageControl } from '@/components/contacts/lead-stage-control';
 
 interface ContactDetailViewProps {
@@ -492,6 +493,7 @@ export function ContactDetailView({
               {/* Details Tab */}
               <TabsContent value="details" className="flex-1 overflow-y-auto px-4 py-3">
                 <div className="space-y-3">
+                  <FormAnswers contactId={contact.id} className="border-b border-border pb-3" />
                   <ContactCare contactId={contact.id} onUpdated={onUpdated} />
                   <div className="border-t border-border" />
                   <div className="space-y-1.5">

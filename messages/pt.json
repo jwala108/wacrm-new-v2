@@ -274,6 +274,10 @@
           "name": "Alertas no celular",
           "on": "{count, plural, =1 {Em 1 celular} other {Em # celulares}}",
           "none": "Nenhum celular ainda"
+        },
+        "pages": {
+          "name": "Facebook e Instagram",
+          "bad": "Precisa de atenção"
         }
       },
       "today": {
@@ -564,8 +568,8 @@
     "sessionTimer": {
       "expired": "Expirada",
       "xhRemaining": "{hours}h restantes",
-      "xmRemaining": "{minutes}min restantes",
-      "noCustomerMessages": "Nenhuma mensagem do cliente"
+      "noCustomerMessages": "Nenhuma mensagem do cliente",
+      "xdRemaining": "Restam {days} d"
     },
     "composer": {
       "draftHint": "Toque em ✨ para redigir uma resposta com IA — você pode editá-la antes de enviar",
@@ -611,7 +615,14 @@
         "audio": "áudio"
       },
       "uploadFailed": "Falha ao enviar o arquivo.",
-      "scheduleFollowUp": "Agendar acompanhamento"
+      "scheduleFollowUp": "Agendar acompanhamento",
+      "channelExpiredHint": "Você poderá enviar mensagem quando a pessoa escrever de novo. Comentários ainda podem ser respondidos.",
+      "channelExpiredPlaceholder": "Aguardando uma mensagem da pessoa",
+      "commentAnswer": "Como responder a este comentário",
+      "answerPublic": "Responder na publicação",
+      "answerPrivate": "Mensagem privada",
+      "publicHint": "Todos podem ver.",
+      "privateHint": "A Meta permite uma por comentário, em até 7 dias."
     },
     "bubble": {
       "photo": "Foto",
@@ -791,6 +802,18 @@
       "unblock": "Desbloquear",
       "blockFailed": "Não foi possível bloquear este número",
       "unblockFailed": "Não foi possível desbloquear este número"
+    },
+    "channel": {
+      "all": "Todos os canais",
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger"
+    },
+    "about": {
+      "comment": "Comentário em",
+      "publicReply": "Resposta na publicação",
+      "story": "Sobre o seu story",
+      "open": "Abrir no Facebook ou Instagram"
     }
   },
   "PhoneCountrySelect": {
@@ -944,6 +967,7 @@
         "cameFrom": "Veio de:",
         "ad": "Anúncio",
         "post": "Publicação",
+        "form": "Formulário",
         "other": "Indicação"
       },
       "name": "Nome",
@@ -1155,6 +1179,8 @@
       "meta": "Anúncio da Meta",
       "google": "Google",
       "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger",
       "website": "Site",
       "referral": "Indicação",
       "walkin": "Visita direta",
@@ -1162,6 +1188,9 @@
       "import": "Importação",
       "api": "API",
       "other": "Outro"
+    },
+    "formAnswers": {
+      "title": "Respostas do formulário"
     },
     "board": {
       "loadFailed": "Não foi possível carregar o quadro",
@@ -2449,12 +2478,47 @@
         "removeFailed": "Não foi possível excluir o código"
       }
     },
+    "metaPages": {
+      "title": "Facebook e Instagram",
+      "description": "Leads, mensagens e comentários da sua Página entram no CRM.",
+      "adminOnly": "Só o proprietário e os administradores podem mudar isto.",
+      "loading": "Carregando",
+      "notConnected": "Conecte o WhatsApp primeiro. O CRM usa o mesmo acesso da Meta para sua Página do Facebook.",
+      "loadFailed": "Não foi possível obter suas Páginas da Meta. {reason}",
+      "noPages": "O acesso da Meta do CRM ainda não tem nenhuma Página do Facebook. Nas configurações do negócio da Meta, abra Usuários do sistema, escolha o usuário do CRM e adicione sua Página com controle total. Depois abra esta página de novo.",
+      "taken": "Outra conta já trabalha com esta Página",
+      "saveFailed": "Não foi possível salvar",
+      "leads": {
+        "title": "Trazer leads de formulários para Contatos",
+        "text": "Novos leads aparecem em até 5 minutos, com as respostas, na sua primeira etapa.",
+        "problem": "Não é possível ler os leads agora.",
+        "read": "Última verificação: {when}",
+        "bringOld": "Trazer leads dos últimos 90 dias",
+        "brought": "{count, plural, =0 {Nenhum lead antigo encontrado} =1 {1 lead adicionado} other {# leads adicionados}}",
+        "bringFailed": "Não foi possível trazer os leads",
+        "message": "Primeira mensagem no WhatsApp",
+        "messageText": "Vai na hora para cada novo lead. Use só se o seu formulário pede permissão para escrever no WhatsApp.",
+        "noMessage": "Não enviar nada"
+      },
+      "inbox": {
+        "messages": "Mensagens na caixa de entrada",
+        "messagesText": "As mensagens do Messenger e do Instagram aparecem ao lado do WhatsApp. Você responde no mesmo lugar.",
+        "messagesBoth": "As mensagens do Messenger e do Instagram (@{username}) aparecem ao lado do WhatsApp. Você responde no mesmo lugar.",
+        "comments": "Comentários na caixa de entrada",
+        "commentsText": "Responda na publicação ou com uma mensagem privada. Quem comenta é adicionado aos Contatos.",
+        "ai": "O agente de IA responde aos novos chats",
+        "aiText": "Somente mensagens, nunca comentários. Os chats antigos ficam com a equipe.",
+        "problem": "As mensagens ainda não podem chegar.",
+        "again": "Verificar de novo"
+      }
+    },
     "sections": {
       "overview": "Visão geral",
       "profile": "Seu perfil",
       "security": "Login e segurança",
       "appearance": "Aparência",
       "whatsapp": "WhatsApp",
+      "meta-pages": "Facebook e Instagram",
       "templates": "Modelos",
       "quick-replies": "Respostas rápidas",
       "fields": "Campos e tags",
@@ -2824,6 +2888,7 @@
     "leadsGivenTitle": "Novos leads para você",
     "leadsGivenBody": "Você recebeu {count, plural, one {# lead} other {# leads}}",
     "leadGivenTitle": "Novo lead para você",
+    "formLeadTitle": "Novo lead de um formulário",
     "leadWaitingTitle": "Um lead espera sua resposta",
     "leadWaitingBody": "{contact} espera há {minutes} min",
     "transferAskTitle": "Uma transferência precisa da sua resposta",
@@ -3757,7 +3822,7 @@
     "retryOk": "Enviado à Meta",
     "retryFailed": "A nova tentativa falhou",
     "fromAd": "Veio de um anúncio de clique para o WhatsApp",
-    "noAdClick": "Não veio de um anúncio, nada é enviado à Meta",
+    "noAdClick": "Sem clique em anúncio do WhatsApp: nada é enviado à Meta",
     "pending": "Enviando à Meta…",
     "stuck": "O envio travou. Tente novamente para enviá-lo.",
     "clickDaysLeft": "{days, plural, one {Falta # dia} other {Faltam # dias}} para marcar este lead do anúncio e a Meta creditar o anúncio",
@@ -4540,6 +4605,7 @@
         "ad_off": "<b>{who}</b> desligou o anúncio “{name}”",
         "ad_budget": "<b>{who}</b> mudou o orçamento diário de “{name}” de {from} para {to}",
         "ad_settings": "<b>{who}</b> mudou as configurações de anúncios",
+        "meta_page": "<b>{who}</b> mudou as configurações de uma Página do Facebook",
         "lead_blocked": "<b>{who}</b> bloqueou {lead} no WhatsApp",
         "lead_unblocked": "<b>{who}</b> desbloqueou {lead} no WhatsApp",
         "wa_profile": "<b>{who}</b> mudou o perfil do WhatsApp",

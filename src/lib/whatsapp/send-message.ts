@@ -35,6 +35,7 @@ import {
   type InteractiveMessagePayload,
 } from '@/lib/whatsapp/interactive';
 import { pauseForTeamReply } from '@/lib/ai/pause';
+import { ChannelError, saveSent, sendOnChannel } from '@/lib/channels/send';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
@@ -43,7 +44,7 @@ import {
 } from '@/lib/whatsapp/phone-utils';
 import { resolveContactSendTarget } from '@/lib/whatsapp/wa-identity';
 import { applyPendingMessageStatuses } from '@/lib/whatsapp/message-status-sync';
-import type { MessageTemplate } from '@/types';
+import type { MessageAbout, MessageTemplate } from '@/types';
 import {
   resolveTemplateRow,
   templateBodyParams,
@@ -90,6 +91,8 @@ export interface SendMessageParams {
   /** Structured payload for `messageType === 'interactive'`. */
   interactivePayload?: InteractiveMessagePayload | null;
   replyToMessageId?: string | null;
+  /** Answer a comment with a private message instead of under the post. */
+  privately?: boolean;
   senderId?: string | null;
 }
 
@@ -240,6 +243,11 @@ export async function sendMessageToConversation(
   const contact = conversation.contact;
   if (contact?.blocked_at) {
     throw new SendMessageError('contact_blocked', 'This number is blocked. Unblock it to write again.', 409);
+  }
+
+  // Templates always go by WhatsApp, everything else where they wrote last.
+  if (conversation.channel && conversation.channel !== 'whatsapp' && messageType !== 'template') {
+    return sendToChannel(db, accountId, conversation, params);
   }
 
   // A contact is addressable by phone number OR by business-scoped user
@@ -563,4 +571,54 @@ export async function sendMessageToConversation(
   }
 
   return { messageId: messageRecord.id, whatsappMessageId: waMessageId };
+}
+
+/** Instagram and Messenger: messages, and answers to comments. */
+async function sendToChannel(
+  db: SupabaseClient,
+  accountId: string,
+  conversation: { id: string; channel: 'instagram' | 'messenger'; contact: Record<string, string | null> },
+  { messageType, contentText, mediaUrl, filename, replyToMessageId, privately, senderId }: SendMessageParams
+): Promise<SendMessageResult> {
+  if (messageType === 'interactive') {
+    throw new SendMessageError('bad_request', 'Buttons and lists work on WhatsApp only', 400);
+  }
+  let about: MessageAbout | null = null;
+  if (replyToMessageId) {
+    const { data: parent } = await db.from('messages').select('about')
+      .eq('id', replyToMessageId).eq('conversation_id', conversation.id).maybeSingle();
+    if (!parent) throw new SendMessageError('bad_request', 'reply_to_message_id not found in this conversation', 400);
+    about = parent.about;
+  }
+  const isText = messageType === 'text';
+  let result: SendMessageResult | undefined;
+  try {
+    await sendOnChannel(
+      db,
+      { accountId, conversationId: conversation.id, channel: conversation.channel, contact: conversation.contact },
+      {
+        // The inbox sends a file's name as its text when nobody wrote one.
+        text: !isText && contentText === filename ? null : contentText,
+        file: isText ? undefined : { kind: messageType as MediaKind, url: mediaUrl!, name: filename },
+        comment: about?.kind === 'comment' ? { about, privately: privately ?? false } : undefined,
+        byPerson: Boolean(senderId),
+      },
+      async (part) => {
+        const messageId = await saveSent(supabaseAdmin(), conversation.id, part, {
+          sender_type: 'agent',
+          sender_id: senderId ?? null,
+          reply_to_message_id: replyToMessageId || null,
+        });
+        result = { messageId, whatsappMessageId: part.mid };
+      }
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown Meta API error';
+    console.error(`[send-message] ${conversation.channel}:`, message);
+    throw err instanceof ChannelError
+      ? new SendMessageError('bad_request', message, 400)
+      : new SendMessageError('meta_error', `Meta API error: ${message}`, 502);
+  }
+  if (senderId) await pauseForTeamReply(supabaseAdmin(), accountId, conversation.id);
+  return result!;
 }

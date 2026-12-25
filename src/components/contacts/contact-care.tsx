@@ -18,6 +18,8 @@ import type { Task } from "@/lib/tasks/tasks";
 interface CareRow {
   opted_out_at: string | null;
   opted_out_source: OptOutSource | null;
+  phone: string | null;
+  wa_user_id: string | null;
 }
 
 /** Who handles a contact, what is still to do, and whether offers may go out. */
@@ -44,7 +46,7 @@ export function ContactCare({
     const [contact, open] = await Promise.all([
       supabase
         .from("contacts")
-        .select("opted_out_at, opted_out_source")
+        .select("opted_out_at, opted_out_source, phone, wa_user_id")
         .eq("id", contactId)
         .maybeSingle(),
       supabase
@@ -125,7 +127,8 @@ export function ContactCare({
         )}
       </div>
 
-      {row && (
+      {/* Offers go out on WhatsApp only. */}
+      {row && (row.phone || row.wa_user_id) && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
           {optedOut ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 font-medium text-destructive">

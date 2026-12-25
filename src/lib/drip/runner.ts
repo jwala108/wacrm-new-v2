@@ -67,7 +67,7 @@ interface Sent {
 /** Stored instead of a message; the page has the words for it. */
 export const MISSING_VALUE = 'missing_value'
 
-async function send(db: SupabaseClient, due: DueMessage, followUpDate?: string): Promise<Sent> {
+export async function sendDripMessage(db: SupabaseClient, due: DueMessage, followUpDate?: string): Promise<Sent> {
   let wamid: string | null = null
   try {
     const { message } = due
@@ -180,10 +180,10 @@ export async function runDueDrips(db: SupabaseClient): Promise<void> {
     'take_due_follow_ups',
     async (due) => {
       const date = writtenDate(due.send_at, due.message.language, due.timezone)
-      await settle(db, 'settle_follow_up', { p_id: due.follow_up_id }, await send(db, due, date))
+      await settle(db, 'settle_follow_up', { p_id: due.follow_up_id }, await sendDripMessage(db, due, date))
     },
   )
   await takeAll<DueMessage & { send_id: string }>('take_due_drips', async (due) => {
-    await settle(db, 'settle_drip_send', { p_send_id: due.send_id }, await send(db, due))
+    await settle(db, 'settle_drip_send', { p_send_id: due.send_id }, await sendDripMessage(db, due))
   })
 }

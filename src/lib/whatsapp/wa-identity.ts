@@ -172,9 +172,11 @@ export function contactHandle(contact: {
   phone?: string | null
   wa_username?: string | null
   wa_user_id?: string | null
+  instagram_username?: string | null
 }): string {
   if (contact.phone?.trim()) return contact.phone
   if (contact.wa_username?.trim()) return `@${contact.wa_username.trim()}`
+  if (contact.instagram_username) return `@${contact.instagram_username}`
   return contact.wa_user_id?.trim() ?? ''
 }
 

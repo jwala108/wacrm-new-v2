@@ -25,6 +25,7 @@ export const FEATURE_HREF: Record<Feature | 'whatsapp', string> = {
   adReport: '/ads/reports',
   templates: '/broadcasts/templates',
   score: '/agents',
+  pages: '/settings?tab=meta-pages',
   phones: '/settings?tab=profile',
 }
 
@@ -84,6 +85,8 @@ export function WorksRow({
     score: health.score === 'bad' ? t('score.behind')
       : health.score === 'off' ? t('off')
       : score.lastAt ? t('score.updated', { ago: ago(score.lastAt) }) : t('score.on'),
+    pages: health.pages === 'bad' ? t('pages.bad')
+      : health.pages === 'off' ? t('off') : today.pages.map((p) => p.name).join(', '),
     phones: phones ? t('phones.on', { count: phones }) : t('phones.none'),
   }
 
@@ -115,7 +118,7 @@ export function WorksRow({
           </span>
         ) : null}
       </Link>
-      <ul className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
         {FEATURES.map((feature) => {
           const Mark = MARK[health[feature]]
           return (

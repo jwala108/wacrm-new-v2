@@ -26,7 +26,9 @@ export function ContactReferralSourceLine({
       ? t('ad')
       : referral.source_type === 'post'
         ? t('post')
-        : t('other');
+        : referral.source_type === 'form'
+          ? t('form')
+          : t('other');
   const sourceUrl = safeReferralUrl(referral.source_url);
   const receivedDate = receivedAt ? new Date(receivedAt) : null;
   const parts = [

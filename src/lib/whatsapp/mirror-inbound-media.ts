@@ -55,7 +55,7 @@ export interface MirrorInboundMediaArgs {
   mediaId: string;
   /** Short-lived CDN URL from `getMediaUrl`. */
   downloadUrl: string;
-  accessToken: string;
+  accessToken?: string;
   /** Meta's `mime_type` for the media. */
   mimeType?: string | null;
   /** Meta's `file_size`, when it gave us one — lets us skip before downloading. */

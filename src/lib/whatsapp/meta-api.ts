@@ -349,6 +349,8 @@ export interface SubscribeAppWebhookArgs {
   appSecret: string
   callbackUrl: string
   verifyToken: string
+  /** `page` or `instagram` for the other channels. */
+  object?: string
   fields: readonly string[]
 }
 
@@ -359,12 +361,12 @@ export interface SubscribeAppWebhookArgs {
  * The app access token goes in the form body, never the URL.
  */
 export async function subscribeAppWebhook(args: SubscribeAppWebhookArgs): Promise<void> {
-  const { appId, appSecret, callbackUrl, verifyToken, fields } = args
+  const { appId, appSecret, callbackUrl, verifyToken, fields, object = 'whatsapp_business_account' } = args
   const response = await fetch(`${META_API_BASE}/${appId}/subscriptions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
-      object: 'whatsapp_business_account',
+      object,
       callback_url: callbackUrl,
       verify_token: verifyToken,
       fields: fields.join(','),
@@ -1322,7 +1324,7 @@ export async function getMediaUrl(
 
 export interface DownloadMediaArgs {
   downloadUrl: string
-  accessToken: string
+  accessToken?: string
   maxBytes?: number
 }
 
@@ -1371,13 +1373,14 @@ async function readBodyCapped(response: Response, maxBytes: number): Promise<Buf
 
 async function fetchMetaMedia(
   downloadUrl: string,
-  accessToken: string,
+  // Files of Instagram and Messenger carry their key in the address.
+  accessToken: string | undefined,
   signal: AbortSignal,
 ): Promise<Response> {
   let url = parseMetaMediaUrl(downloadUrl)
   for (let redirects = 0; ; redirects++) {
     const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
       redirect: 'manual',
       signal,
     })

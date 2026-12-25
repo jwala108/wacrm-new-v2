@@ -26,7 +26,7 @@ import {
   PanelRightOpen,
   PanelRightClose,
 } from "lucide-react";
-import { format, isToday, isYesterday, differenceInHours } from "date-fns";
+import { format, isToday, isYesterday } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageBubble } from "./message-bubble";
+import { ChannelIcon } from "./row-icons";
 import { MessageActions } from "./message-actions";
 import { MediaLightbox } from "./media-lightbox";
 import { collectMediaGallery } from "@/lib/media/gallery";
@@ -62,6 +63,7 @@ import {
   templateNamesInMessages,
 } from "@/lib/whatsapp/template-message-view";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
+import { commentToAnswer, hoursLeft } from "@/lib/inbox/channel-reply";
 import { resolveAssignmentResult } from "@/lib/inbox/assignment";
 import { fetchOlderMessagePage } from "@/lib/inbox/message-history";
 import {
@@ -204,6 +206,7 @@ export function MessageThread({
   const locale = useLocale();
   const canSend = useCan("send-messages");
   const tTimer = useTranslations("Inbox.sessionTimer");
+  const tChannel = useTranslations("Inbox.channel");
   const tQuote = useTranslations("Inbox.replyQuote");
 
   const { user, canManageMembers } = useAuth();
@@ -275,7 +278,10 @@ export function MessageThread({
       refreshTimerRef.current = null;
     }, 700);
   }, [isRefreshing, onRefresh]);
-  const [replyTo, setReplyTo] = useState<ReplyDraft | null>(null);
+  const [picked, setReplyTo] = useState<ReplyDraft | null>(null);
+  // The comment somebody chose not to answer, to write a message instead.
+  const [skippedComment, setSkippedComment] = useState<string | null>(null);
+  const [privately, setPrivately] = useState(false);
   // Which attachment the media viewer is showing. Lives here rather than in
   // the bubble so the viewer can page through every image/video in the
   // thread (issue #373). Paired with the conversation it belongs to and read
@@ -309,32 +315,22 @@ export function MessageThread({
     };
   }, [profilesVersion]);
 
-  // 24-hour session timer
+  const channel = conversation?.channel ?? "whatsapp";
+  const onWhatsApp = channel === "whatsapp";
+  // Instagram and Messenger tell no number: nothing goes there by WhatsApp.
+  const hasWhatsApp = Boolean(contact?.phone || contact?.wa_user_id);
+
+  // How long an answer is still allowed
   const sessionInfo = useMemo(() => {
     if (!messages.length) return { expired: false, remaining: "" };
-
-    // Find last customer message
-    const lastCustomerMsg = [...messages]
-      .reverse()
-      .find((m) => m.sender_type === "customer");
-
-    if (!lastCustomerMsg) return { expired: true, remaining: tTimer("noCustomerMessages") };
-
-    const hoursSince = differenceInHours(new Date(), new Date(lastCustomerMsg.created_at));
-    const expired = hoursSince >= 24;
-
-    if (expired) {
-      return { expired: true, remaining: tTimer("expired") };
-    }
-
-    const hoursLeft = 24 - hoursSince;
-    const remaining =
-      hoursLeft >= 1
-        ? tTimer("xhRemaining", { hours: Math.floor(hoursLeft) })
-        : tTimer("xmRemaining", { minutes: Math.floor(hoursLeft * 60) });
-
-    return { expired, remaining };
-  }, [messages, tTimer]);
+    const left = hoursLeft(messages, channel);
+    if (left === null) return { expired: true, remaining: tTimer("noCustomerMessages") };
+    if (left === 0) return { expired: true, remaining: tTimer("expired") };
+    return {
+      expired: false,
+      remaining: left > 24 ? tTimer("xdRemaining", { days: Math.floor(left / 24) }) : tTimer("xhRemaining", { hours: left }),
+    };
+  }, [messages, channel, tTimer]);
 
   // Store latest callback in a ref so fetchMessages doesn't need to
   // depend on `onMessagesLoaded` — otherwise parent re-renders cause
@@ -614,6 +610,7 @@ export function MessageThread({
   // a quote pulled from conversation A shouldn't bleed into conversation B.
   useEffect(() => {
     setReplyTo(null);
+    setPrivately(false);
   }, [conversationId]);
 
   // Reset the server-side unread_count to 0 whenever an unread count
@@ -666,6 +663,7 @@ export function MessageThread({
         status: "sending",
         created_at: new Date().toISOString(),
         reply_to_message_id: replyToId,
+        about: privately ? null : messages.find((m) => m.id === replyToId)?.about,
       };
       onNewMessage(optimisticMsg);
       setReplyTo(null);
@@ -679,6 +677,7 @@ export function MessageThread({
             message_type: "text",
             content_text: text,
             reply_to_message_id: replyToId,
+            privately,
           }),
         });
 
@@ -704,7 +703,7 @@ export function MessageThread({
         onUpdateMessage(tempId, { status: "failed" });
       }
     },
-    [conversation, onNewMessage, onUpdateMessage, t]
+    [conversation, messages, privately, onNewMessage, onUpdateMessage, t]
   );
 
   const handleSendMedia = useCallback(
@@ -762,6 +761,8 @@ export function MessageThread({
         }
 
         onUpdateMessage(tempId, confirmedSendUpdate(data));
+        // Outside WhatsApp the caption goes as a message of its own.
+        if (!onWhatsApp && payload.caption) onRefresh?.();
       } catch (err) {
         console.error("Failed to send media:", err);
         const reason = err instanceof Error ? err.message : t("networkError");
@@ -770,7 +771,7 @@ export function MessageThread({
         void deleteAccountMedia(CHAT_MEDIA_BUCKET, payload.path).catch(() => {});
       }
     },
-    [conversation, onNewMessage, onUpdateMessage, t],
+    [conversation, onWhatsApp, onNewMessage, onRefresh, onUpdateMessage, t],
   );
 
   const handleSendInteractive = useCallback(
@@ -938,16 +939,22 @@ export function MessageThread({
     [contactDisplayName, t],
   );
 
-  const handleStartReply = useCallback(
-    (msg: Message) => {
-      setReplyTo({
-        id: msg.id,
-        authorLabel: authorLabelFor(msg),
-        preview: buildReplyPreview(msg, tQuote),
-      });
-    },
-    [authorLabelFor],
+  const replyDraft = useCallback(
+    (msg: Message): ReplyDraft => ({
+      id: msg.id,
+      authorLabel: authorLabelFor(msg),
+      preview: buildReplyPreview(msg, tQuote),
+    }),
+    [authorLabelFor, tQuote],
   );
+  const handleStartReply = useCallback((msg: Message) => setReplyTo(replyDraft(msg)), [replyDraft]);
+
+  // Whoever commented last is answered under the comment, unless chosen otherwise.
+  const comment = onWhatsApp ? null : commentToAnswer(messages);
+  // Nothing but comments: there is no time limit to show.
+  const onlyComments = comment !== null && hoursLeft(messages, channel) === null;
+  const replyTo = picked ?? (comment && comment.id !== skippedComment ? replyDraft(comment) : null);
+  const answersComment = messagesById.get(replyTo?.id ?? "")?.about?.kind === "comment";
 
   // Single reaction-set primitive. emoji === "" removes; otherwise adds/swaps.
   // The "toggle" semantic (pill click) is computed at the call site where the
@@ -1098,17 +1105,20 @@ export function MessageThread({
             </button>
           )}
           <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
-            {displayName.charAt(0).toUpperCase()}
+            {displayName.replace(/^@/, "").charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
             <h2 className="truncate text-sm font-semibold text-foreground">{displayName}</h2>
-            <p className="truncate text-xs text-muted-foreground">
-              {contactHandle(contact)}
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              {!onWhatsApp && <ChannelIcon channel={channel} className="size-3.5" />}
+              <span className="truncate">
+                {onWhatsApp || contact.instagram_username ? contactHandle(contact) : tChannel(channel)}
+              </span>
             </p>
           </div>
           {/* Session timer badge — hidden on the narrowest phones so
               the name + back arrow keep their room. */}
-          <Badge
+          {!onlyComments && <Badge
             variant="outline"
             className={cn(
               "ml-1 hidden gap-1 border-border text-[10px] sm:inline-flex sm:ml-2",
@@ -1117,7 +1127,7 @@ export function MessageThread({
           >
             <Clock className="h-3 w-3" />
             {sessionInfo.remaining}
-          </Badge>
+          </Badge>}
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">
@@ -1232,14 +1242,14 @@ export function MessageThread({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
-          {canSend && !blocked && <BlockMenu contactId={contact.id} late={sessionInfo.expired} onDone={handleBlocked} />}
+          {canSend && !blocked && hasWhatsApp && <BlockMenu contactId={contact.id} late={sessionInfo.expired} onDone={handleBlocked} />}
         </div>
       </div>
 
       {status && !blocked && (
         <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-1.5 text-xs text-muted-foreground sm:px-4">
           <RowStatusText status={status} now={statusNow} />
-          {canSend && status.kind !== "closed" && (
+          {canSend && hasWhatsApp && status.kind !== "closed" && (
             <button
               type="button"
               onClick={() => setSchedulingFollowUp(true)}
@@ -1261,7 +1271,7 @@ export function MessageThread({
           <div className="flex flex-col items-center justify-center py-12">
             <p className="text-sm text-muted-foreground">{t("noMessagesYet")}</p>
             <p className="text-xs text-muted-foreground">
-              {t("sendTemplateHint")}
+              {hasWhatsApp && t("sendTemplateHint")}
             </p>
           </div>
         ) : (
@@ -1321,10 +1331,11 @@ export function MessageThread({
                       >
                       <MessageActions
                         message={msg}
-                        onReply={() => handleStartReply(msg)}
-                        onReact={(emoji) => {
+                        onReply={onWhatsApp || (msg.about?.kind === "comment" && msg.sender_type === "customer")
+                          ? () => handleStartReply(msg) : undefined}
+                        onReact={onWhatsApp ? (emoji) => {
                           if (emoji) void postReaction(msg.id, emoji);
-                        }}
+                        } : undefined}
                       >
                         <MessageBubble
                           message={msg}
@@ -1372,14 +1383,20 @@ export function MessageThread({
         <BlockedBar contactId={contact.id} canUnblock={canManageMembers} onDone={handleBlocked} />
       ) : <MessageComposer
         conversationId={conversation.id}
-        sessionExpired={sessionInfo.expired}
+        channel={channel}
+        hasWhatsApp={hasWhatsApp}
+        comment={answersComment ? { privately, onChange: setPrivately } : undefined}
+        sessionExpired={sessionInfo.expired && !answersComment}
         onSend={handleSend}
         onSendMedia={handleSendMedia}
         onSendInteractive={handleSendInteractive}
         onOpenTemplates={handleOpenTemplates}
         onScheduleFollowUp={() => setSchedulingFollowUp(true)}
         replyTo={replyTo}
-        onClearReply={() => setReplyTo(null)}
+        onClearReply={() => {
+          setReplyTo(null);
+          if (comment) setSkippedComment(comment.id);
+        }}
       />}
 
       {transferring && (

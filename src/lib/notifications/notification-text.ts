@@ -44,6 +44,10 @@ export function notificationText(
         body: t('leadsGivenBody', { count: Number(notification.body) || 1 }),
       };
     }
+    // Also set by the database, see add_form_lead().
+    if (notification.title === 'New lead from a form') {
+      return { title: t('formLeadTitle'), body: notification.body };
+    }
     return { title: t('leadGivenTitle'), body: notification.body };
   }
   if (notification.type === 'lead_waiting') {
