@@ -38,6 +38,15 @@ export interface MetaPhoneHealth {
   whatsapp_business_manager_messaging_limit?: string
 }
 
+export interface MessagingHealth {
+  can_send_message?: string
+  entities?: {
+    entity_type: string
+    can_send_message?: 'AVAILABLE' | 'LIMITED' | 'BLOCKED'
+    errors?: { error_code?: number; error_description?: string; possible_solution?: string }[]
+  }[]
+}
+
 interface MetaErrorResponse {
   error?: {
     message?: string
@@ -237,6 +246,18 @@ export async function getPhoneNumberHealth(
   return health
 }
 
+/** Whether the number, its account, business and app may send. */
+export async function getMessagingHealth(args: VerifyPhoneNumberArgs): Promise<MessagingHealth> {
+  const response = await fetch(`${META_API_BASE}/${args.phoneNumberId}?fields=health_status`, {
+    headers: { Authorization: `Bearer ${args.accessToken}` },
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  return ((await response.json()) as { health_status?: MessagingHealth }).health_status ?? {}
+}
+
 // ============================================================
 // Cloud API registration (subscription for inbound webhooks)
 // ============================================================
@@ -426,6 +447,7 @@ export async function listWabaPhoneNumbers(
 export interface GetSubscribedAppsArgs {
   wabaId: string
   accessToken: string
+  signal?: AbortSignal
 }
 
 export interface SubscribedApp {
@@ -444,10 +466,11 @@ export interface SubscribedApp {
 export async function getSubscribedApps(
   args: GetSubscribedAppsArgs
 ): Promise<SubscribedApp[]> {
-  const { wabaId, accessToken } = args
+  const { wabaId, accessToken, signal } = args
   const url = `${META_API_BASE}/${wabaId}/subscribed_apps`
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${accessToken}` },
+    signal,
   })
   if (!response.ok) {
     await throwMetaError(response, `Meta API error: ${response.status}`)

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationsAccountFilter } from "@/lib/notifications/unread-count";
 import type { Notification } from "@/types";
-import { AlarmClock, ArrowLeftRight, Bell, BotOff, CalendarClock, ClipboardList, CheckCheck, Flame, Hand, Loader2, UserPlus } from "lucide-react";
+import { AlarmClock, ArrowLeftRight, Bell, BotOff, CalendarClock, CircleAlert, CircleCheck, ClipboardList, CheckCheck, Flame, Hand, Loader2, UserPlus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -159,6 +159,8 @@ export default function NotificationsPage() {
         router.push(`/inbox?c=${n.conversation_id}`);
       } else if (n.task_id) {
         router.push("/tasks");
+      } else if (n.whatsapp_alert) {
+        router.push("/settings?tab=whatsapp");
       } else if (n.ad_alert) {
         router.push(n.ad_alert === "event_failed" ? "/settings?tab=ad-events" : "/ads");
       } else if (n.type === "needs_you" || n.type === "drip_problem") {
@@ -250,7 +252,7 @@ export default function NotificationsPage() {
       ) : (
         <ul className="space-y-2">
           {notifications.map((n) => {
-            const Icon = TYPE_ICON[n.type] ?? Bell;
+            const Icon = n.whatsapp_alert ? (n.whatsapp_alert === "back" ? CircleCheck : CircleAlert) : TYPE_ICON[n.type] ?? Bell;
             const isUnread = !n.read_at;
             const copy = notificationText(n, {
               actor: n.actor_user_id ? actorNames[n.actor_user_id] : undefined,

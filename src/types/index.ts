@@ -2,6 +2,7 @@ import type { AccountRole } from "@/lib/auth/roles";
 import type { InteractiveMessagePayload } from "@/lib/whatsapp/interactive";
 import type { ContactReferralSource } from "@/lib/contacts/referral-source";
 import type { LeadSource } from "@/lib/contacts/lead-source";
+import type { StopReason } from "@/lib/whatsapp/health-watch";
 
 export type {
   InteractiveMessagePayload,
@@ -270,6 +271,8 @@ export interface Notification {
   task_id?: string;
   /** News about an ad: a `needs_you` row without a contact. `body` names the ads. */
   ad_alert?: 'rejected' | 'rule' | 'rule_off' | 'event_failed' | null;
+  /** WhatsApp stopped, and why, or is back: a `needs_you` row without a contact. */
+  whatsapp_alert?: StopReason | 'back' | null;
   /** Who triggered it. Null when an automation/system assigned it. */
   actor_user_id?: string;
   title: string;

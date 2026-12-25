@@ -218,6 +218,7 @@
         "connected": "연결됨",
         "notConnected": "연결 안 됨",
         "unreachable": "Meta가 연결할 수 없음",
+        "stopped": "중단됨, 이유 보기",
         "quality": {
           "GREEN": "품질 좋음",
           "YELLOW": "품질 보통",
@@ -2780,10 +2781,16 @@
         "handover": "AI 에이전트가 넘긴 채팅",
         "assigned": "나에게 배정된 채팅이나 할 일",
         "task_due": "시간이 된 할 일",
-        "every_message": "모든 고객 메시지"
+        "every_message": "모든 고객 메시지",
+        "whatsapp": "WhatsApp 중단 또는 복구"
       },
       "denied": "이 사이트의 알림이 차단되어 있습니다. 브라우저 설정에서 허용한 뒤 다시 시도하세요.",
-      "failed": "처리하지 못했습니다. 다시 시도하세요."
+      "failed": "처리하지 못했습니다. 다시 시도하세요.",
+      "test": "테스트 알림 보내기",
+      "testTitle": "테스트 알림",
+      "testBody": "이 기기로 알림이 도착합니다.",
+      "testSent": "테스트 알림을 보냈습니다",
+      "testFailed": "테스트 알림을 받은 기기가 없습니다. 알림을 껐다가 다시 켜세요."
     }
   },
   "SignupPage": {
@@ -2926,6 +2933,22 @@
       "rule": "확인이 필요한 광고가 있습니다",
       "rule_off": "규칙이 광고를 껐습니다",
       "event_failed": "광고 이벤트가 전달되지 않았습니다"
+    },
+    "whatsappStoppedTitle": "WhatsApp이 멈췄습니다",
+    "whatsappBackTitle": "WhatsApp이 다시 작동합니다",
+    "whatsappMetaSays": "Meta 메시지: {text}",
+    "whatsappToldAt": "마지막 알림: {when}. 문제를 해결하면 약 10분 안에 다시 작동한다고 알려 드립니다.",
+    "whatsappMetaStatus": "Meta 상태 페이지 열기",
+    "whatsappManager": "WhatsApp Manager 열기",
+    "whatsappAlert": {
+      "token": "Meta가 액세스 토큰을 더 이상 받지 않습니다. Meta에서 새 토큰을 만들어 설정의 WhatsApp에 저장하세요.",
+      "access": "액세스 토큰으로 이 번호를 더 이상 사용할 수 없습니다. Meta에서 번호를 다시 할당하거나 새 토큰을 저장하세요.",
+      "payment": "결제 수단에 문제가 있습니다. 템플릿과 브로드캐스트가 발송되지 않습니다. WhatsApp Manager에서 카드를 확인하세요.",
+      "blocked": "Meta가 번호 또는 계정의 발송을 차단했습니다. WhatsApp Manager에서 이유를 확인하세요.",
+      "unsubscribed": "Meta가 더 이상 메시지를 CRM으로 보내지 않습니다. 설정의 WhatsApp에서 연결을 다시 저장하세요.",
+      "silent": "메시지는 발송되지만 Meta가 CRM에 아무것도 전달하지 않아 고객 메시지가 빠질 수 있습니다. Meta에서 웹훅을 확인하세요.",
+      "unreachable": "Meta가 15분째 응답하지 않습니다. 보통 저절로 해결되며, 복구되면 알려 드립니다.",
+      "back": "메시지가 전처럼 오고 갑니다."
     }
   },
   "Agents": {

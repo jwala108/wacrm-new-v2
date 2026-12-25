@@ -46,6 +46,7 @@ import {
   handleTemplateWebhookChange,
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
+import { noteWebhook } from '@/lib/whatsapp/health-watch'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
 
 // The `after()` callback in POST runs within this route's max duration.
@@ -338,6 +339,7 @@ async function resolveAccountForPhoneNumber(
   }
   const config = data[0]
   if (!(await isSignedByAccountApp(supabaseAdmin(), config, signer))) return null
+  await noteWebhook(supabaseAdmin(), config)
   return config.account_id
 }
 
@@ -435,6 +437,7 @@ async function processWebhook(
 
       const config = configRows[0]
       if (!(await isSignedByAccountApp(supabaseAdmin(), config, signer))) continue
+      await noteWebhook(supabaseAdmin(), config)
 
       if (!config.registered_at) {
         await markRegisteredFromInbound(supabaseAdmin(), config.id)
