@@ -142,6 +142,8 @@ interface MessageThreadProps {
    */
   contactPanelOpen?: boolean;
   onToggleContactPanel?: () => void;
+  /** Set on a phone, where the contact panel opens from the name. */
+  onOpenLead?: () => void;
   /** Shown under the header where the contact panel is not. */
   status?: RowStatus | null;
   now?: number;
@@ -198,6 +200,7 @@ export function MessageThread({
   onRefresh,
   contactPanelOpen,
   onToggleContactPanel,
+  onOpenLead,
   status = null,
   now: statusNow = 0,
   onCall,
@@ -1026,6 +1029,15 @@ export function MessageThread({
               <ArrowLeft className="h-5 w-5" />
             </button>
           )}
+          <div className="relative flex min-w-0 items-center gap-2 sm:gap-3">
+          {onOpenLead && (
+            <button
+              type="button"
+              onClick={onOpenLead}
+              aria-label={t("leadDetailsOf", { name: displayName })}
+              className="absolute inset-0 rounded-md"
+            />
+          )}
           <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
             {displayName.replace(/^@/, "").charAt(0).toUpperCase()}
           </div>
@@ -1034,9 +1046,12 @@ export function MessageThread({
             <p className="flex items-center gap-1 text-xs text-muted-foreground">
               {!onWhatsApp && <ChannelIcon channel={channel} className="size-3.5" />}
               <span className="truncate">
-                {onWhatsApp || contact.instagram_username ? contactHandle(contact) : tChannel(channel)}
+                {onOpenLead
+                  ? t("leadDetails")
+                  : onWhatsApp || contact.instagram_username ? contactHandle(contact) : tChannel(channel)}
               </span>
             </p>
+          </div>
           </div>
           {/* Session timer badge — hidden on the narrowest phones so
               the name + back arrow keep their room. */}
@@ -1314,6 +1329,7 @@ export function MessageThread({
       {blocked ? (
         <BlockedBar contactId={contact.id} canUnblock={canManageMembers} onDone={handleBlocked} />
       ) : <MessageComposer
+        key={conversation.id}
         conversationId={conversation.id}
         channel={channel}
         hasWhatsApp={hasWhatsApp}

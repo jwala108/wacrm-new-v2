@@ -514,13 +514,14 @@
   "Inbox": {
     "page": {
       "whatsappNotConnected": "WhatsApp® no está conectado. Ve a Configuración para conectar tu cuenta.",
-      "openConversationFailed": "No se pudo abrir la conversación. Actualiza la bandeja de entrada e inténtalo de nuevo."
+      "openConversationFailed": "No se pudo abrir la conversación. Actualiza la bandeja de entrada e inténtalo de nuevo.",
+      "leadDetails": "Datos del lead",
+      "markUnreadFailed": "No se pudo guardar la marca de no leída"
     },
     "conversationList": {
       "searchPlaceholder": "Buscar conversaciones...",
       "filterAll": "Todas",
       "filterUnread": "Sin leer",
-      "filterWaiting": "Esperan respuesta",
       "filterUnassigned": "Sin asignar",
       "filterExpiring": "Ventana a punto de cerrar",
       "filterOpen": "Abiertas",
@@ -540,11 +541,21 @@
       "noMessagesFound": "Ningún mensaje con estas palabras",
       "us": "Nosotros",
       "unreadCount": "{count} sin leer",
-      "filterReply": "Respuesta pendiente",
       "filterHelp": "El bot necesita ayuda",
-      "filterLate": "Seguimiento atrasado",
       "filterFailed": "Mensaje fallido",
-      "blocked": "Bloqueado"
+      "blocked": "Bloqueado",
+      "filterMine": "Mías",
+      "filterReplyShort": "Responder",
+      "filterLateShort": "Atrasadas",
+      "filterMore": "Más filtros",
+      "quickFilters": "Filtros rápidos",
+      "pin": "Fijar arriba",
+      "unpin": "Desfijar",
+      "pinned": "Fijada",
+      "pinFailed": "No se pudo guardar",
+      "markUnread": "Marcar como no leída",
+      "markRead": "Marcar como leída",
+      "draft": "Borrador:"
     },
     "messageThread": {
       "backToConversations": "Volver a las conversaciones",
@@ -584,6 +595,8 @@
       "nobodyYet": "Nadie tiene este chat todavía",
       "withSomeoneElse": "Otra persona tiene este lead",
       "assign": "Asignar",
+      "leadDetails": "Datos del lead",
+      "leadDetailsOf": "Datos del lead {name}",
       "noMarketing": "{name} ya no recibe mensajes de marketing. Aún puedes responder."
     },
     "sessionTimer": {
