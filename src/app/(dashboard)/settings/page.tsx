@@ -16,6 +16,7 @@ import { MetaPagesPanel } from '@/components/settings/meta-pages-panel';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
 import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
 import { DealsSettings } from '@/components/settings/deals-settings';
+import { AdEventsPanel } from '@/components/settings/ad-events/ad-events-panel';
 import { ConversionsPanel } from '@/components/settings/conversions-panel';
 import { InboxSettings } from '@/components/settings/inbox-settings';
 import { MembersTab } from '@/components/settings/members-tab';
@@ -89,6 +90,7 @@ function SettingsPageInner() {
     inbox: <InboxSettings />,
     deals: <DealsSettings />,
     conversions: <ConversionsPanel />,
+    'ad-events': <AdEventsPanel />,
     members: <MembersTab />,
     api: <ApiKeysSettings />,
   };

@@ -138,7 +138,7 @@ DO $$
 DECLARE
   v_a UUID := current_setting('ci.account')::uuid;
 BEGIN
-  UPDATE contacts SET ctwa_clid = 'CLID-A' WHERE id = 'c7200000-0000-4000-8000-00000000000a';
+  UPDATE contacts SET ctwa_clid = 'CLID-A', lead_source = 'meta' WHERE id = 'c7200000-0000-4000-8000-00000000000a';
 
   INSERT INTO capi_events_log (id, account_id, contact_id, event_name, ctwa_clid, status, created_at)
   VALUES ('e7300000-0000-4000-8000-000000000001', v_a, 'c7200000-0000-4000-8000-00000000000a',

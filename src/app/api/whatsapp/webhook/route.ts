@@ -17,6 +17,7 @@ import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { OPTED_IN_REPLY, OPTED_OUT_REPLY, optOutIntent, setOptOut } from '@/lib/contacts/opt-out'
 import { engineSendText } from '@/lib/automations/meta-send'
 import { pushInboundMessage } from '@/lib/push/send'
+import { noteAdOfMessage } from '@/lib/ads/clicks'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
 import {
@@ -960,6 +961,14 @@ async function processMessage(
     .eq('contact_id', contactRecord.id)
     .is('completed_at', null)
   if (taskError) console.error('[webhook] task reply mark failed:', taskError.message)
+
+  after(() =>
+    noteAdOfMessage(
+      supabaseAdmin(),
+      { id: message.id, timestamp: message.timestamp, text: contentText, referral: message.referral },
+      { accountId, contactId: contactRecord.id, isNew: contactOutcome.wasCreated, mayReport: !blocked }
+    )
+  )
 
   // Blocked account: everything below is a side effect (see `blocked`).
   if (blocked) return

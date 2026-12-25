@@ -10,6 +10,8 @@ export interface ContactReferralSource {
   image_url?: string
   video_url?: string
   thumbnail_url?: string
+  /** What the ad wrote to the customer first. */
+  welcome_message?: string
   ctwa_clid?: string
 }
 
@@ -62,6 +64,8 @@ export function parseReferral(raw: unknown): ContactReferralSource | null {
     const text = boundedText(input[field], limit as number)
     if (text) referral[field as ReferralField] = text
   }
+  const welcome = boundedText((input.welcome_message as { text?: unknown } | undefined)?.text, 1000)
+  if (welcome) referral.welcome_message = welcome
   if (referral.source_type) referral.source_type = referral.source_type.toLowerCase()
   if (referral.media_type) referral.media_type = referral.media_type.toLowerCase()
 

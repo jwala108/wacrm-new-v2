@@ -7,6 +7,7 @@ const TITLE = {
   rejected: 'Meta rejected an ad',
   rule: 'An ad needs a look',
   rule_off: 'A rule turned an ad off',
+  event_failed: 'An event did not go through',
 } satisfies Record<NonNullable<Notification['ad_alert']>, string>
 
 /** One line for the owner and every admin. */

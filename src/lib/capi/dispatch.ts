@@ -2,24 +2,33 @@ import { createHash } from 'node:crypto';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { tellAboutAds } from '@/lib/ads/tell';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { MetaApiError, sendConversionEvents } from '@/lib/whatsapp/meta-api';
 import {
+  GOOGLE_CLICK_DAYS,
+  GOOGLE_CLICK_WAIT_MS,
   buildCtwaEvent,
+  buildFormEvent,
   buildWebEvent,
+  clickKind,
+  isEventName,
   isMetaEvent,
-  isWebClick,
   isWithinMetaWindow,
+  type ClickKind,
+  type HashedPerson,
   type MetaEvent,
   type WebVisitor,
 } from './events';
-import { STALE_PENDING_MS } from './dispatch-rules';
+import { nextTry, STALE_PENDING_MS } from './dispatch-rules';
+import { askGoogle, googleConnection, sendToGoogle, GoogleError } from './google';
 
 export { isStalePending, STALE_PENDING_MS } from './dispatch-rules';
 
 // ============================================================
-// Send a click-to-WhatsApp conversion to Meta when a contact moves
-// into a lead stage that is mapped to an event.
+// When a contact moves into a lead stage, send the event chosen for that
+// stage to the company whose ad brought the lead: Meta (click to WhatsApp,
+// lead form, website ad) or Google.
 //
 // Always called with the service-role client: `capi_events_log` is
 // write-protected from PostgREST on purpose, and the caller has already
@@ -27,12 +36,13 @@ export { isStalePending, STALE_PENDING_MS } from './dispatch-rules';
 // ============================================================
 
 export type DispatchOutcome =
-  | { result: 'no_event' } //     stage has no Meta event → nothing to do
-  | { result: 'disabled' } //     CAPI off / not configured for this account
+  | { result: 'no_event' } //     nothing is chosen for this stage and kind of lead
+  | { result: 'disabled' } //     that company is not connected for this account
   | { result: 'skipped_backward' } // moved back to an earlier stage (072 rule)
   | { result: 'skipped_no_clid'; logId: string }
   | { result: 'needs_value' } //  a Purchase waits until it has an amount
   | { result: 'duplicate' } //    already sent (or in flight) for this click
+  | { result: 'waiting'; logId: string } // goes to Google, or Google has yet to answer
   | { result: 'sent'; logId: string }
   | { result: 'failed'; logId: string; error: string };
 
@@ -40,6 +50,8 @@ export interface CapiLogRow {
   id: string;
   account_id: string;
   contact_id: string;
+  stage_id?: string | null;
+  /** Meta: the name that is sent. Google: the name in the CRM's event list. */
   event_name: string;
   ctwa_clid: string | null;
   /** When the ad click behind ctwa_clid arrived (migration 075). */
@@ -49,12 +61,15 @@ export interface CapiLogRow {
   currency: string | null;
   status: string;
   attempts: number;
+  google_action?: string | null;
+  google_request_id?: string | null;
 }
 
 const MAX_ERROR_LENGTH = 500;
 
 /**
- * Atomically take a FAILED (or abandoned pending) row for another send.
+ * Atomically take a FAILED (or abandoned pending) row for another send; the
+ * timer (`due`) also takes a waiting one, and only what is due.
  * Meta does not dedupe messaging events, so two concurrent retries must
  * not both reach it: the conditional UPDATE lets exactly one caller win.
  * Returns the claimed row, or null when someone else holds it or it was
@@ -63,17 +78,17 @@ const MAX_ERROR_LENGTH = 500;
 export async function claimLoggedEvent(
   db: SupabaseClient,
   id: string,
-  patch: Record<string, unknown> = {}
+  patch: Record<string, unknown> = {},
+  due = false
 ): Promise<CapiLogRow | null> {
   const now = new Date();
-  const claim = { ...patch, status: 'pending', updated_at: now.toISOString() };
+  const claim = { ...patch, status: 'pending', next_try_at: null, updated_at: now.toISOString() };
 
-  const { data: failed } = await db
-    .from('capi_events_log')
-    .update(claim)
-    .eq('id', id)
-    .eq('status', 'failed')
-    .select('*');
+  let take = db.from('capi_events_log').update(claim).eq('id', id);
+  take = due
+    ? take.in('status', ['failed', 'waiting']).lte('next_try_at', now.toISOString())
+    : take.eq('status', 'failed');
+  const { data: failed } = await take.select('*');
   if (Array.isArray(failed) && failed[0]) return failed[0] as CapiLogRow;
 
   const { data: stale } = await db
@@ -171,37 +186,54 @@ async function resolvePurchaseValue(
   return { value: 0, currency: accountCurrency };
 }
 
-/** The event of somebody who came through a landing page. */
-async function webEvent(db: SupabaseClient, row: CapiLogRow, fbc: string) {
+const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+
+/** The event of a lead whose click was not one for WhatsApp. */
+async function formOrWebEvent(db: SupabaseClient, row: CapiLogRow, click: string) {
+  const isWeb = clickKind(click) === 'web';
   const [{ data: contact }, { data: lead }] = await Promise.all([
-    db.from('contacts').select('phone').eq('id', row.contact_id).maybeSingle(),
-    db
-      .from('form_leads')
-      .select('web')
-      .eq('contact_id', row.contact_id)
-      .eq('web->>fbc', fbc)
-      .order('lead_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    db.from('contacts').select('phone, email').eq('id', row.contact_id).maybeSingle(),
+    isWeb
+      ? db
+          .from('form_leads')
+          .select('web, leadgen_id')
+          .eq('contact_id', row.contact_id)
+          .eq('web->>fbc', click)
+          .order('lead_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : { data: null },
   ]);
   const digits = String(contact?.phone ?? '').replace(/\D/g, '');
-  return buildWebEvent({
-    eventName: row.event_name as MetaEvent | 'Lead',
+  const email = String(contact?.email ?? '').trim().toLowerCase();
+  const person: HashedPerson = {
+    phoneHash: digits ? sha256(digits) : null,
+    emailHash: email ? sha256(email) : null,
+  };
+  const event = {
+    ...person,
+    eventName: row.event_name,
     eventId: row.id,
     eventTime: new Date(row.event_time),
-    fbc,
-    phoneHash: digits ? createHash('sha256').update(digits).digest('hex') : null,
-    visitor: (lead?.web as WebVisitor | undefined) ?? null,
     value: row.value,
     currency: row.currency,
-  });
+  };
+  return isWeb
+    ? buildWebEvent({
+        ...event,
+        fbc: click,
+        // The row of the filled-in page has the id of the form, see logWebLead.
+        onPage: lead?.leadgen_id === row.id,
+        visitor: (lead?.web as WebVisitor | undefined) ?? null,
+      })
+    : buildFormEvent({ ...event, leadId: click.slice('lead:'.length) });
 }
 
 /**
- * Notes the "Lead" event of a filled-in landing page. The row's id is the id
- * of the form, which the page's Pixel sends too, so that Meta counts one lead.
- * Null when nothing goes to Meta: sending is off, or this click gave a lead
- * already.
+ * Notes the event of a filled-in landing page: the one chosen for the first
+ * stage. The row's id is the id of the form, which the page's Pixel sends too,
+ * so that Meta counts one lead. Null when nothing goes to Meta: sending is off,
+ * no event is chosen, or this click gave a lead already.
  */
 export async function logWebLead(
   db: SupabaseClient,
@@ -209,13 +241,21 @@ export async function logWebLead(
 ): Promise<CapiLogRow | null> {
   const rules = await loadSendingRules(db, lead.accountId);
   if (!rules?.is_enabled || !rules.dataset_id) return null;
+  const { data: stage } = await db
+    .from('lead_stages')
+    .select('id, web_event')
+    .eq('account_id', lead.accountId)
+    .eq('is_default', true)
+    .maybeSingle();
+  if (!stage?.web_event) return null;
   const { data, error } = await db
     .from('capi_events_log')
     .insert({
       id: lead.id,
       account_id: lead.accountId,
       contact_id: lead.contactId,
-      event_name: 'Lead',
+      stage_id: stage.id,
+      event_name: stage.web_event,
       ctwa_clid: lead.fbc,
       click_at: lead.clickAt,
       event_time: lead.at,
@@ -226,37 +266,120 @@ export async function logWebLead(
   return (data as CapiLogRow | null) ?? null;
 }
 
+/** At most once a day: a broken token would fail every event. */
+async function tellAboutFailure(db: SupabaseClient, row: CapiLogRow, message: string) {
+  const { data } = await db
+    .from('notifications')
+    .select('id')
+    .eq('account_id', row.account_id)
+    .eq('ad_alert', 'event_failed')
+    .gt('created_at', new Date(Date.now() - 86_400_000).toISOString())
+    .limit(1);
+  if ((data ?? []).length > 0) return;
+  await tellAboutAds(db, row.account_id, 'event_failed', message);
+}
+
 /**
- * Deliver one already-logged event. Used for the first attempt and for
- * manual retries. Never throws: every outcome is written to the log row.
+ * Deliver one already-logged event. Used for the first attempt, for the
+ * timer and for manual retries. Never throws: every outcome is written to the
+ * log row.
  */
 export async function deliverLoggedEvent(
   db: SupabaseClient,
   row: CapiLogRow
 ): Promise<DispatchOutcome> {
-  const fail = async (message: string, fbtraceId: string | null = null) => {
-    await db
+  const click = row.ctwa_clid;
+  const kind = clickKind(click);
+  const save = async (patch: Record<string, unknown>) => {
+    const { error } = await db
       .from('capi_events_log')
-      .update({
-        status: 'failed',
-        attempts: row.attempts + 1,
-        error_message: message,
-        fbtrace_id: fbtraceId,
-        updated_at: new Date().toISOString(),
-      })
+      .update({ ...patch, updated_at: new Date().toISOString() })
       .eq('id', row.id);
+    if (error) console.error('[capi] could not write event log:', error.message);
+  };
+  /** `again`: the CRM may try by itself. */
+  const fail = async (message: string, fbtraceId: string | null = null, again = true) => {
+    const next = again ? nextTry(row, kind === 'google') : null;
+    const tell = row.attempts > 0 || !next;
+    await save({
+      status: 'failed',
+      attempts: row.attempts + 1,
+      error_message: message,
+      fbtrace_id: fbtraceId,
+      google_request_id: null,
+      next_try_at: next,
+    });
+    if (tell) {
+      await tellAboutFailure(db, row, message).catch((err) => console.error('[capi] telling failed:', err));
+    }
     return { result: 'failed', logId: row.id, error: message } as const;
   };
+  const wait = async (until: number, patch: Record<string, unknown> = {}) => {
+    await save({ status: 'waiting', error_message: null, next_try_at: new Date(until).toISOString(), ...patch });
+    return { result: 'waiting', logId: row.id } as const;
+  };
 
-  const isWeb = isWebClick(row.ctwa_clid);
-  if (!row.ctwa_clid || !(isMetaEvent(row.event_name) || (isWeb && row.event_name === 'Lead'))) {
-    return fail('Event is missing a click id or has an unknown event name');
+  if (!click || !(kind === 'ctwa' ? isMetaEvent(row.event_name) : kind === 'google' || isEventName(row.event_name))) {
+    return fail('Event is missing a click id or has an unknown event name', null, false);
+  }
+
+  if (kind === 'google') {
+    try {
+      const clickAt = Date.parse(row.click_at ?? row.event_time);
+      if (Date.now() - clickAt > GOOGLE_CLICK_DAYS * 86_400_000) {
+        return fail(`The click is older than ${GOOGLE_CLICK_DAYS} days, so Google no longer takes the event`, null, false);
+      }
+      const connection = await googleConnection(db, row.account_id);
+      if (!connection) return fail('Google Ads is not connected');
+      if (row.google_request_id) {
+        const verdict = await askGoogle(connection, row.google_request_id);
+        if (verdict.state === 'refused') return fail(verdict.reason);
+        if (verdict.state === 'working') return wait(Date.now() + 60 * 60 * 1000);
+        await save({ status: 'sent', error_message: null, next_try_at: null });
+        return { result: 'sent', logId: row.id };
+      }
+      // The list may have the right ID by now.
+      const { data: listed } = await db
+        .from('ad_events')
+        .select('name')
+        .eq('account_id', row.account_id)
+        .eq('platform', 'google')
+        .eq('label', row.event_name)
+        .maybeSingle();
+      const action = (listed?.name as string | null | undefined) ?? row.google_action;
+      if (!action) return fail(`"${row.event_name}" has no conversion ID yet. Add it under Settings, Ad events, Event list.`);
+      const ready = clickAt + GOOGLE_CLICK_WAIT_MS;
+      if (ready > Date.now()) return wait(ready);
+
+      const { data: contact } = await db.from('contacts').select('phone, email').eq('id', row.contact_id).maybeSingle();
+      const requestId = await sendToGoogle(connection, {
+        id: row.id,
+        click,
+        action,
+        at: new Date(row.event_time),
+        value: row.value,
+        currency: row.currency,
+        contact: contact ?? {},
+      });
+      if (!requestId) return fail('Google answered without a request ID, so nothing is known about the event');
+      return wait(Date.now() + 30 * 60 * 1000, {
+        attempts: row.attempts + 1, google_action: action, google_request_id: requestId,
+      });
+    } catch (err) {
+      // Google counts an event once, whatever happened to the first try. A
+      // question that got no answer is asked again.
+      const message = (err instanceof Error ? err.message : String(err)).slice(0, MAX_ERROR_LENGTH);
+      if (row.google_request_id && !(err instanceof GoogleError)) return wait(Date.now() + 60 * 60 * 1000);
+      return fail(message);
+    }
   }
 
   // Meta rejects the whole request for an event older than 7 days.
   if (!isWithinMetaWindow(new Date(row.event_time))) {
     return fail(
-      'Event is older than 7 days — Meta no longer accepts it. Move the lead to the stage again to send a fresh one.'
+      'Event is older than 7 days — Meta no longer accepts it. Move the lead to the stage again to send a fresh one.',
+      null,
+      false
     );
   }
 
@@ -276,7 +399,7 @@ export async function deliverLoggedEvent(
   if (!capi?.is_enabled || !capi.dataset_id) {
     return fail('Meta Conversions is switched off or has no dataset ID');
   }
-  if (!wa?.access_token || !(wa.waba_id || isWeb)) {
+  if (!wa?.access_token || !(wa.waba_id || kind !== 'ctwa')) {
     return fail(
       'WhatsApp is not fully configured (missing access token or WABA ID)'
     );
@@ -295,14 +418,14 @@ export async function deliverLoggedEvent(
       accessToken,
       testEventCode: capi.test_event_code,
       events: [
-        isWeb
-          ? await webEvent(db, row, row.ctwa_clid)
+        kind !== 'ctwa'
+          ? await formOrWebEvent(db, row, click)
           : buildCtwaEvent({
               eventName: row.event_name as MetaEvent,
               eventId: row.id,
               eventTime: new Date(row.event_time),
               wabaId: wa.waba_id,
-              ctwaClid: row.ctwa_clid,
+              ctwaClid: click,
               value: row.value,
               currency: row.currency,
             }),
@@ -315,20 +438,19 @@ export async function deliverLoggedEvent(
         result.fbtraceId
       );
     }
-    await db
-      .from('capi_events_log')
-      .update({
-        status: 'sent',
-        attempts: row.attempts + 1,
-        error_message: null,
-        fbtrace_id: result.fbtraceId,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', row.id);
+    await save({
+      status: 'sent',
+      attempts: row.attempts + 1,
+      error_message: null,
+      fbtrace_id: result.fbtraceId,
+      next_try_at: null,
+    });
     return { result: 'sent', logId: row.id };
   } catch (err) {
     const { message, fbtraceId } = describeMetaError(err);
-    return fail(message, fbtraceId);
+    // No answer: a messaging event may have arrived, and Meta would count a
+    // second one. The others carry an id that Meta counts once.
+    return fail(message, fbtraceId, err instanceof MetaApiError || kind !== 'ctwa');
   }
 }
 
@@ -348,8 +470,8 @@ export interface DispatchInput {
  * 0, and the once-per-click rule means it could never be corrected. A fixed
  * amount is the account's own choice, so 0 is respected there.
  */
-function lacksPurchaseValue(event: MetaEvent, value: number, mode: ValueMode): boolean {
-  return event === 'Purchase' && mode !== 'fixed' && value <= 0;
+function lacksPurchaseValue(value: number, mode: ValueMode): boolean {
+  return mode !== 'fixed' && value <= 0;
 }
 
 interface SendingRules {
@@ -382,6 +504,51 @@ async function loadSendingRules(
   };
 }
 
+/** Google works without Meta's settings; the amount and the order of stages count for both. */
+const NO_META: SendingRules = {
+  is_enabled: false, dataset_id: null, value_mode: 'auto', fixed_value: null,
+  confirm_before_send: false, skip_backward_moves: true,
+};
+
+const STAGE_EVENTS = 'id, is_default, meta_event, meta_event_enabled, form_event, web_event, google_event';
+interface StageEvents {
+  id: string;
+  is_default?: boolean;
+  meta_event: string | null;
+  meta_event_enabled?: boolean;
+  form_event?: string | null;
+  web_event?: string | null;
+  google_event?: string | null;
+}
+
+/** What a stage sends for a lead with this kind of click. `sale`: it carries an amount. */
+async function chosenEvent(
+  db: SupabaseClient,
+  stage: StageEvents,
+  kind: ClickKind | null
+): Promise<{ name: string; action: string | null; sale: boolean } | null> {
+  if (kind === 'google') {
+    if (!stage.google_event) return null;
+    const { data } = await db.from('ad_events').select('label, name').eq('id', stage.google_event).maybeSingle();
+    return data && { name: data.label as string, action: data.name as string | null, sale: stage.meta_event === 'Purchase' };
+  }
+  const name =
+    kind === 'form'
+      ? stage.form_event
+      : kind === 'web'
+        ? stage.web_event
+        : stage.meta_event_enabled !== false && isMetaEvent(stage.meta_event)
+          ? stage.meta_event
+          : null;
+  return name ? { name, action: null, sale: name === 'Purchase' } : null;
+}
+
+async function isConnected(db: SupabaseClient, accountId: string, kind: ClickKind | null, rules: SendingRules) {
+  return kind === 'google'
+    ? (await googleConnection(db, accountId).catch(() => null)) !== null
+    : rules.is_enabled && rules.dataset_id !== null;
+}
+
 async function isBackwardMove(
   db: SupabaseClient,
   accountId: string,
@@ -402,33 +569,26 @@ async function isBackwardMove(
 /**
  * The event a move into `stageId` WOULD send, without sending or logging
  * anything, plus whether the account wants agents to confirm it first.
- * Null when nothing would go to Meta (unmapped stage, CAPI off, organic
+ * Null when nothing would be sent (no event chosen, not connected, organic
  * lead, backward move). Duplicates are not checked: that happens at send.
- * `needsValue`: the event is a Purchase that will wait for its amount.
+ * `needsValue`: the event is a sale that will wait for its amount.
  * Pass `leadValue` when it is about to change along with the stage.
  */
 export async function previewLeadStageEvent(
   input: DispatchInput & { leadValue?: number | null }
-): Promise<{ event: MetaEvent; confirm: boolean; needsValue: boolean } | null> {
+): Promise<{ event: string; sale: boolean; confirm: boolean; needsValue: boolean } | null> {
   const { db, accountId, contactId, stageId, previousStageId, force, leadValue } = input;
-  const { data: stage } = await db
-    .from('lead_stages')
-    .select('id, meta_event, meta_event_enabled')
-    .eq('id', stageId)
-    .eq('account_id', accountId)
-    .maybeSingle();
-  if (!stage || !isMetaEvent(stage.meta_event) || stage.meta_event_enabled === false) return null;
+  const [{ data: stage }, { data: contact }] = await Promise.all([
+    db.from('lead_stages').select(STAGE_EVENTS).eq('id', stageId).eq('account_id', accountId).maybeSingle(),
+    db.from('contacts').select('ctwa_clid, lead_value').eq('id', contactId).eq('account_id', accountId).maybeSingle(),
+  ]);
+  const kind = clickKind(contact?.ctwa_clid);
+  if (!stage || !contact || !kind) return null;
+  const event = await chosenEvent(db, stage as StageEvents, kind);
+  if (!event) return null;
 
-  const rules = await loadSendingRules(db, accountId);
-  if (!rules?.is_enabled || !rules.dataset_id) return null;
-
-  const { data: contact } = await db
-    .from('contacts')
-    .select('ctwa_clid, lead_value')
-    .eq('id', contactId)
-    .eq('account_id', accountId)
-    .maybeSingle();
-  if (!contact?.ctwa_clid) return null;
+  const rules = (await loadSendingRules(db, accountId)) ?? NO_META;
+  if (!(await isConnected(db, accountId, kind, rules))) return null;
 
   if (
     !force &&
@@ -440,7 +600,7 @@ export async function previewLeadStageEvent(
   }
 
   let needsValue = false;
-  if (stage.meta_event === 'Purchase') {
+  if (event.sale) {
     const amount = leadValue === undefined ? contact.lead_value : leadValue;
     const { value } = await resolvePurchaseValue(
       db,
@@ -450,30 +610,45 @@ export async function previewLeadStageEvent(
       rules.value_mode,
       rules.fixed_value
     );
-    needsValue = lacksPurchaseValue(stage.meta_event, value, rules.value_mode);
+    needsValue = lacksPurchaseValue(value, rules.value_mode);
   }
-  return { event: stage.meta_event, confirm: rules.confirm_before_send, needsValue };
+  return { event: event.name, sale: event.sale, confirm: rules.confirm_before_send, needsValue };
 }
 
 /**
- * True when a Purchase already went out (or is on its way) for the contact,
- * so correcting the amount later must not report a second sale.
+ * True when a sale (`event`) already went out (or is on its way) for the
+ * contact, so correcting the amount later must not report a second sale.
  */
 export async function hasSentPurchase(
   db: SupabaseClient,
   accountId: string,
-  contactId: string
+  contactId: string,
+  event = 'Purchase'
 ): Promise<boolean> {
   const { data, error } = await db
     .from('capi_events_log')
     .select('id')
     .eq('account_id', accountId)
     .eq('contact_id', contactId)
-    .eq('event_name', 'Purchase')
-    .in('status', ['sent', 'pending'])
+    .eq('event_name', event)
+    .in('status', ['sent', 'pending', 'waiting'])
     .limit(1);
   // When unsure, don't risk counting a sale twice.
   return Boolean(error) || (data ?? []).length > 0;
+}
+
+/**
+ * A new lead stands in the first stage without anybody moving it there.
+ * Somebody who is further along stays as reported.
+ */
+export async function dispatchFirstStage(db: SupabaseClient, accountId: string, contactId: string): Promise<void> {
+  const { data: stage } = await db
+    .from('lead_stages').select('id').eq('account_id', accountId).eq('is_default', true).maybeSingle();
+  if (!stage) return;
+  const { data: contact } = await db
+    .from('contacts').select('ctwa_clid').eq('id', contactId).eq('lead_stage_id', stage.id).maybeSingle();
+  if (!contact?.ctwa_clid) return;
+  await dispatchLeadStageEvent({ db, accountId, contactId, stageId: stage.id });
 }
 
 /** Entry point: a contact just moved into `stageId`. */
@@ -482,37 +657,32 @@ export async function dispatchLeadStageEvent(
 ): Promise<DispatchOutcome> {
   const { db, accountId, contactId, stageId, previousStageId, force } = input;
 
-  const { data: stage } = await db
-    .from('lead_stages')
-    .select('id, meta_event, meta_event_enabled')
-    .eq('id', stageId)
-    .eq('account_id', accountId)
-    .maybeSingle();
-  if (!stage || !isMetaEvent(stage.meta_event) || stage.meta_event_enabled === false) {
-    return { result: 'no_event' };
-  }
-  const eventName = stage.meta_event;
+  const [{ data: stage }, { data: contact }] = await Promise.all([
+    db.from('lead_stages').select(STAGE_EVENTS).eq('id', stageId).eq('account_id', accountId).maybeSingle(),
+    db
+      .from('contacts')
+      .select('ctwa_clid, ctwa_clid_at, lead_value')
+      .eq('id', contactId)
+      .eq('account_id', accountId)
+      .maybeSingle(),
+  ]);
+  if (!stage || !contact) return { result: 'no_event' };
+  const kind = clickKind(contact.ctwa_clid);
+  const event = await chosenEvent(db, stage as StageEvents, kind);
+  if (!event) return { result: 'no_event' };
 
-  const capi = await loadSendingRules(db, accountId);
-  if (!capi?.is_enabled || !capi.dataset_id) return { result: 'disabled' };
+  const rules = (await loadSendingRules(db, accountId)) ?? NO_META;
+  if (!(await isConnected(db, accountId, kind, rules))) return { result: 'disabled' };
 
   if (
     !force &&
-    capi.skip_backward_moves &&
+    rules.skip_backward_moves &&
     previousStageId &&
     previousStageId !== stageId &&
     (await isBackwardMove(db, accountId, previousStageId, stageId))
   ) {
     return { result: 'skipped_backward' };
   }
-
-  const { data: contact } = await db
-    .from('contacts')
-    .select('ctwa_clid, ctwa_clid_at, lead_value')
-    .eq('id', contactId)
-    .eq('account_id', accountId)
-    .maybeSingle();
-  if (!contact) return { result: 'no_event' };
 
   // Organic lead (didn't come from an ad): record that we looked, send nothing.
   if (!contact.ctwa_clid) {
@@ -522,7 +692,7 @@ export async function dispatchLeadStageEvent(
         account_id: accountId,
         contact_id: contactId,
         stage_id: stageId,
-        event_name: eventName,
+        event_name: event.name,
         status: 'skipped_no_clid',
       })
       .select('id')
@@ -532,16 +702,16 @@ export async function dispatchLeadStageEvent(
 
   let value: number | null = null;
   let currency: string | null = null;
-  if (eventName === 'Purchase') {
+  if (event.sale) {
     const resolved = await resolvePurchaseValue(
       db,
       accountId,
       contactId,
       contact.lead_value === null ? null : Number(contact.lead_value),
-      capi.value_mode,
-      capi.fixed_value
+      rules.value_mode,
+      rules.fixed_value
     );
-    if (lacksPurchaseValue(eventName, resolved.value, capi.value_mode)) {
+    if (lacksPurchaseValue(resolved.value, rules.value_mode)) {
       return { result: 'needs_value' };
     }
     value = resolved.value;
@@ -556,9 +726,10 @@ export async function dispatchLeadStageEvent(
       account_id: accountId,
       contact_id: contactId,
       stage_id: stageId,
-      event_name: eventName,
+      event_name: event.name,
       ctwa_clid: contact.ctwa_clid,
       click_at: contact.ctwa_clid_at ?? null,
+      google_action: event.action,
       value,
       currency,
     })
@@ -577,7 +748,7 @@ export async function dispatchLeadStageEvent(
       .select('id')
       .eq('account_id', accountId)
       .eq('contact_id', contactId)
-      .eq('event_name', eventName)
+      .eq('event_name', event.name)
       .eq('ctwa_clid', contact.ctwa_clid)
       .maybeSingle();
     if (!existing) return { result: 'duplicate' };
@@ -592,4 +763,39 @@ export async function dispatchLeadStageEvent(
   }
 
   return deliverLoggedEvent(db, inserted as CapiLogRow);
+}
+
+/** What the timer does: events that are due, and sends that died half way. */
+export async function runDueEvents(db: SupabaseClient, until: number): Promise<number> {
+  const now = new Date();
+  const [{ data: due, error }, { data: stale, error: staleError }] = await Promise.all([
+    db.from('capi_events_log').select('id').lte('next_try_at', now.toISOString()).order('next_try_at').limit(200),
+    db
+      .from('capi_events_log')
+      .select('id, ctwa_clid')
+      .eq('status', 'pending')
+      .lt('updated_at', new Date(now.getTime() - STALE_PENDING_MS).toISOString())
+      .limit(200),
+  ]);
+  if (error ?? staleError) throw new Error((error ?? staleError)!.message);
+  let done = 0;
+  for (const row of [...(due ?? []), ...(stale ?? [])] as { id: string; ctwa_clid?: string | null }[]) {
+    if (Date.now() > until) break;
+    if (clickKind(row.ctwa_clid) === 'ctwa') {
+      // It may have reached Meta, which would count a second one.
+      await db
+        .from('capi_events_log')
+        .update({ status: 'failed', error_message: 'Sending was interrupted. Meta may have it already: look there before you send it again.', updated_at: now.toISOString() })
+        .eq('id', row.id)
+        .eq('status', 'pending');
+      done++;
+      continue;
+    }
+    const claimed = await claimLoggedEvent(db, row.id, {}, true);
+    if (claimed) {
+      await deliverLoggedEvent(db, claimed);
+      done++;
+    }
+  }
+  return done;
 }

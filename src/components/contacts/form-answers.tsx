@@ -3,9 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 
-import { LeadSourceIcon } from '@/components/contacts/lead-source-icon'
 import { safeReferralUrl } from '@/lib/contacts/referral-source'
-import type { LeadSource } from '@/lib/contacts/lead-source'
 import type { Answer } from '@/lib/meta-pages/lead'
 import { createClient } from '@/lib/supabase/client'
 
@@ -14,10 +12,8 @@ interface FormLead {
   form_name: string | null
   answers: Answer[]
   lead_at: string
-  source: LeadSource
   /** Only from a landing page. */
   web: { url: string | null; consent: string } | null
-  contacts: { lead_source: LeadSource; ctwa_clid_at: string | null }
 }
 
 /** "what_is_your_budget?" is how Meta names a question. */
@@ -29,32 +25,19 @@ const question = (name: string) => {
 /** What this person wrote in Meta lead forms and landing pages. Nothing when there is no form. */
 export function FormAnswers({ contactId, className }: { contactId: string; className?: string }) {
   const t = useTranslations('Contacts.formAnswers')
-  const tSource = useTranslations('Contacts.sources')
   const format = useFormatter()
   const [leads, setLeads] = useState<{ contactId: string; rows: FormLead[] } | null>(null)
 
   useEffect(() => {
     void createClient()
-      .from('form_leads').select('id, form_name, answers, lead_at, source, web, contacts(lead_source, ctwa_clid_at)').eq('contact_id', contactId)
+      .from('form_leads').select('id, form_name, answers, lead_at, web').eq('contact_id', contactId)
       .order('lead_at', { ascending: false }).limit(5)
       .then(({ data }) => setLeads({ contactId, rows: (data ?? []) as unknown as FormLead[] }))
   }, [contactId])
 
   if (leads?.contactId !== contactId || !leads.rows.length) return null
-  const [newest] = leads.rows
-  const { lead_source: first, ctwa_clid_at: clickedAt } = newest.contacts
-  // An ad clicked after the last form is the newest thing that brought them.
-  const latest = clickedAt && Date.parse(clickedAt) > Date.parse(newest.lead_at) ? 'meta' : newest.source
   return (
     <section aria-label={t('title')} className={className}>
-      <dl className="mb-3 grid grid-cols-2 gap-2 px-1 text-sm">
-        {([['first', first], ['latest', latest]] as const).map(([key, source]) => (
-          <div key={key}>
-            <dt className="text-xs text-muted-foreground">{t(key)}</dt>
-            <dd className="mt-0.5 flex items-center gap-1.5"><LeadSourceIcon source={source} /><span aria-hidden>{tSource(source)}</span></dd>
-          </div>
-        ))}
-      </dl>
       <p className="px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">{t('title')}</p>
       {leads.rows.map((lead) => (
         <div key={lead.id} className="mt-2 px-1">

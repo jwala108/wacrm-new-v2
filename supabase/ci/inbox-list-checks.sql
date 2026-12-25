@@ -73,9 +73,9 @@ BEGIN
   PERFORM pg_temp.eq('handover waits', pg_temp.waits(d), '02:00:00');
 
   -- ---- source and Meta event ----
-  UPDATE contacts SET referral_source = '{"source_type":"ad"}', capi_last_status = 'pending' WHERE id = d;
+  UPDATE contacts SET lead_source = 'meta', referral_source = '{"source_type":"ad"}', capi_last_status = 'pending' WHERE id = d;
   PERFORM pg_temp.eq('from an ad', pg_temp.r(d)->>'source', 'meta');
-  PERFORM pg_temp.eq('event under way', pg_temp.r(d)->>'meta_event', NULL);
+  PERFORM pg_temp.eq('event under way', pg_temp.r(d)->>'meta_event', 'pending');
   UPDATE contacts SET capi_last_status = 'failed' WHERE id = d;
   PERFORM pg_temp.eq('event failed', pg_temp.r(d)->>'meta_event', 'failed');
 
