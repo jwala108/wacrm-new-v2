@@ -20,6 +20,15 @@ vi.mock('@/lib/whatsapp/meta-api', async () => {
   }
   return { MetaApiError, sendConversionEvents: (a: unknown) => sendConversionEvents(a) };
 });
+const sendToGoogle = vi.fn();
+const askGoogle = vi.fn();
+vi.mock('./google', async (original) => ({
+  ...(await original<typeof import('./google')>()),
+  sendToGoogle: (...a: unknown[]) => sendToGoogle(...a),
+  askGoogle: (...a: unknown[]) => askGoogle(...a),
+}));
+const tellAboutAds = vi.fn();
+vi.mock('@/lib/ads/tell', () => ({ tellAboutAds: (...a: unknown[]) => tellAboutAds(...a) }));
 vi.mock('@/lib/whatsapp/encryption', () => ({ decrypt: (s: string) => `dec:${s}` }));
 
 import { MetaApiError } from '@/lib/whatsapp/meta-api';
@@ -28,6 +37,7 @@ import {
   dispatchLeadStageEvent,
   hasSentPurchase,
   previewLeadStageEvent,
+  runDueEvents,
 } from './dispatch';
 
 // ---- tiny in-memory PostgREST fake --------------------------------
@@ -91,6 +101,7 @@ function fakeDb(tables: Tables) {
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), b),
       neq: (c: string, v: unknown) => (filters.push((r) => r[c] !== v), b),
       gt: (c: string, v: number) => (filters.push((r) => Number(r[c]) > v), b),
+      lte: (c: string, v: string) => (filters.push((r) => r[c] != null && String(r[c]) <= v), b),
       lt: (c: string, v: string) => (filters.push((r) => String(r[c]) < v), b),
       order: (col: string, o?: { ascending?: boolean }) => ((orderBy = { col, asc: o?.ascending !== false }), b),
       limit: (n: number) => ((lim = n), b),
@@ -129,6 +140,7 @@ const go = (db: never, stageId: string) =>
   dispatchLeadStageEvent({ db, accountId: ACCOUNT, contactId: CONTACT, stageId });
 
 beforeEach(() => {
+  [sendToGoogle, askGoogle, tellAboutAds].forEach((f) => f.mockReset());
   sendConversionEvents.mockReset();
   sendConversionEvents.mockResolvedValue({ eventsReceived: 1, fbtraceId: 'fb-1' });
 });
@@ -313,6 +325,7 @@ describe('previewLeadStageEvent', () => {
     });
     expect(await preview(t, 'st-q')).toEqual({
       event: 'QualifiedLead',
+      sale: false,
       confirm: true,
       needsValue: false,
     });
@@ -403,5 +416,96 @@ describe('delivery safety (audit fixes)', () => {
     });
     await go(fakeDb(t), 'st-q');
     expect(t.capi_events_log[0].click_at).toBe(clickAt);
+  });
+});
+
+describe('each lead goes to the company whose ad brought it', () => {
+  const HOUR = 3_600_000;
+  const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+  const lead = (ctwa_clid: string, over: Row = {}) => ({
+    lead_stages: [{
+      id: 'st-q', account_id: ACCOUNT, is_default: true, position: 1, meta_event: 'QualifiedLead',
+      form_event: 'Good lead', web_event: 'SiteVisit', google_event: 'g-1',
+    }],
+    contacts: [{ id: CONTACT, account_id: ACCOUNT, phone: '+91 98765 43210', email: 'A@x.in ', lead_value: null, ctwa_clid, ctwa_clid_at: ago(48 * HOUR), ...over }],
+    ad_events: [{ id: 'g-1', account_id: ACCOUNT, platform: 'google', label: 'Qualified lead', name: '778899' }],
+    google_ads_config: [{ account_id: ACCOUNT, connected_at: ago(HOUR), customer_id: '1234567890', service_email: 'a@b', service_key: 'k' }],
+  });
+
+  it('sends the chosen event of a Meta form lead with the ID of the lead', async () => {
+    const t = seed(lead('lead:1234567890123456'));
+    expect((await go(fakeDb(t), 'st-q')).result).toBe('sent');
+    expect(sendConversionEvents.mock.calls[0][0].events[0]).toMatchObject({
+      event_name: 'Good lead',
+      action_source: 'system_generated',
+      user_data: { lead_id: 1234567890123456, ph: [expect.stringMatching(/^[0-9a-f]{64}$/)], em: [expect.any(String)] },
+      custom_data: { event_source: 'crm' },
+    });
+    expect(sendToGoogle).not.toHaveBeenCalled();
+  });
+
+  it('sends the chosen event of a website lead', async () => {
+    const t = seed({ ...lead('fb.1.1700000000000.Abc'), form_leads: [] });
+    expect((await go(fakeDb(t), 'st-q')).result).toBe('sent');
+    expect(sendConversionEvents.mock.calls[0][0].events[0]).toMatchObject({ event_name: 'SiteVisit', user_data: { fbc: 'fb.1.1700000000000.Abc' } });
+  });
+
+  it('sends a Google lead to Google only, even with Meta switched off, and believes it when Google confirms', async () => {
+    const t = seed({ ...lead('gclid:Goog1'), meta_capi_config: [] });
+    const db = fakeDb(t);
+    sendToGoogle.mockResolvedValue('req-1');
+    expect((await go(db, 'st-q')).result).toBe('waiting');
+    expect(sendConversionEvents).not.toHaveBeenCalled();
+    expect(sendToGoogle.mock.calls[0][1]).toMatchObject({ click: 'gclid:Goog1', action: '778899' });
+    expect(t.capi_events_log[0]).toMatchObject({ status: 'waiting', event_name: 'Qualified lead', google_request_id: 'req-1' });
+
+    t.capi_events_log[0].next_try_at = ago(1000);
+    askGoogle.mockResolvedValue({ state: 'taken' });
+    expect(await runDueEvents(db, Date.now() + 10_000)).toBe(1);
+    expect(t.capi_events_log[0]).toMatchObject({ status: 'sent', next_try_at: null });
+    expect(sendToGoogle).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits until Google knows a fresh click', async () => {
+    const t = seed(lead('gclid:Goog1', { ctwa_clid_at: ago(HOUR) }));
+    expect((await go(fakeDb(t), 'st-q')).result).toBe('waiting');
+    expect(sendToGoogle).not.toHaveBeenCalled();
+    expect(Date.parse(String(t.capi_events_log[0].next_try_at)) - Date.now()).toBeGreaterThan(4.9 * HOUR);
+  });
+
+  it('says so when the conversion has no ID yet, and sends it once it has', async () => {
+    const t = seed(lead('gclid:Goog1'));
+    t.ad_events[0].name = null;
+    const db = fakeDb(t);
+    expect((await go(db, 'st-q')).result).toBe('failed');
+    t.ad_events[0].name = '5';
+    sendToGoogle.mockResolvedValue('req-1');
+    expect((await go(db, 'st-q')).result).toBe('waiting');
+    expect(sendToGoogle.mock.calls[0][1].action).toBe('5');
+  });
+
+  it('tries a failed event again by itself and tells about it when that fails too', async () => {
+    const t = seed({ ...lead('lead:12345678901'), notifications: [] });
+    const db = fakeDb(t);
+    sendConversionEvents.mockRejectedValue(new MetaApiError('Down', { code: 2, httpStatus: 500 }));
+    await go(db, 'st-q');
+    expect(tellAboutAds).not.toHaveBeenCalled();
+    expect(t.capi_events_log[0].next_try_at).toBeTruthy();
+    expect(await runDueEvents(db, Date.now() + 10_000)).toBe(0);
+    t.capi_events_log[0].next_try_at = ago(1000);
+    expect(await runDueEvents(db, Date.now() + 10_000)).toBe(1);
+    expect(t.capi_events_log[0]).toMatchObject({ status: 'failed', attempts: 2 });
+    expect(tellAboutAds).toHaveBeenCalledTimes(1);
+  });
+
+  it('never repeats a WhatsApp ad event by itself when nobody knows if Meta got it', async () => {
+    const t = seed();
+    sendConversionEvents.mockRejectedValueOnce(new Error('timeout'));
+    await go(fakeDb(t), 'st-q');
+    expect(t.capi_events_log[0]).toMatchObject({ status: 'failed', next_try_at: null });
+    Object.assign(t.capi_events_log[0], { status: 'pending', updated_at: ago(HOUR) });
+    await runDueEvents(fakeDb(t), Date.now() + 10_000);
+    expect(t.capi_events_log[0].status).toBe('failed');
+    expect(sendConversionEvents).toHaveBeenCalledTimes(1);
   });
 });

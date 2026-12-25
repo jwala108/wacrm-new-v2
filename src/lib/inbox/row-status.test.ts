@@ -21,7 +21,9 @@ const row = (over: Partial<InboxRow> = {}): InboxRow => ({
   stage: null,
   need: null,
   source: "direct",
+  check_source: false,
   meta_event: null,
+  event_to: null,
   last_sent: null,
   ...over,
 });

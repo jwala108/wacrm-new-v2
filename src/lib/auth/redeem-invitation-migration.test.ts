@@ -69,6 +69,12 @@ const tablesWithoutDomainData = new Set([
   "form_leads",
   // 105: made by an admin of a set-up account.
   "landing_pages",
+  // 106 and 107: the event list is starter rows, the Google connection a
+  // setting; an ad click belongs to a contact, a link click to that setting.
+  "ad_events",
+  "ad_clicks",
+  "google_ads_config",
+  "link_clicks",
 ]);
 
 function accountScopedTables(): Set<string> {

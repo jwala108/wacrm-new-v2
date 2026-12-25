@@ -104,8 +104,8 @@ export async function PUT(
     if (
       amountOnly &&
       preview &&
-      (preview.event !== 'Purchase' ||
-        (await hasSentPurchase(supabaseAdmin(), ctx.accountId, contactId)))
+      (!preview.sale ||
+        (await hasSentPurchase(supabaseAdmin(), ctx.accountId, contactId, preview.event)))
     ) {
       preview = null;
     }

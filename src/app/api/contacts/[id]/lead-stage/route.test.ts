@@ -46,7 +46,7 @@ const put = async (body: unknown) => {
   return { status: res.status, json: await res.json() };
 };
 
-const purchase = (over = {}) => ({ event: 'Purchase', confirm: false, needsValue: false, ...over });
+const purchase = (over = {}) => ({ event: 'Purchase', sale: true, confirm: false, needsValue: false, ...over });
 
 describe('PUT /api/contacts/[id]/lead-stage: Purchase amount', () => {
   beforeEach(() => {

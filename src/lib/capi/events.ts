@@ -35,8 +35,12 @@ export function isMetaEvent(value: unknown): value is MetaEvent {
   );
 }
 
+/** An event name of one's own: for form and website leads only. As ad_events_name_ok (106). */
+export const isEventName = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9 _-]{0,49}$/.test(value);
+
 /** Events that carry `custom_data.value` / `currency`. */
-export function eventCarriesValue(event: MetaEvent): boolean {
+export function eventCarriesValue(event: string): boolean {
   return event === 'Purchase';
 }
 
@@ -86,29 +90,90 @@ export interface WebVisitor {
   agent: string | null;
 }
 
-/** The click of an ad that led to a landing page, not to WhatsApp. */
-export const isWebClick = (click: string | null | undefined) => Boolean(click?.startsWith('fb.'));
+/**
+ * What kind of ad click contacts.ctwa_clid holds. As click_kind() (106):
+ * click-to-WhatsApp, Meta lead form, website ad of Meta, Google.
+ */
+export type ClickKind = 'ctwa' | 'form' | 'web' | 'google';
+export function clickKind(click: string | null | undefined): ClickKind | null {
+  if (!click) return null;
+  if (click.startsWith('fb.')) return 'web';
+  if (click.startsWith('lead:')) return 'form';
+  return /^(gclid|gbraid|wbraid|glead):/.test(click) ? 'google' : 'ctwa';
+}
+
+/** 'gclid:abc' as Google names it. A lead of Google's own form has a lead ID. */
+export function splitGoogleClick(click: string): { type: 'gclid' | 'gbraid' | 'wbraid' | 'leadId'; id: string } {
+  const at = click.indexOf(':');
+  const type = click.slice(0, at);
+  return { type: type === 'glead' ? 'leadId' : (type as 'gclid' | 'gbraid' | 'wbraid'), id: click.slice(at + 1) };
+}
+
+/** Google takes a conversion up to 90 days after the click. */
+export const GOOGLE_CLICK_DAYS = 90;
+/** Google does not know a click right away. */
+export const GOOGLE_CLICK_WAIT_MS = 6 * 60 * 60 * 1000;
+
+/** The lead's number and address, SHA-256 of what Meta asks for. */
+export interface HashedPerson {
+  /** Digits with country code. */
+  phoneHash: string | null;
+  emailHash?: string | null;
+}
+const personData = (person: HashedPerson) => ({
+  ...(person.phoneHash && { ph: [person.phoneHash] }),
+  ...(person.emailHash && { em: [person.emailHash] }),
+});
 
 /**
- * An event of a landing page lead. `Lead` is the filled-in form itself, on the
- * website, with the same id as the page's Pixel; the others are stages that
- * were set later, in the CRM.
+ * A stage of a lead that came through a form inside Facebook or Instagram.
+ * Spec: https://developers.facebook.com/docs/marketing-api/conversions-api/conversion-leads-integration
+ */
+export function buildFormEvent(input: HashedPerson & {
+  eventName: string;
+  eventId: string;
+  eventTime: Date;
+  /** Meta's ID of the lead. */
+  leadId: string;
+  value?: number | null;
+  currency?: string | null;
+}): Record<string, unknown> {
+  // Meta wants a number; a long one would lose its last digits.
+  const leadId = Number.isSafeInteger(Number(input.leadId)) ? Number(input.leadId) : input.leadId;
+  return {
+    event_name: input.eventName,
+    event_time: Math.floor(input.eventTime.getTime() / 1000),
+    event_id: input.eventId,
+    action_source: 'system_generated',
+    user_data: { lead_id: leadId, ...personData(input) },
+    custom_data: crmData(input),
+  };
+}
+
+const crmData = (input: { eventName: string; value?: number | null; currency?: string | null }) => ({
+  event_source: 'crm',
+  lead_event_source: 'WACRM',
+  ...(eventCarriesValue(input.eventName) && purchaseData(input)),
+});
+
+/**
+ * An event of a landing page lead. `onPage` is the filled-in form itself, on
+ * the website, with the same id as the page's Pixel; the others are stages
+ * that were set later, in the CRM.
  * Spec: https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/server-event
  */
-export function buildWebEvent(input: {
-  eventName: MetaEvent | 'Lead';
+export function buildWebEvent(input: HashedPerson & {
+  eventName: string;
+  onPage: boolean;
   eventId: string;
   eventTime: Date;
   /** Meta's "fbc", never hashed. */
   fbc: string;
-  /** SHA-256 of the digits with country code. */
-  phoneHash: string | null;
   visitor: WebVisitor | null;
   value?: number | null;
   currency?: string | null;
 }): Record<string, unknown> {
-  const { visitor } = input;
-  const onPage = input.eventName === 'Lead';
+  const { visitor, onPage } = input;
   return {
     event_name: input.eventName,
     event_time: Math.floor(input.eventTime.getTime() / 1000),
@@ -117,18 +182,12 @@ export function buildWebEvent(input: {
     ...(onPage && visitor?.url && { event_source_url: visitor.url }),
     user_data: {
       fbc: input.fbc,
-      ...(input.phoneHash && { ph: [input.phoneHash] }),
+      ...personData(input),
       ...(visitor?.fbp && { fbp: visitor.fbp }),
       ...(visitor && visitor.ip !== 'unknown' && { client_ip_address: visitor.ip }),
       ...(visitor?.agent && { client_user_agent: visitor.agent }),
     },
-    ...(!onPage && {
-      custom_data: {
-        event_source: 'crm',
-        lead_event_source: 'WACRM',
-        ...(input.eventName === 'Purchase' && purchaseData(input)),
-      },
-    }),
+    ...(!onPage && { custom_data: crmData(input) }),
   };
 }
 

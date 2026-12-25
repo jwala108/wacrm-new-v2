@@ -49,7 +49,7 @@ export async function POST(
     }
 
     const outcome = await deliverLoggedEvent(db, claimed);
-    return NextResponse.json({ ok: outcome.result === 'sent', outcome });
+    return NextResponse.json({ ok: outcome.result === 'sent' || outcome.result === 'waiting', outcome });
   } catch (error) {
     return toErrorResponse(error);
   }

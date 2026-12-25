@@ -23,6 +23,7 @@ import { META_EVENTS } from '@/lib/capi/events';
 import { eventHealthHint } from '@/lib/capi/health';
 import { isStalePending } from '@/lib/capi/dispatch-rules';
 import { isWithinClickWindow } from '@/lib/capi/events';
+import { deleteStage, makeFirstStage, swapStages } from '@/lib/capi/stage-edits';
 import { formatEventValue } from '@/lib/capi/status-label';
 import {
   LEAD_STAGE_TEMPLATE_IDS,
@@ -261,61 +262,17 @@ function StagesCard() {
     const a = stages[index];
     const b = stages[index + dir];
     if (!a || !b) return;
-    const supabase = createClient();
-    await run(
-      async () => {
-        const r1 = await supabase
-          .from('lead_stages')
-          .update({ position: b.position })
-          .eq('id', a.id);
-        if (r1.error) return r1;
-        return supabase
-          .from('lead_stages')
-          .update({ position: a.position })
-          .eq('id', b.id);
-      },
-      t('saveFailed')
-    );
+    await run(() => swapStages(createClient(), a, b), t('saveFailed'));
   }
 
   async function makeDefault(stage: LeadStage) {
-    const supabase = createClient();
-    await run(
-      async () => {
-        // Partial unique index: clear the old default first.
-        const clear = await supabase
-          .from('lead_stages')
-          .update({ is_default: false })
-          .eq('is_default', true);
-        if (clear.error) return clear;
-        return supabase
-          .from('lead_stages')
-          .update({ is_default: true })
-          .eq('id', stage.id);
-      },
-      t('saveFailed')
-    );
+    await run(() => makeFirstStage(createClient(), stage), t('saveFailed'));
   }
 
   async function remove(stage: LeadStage) {
     if (stage.is_default) return;
     if (!window.confirm(t('deleteConfirm', { name: stage.name }))) return;
-    const fallback = stages.find((s) => s.is_default);
-    const supabase = createClient();
-    const ok = await run(
-      async () => {
-        // Don't strand contacts: move them to the default stage first.
-        if (fallback) {
-          const moved = await supabase
-            .from('contacts')
-            .update({ lead_stage_id: fallback.id })
-            .eq('lead_stage_id', stage.id);
-          if (moved.error) return moved;
-        }
-        return supabase.from('lead_stages').delete().eq('id', stage.id);
-      },
-      t('deleteFailed')
-    );
+    const ok = await run(() => deleteStage(createClient(), stage, stages), t('deleteFailed'));
     if (ok) toast.success(t('deleted'));
   }
 

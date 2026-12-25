@@ -1,7 +1,7 @@
 import { after, NextResponse, type NextRequest } from 'next/server'
 
 import { resolveAuditUserId } from '@/lib/api/v1/contacts'
-import { deliverLoggedEvent, logWebLead } from '@/lib/capi/dispatch'
+import { deliverLoggedEvent, dispatchFirstStage, logWebLead } from '@/lib/capi/dispatch'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { clickTime, landingLead } from '@/lib/landing/lead'
 import { landingHtml, type LandingPage } from '@/lib/landing/page'
@@ -49,6 +49,7 @@ export async function POST(request: NextRequest, context: Context) {
   const lead = landingLead(page, (await request.json().catch(() => null)) ?? {}, {
     fbc: request.cookies.get('_fbc')?.value,
     fbp: request.cookies.get('_fbp')?.value,
+    google: request.cookies.get('_gad')?.value,
     ip,
     agent: request.headers.get('user-agent'),
   })
@@ -76,8 +77,9 @@ export async function POST(request: NextRequest, context: Context) {
     // Each on its own: one that fails must not stop the other.
     await Promise.allSettled([
       event && deliverLoggedEvent(db, event),
+      lead.web.google && dispatchFirstStage(db, page.account_id, added.contact_id),
       added.may_write && firstMessage(db, page, added.contact_id, userId),
     ]).then((results) => results.forEach((r) => r.status === 'rejected' && console.error('[landing]', r.reason)))
   })
-  return NextResponse.json({ ok: true, event: event?.id ?? null })
+  return NextResponse.json({ ok: true, event: event?.id ?? null, name: event?.event_name })
 }
