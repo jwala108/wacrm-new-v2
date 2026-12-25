@@ -65,10 +65,10 @@ const EDGE: Record<Level, string> = { campaign: 'campaigns', adset: 'adsets', ad
 const NO_COINS = new Set(['CLP', 'COP', 'CRC', 'HUF', 'ISK', 'IDR', 'JPY', 'KRW', 'PYG', 'TWD', 'VND'])
 const coins = (currency: string) => (NO_COINS.has(currency) ? 1 : 100)
 
-/** Never from a cache: a switch must show what Meta says now. */
-async function meta<T>(path: string, token: string, params: Record<string, string>, method: 'GET' | 'POST' = 'GET'): Promise<T> {
+/** Never from a cache: what is on the screen must be what Meta says now. */
+export async function meta<T>(path: string, token: string, params: Record<string, string>, method: 'GET' | 'POST' | 'DELETE' = 'GET'): Promise<T> {
   const query = new URLSearchParams(params)
-  const res = await fetch(`${metaApiBase()}/${path}${method === 'GET' ? `?${query}` : ''}`, {
+  const res = await fetch(`${metaApiBase()}/${path}${method === 'POST' ? '' : `?${query}`}`, {
     method,
     headers: { Authorization: `Bearer ${token}` },
     ...(method === 'POST' ? { body: query } : {}),

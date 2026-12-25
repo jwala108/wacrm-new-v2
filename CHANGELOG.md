@@ -30,12 +30,19 @@ learns which ad leads were qualified or bought.
 > **Migration required:** apply `supabase/migrations/098_contacts_board.sql`
 > after 097, before deploying this version.
 
-> **Migration required:** apply `099_ad_report_numbers.sql`, `100_ad_control.sql`
-> and `101_whatsapp_tools.sql` from `supabase/migrations/` after 098, in that
-> order, before deploying this version.
+> **Migration required:** apply `099_ad_report_numbers.sql`, `100_ad_control.sql`,
+> `101_whatsapp_tools.sql` and `102_ad_audiences_rules.sql` from
+> `supabase/migrations/` after 098, in that order, before deploying this version.
 
 ### Added
 
+- **Rules for ads.** "If one Qualified lead costs over ₹600 after ₹1,000 spent,
+  tell me", or turn the ad off. Checked every hour, with what each rule would
+  have caught in the last 7 days. For its first two weeks a rule only tells,
+  and it never raises a budget.
+- **Audiences.** A list in the Meta ad account that follows lead stages, sent
+  every night with scrambled phone numbers, never people who asked to stop.
+  From 100 people Meta can look for similar ones.
 - **Block a number.** From the menu above a chat. The bot, drips, follow-ups
   and broadcasts stop for that person. Meta allows it only within 24 hours of
   their last message; owners and admins unblock.
