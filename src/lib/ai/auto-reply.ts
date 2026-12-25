@@ -1,6 +1,6 @@
 import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
-import { alreadyAskedToWrite, buildConversationContext } from './context'
+import { alreadyAskedToWrite, buildConversationContext, newestCustomerLast } from './context'
 import { broadcastTextFor } from './broadcast-text'
 import { buildKnowledgeBlock, recordUnanswered } from './sections'
 import { loadCustomerContext } from './customer'
@@ -44,6 +44,9 @@ interface DispatchArgs {
 
 /** The webhook has 60 s in all; nothing new starts after this much. */
 const TIME_BUDGET_MS = 50_000
+/** People send one thought in several short messages: wait for the rest and
+ *  answer them together. */
+const WAIT_FOR_MORE_MS = 5_000
 /** Asked to write instead of sending voice notes or photos: once an hour. */
 const ASK_TO_WRITE_HOURS = 1
 
@@ -133,7 +136,10 @@ export async function dispatchInboundToAiReply(
       )
     }
 
-    const messages = await buildConversationContext(db, conversationId)
+    await new Promise((resolve) => setTimeout(resolve, WAIT_FOR_MORE_MS))
+    if (inboundMessageId && (await hasNewerInbound(db, conversationId, inboundMessageId))) return
+
+    const messages = newestCustomerLast(await buildConversationContext(db, conversationId))
     if (messages.length === 0) return
     if (alreadyAskedToWrite(messages)) {
       const askedAt = await lastAiMessageAt(db, conversationId)
@@ -198,13 +204,16 @@ export async function dispatchInboundToAiReply(
 
     let result: GenerateResult
     try {
-      result = await generateFreshReply({ config, systemPrompt, messages })
+      result = await generateFreshReply(
+        { config, systemPrompt, messages },
+        Math.min(42_000, deadline - Date.now()),
+      )
     } catch (err) {
       console.error('[ai auto-reply] no reply from the provider:', err)
       await tellAboutFailure(db, args, config, messages)
       return
     }
-    const { text, handoff, unanswered, usage } = result
+    const { text, handoff, silent, unanswered, usage } = result
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`
@@ -222,6 +231,11 @@ export async function dispatchInboundToAiReply(
 
     const markStage = () =>
       markLeadStage({ db, config, accountId, conversationId, contactId, messages, deadline })
+
+    if (silent) {
+      await markStage()
+      return
+    }
 
     if (handoff || !text) {
       await handOver(db, args, config, messages, replyCount)

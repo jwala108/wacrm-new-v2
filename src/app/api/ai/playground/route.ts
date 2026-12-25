@@ -75,16 +75,17 @@ export async function POST(request: Request) {
       chatStarted: messages.some((m) => m.role === 'assistant'),
     })
 
-    const { text, handoff, unanswered } = await generateFreshReply({
+    const { text, handoff, silent, unanswered } = await generateFreshReply({
       config,
       systemPrompt,
       messages,
     })
-    const handsOver = handoff || !text
+    const handsOver = handoff || (!text && !silent)
     return NextResponse.json({
       // At handover the customer gets the account's handover message.
       reply: handsOver ? effectiveHandoffMessage(config.handoffMessage) : text,
       handoff: handsOver,
+      silent,
       unanswered,
     })
   } catch (err) {

@@ -108,13 +108,19 @@ export async function POST(request: Request) {
         : '',
     ])
 
-    const systemPrompt = buildSystemPrompt({
+    const waiting = messages.at(-1)?.role === 'assistant'
+    const basePrompt = buildSystemPrompt({
       userPrompt: effectiveInstructions(config.systemPrompt),
       mode: 'draft',
       knowledge: knowledge.text,
       customer,
       chatStarted: messages.some((m) => m.role === 'assistant'),
     })
+    const systemPrompt = waiting
+      ? `${basePrompt}\n\nThe customer has not answered the last message of the business yet. Write a short, friendly follow-up to it.`
+      : basePrompt
+    // Some providers refuse a chat that ends with the business.
+    if (waiting) messages.push({ role: 'user', content: '(no answer yet)' })
 
     const { text, usage } = await generateReply({ config, systemPrompt, messages })
 
