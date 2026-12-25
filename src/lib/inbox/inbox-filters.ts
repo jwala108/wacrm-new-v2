@@ -3,6 +3,7 @@ import type { Conversation, ConversationStatus } from "@/types";
 
 export const INBOX_FILTERS = [
   "all",
+  "mine",
   "unread",
   "waiting",
   ...NEEDS,
@@ -49,10 +50,14 @@ export function applyInboxFilter(
     isAwaitingReply(c) ? (c.last_inbound_at ?? null) : null,
   /** What a chat needs from us, as the dashboard counts it. */
   needOf: (c: Conversation) => Need | null = () => null,
+  /** The member who looks, for "mine". */
+  me?: string,
 ): Conversation[] {
   switch (filter) {
     case "all":
       return conversations;
+    case "mine":
+      return conversations.filter((c) => c.status !== "closed" && !!me && c.assigned_agent_id === me);
     case "unread":
       return conversations.filter((c) => c.unread_count > 0);
     case "waiting":
