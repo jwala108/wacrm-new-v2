@@ -25,10 +25,10 @@ export interface LandingPage {
   first_message: DripMessage | null
 }
 
-const esc = (text: string) =>
+export const esc = (text: string) =>
   text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
-const STYLE = `
+export const STYLE = `
 *{box-sizing:border-box;margin:0}
 body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#17211c;background:#f4f7f5;min-height:100vh;display:flex;justify-content:center;align-items:start;padding:32px 16px}
 main{width:100%;max-width:960px;display:grid;gap:28px}
@@ -58,6 +58,10 @@ bad=document.querySelector('[role=alert]'),tries=0;
 var click=new URLSearchParams(location.search).get('fbclid'),had=/(?:^|; )_fbc=([^;]*)/.exec(document.cookie);
 if(click&&!(had&&had[1].endsWith('.'+click)))
   document.cookie='_fbc=fb.1.'+Date.now()+'.'+click+';path=/;max-age=7776000;samesite=lax';
+// The last ad clicked counts: Google's click takes the place of Meta's, and the other way round.
+var g=['gclid','gbraid','wbraid'].filter(function(k){return new URLSearchParams(location.search).get(k)})[0];
+if(g)document.cookie='_gad='+g+':'+encodeURIComponent(new URLSearchParams(location.search).get(g))+';path=/;max-age=7776000;samesite=lax';
+if(g||click)document.cookie=(g?'_fbc':'_gad')+'=;path=/;max-age=0';
 function keep(v){try{v?localStorage.setItem(K,v):localStorage.removeItem(K)}catch(e){}}
 function kept(){try{return localStorage.getItem(K)}catch(e){return null}}
 function id(){return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,function(c){return (c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)})}
@@ -69,7 +73,7 @@ function send(body){
     return r.json().then(function(a){
       keep();bad.hidden=true;form.hidden=true;
       var done=document.querySelector('.done');done.hidden=false;done.focus();
-      if(a.event&&window.fbq)fbq('track','Lead',{},{eventID:a.event});
+      if(a.event&&window.fbq)fbq(a.name==='Lead'?'track':'trackCustom',a.name,{},{eventID:a.event});
     });
   }).catch(function(){if(++tries>2)bad.hidden=false;setTimeout(function(){send(body)},Math.min(3e4,1500*tries))});
 }

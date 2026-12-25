@@ -33,6 +33,12 @@ export function leadPhone(raw: string, callingCode: string | null): string | nul
   return isValidE164(full) ? full : null
 }
 
+/** "what_is_your_budget?" is how Meta names a question. */
+export function questionText(name: string): string {
+  const words = name.replaceAll('_', ' ').trim()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 /** Who filled it in, out of the answers. Own questions can have any name. */
 export function readLead(lead: MetaLead, callingCode: string | null) {
   const answers: Answer[] = (lead.field_data ?? [])

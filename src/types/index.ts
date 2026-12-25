@@ -156,6 +156,8 @@ export interface Contact {
   owner_id?: string | null;
   /** Where the lead came from (migration 094). */
   lead_source?: LeadSource;
+  /** Maybe from a Meta ad: somebody has to check the source. */
+  source_hint?: { headline?: string } | null;
   created_at: string;
   updated_at: string;
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the
@@ -268,7 +270,7 @@ export interface Notification {
   contact_id?: string;
   task_id?: string;
   /** News about an ad: a `needs_you` row without a contact. `body` names the ads. */
-  ad_alert?: 'rejected' | 'rule' | 'rule_off' | null;
+  ad_alert?: 'rejected' | 'rule' | 'rule_off' | 'event_failed' | null;
   /** WhatsApp stopped, and why, or is back: a `needs_you` row without a contact. */
   whatsapp_alert?: StopReason | 'back' | null;
   /** Who triggered it. Null when an automation/system assigned it. */
@@ -832,6 +834,10 @@ export interface LeadStage {
   meta_event: MetaEventName | null;
   /** Master switch for the Meta event on this stage. */
   meta_event_enabled: boolean;
+  /** The same for leads of a Meta form, of a website ad and of Google (an ad_events id). */
+  form_event?: string | null;
+  web_event?: string | null;
+  google_event?: string | null;
   /** Whether contacts in this stage count as open or closed. */
   kind: LeadStageKind;
   is_default: boolean;
@@ -850,14 +856,16 @@ export interface LeadStageHistory {
   changed_at: string;
 }
 
-export type CapiEventStatus = 'pending' | 'sent' | 'failed' | 'skipped_no_clid';
+/** waiting: goes out by itself later, or Google has yet to answer. */
+export type CapiEventStatus = 'pending' | 'waiting' | 'sent' | 'failed' | 'skipped_no_clid';
 
 export interface CapiEventLog {
   id: string;
   account_id: string;
   contact_id: string;
   stage_id: string | null;
-  event_name: MetaEventName;
+  event_name: string;
+  platform: 'meta' | 'google';
   ctwa_clid: string | null;
   /** When the ad click behind ctwa_clid arrived (migration 075). */
   click_at: string | null;
@@ -868,6 +876,8 @@ export interface CapiEventLog {
   attempts: number;
   fbtrace_id: string | null;
   error_message: string | null;
+  /** When the CRM tries by itself. */
+  next_try_at: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { metaToken } from '@/lib/ads/access'
 import { resolveAuditUserId } from '@/lib/api/v1/contacts'
+import { dispatchFirstStage } from '@/lib/capi/dispatch'
 import { sendDripMessage } from '@/lib/drip/runner'
 import { MetaApiError } from '@/lib/whatsapp/meta-api'
 import { metaCall } from '@/lib/whatsapp/phone-tools'
@@ -56,6 +57,7 @@ export async function syncLeads(db: SupabaseClient, page: MetaPage, days?: numbe
       const leads = await all<MetaLead>(token, `${form.id}/leads?fields=id,created_time,ad_id,field_data&filtering=${only}&limit=100`)
       for (const lead of leads.reverse()) {
         const who = readLead(lead, callingCode)
+        const quiet = !page.leads_since || Date.parse(lead.created_time) < Date.parse(page.leads_since)
         const { data, error } = await db.rpc('add_form_lead', {
           p_account_id: page.account_id,
           p_user_id: userId,
@@ -63,11 +65,15 @@ export async function syncLeads(db: SupabaseClient, page: MetaPage, days?: numbe
             ...who, id: lead.id, page_id: page.page_id, form_id: form.id, form_name: form.name, ad_id: lead.ad_id,
             at: lead.created_time, phones: who.phone ? phoneVariants(who.phone) : [],
           },
-          p_quiet: !page.leads_since || Date.parse(lead.created_time) < Date.parse(page.leads_since),
+          p_quiet: quiet,
         })
         if (error) throw new Error(error.message)
         if (!data) continue
         added++
+        if (!quiet) {
+          await dispatchFirstStage(db, page.account_id, data.contact_id)
+            .catch((err) => console.error('[form-leads] event:', err instanceof Error ? err.message : err))
+        }
         // The lead is in; a message that fails must not stop the others.
         if (data.may_write) {
           await firstMessage(db, page, data.contact_id, userId)

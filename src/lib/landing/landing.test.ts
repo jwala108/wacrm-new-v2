@@ -36,6 +36,15 @@ describe('landingLead', () => {
     expect(clickTime(fbc)).toBe(new Date(1700000000000).toISOString())
   })
 
+  it('takes a click on a Google ad, and the last ad clicked when there are two', () => {
+    const fbc = 'fb.1.1700000000000.OldClick'
+    expect(landingLead(page, { ...body, url: `${body.url}?gclid=Goog_123` }, { ...visitor, fbc }, now))
+      .toMatchObject({ source: 'google', click: null, web: { google: 'gclid:Goog_123' } })
+    expect(landingLead(page, body, { ...visitor, google: 'wbraid:Abc.123' }, now)).toMatchObject({ source: 'google' })
+    expect(landingLead(page, { ...body, url: `${body.url}?fbclid=NewClick_1` }, { ...visitor, google: 'gclid:Goog_123' }, now))
+      .toMatchObject({ source: 'meta', web: { google: null } })
+  })
+
   it('keeps a number it cannot read as it was typed', () => {
     expect(landingLead(page, { ...body, phone: '12 34' }, visitor, now)).toMatchObject({
       phone: null, answers: [{ name: 'phone_number', value: '12 34' }],
@@ -63,13 +72,13 @@ describe('buildWebEvent', () => {
     visitor: { url: body.url, fbc: null, fbp: 'fb.1.1.2', ip: '1.2.3.4', agent: 'Safari' },
   }
   it('sends the form itself as a website event', () => {
-    expect(buildWebEvent({ ...input, eventName: 'Lead' })).toEqual({
+    expect(buildWebEvent({ ...input, eventName: 'Lead', onPage: true })).toEqual({
       event_name: 'Lead', event_id: 'e1', event_time: now.getTime() / 1000, action_source: 'website', event_source_url: body.url,
       user_data: { fbc: input.fbc, ph: ['hash'], fbp: 'fb.1.1.2', client_ip_address: '1.2.3.4', client_user_agent: 'Safari' },
     })
   })
   it('sends a later stage as coming from the CRM, with the amount of a sale', () => {
-    expect(buildWebEvent({ ...input, eventName: 'Purchase', value: 500, currency: 'inr' })).toMatchObject({
+    expect(buildWebEvent({ ...input, eventName: 'Purchase', onPage: false, value: 500, currency: 'inr' })).toMatchObject({
       action_source: 'system_generated',
       custom_data: { event_source: 'crm', lead_event_source: 'WACRM', value: 500, currency: 'INR' },
     })

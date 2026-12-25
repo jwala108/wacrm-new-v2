@@ -47,6 +47,7 @@ export async function POST(request: Request) {
       skipped_no_clid: 0,
       needs_value: 0,
       duplicate: 0,
+      waiting: 0,
       sent: 0,
       failed: 0,
     };
@@ -67,8 +68,6 @@ export async function POST(request: Request) {
         return { result: 'failed', logId: '', error: 'crashed' };
       });
       tally[outcome.result] += 1;
-      // CAPI switched off: nothing else in this batch can be sent either.
-      if (outcome.result === 'disabled') break;
     }
 
     return NextResponse.json({ ok: true, processed: contacts?.length ?? 0, results: tally });

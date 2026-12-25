@@ -73,14 +73,14 @@ describe('POST /api/capi/events/bulk', () => {
     expect(res.body.results).toMatchObject({ sent: 1, duplicate: 1, no_event: 1 });
   });
 
-  it('stops early when Conversions are switched off', async () => {
+  it('goes on when Meta is switched off: the next lead may be a Google lead', async () => {
     h.contacts = [
       { id: id(1), lead_stage_id: 's' },
       { id: id(2), lead_stage_id: 's' },
     ];
     h.dispatch.mockResolvedValue({ result: 'disabled' });
     const res = await call({ contact_ids: [id(1), id(2)] });
-    expect(h.dispatch).toHaveBeenCalledTimes(1);
-    expect(res.body.results?.disabled).toBe(1);
+    expect(h.dispatch).toHaveBeenCalledTimes(2);
+    expect(res.body.results?.disabled).toBe(2);
   });
 });

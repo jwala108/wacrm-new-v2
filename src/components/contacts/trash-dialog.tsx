@@ -16,6 +16,8 @@ import {
 import { createClient } from '@/lib/supabase/client';
 
 const PAGE = 50;
+/** The Trash is emptied after 30 days (migration 088). */
+const daysLeft = (deletedAt: string) => Math.max(0, Math.ceil(30 - (Date.now() - Date.parse(deletedAt)) / 86_400_000));
 
 interface TrashedContact {
   id: string;
@@ -91,6 +93,8 @@ export function TrashDialog({
                       date: new Date(c.deleted_at).toLocaleDateString(locale),
                       by: c.deleted_by_name || '-',
                     })}
+                    {' · '}
+                    {t('daysLeft', { days: daysLeft(c.deleted_at) })}
                   </p>
                 </div>
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => void run('restore_contacts', c)}>

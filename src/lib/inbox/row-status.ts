@@ -12,8 +12,11 @@ export interface InboxRow {
     | { kind: "late" | "date"; at: string }
     | { kind: "needs_you"; at: string; reason: NeedReason; detail: string | null };
   stage: string | null;
-  source: "meta" | "direct" | "added";
-  meta_event: "sent" | "failed" | null;
+  source: "meta" | "google" | "direct" | "added";
+  /** Maybe an ad lead that Meta sent no details for. */
+  check_source: boolean;
+  meta_event: "sent" | "failed" | "waiting" | "pending" | null;
+  event_to: "meta" | "google" | null;
   /** How far our message got, when ours is the last one. */
   last_sent: MessageStatus | null;
   need: Need | null;
@@ -46,6 +49,11 @@ export function byUrgency(rows: InboxRows) {
     const [x, y] = [rank(a), rank(b)];
     return x.order - y.order || x.at - y.at;
   };
+}
+
+/** Pinned chats on top; both parts keep their order. */
+export function pinnedFirst(chats: Conversation[], pins: ReadonlySet<string>): Conversation[] {
+  return [...chats].sort((a, b) => Number(pins.has(b.id)) - Number(pins.has(a.id)));
 }
 
 /** "5m", "12h", "3d", in the reader's language. */

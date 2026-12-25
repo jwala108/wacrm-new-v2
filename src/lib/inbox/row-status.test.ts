@@ -4,6 +4,7 @@ import {
   byUrgency,
   dialLink,
   handledByAi,
+  pinnedFirst,
   rowStatus,
   shortAge,
   type InboxRow,
@@ -20,7 +21,9 @@ const row = (over: Partial<InboxRow> = {}): InboxRow => ({
   stage: null,
   need: null,
   source: "direct",
+  check_source: false,
   meta_event: null,
+  event_to: null,
   last_sent: null,
   ...over,
 });
@@ -72,4 +75,11 @@ it("dials with the country code", () => {
   expect(dialLink("91 98765-43210")).toBe("tel:+919876543210");
   expect(dialLink("")).toBeNull();
   expect(dialLink(undefined)).toBeNull();
+});
+
+describe("pinnedFirst", () => {
+  it("lifts pinned chats and keeps the order inside both parts", () => {
+    const list = ["a", "b", "c", "d"].map((id) => chat(id));
+    expect(pinnedFirst(list, new Set(["d", "b", "gone"])).map((c) => c.id)).toEqual(["b", "d", "a", "c"]);
+  });
 });

@@ -7,11 +7,13 @@ import {
   matchesContactFilters,
   normalizeConversations,
 } from "@/lib/inbox/conversations";
+import { useDrafts } from "@/lib/inbox/drafts";
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
 import {
   byUrgency,
   handledByAi,
+  pinnedFirst,
   rowStatus,
   rowTime,
   waitingSince,
@@ -21,7 +23,8 @@ import {
 import { fetchAiAccountStatus } from "@/lib/ai/account-status-cache";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import type { Channel, Contact, Conversation, Tag } from "@/types";
-import { Search, ChevronDown, X, SquarePen } from "lucide-react";
+import { Search, ChevronDown, X, SquarePen, Pin, PinOff, Mail, MailOpen } from "lucide-react";
+import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { CallButton } from "@/components/inbox/call-button";
 import { ChannelIcon, HandlerIcon, SentTicks, SourceIcon } from "@/components/inbox/row-icons";
@@ -37,8 +40,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { GatedButton } from "@/components/ui/gated-button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
+import { useChatPins } from "@/hooks/use-chat-pins";
+
+const QUICK_FILTERS = [
+  { value: "all", label: "filterAll" },
+  { value: "mine", label: "filterMine" },
+  { value: "waiting", label: "filterReplyShort" },
+  { value: "unread", label: "filterUnread" },
+  { value: "late", label: "filterLateShort" },
+] as const;
 
 interface ConversationListProps {
   activeConversationId: string | null;
@@ -60,6 +73,7 @@ interface ConversationListProps {
   rows: InboxRows | null;
   now: number;
   onCall: (contact: Contact) => void;
+  onMarkUnread: (conversation: Conversation, unread: boolean) => void;
 }
 
 export function ConversationList({
@@ -74,17 +88,14 @@ export function ConversationList({
   rows,
   now,
   onCall,
+  onMarkUnread,
 }: ConversationListProps) {
   const t = useTranslations("Inbox.conversationList");
   const tGate = useTranslations("GatedButton");
   const canSend = useCan("send-messages");
   
   const FILTER_OPTIONS: { label: string; value: InboxFilter }[] = useMemo(() => [
-    { label: t("filterAll"), value: "all" },
-    { label: t("filterUnread"), value: "unread" },
-    { label: t("filterWaiting"), value: "waiting" },
     { label: t("filterHelp"), value: "help" },
-    { label: t("filterLate"), value: "late" },
     { label: t("filterFailed"), value: "failed" },
     { label: t("filterUnassigned"), value: "unassigned" },
     { label: t("filterExpiring"), value: "expiring" },
@@ -99,7 +110,15 @@ export function ConversationList({
   const tChannel = useTranslations("Inbox.channel");
   // With WhatsApp alone there is nothing to tell apart.
   const manyChannels = conversations.some((c) => c.channel && c.channel !== "whatsapp");
-  const { accountId } = useAuth();
+  const { accountId, user } = useAuth();
+  const me = user?.id;
+  const { pins, setPinned } = useChatPins(resyncToken);
+  const drafts = useDrafts(me);
+  // The chat whose menu is open after a long press.
+  const [menuFor, setMenuFor] = useState<Conversation | null>(null);
+  const togglePin = async (conv: Conversation) => {
+    if (!(await setPinned(conv.id, !pins?.has(conv.id)))) toast.error(t("pinFailed"));
+  };
   const [autoReplyOn, setAutoReplyOn] = useState(false);
   useEffect(() => {
     if (!accountId) return;
@@ -204,14 +223,25 @@ export function ConversationList({
     return m;
   }, [tags]);
 
+  const byFilter = useCallback(
+    (value: InboxFilter) =>
+      applyInboxFilter(
+        conversations,
+        value,
+        now,
+        (c) => waitingSince(c, rows?.[c.id]),
+        (c) => rows?.[c.id]?.need ?? null,
+        me,
+      ),
+    [conversations, rows, now, me],
+  );
+  const quickFilters = useMemo(
+    () => QUICK_FILTERS.map((f) => ({ ...f, count: f.value === "all" ? 0 : byFilter(f.value).length })),
+    [byFilter],
+  );
+
   const filtered = useMemo(() => {
-    let result = applyInboxFilter(
-      conversations,
-      filter,
-      now,
-      (c) => waitingSince(c, rows?.[c.id]),
-      (c) => rows?.[c.id]?.need ?? null,
-    );
+    let result = byFilter(filter);
 
     if (channel) result = result.filter((c) => (c.channel ?? "whatsapp") === channel);
 
@@ -236,10 +266,11 @@ export function ConversationList({
     }
 
     // These two are already sorted by who waits longest.
-    return filter === "waiting" || filter === "expiring"
-      ? result
-      : [...result].sort(byUrgency(rows ?? {}));
-  }, [conversations, rows, filter, channel, now, search, selectedTagIds, selectedCompany]);
+    return pinnedFirst(
+      filter === "waiting" || filter === "expiring" ? result : [...result].sort(byUrgency(rows ?? {})),
+      pins ?? new Set(),
+    );
+  }, [byFilter, rows, filter, channel, search, selectedTagIds, selectedCompany, pins]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -303,10 +334,39 @@ export function ConversationList({
           )}
         </div>
 
+        <div role="group" aria-label={t("quickFilters")} className="flex flex-wrap items-center gap-1.5">
+          {quickFilters.map((f) => {
+            // "reply" comes from a link on the dashboard.
+            const on = filter === f.value || (f.value === "waiting" && filter === "reply");
+            return (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setFilter(f.value)}
+                className={cn(
+                  "h-8 rounded-full border px-2.5 text-xs whitespace-nowrap lg:h-7",
+                  on
+                    ? "border-primary/40 bg-primary-soft font-medium text-primary"
+                    : "border-border text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t(f.label)}
+                {f.count > 0 && ` ${f.count}`}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="flex flex-wrap items-center gap-1">
           <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted">
-                {activeFilter?.label ?? t(filter === "reply" ? "filterReply" : "filterAll")}
+            <DropdownMenuTrigger
+              className={cn(
+                "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                activeFilter ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+                {activeFilter?.label ?? t("filterMore")}
                 <ChevronDown className="h-3 w-3" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -490,7 +550,7 @@ export function ConversationList({
           space — the list then overflows and gets clipped by the
           parent's overflow-hidden with no scrollbar (issue #229). */}
       <ScrollArea className="min-h-0 flex-1">
-        {loading || rows === null ? (
+        {loading || rows === null || pins === null ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           </div>
@@ -509,7 +569,12 @@ export function ConversationList({
                 autoReplyOn={autoReplyOn}
                 showChannel={manyChannels}
                 isActive={conv.id === activeConversationId}
+                pinned={pins.has(conv.id)}
+                draft={drafts[conv.id]}
                 onSelect={handleSelect}
+                onPin={togglePin}
+                onMarkUnread={canSend ? onMarkUnread : undefined}
+                onHold={setMenuFor}
                 onCall={canSend ? onCall : undefined}
                 t={t}
               />
@@ -518,9 +583,48 @@ export function ConversationList({
         )}
         <MessageSearchResults query={search} onOpen={onOpenMessage} />
       </ScrollArea>
+
+      <Sheet open={menuFor !== null} onOpenChange={(open) => !open && setMenuFor(null)}>
+        {menuFor && (
+          <SheetContent side="bottom" className="gap-1 rounded-t-2xl p-4 pb-8">
+            <SheetTitle className="truncate pr-10 pb-2">
+              {(menuFor.contact && (menuFor.contact.name || contactHandle(menuFor.contact))) || t("unknown")}
+            </SheetTitle>
+            <button
+              type="button"
+              className={MENU_ITEM}
+              onClick={() => {
+                void togglePin(menuFor);
+                setMenuFor(null);
+              }}
+            >
+              {pins?.has(menuFor.id) ? <PinOff className="size-5" /> : <Pin className="size-5" />}
+              {t(pins?.has(menuFor.id) ? "unpin" : "pin")}
+            </button>
+            {canSend && (
+              <button
+                type="button"
+                className={MENU_ITEM}
+                onClick={() => {
+                  onMarkUnread(menuFor, menuFor.unread_count === 0);
+                  setMenuFor(null);
+                }}
+              >
+                {menuFor.unread_count > 0 ? <MailOpen className="size-5" /> : <Mail className="size-5" />}
+                {t(menuFor.unread_count > 0 ? "markRead" : "markUnread")}
+              </button>
+            )}
+          </SheetContent>
+        )}
+      </Sheet>
     </div>
   );
 }
+
+const MENU_ITEM = "flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left text-base hover:bg-muted";
+const ROW_ACTION =
+  "inline-flex size-7 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:text-primary";
+const HOLD_MS = 450;
 
 interface ConversationItemProps {
   conversation: Conversation;
@@ -529,7 +633,13 @@ interface ConversationItemProps {
   autoReplyOn: boolean;
   showChannel: boolean;
   isActive: boolean;
+  pinned: boolean;
+  /** Text typed here and not sent. */
+  draft: string | undefined;
   onSelect: (conversation: Conversation) => void;
+  onPin: (conversation: Conversation) => void;
+  onMarkUnread?: (conversation: Conversation, unread: boolean) => void;
+  onHold: (conversation: Conversation) => void;
   onCall?: (contact: Contact) => void;
   t: ReturnType<typeof useTranslations>;
 }
@@ -541,7 +651,12 @@ function ConversationItem({
   autoReplyOn,
   showChannel,
   isActive,
+  pinned,
+  draft,
   onSelect,
+  onPin,
+  onMarkUnread,
+  onHold,
   onCall,
   t,
 }: ConversationItemProps) {
@@ -549,20 +664,49 @@ function ConversationItem({
   const contact = conversation.contact;
   const displayName = (contact && (contact.name || contactHandle(contact))) || t("unknown");
   const unread = conversation.unread_count;
+  const showDraft = !!draft && !isActive;
+
+  // Phones have no hover: press and hold opens the menu. By a timer, because
+  // iPhones send no contextmenu event.
+  const holdTimer = useRef<number | undefined>(undefined);
+  const touching = useRef(false);
+  const held = useRef(false);
+  const endHold = () => {
+    window.clearTimeout(holdTimer.current);
+    touching.current = false;
+  };
+  useEffect(() => () => window.clearTimeout(holdTimer.current), []);
 
   return (
     <div
       data-testid="conversation-row"
       className={cn(
-        "flex w-full items-center border-b border-border/60 pr-3 transition-colors hover:bg-muted/50",
+        "group flex w-full items-center border-b border-border/60 pr-3 transition-colors hover:bg-muted/50",
         isActive && "bg-muted/70",
       )}
     >
+      <div className="relative min-w-0 flex-1">
       <button
         type="button"
-        onClick={() => onSelect(conversation)}
+        onClick={() => {
+          if (held.current) held.current = false;
+          else onSelect(conversation);
+        }}
+        onTouchStart={() => {
+          touching.current = true;
+          held.current = false;
+          window.clearTimeout(holdTimer.current);
+          holdTimer.current = window.setTimeout(() => {
+            held.current = true;
+            onHold(conversation);
+          }, HOLD_MS);
+        }}
+        onTouchMove={endHold}
+        onTouchEnd={endHold}
+        onTouchCancel={endHold}
+        onContextMenu={(e) => touching.current && e.preventDefault()}
         aria-current={isActive || undefined}
-        className="flex min-w-0 flex-1 items-start gap-3 py-3 pr-2 pl-3 text-left"
+        className="flex w-full items-start gap-3 py-3 pr-2 pl-3 text-left pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
       >
         <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
           {contact?.avatar_url ? (
@@ -583,13 +727,15 @@ function ConversationItem({
             {row?.stage && (
               <span className="min-w-10 shrink-[999] truncate text-xs text-muted-foreground">{row.stage}</span>
             )}
-            <span className="ml-auto shrink-0 pl-1 text-xs text-muted-foreground">
+            <span className="ml-auto flex shrink-0 items-center gap-1 pl-1 text-xs text-muted-foreground pointer-fine:group-hover:invisible pointer-fine:group-has-focus-visible:invisible">
               {conversation.last_message_at && rowTime(conversation.last_message_at, now, locale)}
+              {pinned && <Pin role="img" aria-label={t("pinned")} className="size-3.5 fill-current text-primary" />}
             </span>
           </span>
           <span className="mt-0.5 flex items-center gap-1 text-[13px] text-muted-foreground">
-            {row?.last_sent && unread === 0 && <SentTicks status={row.last_sent} />}
-            <span className="truncate">{conversation.last_message_text || t("noMessagesYet")}</span>
+            {row?.last_sent && unread === 0 && !showDraft && <SentTicks status={row.last_sent} />}
+            {showDraft && <span className="shrink-0 font-medium text-primary">{t("draft")}</span>}
+            <span className="truncate">{showDraft ? draft : conversation.last_message_text || t("noMessagesYet")}</span>
             {unread > 0 && (
               <span
                 aria-label={t("unreadCount", { count: unread })}
@@ -604,12 +750,35 @@ function ConversationItem({
               ? <span className="font-medium text-red-700 dark:text-red-400">{t("blocked")}</span>
               : <RowStatusText status={rowStatus(conversation, row)} now={now} />}
             <span className="ml-auto flex shrink-0 items-center gap-2">
-              {row && <SourceIcon source={row.source} metaEvent={row.meta_event} />}
+              {row && <SourceIcon row={row} />}
               <HandlerIcon ai={handledByAi(conversation, autoReplyOn)} />
             </span>
           </span>
         </span>
       </button>
+      <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 pointer-coarse:hidden">
+        {onMarkUnread && (
+          <button
+            type="button"
+            onClick={() => onMarkUnread(conversation, unread === 0)}
+            aria-label={t(unread > 0 ? "markRead" : "markUnread")}
+            title={t(unread > 0 ? "markRead" : "markUnread")}
+            className={ROW_ACTION}
+          >
+            {unread > 0 ? <MailOpen className="size-3.5" /> : <Mail className="size-3.5" />}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => onPin(conversation)}
+          aria-label={t(pinned ? "unpin" : "pin")}
+          title={t(pinned ? "unpin" : "pin")}
+          className={ROW_ACTION}
+        >
+          {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+        </button>
+      </div>
+      </div>
       <CallButton contact={contact} name={displayName} onCall={onCall} className="size-9 lg:size-8 xl:size-9" />
     </div>
   );

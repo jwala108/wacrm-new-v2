@@ -23,6 +23,7 @@ const metaReferral = {
 describe('parseReferral', () => {
   it('keeps the known Meta referral fields and drops the rest', () => {
     expect(parseReferral(metaReferral)).toEqual({
+      welcome_message: 'Hi there',
       source_url: 'https://fb.me/3cr4Wqqkv',
       source_id: '120200000000000',
       source_type: 'ad',

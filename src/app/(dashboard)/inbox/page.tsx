@@ -19,6 +19,7 @@ import { rowStatus } from "@/lib/inbox/row-status";
 import { MessageThread } from "@/components/inbox/message-thread";
 import { ContactSidebar } from "@/components/inbox/contact-sidebar";
 import { NewConversationDialog } from "@/components/inbox/new-conversation-dialog";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
 import { WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -80,6 +81,8 @@ function InboxPageInner() {
   // Here and not in the list, whose rows move while the window is open.
   const [calling, setCalling] = useState<Contact | null>(null);
   const [callsSaved, setCallsSaved] = useState(0);
+  // On a phone the contact panel opens over the chat.
+  const [leadOpen, setLeadOpen] = useState(false);
 
   /**
    * Whether the desktop contact sidebar (tags / deals / notes) is shown.
@@ -574,6 +577,24 @@ function InboxPageInner() {
     router.replace("/inbox", { scroll: false });
   }, [router]);
 
+  // Shared by the team, like the number itself.
+  const handleMarkUnread = useCallback(
+    async (conv: Conversation, unread: boolean) => {
+      // An open chat counts as read, so it closes first.
+      if (unread && activeConversation?.id === conv.id) handleCloseConversation();
+      const show = (count: number) =>
+        setConversations((prev) => prev.map((c) => (c.id === conv.id ? { ...c, unread_count: count } : c)));
+      const count = unread ? 1 : 0;
+      show(count);
+      const { error } = await createClient().from("conversations").update({ unread_count: count }).eq("id", conv.id);
+      if (!error) return;
+      console.error("Failed to change unread_count:", error.message);
+      show(conv.unread_count);
+      toast.error(t("markUnreadFailed"));
+    },
+    [activeConversation?.id, handleCloseConversation, t],
+  );
+
   // A lead went to someone else: the list may have one chat less.
   useEffect(() => onLeadChanged(() => setResyncToken((n) => n + 1)), []);
 
@@ -683,6 +704,7 @@ function InboxPageInner() {
             rows={rows}
             now={now}
             onCall={setCalling}
+            onMarkUnread={handleMarkUnread}
           />
         </div>
 
@@ -718,6 +740,7 @@ function InboxPageInner() {
             onJumped={handleJumped}
             contactPanelOpen={contactPanelOpen}
             onToggleContactPanel={handleToggleContactPanel}
+            onOpenLead={panelFits ? undefined : () => setLeadOpen(true)}
             // The panel already has the next follow-up in full.
             status={
               activeConversation && rows && !(contactPanelOpen && panelFits)
@@ -742,6 +765,19 @@ function InboxPageInner() {
           </div>
         )}
       </div>
+
+      {!panelFits && (
+        <Sheet open={leadOpen && hasActiveConv} onOpenChange={setLeadOpen}>
+          <SheetContent side="bottom" className="gap-0 overflow-hidden rounded-t-2xl data-[side=bottom]:h-[88dvh]">
+            <SheetTitle className="border-b border-border px-4 py-4">{t("leadDetails")}</SheetTitle>
+            <ContactSidebar
+              contact={activeContact}
+              resyncToken={callsSaved}
+              className="h-auto min-h-0 w-full flex-1 border-l-0"
+            />
+          </SheetContent>
+        </Sheet>
+      )}
 
       {calling && (
         <AfterCallDialog
