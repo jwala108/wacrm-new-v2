@@ -1,72 +1,92 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, ExternalLink, Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { ChevronDown, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { AdTabs } from '@/components/ads/ad-tabs'
+import { LeadSourceIcon } from '@/components/contacts/lead-source-icon'
 import { Skeleton } from '@/components/dashboard/skeleton'
-import { Box, Pick } from '@/components/drip/parts'
-import { BlankFields, TemplatePick, TemplateWarning } from '@/components/drip/template-message'
-import { useFollowUpSetup } from '@/components/drip/use-follow-up-setup'
+import { Pick, Pill } from '@/components/drip/parts'
+import { DomainBox } from '@/components/landing/domain-box'
+import { Editor, type Draft } from '@/components/landing/editor'
+import { TestResults } from '@/components/landing/test-results'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Switch } from '@/components/ui/switch'
-import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/hooks/use-auth'
-import { phoneCountryOptions } from '@/lib/contacts/phone-country'
-import { emptyBlanks, findTemplate } from '@/lib/drip/message'
-import { landingHtml, type LandingContent, type LandingPage } from '@/lib/landing/page'
+import { isInTime, type LandingPage } from '@/lib/landing/page'
+import { percent, sum, type Result } from '@/lib/landing/results'
 import { createClient } from '@/lib/supabase/client'
 
-type Listed = LandingPage & { form_leads: { count: number }[] }
-/** Without an id it is not saved yet. */
-type Draft = Omit<LandingPage, 'id' | 'account_id'> & { id?: string }
-
-/** Meta fills in the words between {{ }} for each ad. */
-const AD_WORDS = '?utm_source=facebook&utm_campaign={{campaign.name}}&ad_id={{ad.id}}'
-const address = (slug: string) => `${window.location.origin}/p/${slug}`
+/** Meta and Google fill in the words between { } for each ad. */
+const LINKS = {
+  copyMeta: '?utm_source=facebook&utm_campaign={{campaign.name}}&ad_id={{ad.id}}',
+  copyGoogle: '?utm_source=google&utm_medium=cpc&utm_campaign={campaignid}',
+  copy: '',
+}
+const PERIODS = ['7', '30', 'all'] as const
+const SOURCES = ['meta', 'google', 'website'] as const
 
 export default function LandingPagesPage() {
   const t = useTranslations('Ads.landing')
   const { accountId, account, accountRole, canEditSettings } = useAuth()
-  const [pages, setPages] = useState<Listed[] | 'failed' | null>(null)
+  const [pages, setPages] = useState<LandingPage[] | 'failed' | null>(null)
+  const [results, setResults] = useState<Result[]>([])
+  const [domain, setDomain] = useState<{ domain: string; is_ok: boolean } | null>(null)
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]>('30')
   const [editing, setEditing] = useState<Draft | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!accountId) return
-    const { data, error } = await createClient()
-      .from('landing_pages').select('*, form_leads(count)').eq('account_id', accountId).order('created_at', { ascending: false })
-    setPages(error ? 'failed' : (data as unknown as Listed[]))
-  }, [accountId])
+    const db = createClient()
+    const since = period === 'all' ? {} : { p_since: new Date(Date.now() - Number(period) * 86_400_000).toISOString() }
+    const [list, numbers, own] = await Promise.all([
+      db.from('landing_pages').select('*').eq('account_id', accountId).order('created_at', { ascending: false }),
+      db.rpc('landing_results', since),
+      db.from('landing_domains').select('domain, is_ok').eq('account_id', accountId).maybeSingle(),
+    ])
+    setPages(list.error || numbers.error ? 'failed' : (list.data as LandingPage[]))
+    setResults((numbers.data ?? []) as Result[])
+    setDomain(own.data)
+  }, [accountId, period])
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (canEditSettings) void load()
   }, [canEditSettings, load])
 
-  async function turn(page: Listed, is_on: boolean) {
+  async function change(page: LandingPage, values: Partial<LandingPage>) {
     setBusy(page.id)
-    const { error } = await createClient().from('landing_pages').update({ is_on }).eq('id', page.id)
+    const { error } = await createClient().from('landing_pages').update(values).eq('id', page.id)
     if (error) toast.error(t('saveFailed'))
     await load()
     setBusy(null)
   }
 
+  const address = (slug: string) => `${domain?.is_ok ? `https://${domain.domain}` : window.location.origin}/p/${slug}`
   async function copy(link: string) {
     await navigator.clipboard.writeText(link).then(() => toast.success(t('copied')), () => toast.error(link))
   }
 
   const blank = (): Draft => ({
     slug: '', name: t('defaults.name'), is_on: false, calling_code: '91', first_message: null,
+    lead_stage_id: null, tag_ids: [], owner_id: null, starts_at: null, ends_at: null, test_id: null,
     content: {
       headline: t('defaults.headline'), text: t('defaults.text'), points: t('defaults.points').split('\n'),
       nameLabel: t('defaults.nameLabel'), phoneLabel: t('defaults.phoneLabel'), button: t('defaults.button'),
       consent: t('defaults.consent', { business: account?.name || t('defaults.business') }), thanks: t('defaults.thanks'),
     },
   })
+  /** The same page once more, off, under a free link. Its numbers and its test start anew. */
+  function copyOf(page: LandingPage): Draft {
+    const taken = new Set((pages as LandingPage[]).map((p) => p.slug))
+    const base = page.slug.slice(0, 55).replace(/-+$/, '')
+    let n = 2
+    while (taken.has(`${base}-${n}`)) n++
+    return { ...page, id: undefined, slug: `${base}-${n}`, name: t('copyName', { name: page.name }).slice(0, 80), is_on: false, test_id: null }
+  }
 
   if (accountRole && !canEditSettings) {
     return <div><AdTabs /><p className="py-16 text-center text-sm text-muted-foreground">{t('adminsOnly')}</p></div>
@@ -78,7 +98,10 @@ export default function LandingPagesPage() {
     <div>
       <AdTabs />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-[70ch] text-sm text-muted-foreground">{t('intro')}</p>
+        <p className="max-w-[70ch] flex-1 basis-72 text-sm text-muted-foreground">{t('intro')}</p>
+        <Pick aria-label={t('period')} value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>
+          {PERIODS.map((p) => <option key={p} value={p}>{t(`periods.${p}`)}</option>)}
+        </Pick>
         <Button size="lg" onClick={() => setEditing(blank())}>{t('new')}</Button>
       </div>
       {pages === null ? (
@@ -89,174 +112,73 @@ export default function LandingPagesPage() {
         <p className="border-t border-border py-16 text-center text-sm text-muted-foreground">{t('empty')}</p>
       ) : (
         <ul className="divide-y divide-border border-y border-border">
-          {pages.map((page) => (
-            <li key={page.id} className="flex flex-wrap items-center gap-x-8 gap-y-3 py-5">
-              <div className="min-w-0 flex-1 basis-56">
-                <p className="font-medium break-words">{page.name}</p>
-                <p className="text-sm break-all text-muted-foreground">/p/{page.slug}</p>
-              </div>
-              <p className="w-24 text-sm text-muted-foreground">
-                <span className="text-xl font-semibold text-foreground tabular-nums">{page.form_leads[0]?.count ?? 0}</span>{' '}
-                {t('leads', { count: page.form_leads[0]?.count ?? 0 })}
-              </p>
-              <label className="flex w-28 items-center gap-2 text-sm">
-                <Switch checked={page.is_on} disabled={busy === page.id} onCheckedChange={(on) => void turn(page, on)} aria-label={t('on', { name: page.name })} />
-                {page.is_on ? t('live') : t('off')}
-              </label>
-              <div className="flex flex-wrap items-center gap-2">
-                {page.is_on && (
-                  <>
-                    <Button variant="outline" onClick={() => void copy(address(page.slug) + AD_WORDS)}>{t('copyAd')}</Button>
-                    <Button variant="ghost" onClick={() => void copy(address(page.slug))}>{t('copy')}</Button>
-                    <Button variant="ghost" size="icon" aria-label={t('open')} title={t('open')} nativeButton={false} render={<a href={`/p/${page.slug}`} target="_blank" rel="noopener" />}>
-                      <ExternalLink />
-                    </Button>
-                  </>
+          {pages.map((page) => {
+            const own = results.filter((r) => r.landing_page_id === page.id)
+            const all = sum(own)
+            const live = page.is_on && isInTime(page)
+            return (
+              <li key={page.id} className="space-y-4 py-5">
+                <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className="flex flex-wrap items-center gap-2 font-medium break-words">
+                      {page.name}
+                      {page.is_on && !live && <Pill tone="todo">{t(isInTime({ ...page, starts_at: null }) ? 'waiting' : 'ended')}</Pill>}
+                    </p>
+                    <p className="text-sm break-all text-muted-foreground">/p/{page.slug}</p>
+                  </div>
+                  <dl className="flex gap-6 text-sm">
+                    {([['visitors', all.visitors], ['leadsTitle', all.leads], ['rate', percent(all)]] as const).map(([key, value]) => (
+                      <div key={key} className="min-w-16">
+                        <dt className="text-muted-foreground">{t(key)}</dt>
+                        <dd className="text-xl font-semibold tabular-nums">{value ?? t('none')}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <label className="flex w-24 items-center gap-2 text-sm">
+                    <Switch checked={page.is_on} disabled={busy === page.id} onCheckedChange={(is_on) => void change(page, { is_on })} aria-label={t('on', { name: page.name })} />
+                    {page.is_on ? t('live') : t('off')}
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {page.is_on && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger render={<Button variant="outline" />}>{t('copy')}<ChevronDown /></DropdownMenuTrigger>
+                        <DropdownMenuContent className="w-auto">
+                          {(['copyMeta', 'copyGoogle', 'copy'] as const).map((key) => (
+                            <DropdownMenuItem key={key} onClick={() => void copy(address(page.slug) + LINKS[key])}>{t(key === 'copy' ? 'copyPlain' : key)}</DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                    {live && (
+                      <Button variant="ghost" size="icon" aria-label={t('open')} title={t('open')} nativeButton={false} render={<a href={`/p/${page.slug}`} target="_blank" rel="noopener" />}>
+                        <ExternalLink />
+                      </Button>
+                    )}
+                    <Button variant="ghost" onClick={() => setEditing(copyOf(page))}>{t('duplicate')}</Button>
+                    <Button variant="ghost" onClick={() => setEditing(page)}>{t('edit')}</Button>
+                  </div>
+                </div>
+                {all.visitors + all.leads > 0 && (
+                  <ul aria-label={t('bySource')} className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+                    {SOURCES.map((source) => ({ source, ...sum(own.filter((r) => r.source === source)) }))
+                      .filter((r) => r.visitors + r.leads > 0)
+                      .map((r) => (
+                        <li key={r.source} className="flex items-center gap-2">
+                          <LeadSourceIcon source={r.source} />
+                          {t('leadsOf', { leads: r.leads, visitors: r.visitors })}
+                        </li>
+                      ))}
+                  </ul>
                 )}
-                <Button variant="ghost" onClick={() => setEditing(page)}>{t('edit')}</Button>
-              </div>
-            </li>
-          ))}
+                {page.test_id && page.content.b && (
+                  <TestResults page={page} results={own} busy={busy === page.id} onChange={(values) => change(page, values)} />
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
+      {pages && <DomainBox saved={domain} onSaved={load} />}
     </div>
-  )
-}
-
-function Editor({ page, onClose }: { page: Draft; onClose: () => void }) {
-  const t = useTranslations('Ads.landing')
-  const locale = useLocale()
-  const { accountId } = useAuth()
-  const { setup } = useFollowUpSetup()
-  const [draft, setDraft] = useState(page)
-  const [points, setPoints] = useState(page.content.points.join('\n'))
-  const [saving, setSaving] = useState(false)
-  const [removing, setRemoving] = useState(false)
-
-  const content: LandingContent = { ...draft.content, points: points.split('\n').map((p) => p.trim()).filter(Boolean) }
-  const message = draft.first_message
-  const template = setup ? findTemplate(setup.templates, message) : undefined
-  const unfinished = Boolean(template && message && emptyBlanks(template, message).length)
-  const set = (values: Partial<Draft>) => setDraft((now) => ({ ...now, ...values }))
-  const write = (key: keyof LandingContent, value: string) =>
-    setDraft((now) => ({ ...now, content: { ...now.content, [key]: value } }))
-
-  async function save(e: React.FormEvent) {
-    e.preventDefault()
-    setSaving(true)
-    const { name, slug, calling_code, first_message } = draft
-    const values = { name: name.trim(), slug, calling_code, first_message, content }
-    const table = createClient().from('landing_pages')
-    const { error } = draft.id
-      ? await table.update(values).eq('id', draft.id)
-      : await table.insert({ ...values, account_id: accountId })
-    setSaving(false)
-    if (error) return toast.error(t(error.code === '23505' ? 'taken' : 'saveFailed'))
-    toast.success(t('saved'))
-    onClose()
-  }
-
-  async function remove() {
-    const { error } = await createClient().from('landing_pages').delete().eq('id', draft.id!)
-    if (error) return toast.error(t('saveFailed'))
-    onClose()
-  }
-
-  const line = (key: Exclude<keyof LandingContent, 'points'>, max: number, long = false, hint?: string) => {
-    const Field = long ? Textarea : Input
-    return (
-      <label className="block space-y-1.5 text-sm">
-        <span className="font-medium">{t(key)}</span>
-        <Field value={draft.content[key]} maxLength={max} required={key !== 'text'} onChange={(e) => write(key, e.target.value)} />
-        {hint && <span className="block text-muted-foreground">{hint}</span>}
-      </label>
-    )
-  }
-
-  return (
-    <form onSubmit={save} className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button type="button" variant="ghost" onClick={onClose}><ArrowLeft />{t('back')}</Button>
-        <Button type="submit" size="lg" disabled={saving || unfinished}>{saving && <Loader2 className="animate-spin" />}{t('save')}</Button>
-      </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_390px]">
-        <div className="min-w-0 space-y-6">
-          <Box title={draft.name || t('defaults.name')}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block space-y-1.5 text-sm">
-                <span className="font-medium">{t('name')}</span>
-                <Input value={draft.name} maxLength={80} required onChange={(e) => set({ name: e.target.value })} />
-              </label>
-              <label className="block space-y-1.5 text-sm">
-                <span className="font-medium">{t('country')}</span>
-                <Pick className="w-full" value={draft.calling_code} onChange={(e) => set({ calling_code: e.target.value })}>
-                  {phoneCountryOptions(locale).map((c) => <option key={c.callingCode} value={c.callingCode}>{c.label}</option>)}
-                </Pick>
-              </label>
-              <label className="block space-y-1.5 text-sm sm:col-span-2">
-                <span className="font-medium">{t('slug')}</span>
-                <span className="flex items-center gap-2">
-                  <span className="text-muted-foreground">/p/</span>
-                  <Input
-                    value={draft.slug} required minLength={2} maxLength={60} pattern="[a-z0-9][a-z0-9\-]+" title={t('slugHint')}
-                    onChange={(e) => set({ slug: e.target.value.toLowerCase().replace(/[\s_]+/g, '-') })}
-                  />
-                </span>
-                <span className="block text-muted-foreground">{t('slugHint')}</span>
-              </label>
-            </div>
-          </Box>
-          <Box title={t('pageTitle')}>
-            {line('headline', 120)}
-            {line('text', 600, true)}
-            <label className="block space-y-1.5 text-sm">
-              <span className="font-medium">{t('points')}</span>
-              <Textarea value={points} maxLength={800} onChange={(e) => setPoints(e.target.value)} />
-            </label>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {line('nameLabel', 60)}
-              {line('phoneLabel', 60)}
-              {line('button', 40)}
-            </div>
-            {line('consent', 400, true, t('consentHint'))}
-            {line('thanks', 300, true)}
-          </Box>
-          {setup && (
-            <Box
-              title={t('message')}
-              text={t('messageText')}
-              aside={
-                <div className="flex items-center gap-1">
-                  <TemplatePick aria-label={t('message')} className="w-52" templates={setup.templates} message={message} onChange={(m) => set({ first_message: m })} />
-                  {message && <Button type="button" variant="ghost" onClick={() => set({ first_message: null })}>{t('noMessage')}</Button>}
-                </div>
-              }
-            >
-              {template && message && (
-                <BlankFields template={template} message={message} customFields={[]} onChange={(m) => set({ first_message: m })} />
-              )}
-              <TemplateWarning templates={setup.templates} message={message} />
-            </Box>
-          )}
-          {draft.id && <Button type="button" variant="ghost" className="text-destructive" onClick={() => setRemoving(true)}>{t('delete')}</Button>}
-        </div>
-        <div className="lg:sticky lg:top-4">
-          <p className="mb-2 text-sm font-medium">{t('preview')}</p>
-          <iframe title={t('preview')} sandbox="" srcDoc={landingHtml(content)} className="h-[720px] w-full rounded-xl border border-border bg-white" />
-        </div>
-      </div>
-      <Dialog open={removing} onOpenChange={setRemoving}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t('deleteTitle', { name: draft.name })}</DialogTitle>
-            <DialogDescription>{t('deleteText')}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setRemoving(false)}>{t('cancel')}</Button>
-            <Button type="button" variant="destructive" onClick={() => void remove()}>{t('delete')}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </form>
   )
 }

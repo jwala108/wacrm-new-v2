@@ -69,6 +69,8 @@ const tablesWithoutDomainData = new Set([
   "form_leads",
   // 105: made by an admin of a set-up account.
   "landing_pages",
+  // 120: an address, claimed by an admin.
+  "landing_domains",
 ]);
 
 function accountScopedTables(): Set<string> {
