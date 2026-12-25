@@ -494,13 +494,14 @@
   "Inbox": {
     "page": {
       "whatsappNotConnected": "WhatsApp® is not connected. Go to Settings to connect your account.",
-      "openConversationFailed": "Couldn't open the conversation. Refresh the inbox and try again."
+      "openConversationFailed": "Couldn't open the conversation. Refresh the inbox and try again.",
+      "leadDetails": "Lead details",
+      "markUnreadFailed": "The unread mark could not be saved"
     },
     "conversationList": {
       "searchPlaceholder": "Search conversations...",
       "filterAll": "All",
       "filterUnread": "Unread",
-      "filterWaiting": "Waiting for reply",
       "filterUnassigned": "Unassigned",
       "filterExpiring": "Reply window closing",
       "filterOpen": "Open",
@@ -520,11 +521,21 @@
       "noMessagesFound": "No messages with these words",
       "us": "Us",
       "unreadCount": "{count} unread",
-      "filterReply": "Reply pending",
       "filterHelp": "Bot needs help",
-      "filterLate": "Follow-up late",
       "filterFailed": "Message failed",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "filterMine": "Mine",
+      "filterReplyShort": "Reply",
+      "filterLateShort": "Late",
+      "filterMore": "More filters",
+      "quickFilters": "Quick filters",
+      "pin": "Pin to top",
+      "unpin": "Unpin",
+      "pinned": "Pinned",
+      "pinFailed": "The pin could not be saved",
+      "markUnread": "Mark as unread",
+      "markRead": "Mark as read",
+      "draft": "Draft:"
     },
     "messageThread": {
       "backToConversations": "Back to conversations",
@@ -564,7 +575,9 @@
       "withSomeone": "With {name}",
       "nobodyYet": "Nobody has this chat yet",
       "withSomeoneElse": "Someone else has this lead",
-      "assign": "Assign"
+      "assign": "Assign",
+      "leadDetails": "Lead details",
+      "leadDetailsOf": "Lead details of {name}"
     },
     "sessionTimer": {
       "expired": "Expired",

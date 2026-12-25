@@ -116,6 +116,9 @@ BEGIN
 END;
 $$;
 
+-- 125: a pin is the member's own.
+INSERT INTO chat_pins (conversation_id) VALUES ('d0000000-0000-4000-8000-00000000000a');
+
 SELECT set_config('request.jwt.claims', '{"sub":"b0000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 
 DO $$
@@ -163,6 +166,15 @@ BEGIN
   IF v_stage_rows <> 0 THEN
     RAISE EXCEPTION 'another account''s lead stages were editable';
   END IF;
+
+  IF EXISTS (SELECT 1 FROM chat_pins) THEN
+    RAISE EXCEPTION 'another member''s pins were readable';
+  END IF;
+  BEGIN
+    INSERT INTO chat_pins (conversation_id) VALUES ('d0000000-0000-4000-8000-00000000000a');
+    RAISE EXCEPTION 'a chat of another account was pinned';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 
   RAISE NOTICE 'tenant write checks passed';
 END;
