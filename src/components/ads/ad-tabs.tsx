@@ -16,7 +16,7 @@ export function AdTabs({ children }: { children?: ReactNode }) {
       tabs={[
         { href: '/ads', name: t('title') },
         { href: '/ads/reports', name: t('reports') },
-        ...(canEditSettings ? [{ href: '/ads/audiences', name: t('audiences.title') }, { href: '/ads/rules', name: t('rules.title') }] : []),
+        ...(canEditSettings ? [{ href: '/ads/audiences', name: t('audiences.title') }, { href: '/ads/rules', name: t('rules.title') }, { href: '/ads/landing-pages', name: t('landing.title') }] : []),
       ]}
     >
       {canEditSettings ? (

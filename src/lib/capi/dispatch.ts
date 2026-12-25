@@ -1,12 +1,17 @@
+import { createHash } from 'node:crypto';
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { MetaApiError, sendConversionEvents } from '@/lib/whatsapp/meta-api';
 import {
   buildCtwaEvent,
+  buildWebEvent,
   isMetaEvent,
+  isWebClick,
   isWithinMetaWindow,
   type MetaEvent,
+  type WebVisitor,
 } from './events';
 import { STALE_PENDING_MS } from './dispatch-rules';
 
@@ -166,6 +171,61 @@ async function resolvePurchaseValue(
   return { value: 0, currency: accountCurrency };
 }
 
+/** The event of somebody who came through a landing page. */
+async function webEvent(db: SupabaseClient, row: CapiLogRow, fbc: string) {
+  const [{ data: contact }, { data: lead }] = await Promise.all([
+    db.from('contacts').select('phone').eq('id', row.contact_id).maybeSingle(),
+    db
+      .from('form_leads')
+      .select('web')
+      .eq('contact_id', row.contact_id)
+      .eq('web->>fbc', fbc)
+      .order('lead_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  const digits = String(contact?.phone ?? '').replace(/\D/g, '');
+  return buildWebEvent({
+    eventName: row.event_name as MetaEvent | 'Lead',
+    eventId: row.id,
+    eventTime: new Date(row.event_time),
+    fbc,
+    phoneHash: digits ? createHash('sha256').update(digits).digest('hex') : null,
+    visitor: (lead?.web as WebVisitor | undefined) ?? null,
+    value: row.value,
+    currency: row.currency,
+  });
+}
+
+/**
+ * Notes the "Lead" event of a filled-in landing page. The row's id is the id
+ * of the form, which the page's Pixel sends too, so that Meta counts one lead.
+ * Null when nothing goes to Meta: sending is off, or this click gave a lead
+ * already.
+ */
+export async function logWebLead(
+  db: SupabaseClient,
+  lead: { id: string; accountId: string; contactId: string; fbc: string; clickAt: string; at: string }
+): Promise<CapiLogRow | null> {
+  const rules = await loadSendingRules(db, lead.accountId);
+  if (!rules?.is_enabled || !rules.dataset_id) return null;
+  const { data, error } = await db
+    .from('capi_events_log')
+    .insert({
+      id: lead.id,
+      account_id: lead.accountId,
+      contact_id: lead.contactId,
+      event_name: 'Lead',
+      ctwa_clid: lead.fbc,
+      click_at: lead.clickAt,
+      event_time: lead.at,
+    })
+    .select('*')
+    .single();
+  if (error && error.code !== '23505') console.error('[capi] could not write event log:', error.message);
+  return (data as CapiLogRow | null) ?? null;
+}
+
 /**
  * Deliver one already-logged event. Used for the first attempt and for
  * manual retries. Never throws: every outcome is written to the log row.
@@ -188,7 +248,8 @@ export async function deliverLoggedEvent(
     return { result: 'failed', logId: row.id, error: message } as const;
   };
 
-  if (!row.ctwa_clid || !isMetaEvent(row.event_name)) {
+  const isWeb = isWebClick(row.ctwa_clid);
+  if (!row.ctwa_clid || !(isMetaEvent(row.event_name) || (isWeb && row.event_name === 'Lead'))) {
     return fail('Event is missing a click id or has an unknown event name');
   }
 
@@ -215,7 +276,7 @@ export async function deliverLoggedEvent(
   if (!capi?.is_enabled || !capi.dataset_id) {
     return fail('Meta Conversions is switched off or has no dataset ID');
   }
-  if (!wa?.access_token || !wa.waba_id) {
+  if (!wa?.access_token || !(wa.waba_id || isWeb)) {
     return fail(
       'WhatsApp is not fully configured (missing access token or WABA ID)'
     );
@@ -234,15 +295,17 @@ export async function deliverLoggedEvent(
       accessToken,
       testEventCode: capi.test_event_code,
       events: [
-        buildCtwaEvent({
-          eventName: row.event_name as MetaEvent,
-          eventId: row.id,
-          eventTime: new Date(row.event_time),
-          wabaId: wa.waba_id,
-          ctwaClid: row.ctwa_clid,
-          value: row.value,
-          currency: row.currency,
-        }),
+        isWeb
+          ? await webEvent(db, row, row.ctwa_clid)
+          : buildCtwaEvent({
+              eventName: row.event_name as MetaEvent,
+              eventId: row.id,
+              eventTime: new Date(row.event_time),
+              wabaId: wa.waba_id,
+              ctwaClid: row.ctwa_clid,
+              value: row.value,
+              currency: row.currency,
+            }),
       ],
     });
     // A 200 with nothing received means Meta dropped the event.

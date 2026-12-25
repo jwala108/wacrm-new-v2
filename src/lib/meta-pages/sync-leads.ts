@@ -21,7 +21,7 @@ async function ownCallingCode(db: SupabaseClient, accountId: string, token: stri
   return callingCodeOf(number?.display_phone_number as string | undefined)
 }
 
-async function firstMessage(db: SupabaseClient, page: MetaPage, contactId: string, userId: string) {
+export async function firstMessage(db: SupabaseClient, page: Pick<MetaPage, 'account_id' | 'first_message'>, contactId: string, userId: string) {
   if (!page.first_message) return
   const conversation = await findOrCreateConversationRow(db, page.account_id, contactId, userId)
   const sent = await sendDripMessage(db, {
