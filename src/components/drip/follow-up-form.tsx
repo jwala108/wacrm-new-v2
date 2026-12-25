@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { fromWallClock } from "@/lib/automations/schedule";
 import type { OfficeHours } from "@/lib/drip/types";
 import { emptyBlanks, findTemplate, templateProblem, type DripMessage, type FillContext } from "@/lib/drip/message";
+import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
 import type { MessageTemplate } from "@/types";
 
@@ -209,6 +210,67 @@ export function FollowUpForm({
         <Button type="button" disabled={!ready || saving} onClick={() => at && void save(at)}>
           {saving && <Loader2 className="animate-spin" />}
           {at ? t("schedule", { day: show(at, { weekday: "short", day: "numeric", month: "short" }) }) : t("pickDay")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** A task for oneself on a day, without any message to the customer. */
+export function ReminderForm({
+  contactId,
+  setup: { hours },
+  replaces,
+  onSaved,
+  onCancel,
+}: {
+  contactId: string;
+  setup: FollowUpSetup;
+  /** A message waits for its day; the reminder takes its place. */
+  replaces: boolean;
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  const t = useTranslations("Drip.form");
+  const locale = useLocale();
+  const { accountId, user } = useAuth();
+  const [day, setDay] = useState<string | null>(null);
+  const [time, setTime] = useState(hours.usual);
+  const [saving, setSaving] = useState(false);
+  const at = day ? momentOf(day, time, hours.timezone) : null;
+
+  async function save(when: Date) {
+    if (when <= new Date()) return void toast.error(t("past"));
+    setSaving(true);
+    const db = createClient();
+    const { error } = await db.from("tasks").insert({
+      account_id: accountId,
+      contact_id: contactId,
+      title: t("task"),
+      due_at: when.toISOString(),
+      assigned_to: user?.id,
+    });
+    const undone = error || !replaces ? null : (await db.rpc("cancel_follow_up", { p_contact_id: contactId })).error;
+    setSaving(false);
+    if (error || undone) return void toast.error(t("remindFailed"));
+    toast.success(t("remindSaved", {
+      when: when.toLocaleString(locale, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: hours.timezone }),
+    }));
+    onSaved();
+  }
+
+  return (
+    <div className="space-y-4" data-testid="reminder-form">
+      <div className="space-y-2">
+        <p className="text-sm">{t("day")}</p>
+        <DayCalendar value={day} timezone={hours.timezone} openDays={hours.send_days} disabled={saving} onPick={setDay} />
+      </div>
+      <TimeField hours={hours} value={time} onChange={setTime} />
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>{t("cancel")}</Button>
+        <Button type="button" disabled={!at || saving} onClick={() => at && void save(at)}>
+          {saving && <Loader2 className="animate-spin" />}
+          {t(at ? "remind" : "pickDay")}
         </Button>
       </div>
     </div>

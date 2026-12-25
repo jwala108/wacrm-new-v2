@@ -40,7 +40,9 @@
     "admin": "Admin",
     "tasks": "Tasks",
     "ads": "Ads",
-    "campaigns": "Campaigns"
+    "campaigns": "Campaigns",
+    "openMenu": "Open menu",
+    "narrowMenu": "Show icons only"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -767,18 +769,12 @@
       "networkError": "network error"
     },
     "sidebar": {
-      "contactInfo": "Contact info",
       "tags": "Tags",
       "notes": "Notes",
       "deals": "Deals",
       "noTags": "No tags",
-      "addTags": "Add tags",
-      "availableTags": "Available tags",
-      "noAvailableTags": "No tags have been created yet.",
       "removeTag": "Remove {tag}",
-      "tagUpdateFailed": "Could not update contact tags.",
-      "noDeals": "No deals",
-      "addNotePlaceholder": "Add a note..."
+      "tagUpdateFailed": "Could not update contact tags."
     },
     "aiBanner": {
       "pausedTitle": "AI assistant is paused here",
@@ -841,7 +837,13 @@
       "failed": "The call could not be saved",
       "loadFailed": "The calendar could not be loaded",
       "remind": "Remind me to call",
-      "sendMessage": "Send a WhatsApp message"
+      "sendMessage": "Send a WhatsApp message",
+      "undo": "Undo",
+      "againOn": "Reminder to call again: {when}",
+      "noteWrong": "Phone call: wrong number",
+      "noteNotInterested": "Phone call: not interested",
+      "closedNow": "Lead moved to {stage}",
+      "nothing": "Nothing more"
     },
     "block": {
       "more": "Chat options",
@@ -948,7 +950,7 @@
         "last": "Last",
         "event": "Event",
         "owner": "Owner",
-        "task": "Task"
+        "task": "Follow-up"
       },
       "loading": "Loading contacts...",
       "noContactsMatch": "No contacts match your filters.",
@@ -1049,26 +1051,12 @@
       "sourceLabel": "Lead source"
     },
     "detailView": {
-      "tabs": {
-        "details": "Details",
-        "activity": "Activity",
-        "notes": "Notes",
-        "custom": "Custom Fields",
-        "deals": "Deals",
-        "tags": "Tags",
-        "noTags": "No tags",
-        "noDeals": "No deals",
-        "addNotePlaceholder": "Add a note...",
-        "more": "More"
-      },
       "actions": {
         "edit": "Edit",
         "message": "Message",
         "delete": "Delete"
       },
-      "contactInfo": "Contact Information",
       "unnamed": "Unknown",
-      "contactDetailsDesc": "Contact details",
       "referral": {
         "cameFrom": "Came from:",
         "ad": "Ad",
@@ -1083,38 +1071,14 @@
       "createdAt": "Created At",
       "customFields": "Custom Fields",
       "noCustomFields": "No custom fields defined. Create them in Settings.",
-      "manageFields": "Manage fields",
-      "enterCustomField": "Enter {name}...",
-      "activityTab": {
-        "title": "Activity History",
-        "noActivity": "No activity yet."
-      },
-      "notesTab": {
-        "title": "Internal Notes",
-        "placeholder": "Write a note...",
-        "save": "Add Note",
-        "noNotes": "No notes yet."
-      },
-      "dealsTab": {
-        "noDeals": "No deals yet"
-      },
-      "tagsTab": {
-        "clickTagDesc": "Click a tag to add or remove it from this contact.",
-        "noTagsAvailable": "No tags available. Create tags in Settings."
-      },
-      "sendTemplateBtn": "Send template",
-      "saveChangesBtn": "Save Changes",
-      "saveCustomFieldsBtn": "Save Custom Fields",
       "toastPhoneRequired": "Phone number is required",
       "toastPhoneNeedsCountryCode": "Include the country code — the number must start with + (e.g. +14155550123)",
       "toastUpdateFailed": "Failed to update contact",
       "toastUpdated": "Contact updated",
       "toastNotAuthenticated": "Not authenticated",
       "toastNoteAddFailed": "Failed to add note",
-      "toastNoteAdded": "Note added",
       "toastNoteDeleteFailed": "Failed to delete note",
       "toastNoteDeleted": "Note deleted",
-      "toastCustomFieldsSaved": "Custom fields saved",
       "toastCustomFieldsFailed": "Failed to save custom fields",
       "toastTemplateSent": "Template \"{name}\" sent",
       "toastTemplateFailed": "Failed to send template: {reason}",
@@ -1271,7 +1235,6 @@
     },
     "care": {
       "optedOut": "Opted out",
-      "getsOffers": "Gets offers",
       "optOut": "Stop offers",
       "optIn": "Allow offers again",
       "optOutConfirm": "Stop broadcasts and automatic messages to this contact? You can still chat with them.",
@@ -4607,18 +4570,30 @@
       "unsavedHint": "Unsaved changes"
     },
     "confirmSend": "This sends {event} to the company whose ad this lead came from. Continue?",
-    "historyToggle": "Stage history ({count})",
-    "historyRow": "{from} → {to} · {when}",
     "openStages": "Open stages",
     "closedStages": "Closed stages",
-    "allEvents": "All events of this lead",
-    "hideEvents": "Hide events",
     "triesAgain": "The CRM tries again by itself {when}.",
     "from": {
       "ctwa": "From a click-to-WhatsApp ad",
       "form": "From a Meta lead form",
       "web": "From a Meta ad, through the website",
       "google": "From a Google ad"
+    },
+    "row": "Stage",
+    "addAmount": "Add amount",
+    "saveValue": "Save",
+    "reason": "Reason: {reason}",
+    "askReason": "Why? (optional)",
+    "changeReason": "Change",
+    "sentTo": "Sent to {to}",
+    "daysLeft": "{days, plural, one {# day} other {# days}} left",
+    "daysToMark": "{days, plural, one {# day} other {# days}} left to mark this lead",
+    "reasons": {
+      "not_interested": "Not interested",
+      "wrong_number": "Wrong number",
+      "no_whatsapp": "No WhatsApp",
+      "too_expensive": "Too expensive",
+      "other": "Other"
     }
   },
   "Admin": {
@@ -4848,7 +4823,11 @@
       "optedOut": "This customer asked for no more marketing messages",
       "closed": "This lead is closed. Open it again first.",
       "past": "Pick a time that is still to come",
-      "failed": "The message could not be scheduled"
+      "failed": "The message could not be scheduled",
+      "task": "Follow up",
+      "remind": "Remind me",
+      "remindSaved": "Reminder set for {when}",
+      "remindFailed": "The reminder could not be saved"
     },
     "needsYou": {
       "title": "Needs you",
@@ -5058,7 +5037,6 @@
       "schedule": "Schedule follow-up",
       "byAi": "Set by AI",
       "byTeam": "Set by your team",
-      "byDrip": "Drip campaign",
       "needsYou": "Needs you",
       "theySaid": "They said \"{words}\". A message goes by itself.",
       "goesByItself": "Your message goes by itself.",
@@ -5069,7 +5047,11 @@
       "change": "Change",
       "setDate": "Set a date",
       "cancel": "Remove date",
-      "late": "Late"
+      "late": "Late",
+      "row": "Follow-up",
+      "how": "What should happen?",
+      "message": "Send a WhatsApp message",
+      "remind": "Remind me only"
     }
   },
   "Team": {
@@ -5244,7 +5226,6 @@
       }
     },
     "lead": {
-      "handledBy": "Handled by",
       "nobody": "Nobody yet",
       "waitsAdmin": "Waiting for an admin. Going to {name}.",
       "waitsPerson": "Waiting for {name} to accept.",
@@ -5278,11 +5259,12 @@
       "spanDays": "{days, plural, one {# day} other {# days}} {hours} h",
       "spanHours": "{hours} h {minutes} min",
       "spanMinutes": "{minutes} min",
-      "until": "Until {to}",
-      "beforeHistory": "Since before this history began",
-      "fromTo": "{from} to {to}",
       "since": "Since {from}",
-      "noReply": "No reply yet"
+      "noReply": "No reply yet",
+      "owner": "Owner",
+      "takeShort": "Take",
+      "giveShort": "Give",
+      "transferShort": "Transfer"
     },
     "note": {
       "late": "No reply in {minutes} min. This lead went to {to}",
@@ -5528,7 +5510,9 @@
       "back": "Came back another day",
       "not_now": "Said not now",
       "not_a_lead": "Wrong number, job seeker, spam or asked to stop"
-    }
+    },
+    "customerShort": "Customer",
+    "noneShort": "No score"
   },
   "Campaigns": {
     "title": "Campaigns",
@@ -6051,7 +6035,9 @@
       "changed": "Source changed",
       "failed": "The source could not be changed",
       "changedBy": "Checked by {who}, {when}",
-      "you": "you"
+      "you": "you",
+      "form": "Form: {name}",
+      "again": "Came again from"
     },
     "delete": {
       "title": "Delete lead",
@@ -6082,6 +6068,59 @@
       "name": "Name",
       "phone": "Phone",
       "landing": "Filled in a landing page"
+    }
+  },
+  "LeadPanel": {
+    "title": "Lead details",
+    "gone": "You can no longer see this lead.",
+    "more": "More",
+    "close": "Close",
+    "editDetails": "Edit details",
+    "trash": "Move to Trash",
+    "copy": "Copy number",
+    "addNumber": "+ Number",
+    "numbers": "{count, plural, one {# number} other {# numbers}}",
+    "noOffers": "No offers to this lead.",
+    "chat": "Chat",
+    "call": "Call",
+    "template": "Template",
+    "reply": "Reply",
+    "tag": "Tag",
+    "newTag": "New tag",
+    "add": "Add",
+    "allTagsOn": "This lead has every tag already.",
+    "noTags": "No tags yet.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saveChanges": "Save changes",
+    "notes": "Notes",
+    "writeNote": "Write a note",
+    "saveNote": "Save note",
+    "deleteNote": "Delete note",
+    "allNotes": "All {count}",
+    "less": "Show less",
+    "addedOn": "Added on {date}",
+    "deal": {
+      "won": "Won",
+      "lost": "Lost"
+    },
+    "sections": {
+      "source": "Source details",
+      "details": "Details",
+      "deals": "Deals",
+      "history": "History"
+    },
+    "history": {
+      "loading": "Loading…",
+      "stage": "Stage: {from} to {to}",
+      "had": "had it for {time}",
+      "ai": "Handled by the AI agent",
+      "owner": "Given to {name}",
+      "form": "Filled in the form {name}",
+      "aForm": "Filled in a form",
+      "click": "Clicked the ad {name}",
+      "aClick": "Clicked an ad",
+      "added": "Contact added"
     }
   }
 }

@@ -16,7 +16,7 @@ export function PhoneNumbers({ value, onChange }: { value: PhoneNumber[]; onChan
       <legend className="mb-1.5 text-xs font-medium text-muted-foreground">{t('title')}</legend>
       {value.map((number, i) => (
         <div key={i} className="space-y-1.5 rounded-lg border border-border p-2.5">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <Input
               type="tel"
               value={number.phone}
@@ -25,13 +25,20 @@ export function PhoneNumbers({ value, onChange }: { value: PhoneNumber[]; onChan
               onChange={(e) => onChange(value.map((n, at) => (at === i ? { ...n, phone: e.target.value } : n)))}
               className="h-8 min-w-0 flex-1 border-border bg-muted text-sm text-foreground"
             />
+            {several && (
+              <Button type="button" variant="ghost" size="icon" className="size-7" aria-label={t('remove', { number: i + 1 })} onClick={() => onChange(value.filter((_, at) => at !== i))}>
+                <X className="size-4" />
+              </Button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <select
               value={number.label ?? ''}
               aria-label={t('kind', { number: i + 1 })}
               onChange={(e) =>
                 onChange(value.map((n, at) => (at === i ? { ...n, label: (e.target.value || null) as PhoneNumber['label'] } : n)))
               }
-              className="h-8 rounded-lg border border-border bg-muted px-2 text-sm text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              className="h-8 rounded-lg border border-border bg-muted px-1 text-sm text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             >
               <option value="">{t('noLabel')}</option>
               {PHONE_LABELS.map((label) => (
@@ -39,18 +46,13 @@ export function PhoneNumbers({ value, onChange }: { value: PhoneNumber[]; onChan
               ))}
             </select>
             {several && (
-              <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={t('remove', { number: i + 1 })} onClick={() => onChange(value.filter((_, at) => at !== i))}>
-                <X className="size-4" />
-              </Button>
+              <label className="flex w-fit items-center gap-2 text-xs text-muted-foreground">
+                {/* Chosen moves to the top: the first number is the one in use. */}
+                <input type="radio" name="main-phone" className="accent-primary" checked={i === 0} onChange={() => onChange([number, ...value.filter((_, at) => at !== i)])} />
+                {t(i === 0 ? 'main' : 'makeMain')}
+              </label>
             )}
           </div>
-          {several && (
-            <label className="flex w-fit items-center gap-2 text-xs text-muted-foreground">
-              {/* Chosen moves to the top: the first number is the one in use. */}
-              <input type="radio" name="main-phone" className="accent-primary" checked={i === 0} onChange={() => onChange([number, ...value.filter((_, at) => at !== i)])} />
-              {t(i === 0 ? 'main' : 'makeMain')}
-            </label>
-          )}
         </div>
       ))}
       {value.length < MAX_PHONES && (

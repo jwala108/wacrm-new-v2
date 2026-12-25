@@ -666,7 +666,7 @@ function Contacts() {
       task: {
         content: (
           <TaskCell
-            dueAt={contact.next_task_at ?? null}
+            dueAt={chat.next_at ?? null}
             now={now}
             onAdd={canEdit ? () => setTaskFor(contact.id) : undefined}
           />

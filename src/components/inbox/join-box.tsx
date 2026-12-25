@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { UsersRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { ChannelIcon } from "@/components/inbox/row-icons";
+import { Act, PanelLine, PanelRow } from "@/components/leads/panel-parts";
 import { SideSheet } from "@/components/settings/meta-pages/parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,11 +30,17 @@ const openChatOf = async (contactId: string) => {
  * Instagram and Messenger tell no phone number, so one person can be two
  * contacts. Offers to join them, and to separate them again.
  */
-export function JoinBox({ contactId, className }: { contactId: string; className?: string }) {
+export function JoinBox({ contactId, version, finding, onFound }: {
+  contactId: string;
+  /** Load again when it changes. */
+  version: number;
+  /** Somebody looks for the other contact, from the menu of the panel. */
+  finding: boolean;
+  onFound: () => void;
+}) {
   const t = useTranslations("Inbox.join");
   const canEdit = useCan("send-messages");
   const [loaded, setLoaded] = useState<{ of: string; me: Person; joinId: string | null; same: Person | null } | null>(null);
-  const [finding, setFinding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [other, setOther] = useState<Person | null>(null);
 
@@ -53,14 +59,7 @@ export function JoinBox({ contactId, className }: { contactId: string; className
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
-    // A number written in the open chat brings the question up at once.
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`join-box:${contactId}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "contacts", filter: `id=eq.${contactId}` }, () => void load())
-      .subscribe();
-    return () => void supabase.removeChannel(channel);
-  }, [contactId, load]);
+  }, [load, version]);
 
   if (loaded?.of !== contactId || !canEdit) return null;
   const { me, joinId, same } = loaded;
@@ -77,30 +76,32 @@ export function JoinBox({ contactId, className }: { contactId: string; className
     await openChatOf(contactId);
   }
 
-  const onPages = Boolean(me.instagram_id || me.messenger_id);
-  if (!joinId && (!onPages || me.phone)) return null;
+  if (joinId) {
+    return (
+      <PanelRow label={t("samePerson")}>
+        <PanelLine>
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            {me.phone && <ChannelIcon channel="whatsapp" />}
+            {me.instagram_id && <ChannelIcon channel="instagram" />}
+            {me.messenger_id && <ChannelIcon channel="messenger" />}
+            {me.instagram_username && <span className="truncate text-muted-foreground">@{me.instagram_username}</span>}
+          </span>
+          <Act disabled={busy} onClick={() => void separate()}>{t("separate")}</Act>
+        </PanelLine>
+      </PanelRow>
+    );
+  }
+  if (!same && !finding && !other) return null;
   return (
-    <section className={className} aria-label={t(joinId ? "samePerson" : "find")}>
-      {joinId ? (
-        <>
-          <h4 className="px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("samePerson")}</h4>
-          <ul className="mt-2 space-y-1.5 px-1 text-sm">
-            {me.phone && <li className="flex items-center gap-2"><ChannelIcon channel="whatsapp" />{me.phone}</li>}
-            {me.instagram_id && <li className="flex items-center gap-2"><ChannelIcon channel="instagram" />{me.instagram_username ? `@${me.instagram_username}` : "Instagram"}</li>}
-            {me.messenger_id && <li className="flex items-center gap-2"><ChannelIcon channel="messenger" />Messenger</li>}
-          </ul>
-          <Button variant="outline" size="sm" className="mt-2" disabled={busy} onClick={() => void separate()}>{t("separate")}</Button>
-        </>
-      ) : same ? (
-        <div className="space-y-2 rounded-lg bg-muted px-3 py-2.5">
-          <p className="text-sm font-medium">{t("isThis", { name: same.name || same.phone })}</p>
+    <section aria-label={t("find")}>
+      {same && (
+        <div className="my-2 space-y-2 rounded-xl bg-muted px-3 py-2.5">
+          <p className="text-sm font-semibold">{t("isThis", { name: same.name || same.phone })}</p>
           <p className="text-xs text-muted-foreground">{t("isThisText", { phone: same.phone })}</p>
           <Button size="sm" onClick={() => setOther(same)}>{t("look")}</Button>
         </div>
-      ) : null}
-      {!joinId && (finding
-        ? <FindContact me={me} onPick={setOther} />
-        : <button type="button" onClick={() => setFinding(true)} className="mt-2 flex items-center gap-1.5 px-1 text-xs font-medium text-primary hover:underline"><UsersRound className="size-3" />{t("find")}</button>)}
+      )}
+      {finding && <FindContact me={me} onPick={(person) => { setOther(person); onFound(); }} />}
       {other && <JoinSheet me={me} other={other} onClose={() => setOther(null)} />}
     </section>
   );

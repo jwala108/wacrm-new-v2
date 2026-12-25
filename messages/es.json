@@ -40,7 +40,9 @@
     "admin": "Admin",
     "tasks": "Tareas",
     "ads": "Anuncios",
-    "campaigns": "Campañas"
+    "campaigns": "Campañas",
+    "openMenu": "Abrir menú",
+    "narrowMenu": "Mostrar solo iconos"
   },
   "Header": {
     "dashboard": "Panel",
@@ -767,18 +769,12 @@
       "networkError": "error de red"
     },
     "sidebar": {
-      "contactInfo": "Información del contacto",
       "tags": "Etiquetas",
       "notes": "Notas",
       "deals": "Negocios",
       "noTags": "Sin etiquetas",
-      "addTags": "Añadir etiquetas",
-      "availableTags": "Etiquetas disponibles",
-      "noAvailableTags": "Aún no se han creado etiquetas.",
       "removeTag": "Quitar {tag}",
-      "tagUpdateFailed": "No se pudieron actualizar las etiquetas del contacto.",
-      "noDeals": "Sin negocios",
-      "addNotePlaceholder": "Agregar una nota..."
+      "tagUpdateFailed": "No se pudieron actualizar las etiquetas del contacto."
     },
     "aiBanner": {
       "pausedTitle": "El asistente de IA está en pausa aquí",
@@ -841,7 +837,13 @@
       "failed": "No se pudo guardar la llamada",
       "loadFailed": "No se pudo cargar el calendario",
       "remind": "Recordarme que llame",
-      "sendMessage": "Enviar un mensaje de WhatsApp"
+      "sendMessage": "Enviar un mensaje de WhatsApp",
+      "undo": "Deshacer",
+      "againOn": "Recordatorio para volver a llamar: {when}",
+      "noteWrong": "Llamada: número equivocado",
+      "noteNotInterested": "Llamada: sin interés",
+      "closedNow": "Lead movido a {stage}",
+      "nothing": "Nada más"
     },
     "block": {
       "more": "Opciones del chat",
@@ -948,7 +950,7 @@
         "last": "Último",
         "event": "Evento",
         "owner": "Responsable",
-        "task": "Tarea"
+        "task": "Seguimiento"
       },
       "loading": "Cargando contactos...",
       "noContactsMatch": "Ningún contacto coincide con tus filtros.",
@@ -1049,26 +1051,12 @@
       "sourceLabel": "Origen del lead"
     },
     "detailView": {
-      "tabs": {
-        "details": "Detalles",
-        "activity": "Actividad",
-        "notes": "Notas",
-        "custom": "Campos personalizados",
-        "deals": "Negocios",
-        "tags": "Etiquetas",
-        "noTags": "Sin etiquetas",
-        "noDeals": "Sin negocios",
-        "addNotePlaceholder": "Agregar una nota...",
-        "more": "Más"
-      },
       "actions": {
         "edit": "Editar",
         "message": "Mensaje",
         "delete": "Eliminar"
       },
-      "contactInfo": "Información del contacto",
       "unnamed": "Desconocido",
-      "contactDetailsDesc": "Datos del contacto",
       "referral": {
         "cameFrom": "Llegó desde:",
         "ad": "Anuncio",
@@ -1083,38 +1071,14 @@
       "createdAt": "Fecha de creación",
       "customFields": "Campos personalizados",
       "noCustomFields": "No hay campos personalizados definidos. Créalos en Configuración.",
-      "manageFields": "Administrar campos",
-      "enterCustomField": "Ingresa {name}...",
-      "activityTab": {
-        "title": "Historial de actividad",
-        "noActivity": "Aún no hay actividad."
-      },
-      "notesTab": {
-        "title": "Notas internas",
-        "placeholder": "Escribe una nota...",
-        "save": "Agregar nota",
-        "noNotes": "Aún no hay notas."
-      },
-      "dealsTab": {
-        "noDeals": "Aún no hay negocios"
-      },
-      "tagsTab": {
-        "clickTagDesc": "Haz clic en una etiqueta para agregarla o quitarla de este contacto.",
-        "noTagsAvailable": "No hay etiquetas disponibles. Crea etiquetas en Configuración."
-      },
-      "sendTemplateBtn": "Enviar plantilla",
-      "saveChangesBtn": "Guardar cambios",
-      "saveCustomFieldsBtn": "Guardar campos personalizados",
       "toastPhoneRequired": "El número de teléfono es obligatorio",
       "toastPhoneNeedsCountryCode": "Incluye el código de país — el número debe empezar con + (p. ej. +5215512345678)",
       "toastUpdateFailed": "Error al actualizar el contacto",
       "toastUpdated": "Contacto actualizado",
       "toastNotAuthenticated": "No autenticado",
       "toastNoteAddFailed": "Error al agregar la nota",
-      "toastNoteAdded": "Nota agregada",
       "toastNoteDeleteFailed": "Error al eliminar la nota",
       "toastNoteDeleted": "Nota eliminada",
-      "toastCustomFieldsSaved": "Campos personalizados guardados",
       "toastCustomFieldsFailed": "Error al guardar los campos personalizados",
       "toastTemplateSent": "Plantilla \"{name}\" enviada",
       "toastTemplateFailed": "Error al enviar la plantilla: {reason}",
@@ -1271,7 +1235,6 @@
     },
     "care": {
       "optedOut": "No quiere ofertas",
-      "getsOffers": "Recibe ofertas",
       "optOut": "Dejar de enviar ofertas",
       "optIn": "Volver a permitir ofertas",
       "optOutConfirm": "¿Dejar de enviar difusiones y mensajes automáticos a este contacto? Podrás seguir chateando.",
@@ -4607,18 +4570,30 @@
       "unsavedHint": "Cambios sin guardar"
     },
     "confirmSend": "Esto envía {event} a la empresa del anuncio de este lead. ¿Continuar?",
-    "historyToggle": "Historial de etapas ({count})",
-    "historyRow": "{from} → {to} · {when}",
     "openStages": "Etapas abiertas",
     "closedStages": "Etapas cerradas",
-    "allEvents": "Todos los eventos de este lead",
-    "hideEvents": "Ocultar eventos",
     "triesAgain": "El CRM lo intenta de nuevo solo {when}.",
     "from": {
       "ctwa": "Viene de un anuncio de clic a WhatsApp",
       "form": "Viene de un formulario de Meta",
       "web": "Viene de un anuncio de Meta, por la web",
       "google": "Viene de un anuncio de Google"
+    },
+    "row": "Etapa",
+    "addAmount": "Añadir importe",
+    "saveValue": "Guardar",
+    "reason": "Motivo: {reason}",
+    "askReason": "¿Por qué? (opcional)",
+    "changeReason": "Cambiar",
+    "sentTo": "Enviado a {to}",
+    "daysLeft": "{days, plural, one {queda # día} other {quedan # días}}",
+    "daysToMark": "{days, plural, one {Queda # día} other {Quedan # días}} para marcar este lead",
+    "reasons": {
+      "not_interested": "Sin interés",
+      "wrong_number": "Número equivocado",
+      "no_whatsapp": "Sin WhatsApp",
+      "too_expensive": "Demasiado caro",
+      "other": "Otro"
     }
   },
   "Admin": {
@@ -4848,7 +4823,11 @@
       "optedOut": "Este cliente pidió no recibir más mensajes de marketing",
       "closed": "Este lead está cerrado. Ábrelo primero.",
       "past": "Elige una hora futura",
-      "failed": "No se pudo programar el mensaje"
+      "failed": "No se pudo programar el mensaje",
+      "task": "Dar seguimiento",
+      "remind": "Recordármelo",
+      "remindSaved": "Recordatorio para {when}",
+      "remindFailed": "No se pudo guardar el recordatorio"
     },
     "needsYou": {
       "title": "Te necesitan",
@@ -5058,7 +5037,6 @@
       "schedule": "Programar seguimiento",
       "byAi": "Puesto por la IA",
       "byTeam": "Puesto por tu equipo",
-      "byDrip": "Campaña de goteo",
       "needsYou": "Te necesitan",
       "theySaid": "Dijo \"{words}\". El mensaje sale solo.",
       "goesByItself": "Tu mensaje sale solo.",
@@ -5069,7 +5047,11 @@
       "change": "Cambiar",
       "setDate": "Poner fecha",
       "cancel": "Quitar fecha",
-      "late": "Atrasado"
+      "late": "Atrasado",
+      "row": "Seguimiento",
+      "how": "¿Qué debe pasar?",
+      "message": "Enviar un mensaje de WhatsApp",
+      "remind": "Solo recordármelo"
     }
   },
   "Team": {
@@ -5244,7 +5226,6 @@
       }
     },
     "lead": {
-      "handledBy": "A cargo de",
       "nobody": "Nadie todavía",
       "waitsAdmin": "Espera a un administrador. Pasa a {name}.",
       "waitsPerson": "Esperando a que {name} acepte.",
@@ -5278,11 +5259,12 @@
       "spanDays": "{days, plural, one {# día} other {# días}} {hours} h",
       "spanHours": "{hours} h {minutes} min",
       "spanMinutes": "{minutes} min",
-      "until": "Hasta {to}",
-      "beforeHistory": "Desde antes de este historial",
-      "fromTo": "{from} a {to}",
       "since": "Desde {from}",
-      "noReply": "Sin respuesta"
+      "noReply": "Sin respuesta",
+      "owner": "A cargo",
+      "takeShort": "Tomar",
+      "giveShort": "Dar",
+      "transferShort": "Pasar"
     },
     "note": {
       "late": "Sin respuesta en {minutes} min. El lead pasó a {to}",
@@ -5528,7 +5510,9 @@
       "back": "Volvió otro día",
       "not_now": "Dijo que ahora no",
       "not_a_lead": "Número equivocado, busca empleo, spam o pidió parar"
-    }
+    },
+    "customerShort": "Cliente",
+    "noneShort": "Sin puntos"
   },
   "Campaigns": {
     "title": "Campañas",
@@ -6051,7 +6035,9 @@
       "changed": "Origen cambiado",
       "failed": "No se pudo cambiar el origen",
       "changedBy": "Revisado por {who}, {when}",
-      "you": "ti"
+      "you": "ti",
+      "form": "Formulario: {name}",
+      "again": "Volvió desde"
     },
     "delete": {
       "title": "Eliminar lead",
@@ -6082,6 +6068,59 @@
       "name": "Nombre",
       "phone": "Teléfono",
       "landing": "Rellenó una página de destino"
+    }
+  },
+  "LeadPanel": {
+    "title": "Datos del lead",
+    "gone": "Ya no puedes ver este lead.",
+    "more": "Más",
+    "close": "Cerrar",
+    "editDetails": "Editar datos",
+    "trash": "Mover a la papelera",
+    "copy": "Copiar número",
+    "addNumber": "+ Número",
+    "numbers": "{count, plural, one {# número} other {# números}}",
+    "noOffers": "Sin ofertas para este lead.",
+    "chat": "Chat",
+    "call": "Llamar",
+    "template": "Plantilla",
+    "reply": "Responder",
+    "tag": "Etiqueta",
+    "newTag": "Nueva etiqueta",
+    "add": "Añadir",
+    "allTagsOn": "Este lead ya tiene todas las etiquetas.",
+    "noTags": "Aún no hay etiquetas.",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "saveChanges": "Guardar cambios",
+    "notes": "Notas",
+    "writeNote": "Escribe una nota",
+    "saveNote": "Guardar nota",
+    "deleteNote": "Eliminar nota",
+    "allNotes": "Todas ({count})",
+    "less": "Ver menos",
+    "addedOn": "Añadido el {date}",
+    "deal": {
+      "won": "Ganado",
+      "lost": "Perdido"
+    },
+    "sections": {
+      "source": "Detalles del origen",
+      "details": "Datos",
+      "deals": "Negocios",
+      "history": "Historial"
+    },
+    "history": {
+      "loading": "Cargando…",
+      "stage": "Etapa: de {from} a {to}",
+      "had": "lo tuvo {time}",
+      "ai": "Lo atendió el agente de IA",
+      "owner": "Asignado a {name}",
+      "form": "Rellenó el formulario {name}",
+      "aForm": "Rellenó un formulario",
+      "click": "Hizo clic en el anuncio {name}",
+      "aClick": "Hizo clic en un anuncio",
+      "added": "Contacto añadido"
     }
   }
 }

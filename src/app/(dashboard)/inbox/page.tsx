@@ -17,7 +17,7 @@ import { ConversationList } from "@/components/inbox/conversation-list";
 import { parseInboxFilter } from "@/lib/inbox/inbox-filters";
 import { rowStatus } from "@/lib/inbox/row-status";
 import { MessageThread } from "@/components/inbox/message-thread";
-import { ContactSidebar } from "@/components/inbox/contact-sidebar";
+import { LeadPanel } from "@/components/leads/lead-panel";
 import { NewConversationDialog } from "@/components/inbox/new-conversation-dialog";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
@@ -52,6 +52,7 @@ export default function InboxPage() {
 
 function InboxPageInner() {
   const t = useTranslations("Inbox.page");
+  const tThread = useTranslations("Inbox.messageThread");
   const router = useRouter();
   const searchParams = useSearchParams();
   /**
@@ -431,6 +432,11 @@ function InboxPageInner() {
    * so it goes through the existing dedupe & refetch plumbing — no
    * separate code path to keep in sync.
    */
+  // A name, a number or a date changed in the lead panel.
+  const handleLeadUpdated = useCallback(() => {
+    setResyncToken((n) => n + 1);
+  }, []);
+
   const handleManualRefresh = useCallback(() => {
     setResyncToken((n) => n + 1);
   }, []);
@@ -716,7 +722,7 @@ function InboxPageInner() {
             `min-w-0` is load-bearing: without it, a single wide piece
             of content inside the thread (long quote preview, very
             long URL in a message body) forces the flex child past
-            its share and pushes the contact-sidebar panel off-screen
+            its share and pushes the lead panel off-screen
             on the right. Issue #165. */}
         <div
           className={cn(
@@ -760,21 +766,31 @@ function InboxPageInner() {
             Below `lg` it isn't rendered at all (`panelFits`), so the
             toggle — which is itself desktop-only — never affects it. */}
         {contactPanelOpen && panelFits && (
-          <div className="hidden lg:block">
-            <ContactSidebar contact={activeContact} resyncToken={callsSaved} />
+          <div className="hidden w-70 shrink-0 border-l border-border bg-card lg:block xl:w-[350px]">
+            {activeContact ? (
+              <LeadPanel key={activeContact.id} contactId={activeContact.id} inChat resyncToken={callsSaved} onUpdated={handleLeadUpdated} />
+            ) : (
+              <p className="flex h-full items-center justify-center text-sm text-muted-foreground">{tThread("selectConversation")}</p>
+            )}
           </div>
         )}
       </div>
 
       {!panelFits && (
         <Sheet open={leadOpen && hasActiveConv} onOpenChange={setLeadOpen}>
-          <SheetContent side="bottom" className="gap-0 overflow-hidden rounded-t-2xl data-[side=bottom]:h-[88dvh]">
-            <SheetTitle className="border-b border-border px-4 py-4">{t("leadDetails")}</SheetTitle>
-            <ContactSidebar
-              contact={activeContact}
-              resyncToken={callsSaved}
-              className="h-auto min-h-0 w-full flex-1 border-l-0"
-            />
+          <SheetContent side="bottom" showCloseButton={false} className="gap-0 overflow-hidden rounded-t-2xl bg-card data-[side=bottom]:h-[88dvh]">
+            <SheetTitle className="sr-only">{t("leadDetails")}</SheetTitle>
+            {activeContact && (
+              <LeadPanel
+                key={activeContact.id}
+                contactId={activeContact.id}
+                inChat
+                resyncToken={callsSaved}
+                onUpdated={handleLeadUpdated}
+                onClose={() => setLeadOpen(false)}
+                className="min-h-0 flex-1"
+              />
+            )}
           </SheetContent>
         </Sheet>
       )}

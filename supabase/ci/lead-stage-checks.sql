@@ -350,4 +350,25 @@ END;
 $$;
 RESET ROLE;
 
+-- Migration 140: why a lead was closed goes when it changes stage again.
+DO $$
+DECLARE
+  v_a UUID := current_setting('ci.account')::uuid;
+  v_lead CONSTANT UUID := 'c7200000-0000-4000-8000-0000000000e2';
+  v_lost UUID;
+  c contacts;
+BEGIN
+  SELECT id INTO v_lost FROM lead_stages WHERE account_id = v_a AND kind = 'closed' AND NOT is_default LIMIT 1;
+  UPDATE contacts SET lead_stage_id = v_lost, closed_reason = 'too_expensive' WHERE id = v_lead RETURNING * INTO c;
+  IF c.closed_reason IS DISTINCT FROM 'too_expensive' THEN
+    RAISE EXCEPTION 'the reason given with the stage was lost';
+  END IF;
+  UPDATE contacts SET lead_stage_id = (SELECT id FROM lead_stages WHERE account_id = v_a AND is_default)
+  WHERE id = v_lead RETURNING * INTO c;
+  IF c.closed_reason IS NOT NULL THEN
+    RAISE EXCEPTION 'an open lead kept its reason for closing';
+  END IF;
+END;
+$$;
+
 ROLLBACK;
