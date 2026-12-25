@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Message } from "@/types";
-import { commentToAnswer, hoursLeft } from "./channel-reply";
+import { answerUntil, commentToAnswer, hoursLeft } from "./channel-reply";
 
 const now = Date.parse("2026-12-25T12:00:00Z");
 const message = (hoursAgo: number, extra: Partial<Message> = {}) =>
@@ -14,6 +14,14 @@ describe("hoursLeft", () => {
     expect(hoursLeft([message(30)], "whatsapp", now)).toBe(0);
     expect(hoursLeft([message(30), message(1, comment)], "instagram", now)).toBe(138);
     expect(hoursLeft([message(1, comment)], "instagram", now)).toBeNull();
+  });
+});
+
+describe("answerUntil", () => {
+  it("is a week after their last message, never on WhatsApp or when it is over", () => {
+    expect(answerUntil([message(30), message(1, comment)], "instagram", now)?.toISOString()).toBe("2026-12-31T06:00:00.000Z");
+    expect(answerUntil([message(1)], "whatsapp", now)).toBeNull();
+    expect(answerUntil([message(200)], "messenger", now)).toBeNull();
   });
 });
 

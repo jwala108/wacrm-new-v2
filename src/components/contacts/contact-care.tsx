@@ -128,7 +128,7 @@ export function ContactCare({
       </div>
 
       {/* Offers go out on WhatsApp only. */}
-      {row && (row.phone || row.wa_user_id) && (
+      {row && (row.phone || row.wa_user_id || optedOut) && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
           {optedOut ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 font-medium text-destructive">

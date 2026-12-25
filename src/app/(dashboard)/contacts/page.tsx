@@ -69,7 +69,7 @@ import {
 import { ColumnChooser, useColumns } from '@/components/contacts/contact-columns';
 import type { Column } from '@/lib/contacts/columns';
 import { EventTick, type TickEvent } from '@/components/contacts/event-tick';
-import { FilterButton, FilterChips, QuickViews, type ViewCounts } from '@/components/contacts/lead-filters-bar';
+import { FilterButton, FilterChips, QuickViews, useFormFilters, type ViewCounts } from '@/components/contacts/lead-filters-bar';
 import { latestEventByContact } from '@/lib/capi/status-label';
 import { stuckFor, type ContactChat } from '@/lib/contacts/contact-list';
 import { addedRange } from '@/lib/contacts/added-range';
@@ -156,6 +156,7 @@ function Contacts() {
   const [totalCount, setTotalCount] = useState(0);
   const [viewCounts, setViewCounts] = useState<ViewCounts>({});
   const [leadFilters, setLeadFilters] = useState<LeadFilters>(EMPTY_LEAD_FILTERS);
+  const formFilters = useFormFilters();
   const [sort, setSort] = useState<Sort>({ by: 'added', desc: true });
   const columns = useColumns();
   const shownColumns = columns.order.filter((c) => !columns.hidden.includes(c));
@@ -541,7 +542,7 @@ function Contacts() {
     setPage(0);
   }
 
-  const filterProps = { filters: leadFilters, stages: leadStages, tags, members, onChange: applyLeadFilters };
+  const filterProps = { filters: leadFilters, stages: leadStages, tags, members, from: formFilters, onChange: applyLeadFilters };
 
   /** The heading of a column; one that can be sorted is a button. */
   function head(column: Column) {

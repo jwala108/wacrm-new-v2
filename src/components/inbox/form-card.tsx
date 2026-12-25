@@ -4,17 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ClipboardList, Lock } from "lucide-react";
 
-import { Answers, type FormLead } from "@/components/contacts/form-answers";
+import { Answers, loadFormLeads, type FormLead } from "@/components/contacts/form-answers";
 import { GoogleIcon, MetaIcon } from "@/components/inbox/row-icons";
 import { placeNotes } from "@/lib/leads/notes";
-import { createClient } from "@/lib/supabase/client";
 import type { Contact, Message } from "@/types";
 
 interface Form extends FormLead {
   at: string;
-  source: string;
-  /** 'landing' for our own pages. */
-  page_id: string;
 }
 
 /** The forms this lead filled in, placed among the messages. */
@@ -23,11 +19,9 @@ export function useLeadForms(contactId: string | undefined, newest: string | nul
   useEffect(() => {
     if (!contactId) return;
     let cancelled = false;
-    void createClient().from("form_leads").select("id, form_name, answers, at:lead_at, lead_at, web, source, page_id")
-      .eq("contact_id", contactId).order("lead_at", { ascending: false }).limit(20)
-      .then(({ data }) => {
-        if (!cancelled && data) setLoaded({ contactId, forms: (data as unknown as Form[]).reverse() });
-      });
+    void loadFormLeads(contactId, 20).then((forms) => {
+      if (!cancelled && forms) setLoaded({ contactId, forms: forms.map((form) => ({ ...form, at: form.lead_at })).reverse() });
+    });
     return () => {
       cancelled = true;
     };
@@ -64,7 +58,7 @@ export function FormCard({ form, contact }: { form: Form; contact: Contact | nul
           </p>
         </div>
         <div className="p-3 pt-1.5">
-          <Answers lead={{ answers, web: form.web }} />
+          <Answers lead={{ ...form, answers }} />
         </div>
         <p className="flex items-center gap-1.5 border-t border-border px-3 py-2 text-xs text-muted-foreground">
           <Lock className="size-3" />

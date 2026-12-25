@@ -31,8 +31,8 @@ export interface ExistingContact {
 }
 
 /**
- * Find an existing contact in `accountId` whose phone matches `phone`,
- * or null.
+ * Find an existing contact in `accountId` with the number `phone`, as its
+ * main number or an extra one, or null.
  */
 export async function findExistingContact(
   db: SupabaseClient,
@@ -49,8 +49,16 @@ export async function findExistingContact(
     .in("phone_normalized", phoneVariants(normalized));
 
   if (error || !data) return null;
+  const main = pickBestPhoneMatch(data as ExistingContact[], phone);
+  if (main) return main;
 
-  return pickBestPhoneMatch(data as ExistingContact[], phone);
+  // One of the extra numbers of a contact (migration 134).
+  const { data: extra } = await db
+    .from("contact_phones")
+    .select("phone, contact:contacts(*)")
+    .eq("account_id", accountId)
+    .in("phone_normalized", phoneVariants(normalized));
+  return pickBestPhoneMatch((extra ?? []) as unknown as { phone: string; contact: ExistingContact | null }[], phone)?.contact ?? null;
 }
 
 /**

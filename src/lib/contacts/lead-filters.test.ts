@@ -77,3 +77,17 @@ describe('lead filters', () => {
     expect(nextSort(first, 'last')).toEqual({ by: 'last', desc: true });
   });
 });
+
+describe('filters by lead form', () => {
+  it('asks the database for the form and a custom field, taking % and _ as they are', () => {
+    const f = { ...EMPTY_LEAD_FILTERS, formId: '7001', platform: 'ig' as const, field: { id: 'x', value: '50%_a' } }
+    expect(filterRpcArgs(f, '', 'me').p_form).toEqual({ form_id: '7001', platform: 'ig', field_id: 'x', value: '50\\%\\_a' })
+    expect(filterRpcArgs(EMPTY_LEAD_FILTERS, '', 'me').p_form).toBeNull()
+  })
+
+  it('keeps them in a saved view', () => {
+    const f = { ...EMPTY_LEAD_FILTERS, formId: '7001', campaignId: '8001', field: { id: '11111111-1111-1111-1111-111111111111', value: 'Pune' } }
+    expect(filtersFromJson(filtersToJson(f))).toEqual(f)
+    expect(filtersFromJson({ form_id: "x' OR", platform: 'tv', field: { id: 'no' } })).toEqual(EMPTY_LEAD_FILTERS)
+  })
+})

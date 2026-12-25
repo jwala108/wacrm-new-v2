@@ -17,6 +17,9 @@ describe('leadPhone', () => {
     expect(leadPhone('9876543210', null)).toBeNull()
     expect(leadPhone('call me', '91')).toBeNull()
     expect(leadPhone('+12', '91')).toBeNull()
+    // A digit is missing.
+    expect(leadPhone('98765 5550', '91')).toBeNull()
+    expect(leadPhone('+91 98765 5550', '91')).toBeNull()
   })
 })
 
@@ -34,7 +37,7 @@ describe('readLead', () => {
 
   it('takes the usual fields and keeps every answer', () => {
     expect(readLead(lead({ first_name: 'Asha', last_name: 'Rao', phone_number: '+919876543210', budget: '50k', note: '' }), '91')).toEqual({
-      phone: '919876543210', name: 'Asha Rao', email: null, company: null,
+      phone: '919876543210', typed_phone: '+919876543210', name: 'Asha Rao', email: null, company: null,
       answers: [
         { name: 'first_name', value: 'Asha' }, { name: 'last_name', value: 'Rao' },
         { name: 'phone_number', value: '+919876543210' }, { name: 'budget', value: '50k' },

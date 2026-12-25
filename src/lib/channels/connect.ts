@@ -1,34 +1,31 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { pageToken, type MetaPage } from '@/lib/meta-pages/pages'
+import { pageToken, reasonOf, type MetaPage } from '@/lib/meta-pages/pages'
 import { decrypt } from '@/lib/whatsapp/encryption'
-import { inspectAppSecretAndToken, MetaApiError, subscribeAppWebhook } from '@/lib/whatsapp/meta-api'
+import { inspectAppSecretAndToken, subscribeAppWebhook } from '@/lib/whatsapp/meta-api'
 import { metaCall } from '@/lib/whatsapp/phone-tools'
 import { parseAppSecrets } from '@/lib/whatsapp/webhook-signature'
 
-type Wanted = Pick<MetaPage, 'messages_on' | 'comments_on' | 'leads_on'>
+/** The parts of the connection that can work, or not, on their own. */
+export type Part = 'page' | 'instagram' | 'leads' | 'access' | 'messages' | 'comments' | 'token'
 
-/** What the token must be allowed to do for what is switched on. */
-export function neededPermissions({ messages_on, comments_on }: Wanted, hasInstagram: boolean): string[] {
-  const needed = ['pages_manage_metadata']
-  if (messages_on) needed.push('pages_messaging')
-  if (comments_on) needed.push('pages_read_user_content', 'pages_manage_engagement')
-  if (hasInstagram) {
-    needed.push('instagram_basic')
-    if (messages_on) needed.push('instagram_manage_messages')
-    if (comments_on) needed.push('instagram_manage_comments')
+/** What the token must be allowed to do for each part. */
+export function neededPermissions(part: Part, hasInstagram: boolean): string[] {
+  switch (part) {
+    case 'leads': return ['leads_retrieval', 'pages_manage_metadata']
+    case 'messages': return ['pages_manage_metadata', 'pages_messaging', ...(hasInstagram ? ['instagram_basic', 'instagram_manage_messages'] : [])]
+    case 'comments': return ['pages_manage_metadata', 'pages_read_user_content', 'pages_manage_engagement', ...(hasInstagram ? ['instagram_basic', 'instagram_manage_comments'] : [])]
+    default: return []
   }
-  return needed
 }
 
-/** The Page sends its events only to apps that ask for them. */
-function pageFields({ messages_on, comments_on, leads_on }: Wanted): string[] {
-  return [
-    ...(messages_on ? ['messages', 'messaging_postbacks', 'message_echoes'] : []),
-    ...(comments_on ? ['feed'] : []),
-    ...(leads_on ? ['leadgen'] : []),
-  ]
+/** What Meta is asked to send for each part. */
+const PAGE_FIELDS = {
+  leads: ['leadgen'],
+  messages: ['messages', 'messaging_postbacks', 'message_echoes', 'message_deliveries', 'message_reads'],
+  comments: ['feed'],
 }
+const INSTAGRAM_FIELDS = { messages: ['messages', 'messaging_postbacks', 'messaging_seen'], comments: ['comments'] }
 
 interface App { id: string; secret: string; verifyToken: string | null }
 
@@ -50,61 +47,118 @@ async function appOf(db: SupabaseClient, accountId: string, token: string): Prom
 
 interface Subscription { object: string; callback_url: string; fields?: { name: string }[] }
 
-/** Tells the app where to send Page and Instagram events. Another address is never replaced. */
-async function pointAppHere(app: App, callbackUrl: string, wanted: Record<string, string[]>): Promise<void> {
+/** Tells the app where to send Page or Instagram events. Another address is never replaced. */
+async function pointAppHere(app: App, callbackUrl: string, object: 'page' | 'instagram', fields: string[]): Promise<void> {
   const { data } = await metaCall(`${app.id}|${app.secret}`, `${app.id}/subscriptions`) as { data?: Subscription[] }
-  for (const [object, fields] of Object.entries(wanted)) {
-    const now = data?.find((s) => s.object === object)
-    if (now && new URL(now.callback_url).host !== new URL(callbackUrl).host) {
-      throw new Error(`Your Meta app already sends its ${object} events to ${now.callback_url}. In the app's Webhooks page, change that address to ${callbackUrl}`)
-    }
-    const had = now?.fields?.map((f) => f.name) ?? []
-    if (now && fields.every((field) => had.includes(field))) continue
-    if (!app.verifyToken) throw new Error('The webhook verify token is missing. Save one in Settings > WhatsApp first.')
-    await subscribeAppWebhook({
-      appId: app.id, appSecret: app.secret, callbackUrl, verifyToken: app.verifyToken,
-      object, fields: [...new Set([...had, ...fields])],
-    })
+  const now = data?.find((s) => s.object === object)
+  if (now && new URL(now.callback_url).host !== new URL(callbackUrl).host) {
+    throw new Error(`Your Meta app already sends its ${object} events to ${now.callback_url}. In the app's Webhooks page, change that address to ${callbackUrl}`)
   }
+  const had = now?.fields?.map((f) => f.name) ?? []
+  if (now && fields.every((field) => had.includes(field))) return
+  if (!app.verifyToken) throw new Error('The webhook verify token is missing. Save one in Settings > WhatsApp first.')
+  await subscribeAppWebhook({
+    appId: app.id, appSecret: app.secret, callbackUrl, verifyToken: app.verifyToken,
+    object, fields: [...new Set([...had, ...fields])],
+  })
 }
 
-export interface Connected { instagram_id: string | null; instagram_username: string | null; messages_problem: string | null }
+export interface PartState {
+  part: Part
+  ok: boolean
+  /** Permissions the token lacks. */
+  missing: string[]
+  /** In Meta's words, when it is something else. */
+  reason: string | null
+}
 
-/** Asks Meta to send what is switched on. Says what is missing instead of failing. */
+export interface Connection {
+  parts: PartState[]
+  /** What to save on the Page. */
+  values: Pick<MetaPage, 'instagram_id' | 'instagram_username' | 'instant_problem' | 'messages_problem' | 'comments_problem' | 'connected_at'>
+}
+
+/** Checks each part, and asks Meta to send what is switched on and allowed. One that fails does not stop the others. */
 export async function connectPage(
   db: SupabaseClient,
   page: MetaPage,
   token: string,
   callbackUrl: string,
-): Promise<Connected> {
-  let instagram: { id?: string; username?: string } = {
-    id: page.instagram_id ?? undefined, username: page.instagram_username ?? undefined,
+): Promise<Connection> {
+  const parts = new Map<Part, PartState>()
+  const set = (part: Part, reason: string | null, missing: string[] = []) =>
+    parts.set(part, { part, ok: !reason && !missing.length, missing, reason })
+  const values: Connection['values'] = {
+    instagram_id: page.instagram_id, instagram_username: page.instagram_username,
+    instant_problem: null, messages_problem: null, comments_problem: null, connected_at: new Date().toISOString(),
   }
-  let problem: string | null = null
+  const wanted = {
+    leads: page.leads_on,
+    messages: page.messages_on || page.instagram_on,
+    comments: page.comments_on,
+  }
+  const kinds = ['leads', 'messages', 'comments'] as const
+
   try {
     const own = await pageToken(token, page.page_id)
-    const found = await metaCall(own, `${page.page_id}?fields=instagram_business_account{id,username}`)
-    instagram = (found.instagram_business_account as typeof instagram | undefined) ?? {}
+    set('page', null)
+    try {
+      const found = await metaCall(own, `${page.page_id}?fields=instagram_business_account{id,username}`)
+      const instagram = found.instagram_business_account as { id?: string; username?: string } | undefined
+      values.instagram_id = instagram?.id ?? null
+      values.instagram_username = instagram?.username ?? null
+      set('instagram', instagram?.id ? null : 'none')
+    } catch (err) {
+      set('instagram', reasonOf(err))
+    }
+    const hasInstagram = Boolean(values.instagram_id)
+    await metaCall(own, `${page.page_id}/leadgen_forms?fields=id,leads.limit(1){id}&limit=1`)
+      .then(() => set('access', null), (err) => set('access', reasonOf(err)))
 
     const app = await appOf(db, page.account_id, token)
     if (!app) throw new Error('The secret of your Meta app is missing or belongs to another app. Add it in Settings > WhatsApp.')
-    const { data } = await metaCall(`${app.id}|${app.secret}`, `debug_token?input_token=${encodeURIComponent(token)}`) as { data?: { scopes?: string[] } }
-    const missing = neededPermissions(page, Boolean(instagram.id)).filter((p) => !data?.scopes?.includes(p))
-    if (missing.length) throw new Error(`The CRM's Meta token is not allowed to do this yet. Add: ${missing.join(', ')}`)
+    const { data } = await metaCall(`${app.id}|${app.secret}`, `debug_token?input_token=${encodeURIComponent(token)}`) as { data?: { scopes?: string[]; expires_at?: number } }
+    set('token', data?.expires_at ? new Date(data.expires_at * 1000).toISOString() : null)
+    for (const kind of kinds) {
+      // Messenger alone asks for nothing of Instagram.
+      const instagramToo = hasInstagram && !(kind === 'messages' && page.messages_on && !page.instagram_on)
+      set(kind, null, neededPermissions(kind, instagramToo).filter((p) => !data?.scopes?.includes(p)))
+    }
 
-    const now = await metaCall(own, `${page.page_id}/subscribed_apps`) as { data?: { id: string; subscribed_fields?: string[] }[] }
-    const had = now.data?.find((a) => a.id === app.id)?.subscribed_fields ?? []
-    const fields = pageFields(page)
-    await metaCall(own, `${page.page_id}/subscribed_apps`, 'POST', { subscribed_fields: [...new Set([...had, ...fields])].join(',') })
-    await pointAppHere(app, callbackUrl, {
-      page: fields,
-      ...(instagram.id ? {
-        instagram: [...(page.messages_on ? ['messages', 'messaging_postbacks'] : []), ...(page.comments_on ? ['comments'] : [])],
-      } : {}),
-    })
+    const able = kinds.filter((kind) => wanted[kind] && parts.get(kind)!.ok)
+    if (able.length) {
+      const now = await metaCall(own, `${page.page_id}/subscribed_apps`) as { data?: { id: string; subscribed_fields?: string[] }[] }
+      let had = now.data?.find((a) => a.id === app.id)?.subscribed_fields ?? []
+      // One after the other: Meta refuses the whole list for one field it does not allow.
+      for (const kind of able) {
+        try {
+          const fields = [...new Set([...had, ...PAGE_FIELDS[kind]])]
+          await metaCall(own, `${page.page_id}/subscribed_apps`, 'POST', { subscribed_fields: fields.join(',') })
+          had = fields
+          await pointAppHere(app, callbackUrl, 'page', PAGE_FIELDS[kind])
+          if (hasInstagram && (kind === 'comments' || (kind === 'messages' && page.instagram_on))) {
+            await pointAppHere(app, callbackUrl, 'instagram', INSTAGRAM_FIELDS[kind])
+          }
+        } catch (err) {
+          set(kind, reasonOf(err))
+        }
+      }
+    }
   } catch (err) {
-    problem = err instanceof MetaApiError ? (err.details ?? err.message) : err instanceof Error ? err.message : String(err)
-    console.error(`[channels] page ${page.page_id}:`, problem)
+    const reason = reasonOf(err)
+    if (!parts.has('page')) set('page', reason)
+    for (const kind of kinds) if (!parts.has(kind)) set(kind, reason)
   }
-  return { instagram_id: instagram.id ?? null, instagram_username: instagram.username ?? null, messages_problem: problem }
+  const problemOf = (kind: (typeof kinds)[number]) => {
+    const state = parts.get(kind)!
+    if (!wanted[kind] || state.ok) return null
+    return state.reason ?? `The CRM's Meta token is not allowed to do this yet. Add: ${state.missing.join(', ')}`
+  }
+  values.instant_problem = problemOf('leads')
+  values.messages_problem = problemOf('messages')
+  values.comments_problem = problemOf('comments')
+  for (const problem of new Set([values.instant_problem, values.messages_problem, values.comments_problem])) {
+    if (problem) console.error(`[channels] page ${page.page_id}:`, problem)
+  }
+  return { parts: [...parts.values()], values }
 }

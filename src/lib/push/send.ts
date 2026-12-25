@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { generateVAPIDKeys, sendNotification } from 'web-push'
 
 import { getT } from '@/lib/i18n/translate'
-import { notificationText } from '@/lib/notifications/notification-text'
+import { isPageNews, notificationText } from '@/lib/notifications/notification-text'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
 import type { Notification } from '@/types'
 import { isPushEndpoint } from './endpoint'
@@ -30,6 +30,12 @@ const KIND_OF: Record<Notification['type'], PushKind> = {
   hot_lead: 'task_due',
   lead_transfer_ask: 'assigned',
   lead_transfer_no: 'assigned',
+  leads_stopped: 'task_due',
+  leads_quiet: 'task_due',
+  lead_failed: 'task_due',
+  form_new: 'task_due',
+  leads_unmessaged: 'task_due',
+  message_failed: 'task_due',
 }
 
 interface VapidKeys {
@@ -158,6 +164,10 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
     body,
     url: notification.conversation_id
       ? `/inbox?c=${notification.conversation_id}`
+      : notification.type === 'leads_unmessaged' || notification.type === 'message_failed'
+        ? '/tasks?tab=unmessaged'
+      : isPageNews(notification.type)
+        ? '/settings?tab=meta-pages'
       : notification.whatsapp_alert
         ? '/settings?tab=whatsapp'
       : notification.ad_alert

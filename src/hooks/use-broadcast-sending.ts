@@ -208,6 +208,15 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
       const key = normalizeKey(c.phone ?? '');
       if (key) byKey.set(key, c);
     }
+    // Known by an extra number (migration 134): the message goes to the main one.
+    const { data: extra } = await supabase
+      .from('contact_phones')
+      .select('phone_normalized, contact:contacts(*)')
+      .eq('account_id', accountId)
+      .returns<{ phone_normalized: string; contact: Contact | null }[]>();
+    for (const row of extra ?? []) {
+      if (row.contact && !byKey.has(row.phone_normalized)) byKey.set(row.phone_normalized, row.contact);
+    }
 
     // Insert only missing contacts, in one batch per 200 rows (PostgREST
     // has a default payload cap — 200 keeps individual requests small).
@@ -239,9 +248,9 @@ export function useBroadcastSending(): UseBroadcastSendingReturn {
     }
 
     // Preserve input order so analytics roughly matches the CSV order.
-    return keys
-      .map((k) => byKey.get(k))
-      .filter((c): c is Contact => Boolean(c));
+    // Two rows can be two numbers of one contact.
+    const found = keys.map((k) => byKey.get(k)).filter((c): c is Contact => Boolean(c));
+    return [...new Map(found.map((c) => [c.id, c])).values()];
   }
 
   async function createBroadcast(payload: BroadcastPayload): Promise<string> {

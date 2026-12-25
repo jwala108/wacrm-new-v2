@@ -10,7 +10,7 @@ export type LeadStageResult = 'ok' | 'cancelled' | 'needs_value';
 
 export async function putLeadStage(
   contactId: string,
-  body: { stage_id?: string; lead_value?: number | null },
+  body: { stage_id?: string; lead_value?: number | null; confirmed?: boolean },
   opts: { confirmText: (event: string) => string; failMessage: string },
 ): Promise<LeadStageResult> {
   const send = async (confirmed: boolean) => {

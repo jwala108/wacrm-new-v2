@@ -27,6 +27,7 @@ import {
   sendMediaMessage,
   sendInteractiveButtons,
   sendInteractiveList,
+  MetaApiError,
   type MediaKind,
 } from '@/lib/whatsapp/meta-api';
 import {
@@ -573,6 +574,9 @@ export async function sendMessageToConversation(
   return { messageId: messageRecord.id, whatsappMessageId: waMessageId };
 }
 
+/** Meta's codes for "try again later". */
+const isBusy = (err: MetaApiError) => err.httpStatus >= 500 || [1, 2, 4, 17, 32, 341, 613].includes(err.code ?? 0);
+
 /** Instagram and Messenger: messages, and answers to comments. */
 async function sendToChannel(
   db: SupabaseClient,
@@ -615,6 +619,7 @@ async function sendToChannel(
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown Meta API error';
     console.error(`[send-message] ${conversation.channel}:`, message);
+    if (err instanceof MetaApiError && isBusy(err)) throw new SendMessageError('meta_error', 'Meta was busy.', 503);
     throw err instanceof ChannelError
       ? new SendMessageError('bad_request', message, 400)
       : new SendMessageError('meta_error', `Meta API error: ${message}`, 502);

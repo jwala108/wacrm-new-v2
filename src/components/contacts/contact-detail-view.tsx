@@ -44,12 +44,15 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
-import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
+import { extraPhones, phonesProblem, savePhones, type PhoneNumber } from '@/lib/contacts/phones';
 import { ContactReferralSourceLine } from '@/components/contacts/contact-referral-source';
 import { ContactCare } from '@/components/contacts/contact-care';
+import { CustomFieldInput } from '@/components/contacts/custom-field-input';
+import { JoinBox } from '@/components/inbox/join-box';
 import { DeleteLead } from '@/components/contacts/delete-lead';
 import { FormAnswers } from '@/components/contacts/form-answers';
 import { LeadOrigin } from '@/components/contacts/lead-origin';
+import { PhoneNumbers } from '@/components/contacts/phone-numbers';
 import { LeadStageControl } from '@/components/contacts/lead-stage-control';
 
 interface ContactDetailViewProps {
@@ -82,7 +85,8 @@ export function ContactDetailView({
 
   // Details tab
   const [editName, setEditName] = useState('');
-  const [editPhone, setEditPhone] = useState('');
+  const [phones, setPhones] = useState<PhoneNumber[]>([]);
+  const [savedPhones, setSavedPhones] = useState<PhoneNumber[]>([]);
   const [editEmail, setEditEmail] = useState('');
   const [editCompany, setEditCompany] = useState('');
   const [savingDetails, setSavingDetails] = useState(false);
@@ -112,16 +116,17 @@ export function ContactDetailView({
     if (!contactId) return;
     setLoading(true);
 
-    const { data } = await supabase
-      .from('contacts')
-      .select('*')
-      .eq('id', contactId)
-      .single();
+    const [{ data }, extra] = await Promise.all([
+      supabase.from('contacts').select('*').eq('id', contactId).single(),
+      extraPhones(supabase, contactId),
+    ]);
 
     if (data) {
       setContact(data);
       setEditName(data.name ?? '');
-      setEditPhone(data.phone);
+      const numbers = [{ phone: data.phone, label: data.phone_label ?? null }, ...extra];
+      setPhones(numbers);
+      setSavedPhones(numbers);
       setEditEmail(data.email ?? '');
       setEditCompany(data.company ?? '');
     }
@@ -209,7 +214,10 @@ export function ContactDetailView({
   }
 
   async function saveDetails() {
-    if (!contactId || !editPhone.trim()) {
+    if (!contactId || !accountId || !contact) return;
+    const numbers = phones.filter((n) => n.phone.trim());
+    // Somebody from Instagram or Messenger may have none.
+    if (!numbers.length && contact.phone) {
       toast.error(t('toastPhoneRequired'));
       return;
     }
@@ -218,18 +226,25 @@ export function ContactDetailView({
     // and a country code (issue #586). Unchanged numbers — including the
     // digits-only form the inbound webhook stores — are left alone so a
     // name/email edit is never blocked by the phone field.
-    const phoneChanged = editPhone.trim() !== (contact?.phone ?? '');
-    if (phoneChanged && !parseInternationalPhone(editPhone)) {
-      toast.error(t('toastPhoneNeedsCountryCode'));
+    const problem = phonesProblem(numbers, savedPhones);
+    if (problem) {
+      toast.error(problem === 'twice' ? t('toastPhoneTwice') : t('toastPhoneNeedsCountryCode'));
       return;
     }
 
     setSavingDetails(true);
+    if (numbers.length && JSON.stringify(numbers) !== JSON.stringify(savedPhones)) {
+      const { takenBy, error } = await savePhones(supabase, accountId, contactId, numbers);
+      if (takenBy !== undefined || error) {
+        toast.error(takenBy ? t('toastPhoneTaken', { name: takenBy }) : takenBy === '' ? t('toastPhoneTakenHidden') : t('toastUpdateFailed'));
+        setSavingDetails(false);
+        return;
+      }
+    }
     const { error } = await supabase
       .from('contacts')
       .update({
         name: editName.trim() || null,
-        phone: editPhone.trim(),
         email: editEmail.trim() || null,
         company: editCompany.trim() || null,
         updated_at: new Date().toISOString(),
@@ -503,6 +518,7 @@ export function ContactDetailView({
               {/* Details Tab */}
               <TabsContent value="details" className="flex-1 overflow-y-auto px-4 py-3">
                 <div className="space-y-3">
+                  <JoinBox contactId={contact.id} className="border-b border-border pb-3" />
                   <LeadOrigin contactId={contact.id} onUpdated={onUpdated} className="border-b border-border pb-3" />
                   <FormAnswers contactId={contact.id} className="border-b border-border pb-3" />
                   <ContactCare contactId={contact.id} onUpdated={onUpdated} />
@@ -515,16 +531,7 @@ export function ContactDetailView({
                       className="bg-muted border-border text-foreground h-8 text-sm"
                     />
                   </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-muted-foreground text-xs">
-                      {t('phone')} <span className="text-red-400">*</span>
-                    </Label>
-                    <Input
-                      value={editPhone}
-                      onChange={(e) => setEditPhone(e.target.value)}
-                      className="bg-muted border-border text-foreground h-8 text-sm"
-                    />
-                  </div>
+                  <PhoneNumbers value={phones} onChange={setPhones} />
                   <div className="space-y-1.5">
                     <Label className="text-muted-foreground text-xs">{t('email')}</Label>
                     <Input
@@ -688,16 +695,11 @@ export function ContactDetailView({
                         <Label className="text-muted-foreground text-xs capitalize">
                           {field.field_name}
                         </Label>
-                        <Input
+                        <CustomFieldInput
+                          field={field}
                           value={customValues[field.id] ?? ''}
-                          onChange={(e) =>
-                            setCustomValues((prev) => ({
-                              ...prev,
-                              [field.id]: e.target.value,
-                            }))
-                          }
+                          onChange={(value) => setCustomValues((prev) => ({ ...prev, [field.id]: value }))}
                           placeholder={t('enterCustomField', { name: field.field_name })}
-                          className="bg-muted border-border text-foreground h-8 text-sm placeholder:text-muted-foreground"
                         />
                       </div>
                     ))}

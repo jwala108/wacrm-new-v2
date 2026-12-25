@@ -61,7 +61,7 @@ export async function queueTimeBasedRuns(now: Date = new Date()): Promise<number
 interface AutomationEvent {
   id: string
   account_id: string
-  trigger_type: 'conversation_assigned' | 'time_based'
+  trigger_type: 'conversation_assigned' | 'time_based' | 'form_lead'
   automation_id: string | null
   contact_id: string
   conversation_id: string | null

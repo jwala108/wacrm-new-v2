@@ -41,11 +41,12 @@ describe('readEntry', () => {
         { field: 'feed', value: { item: 'comment', verb: 'add', comment_id: 'P_1', parent_id: 'P', post_id: 'P', from: { id: '7', name: 'Ravi' }, message: 'Price?', created_time: at / 1000 } },
         { field: 'feed', value: { item: 'comment', verb: 'edited', comment_id: 'P_1', from: { id: '7' }, message: 'Price' } },
         { field: 'feed', value: { item: 'like', verb: 'add', from: { id: '7' } } },
+        { field: 'leadgen', value: { leadgen_id: 91, form_id: 5 } },
         { field: 'leadgen', value: {} },
       ],
     })
     expect(facebook.comments).toMatchObject([{ person: '7', name: 'Ravi', text: 'Price?', at: new Date(at), postId: 'P', replyTo: null, about: { id: 'P_1', parent_id: null } }])
-    expect(facebook.newLead).toBe(true)
+    expect(facebook.leads).toEqual([{ id: '91', formId: '5' }])
 
     const { comments } = readEntry('instagram', '4001', {
       time: at / 1000,
@@ -78,9 +79,24 @@ describe('splitText', () => {
   })
 })
 
+describe('what was read', () => {
+  it('knows Messenger by its time, Instagram by the event', () => {
+    const { seen, messages } = readEntry('messenger', '3001', { messaging: [
+      { sender: { id: '7' }, timestamp: at + 5, delivery: { watermark: at } },
+      { sender: { id: '7' }, timestamp: at + 9, read: { mid: 'm1' } },
+    ] })
+    expect(messages).toEqual([])
+    expect(seen).toEqual([
+      { person: '7', status: 'delivered', until: new Date(at) },
+      { person: '7', status: 'read', until: new Date(at + 9) },
+    ])
+  })
+})
+
 describe('neededPermissions', () => {
-  it('asks only for what is switched on', () => {
-    expect(neededPermissions({ messages_on: true, comments_on: false, leads_on: false }, false)).toEqual(['pages_manage_metadata', 'pages_messaging'])
-    expect(neededPermissions({ messages_on: false, comments_on: true, leads_on: false }, true)).toContain('instagram_manage_comments')
+  it('asks for each part alone, and for Instagram only when there is one', () => {
+    expect(neededPermissions('leads', true)).toEqual(['leads_retrieval', 'pages_manage_metadata'])
+    expect(neededPermissions('messages', false)).toEqual(['pages_manage_metadata', 'pages_messaging'])
+    expect(neededPermissions('comments', true)).toContain('instagram_manage_comments')
   })
 })

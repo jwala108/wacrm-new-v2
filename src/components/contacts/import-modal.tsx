@@ -244,12 +244,12 @@ export function ImportModal({
         p_phones: unique.map((row) => normalizeKey(row.phone)),
       });
       if (restoreError) throw restoreError;
-      const { data: existingRows } = await supabase
-        .from('contacts')
-        .select('phone_normalized')
-        .eq('account_id', accountId);
+      const [{ data: existingRows }, { data: extraRows }] = await Promise.all([
+        supabase.from('contacts').select('phone_normalized').eq('account_id', accountId),
+        supabase.from('contact_phones').select('phone_normalized').eq('account_id', accountId),
+      ]);
       const existing = new Set(
-        (existingRows ?? [])
+        [...(existingRows ?? []), ...(extraRows ?? [])]
           .map(
             (r) => (r as { phone_normalized: string | null }).phone_normalized
           )
