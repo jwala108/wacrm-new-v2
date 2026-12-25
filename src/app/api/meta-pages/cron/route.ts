@@ -1,7 +1,7 @@
 import { after, NextResponse } from 'next/server'
 
 import { metaToken } from '@/lib/ads/access'
-import { sendCommentAnswers } from '@/lib/channels/comment-rules'
+import { sendCommentAnswers } from '@/lib/channels/comment-answers'
 import { connectPage } from '@/lib/channels/connect'
 import { refuseUnlessCron } from '@/lib/cron/auth'
 import { supabaseAdmin } from '@/lib/flows/admin-client'

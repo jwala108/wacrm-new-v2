@@ -59,7 +59,8 @@ export interface DispatchInput {
    *  field; the per-automation user_id is read off each row when
    *  needed (sender identity for outbound messages, log audit). */
   accountId: string
-  triggerType: AutomationTriggerType
+  /** form_lead: chosen in the settings of a lead form, whatever its own trigger is. */
+  triggerType: AutomationTriggerType | 'form_lead'
   contactId?: string | null
   context?: AutomationContext
 }

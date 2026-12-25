@@ -1,6 +1,16 @@
 import type { Notification } from '@/types';
 import type { Translate } from '@/lib/i18n/translate';
 
+/** News about a Facebook Page and its lead forms: opens the settings of the Pages. */
+const PAGE_NEWS = {
+  leads_stopped: 'leadsStoppedTitle',
+  leads_quiet: 'leadsQuietTitle',
+  lead_failed: 'leadFailedTitle',
+  form_new: 'formNewTitle',
+} as const;
+
+export const isPageNews = (type: Notification['type']): type is keyof typeof PAGE_NEWS => type in PAGE_NEWS;
+
 /** Localize system notifications without rewriting stored text or personal names. */
 export function notificationText(
   notification: Pick<Notification, 'type' | 'title' | 'body' | 'ad_alert'>,
@@ -23,6 +33,11 @@ export function notificationText(
       title: t(notification.type === 'task_due' ? 'taskDueTitle' : 'taskAssignedTitle'),
       body: notification.body ? `${contact}: ${notification.body}` : contact,
     };
+  }
+  if (isPageNews(notification.type)) {
+    // Set by the server, see refreshForms().
+    const off = notification.title === 'New form in Meta, still off';
+    return { title: t(off ? 'formNewOffTitle' : PAGE_NEWS[notification.type]), body: notification.body };
   }
   if (notification.ad_alert) {
     return { title: t(`adAlert.${notification.ad_alert}`), body: notification.body };

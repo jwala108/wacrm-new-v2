@@ -23,7 +23,7 @@ import { metaCall } from '@/lib/whatsapp/phone-tools'
 import { findOrCreateConversationRow } from '@/lib/whatsapp/resolve-conversation'
 import type { WebhookSigner } from '@/lib/whatsapp/webhook-signature'
 import type { Contact, Conversation } from '@/types'
-import { planCommentAnswer } from './comment-rules'
+import { planCommentAnswer } from './comment-answers'
 import { readEntry, type ChannelEvent, type MetaEntry, type PageChannel } from './events'
 import { saveSent, sendOnChannel } from './send'
 

@@ -257,7 +257,12 @@ export type NotificationType =
   /** `body`: minutes the customer has been waiting. */
   | 'lead_waiting'
   | 'lead_transfer_ask'
-  | 'lead_transfer_no';
+  | 'lead_transfer_no'
+  /** `title` and `body` of these four are set by the server, see notificationText(). */
+  | 'leads_stopped'
+  | 'leads_quiet'
+  | 'lead_failed'
+  | 'form_new';
 
 export interface Notification {
   id: string;

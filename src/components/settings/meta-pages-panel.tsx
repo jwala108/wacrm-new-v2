@@ -1,48 +1,55 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useFormatter, useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { Loader2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { Box } from '@/components/drip/parts'
-import { BlankFields, TemplatePick, TemplateWarning } from '@/components/drip/template-message'
-import { useFollowUpSetup } from '@/components/drip/use-follow-up-setup'
+import { MetaIcon } from '@/components/inbox/row-icons'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCan } from '@/hooks/use-can'
-import { emptyBlanks, findTemplate, type DripMessage } from '@/lib/drip/message'
 import type { MetaPage } from '@/lib/meta-pages/pages'
+import { CommentsTab } from './meta-pages/comments-tab'
+import { AnotherPageSheet, ConnectionSheet } from './meta-pages/connection-sheet'
+import { HistoryTab } from './meta-pages/history-tab'
+import { LeadsTab } from './meta-pages/leads-tab'
+import { MessagesTab } from './meta-pages/messages-tab'
+import { ask, Dot, type DotTone, type Page } from './meta-pages/parts'
+import { useForms, useLists, type Lists } from './meta-pages/use-lists'
 import { SettingsPanelHead } from './settings-panel-head'
-
-/** One Page the token has; the rest is there once something was switched on. */
-type Page = Pick<MetaPage, 'page_id' | 'name'> & Partial<MetaPage>
-
-async function ask(url: string, method = 'GET', body?: unknown) {
-  const response = await fetch(url, {
-    method,
-    ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
-  }).catch(() => null)
-  const answer = (await response?.json().catch(() => null)) ?? {}
-  return { ok: response?.ok ?? false, answer }
-}
 
 export function MetaPagesPanel() {
   const t = useTranslations('Settings.metaPages')
   const canEdit = useCan('edit-settings')
   const [pages, setPages] = useState<Page[] | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [looking, setLooking] = useState(false)
+  const lists = useLists()
 
   const load = useCallback(async () => {
     const { ok, answer } = await ask('/api/meta-pages')
     if (ok) setPages(answer.pages)
     else setProblem(answer.error === 'not_connected' ? t('notConnected') : t('loadFailed', { reason: answer.message ?? '' }))
+    return ok ? (answer.pages as Page[]) : null
   }, [t])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (canEdit) void load()
   }, [canEdit, load])
+
+  async function look() {
+    const before = pages?.length ?? 0
+    setLooking(true)
+    const found = await load()
+    setLooking(false)
+    if (found && found.length > before) {
+      setAdding(false)
+      toast.success(t('another.found'))
+    } else toast.info(t('another.none'))
+  }
 
   return (
     <section className="animate-in fade-in-50 duration-200">
@@ -53,26 +60,32 @@ export function MetaPagesPanel() {
         <p role="alert" className="text-sm text-muted-foreground">{problem}</p>
       ) : !pages ? (
         <Loader2 className="mx-auto my-12 size-6 animate-spin text-muted-foreground" aria-label={t('loading')} />
-      ) : pages.length === 0 ? (
-        <p className="max-w-[62ch] rounded-xl border border-border p-5 text-sm text-muted-foreground">{t('noPages')}</p>
       ) : (
         <div className="space-y-6">
+          {pages.length === 0 && <p className="max-w-[62ch] rounded-xl border border-border p-5 text-sm text-muted-foreground">{t('noPages')}</p>}
           {pages.map((page) => (
             <PageBox
               key={page.page_id}
               page={page}
+              lists={lists}
               onChange={(next) => setPages((now) => now!.map((p) => (p.page_id === page.page_id ? { ...p, ...next } : p)))}
             />
           ))}
+          <Button variant="outline" onClick={() => setAdding(true)}><Plus />{t('another.title')}</Button>
         </div>
       )}
+      {adding && <AnotherPageSheet busy={looking} onLook={() => void look()} onClose={() => setAdding(false)} />}
     </section>
   )
 }
 
-function PageBox({ page, onChange }: { page: Page; onChange: (next: Partial<Page>) => void }) {
+const TABS = ['leads', 'messages', 'comments', 'history'] as const
+
+function PageBox({ page, lists, onChange }: { page: Page; lists: Lists | null; onChange: (next: Partial<Page>) => void }) {
   const t = useTranslations('Settings.metaPages')
   const [busy, setBusy] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const forms = useForms(page.page_id, page.leads_read_at)
 
   async function save(values: Partial<MetaPage>) {
     setBusy(true)
@@ -80,137 +93,57 @@ function PageBox({ page, onChange }: { page: Page; onChange: (next: Partial<Page
     setBusy(false)
     if (ok) onChange(answer.page)
     else toast.error(answer.error === 'taken' ? t('taken') : t('saveFailed'), { description: answer.message ?? undefined })
+    return ok
   }
 
-  return (
-    <Box title={page.name}>
-      <SwitchRow
-        title={t('leads.title')}
-        text={t('leads.text')}
-        on={page.leads_on ?? false}
-        busy={busy}
-        onChange={(on) => void save({ leads_on: on })}
-      />
-      {page.leads_on && <Leads page={page} busy={busy} onSave={save} onChange={onChange} />}
-      <div className="space-y-5 border-t border-border pt-5">
-        <SwitchRow
-          title={t('inbox.messages')}
-          text={page.instagram_username ? t('inbox.messagesBoth', { username: page.instagram_username }) : t('inbox.messagesText')}
-          on={page.messages_on ?? false}
-          busy={busy}
-          onChange={(on) => void save({ messages_on: on })}
-        />
-        <SwitchRow
-          title={t('inbox.comments')}
-          text={t('inbox.commentsText')}
-          on={page.comments_on ?? false}
-          busy={busy}
-          onChange={(on) => void save({ comments_on: on })}
-        />
-        {page.messages_on && (
-          <SwitchRow
-            title={t('inbox.ai')}
-            text={t('inbox.aiText')}
-            on={page.ai_on ?? false}
-            busy={busy}
-            onChange={(on) => void save({ ai_on: on })}
-          />
-        )}
-        {page.messages_problem && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1 basis-56"><Problem title={t('inbox.problem')} reason={page.messages_problem} /></div>
-            <Button variant="outline" disabled={busy} onClick={() => void save({ messages_on: page.messages_on, comments_on: page.comments_on })}>
-              {busy && <Loader2 className="animate-spin" />}
-              {t('inbox.again')}
-            </Button>
-          </div>
-        )}
-      </div>
-    </Box>
-  )
-}
-
-function SwitchRow({ title, text, on, busy, onChange }: {
-  title: string; text: string; on: boolean; busy: boolean; onChange: (on: boolean) => void
-}) {
-  return (
-    <label className="flex items-center justify-between gap-6">
-      <span>
-        <span className="block text-sm font-medium">{title}</span>
-        <span className="block max-w-[62ch] text-sm text-muted-foreground">{text}</span>
-      </span>
-      <Switch checked={on} disabled={busy} onCheckedChange={onChange} aria-label={title} />
-    </label>
-  )
-}
-
-export function Problem({ title, reason }: { title: string; reason: string }) {
-  return (
-    <p role="alert" className="text-sm text-[#b42828] dark:text-status-critical">
-      {title} <span className="text-muted-foreground">{reason}</span>
-    </p>
-  )
-}
-
-function Leads({ page, busy, onSave, onChange }: {
-  page: Page; busy: boolean; onSave: (values: Partial<MetaPage>) => Promise<void>; onChange: (next: Partial<Page>) => void
-}) {
-  const t = useTranslations('Settings.metaPages.leads')
-  const format = useFormatter()
-  const { setup } = useFollowUpSetup()
-  const [bringing, setBringing] = useState(false)
-  // Kept here until every blank is filled: only then can it go out.
-  const [message, setMessage] = useState<DripMessage | null>(page.first_message ?? null)
-  const template = setup ? findTemplate(setup.templates, message) : undefined
-
-  function choose(next: DripMessage | null) {
-    setMessage(next)
-    const chosen = setup ? findTemplate(setup.templates, next) : undefined
-    if (!next || (chosen && !emptyBlanks(chosen, next).length)) void onSave({ first_message: next })
+  const tone = (on: boolean | undefined, ...problems: (string | null | undefined)[]): DotTone => (!on ? 'off' : problems.some(Boolean) ? 'warn' : 'good')
+  const tones = {
+    leads: tone(page.leads_on, page.leads_problem, page.instant_problem),
+    messages: tone(page.messages_on || page.instagram_on, page.messages_problem),
+    comments: tone(page.comments_on, page.comments_problem),
   }
-
-  async function bringOld() {
-    setBringing(true)
-    const { ok, answer } = await ask('/api/meta-pages/import', 'POST', { page_id: page.page_id })
-    setBringing(false)
-    if (answer.page) onChange(answer.page)
-    if (ok && !answer.page?.leads_problem) toast.success(t('brought', { count: answer.added }))
-    else toast.error(t('bringFailed'))
-  }
+  const all: DotTone = Object.values(tones).includes('warn') ? 'warn' : Object.values(tones).includes('good') ? 'good' : 'off'
 
   return (
-    <div className="space-y-4 border-t border-border pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {page.leads_problem ? (
-          <div className="min-w-0 flex-1 basis-56"><Problem title={t('problem')} reason={page.leads_problem} /></div>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {page.leads_read_at && t('read', { when: format.dateTime(new Date(page.leads_read_at), { dateStyle: 'medium', timeStyle: 'short' }) })}
-          </p>
-        )}
-        <Button variant="outline" disabled={busy || bringing} onClick={() => void bringOld()}>
-          {bringing && <Loader2 className="animate-spin" />}
-          {t('bringOld')}
-        </Button>
-      </div>
-      {setup && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1 basis-56">
-              <p className="text-sm font-medium">{t('message')}</p>
-              <p className="max-w-[62ch] text-sm text-muted-foreground">{t('messageText')}</p>
-            </div>
-            <div className="flex items-center gap-1">
-              <TemplatePick aria-label={t('message')} className="w-52" templates={setup.templates} message={message} disabled={busy} onChange={choose} />
-              {message && <Button variant="ghost" disabled={busy} onClick={() => choose(null)}>{t('noMessage')}</Button>}
-            </div>
-          </div>
-          {template && message && (
-            <BlankFields template={template} message={message} customFields={[]} disabled={busy} onChange={choose} />
-          )}
-          <TemplateWarning templates={setup.templates} message={message} />
+    <section aria-label={page.name} className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="flex flex-wrap items-center gap-3 px-5 py-4">
+        <MetaIcon className="size-6 shrink-0 text-[#0866ff] dark:text-[#5b9dff]" />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-base font-semibold">{page.name}</h2>
+          {page.instagram_username && <p className="text-sm text-muted-foreground">{t('withInstagram', { username: page.instagram_username })}</p>}
         </div>
-      )}
-    </div>
+        {page.id && (
+          <Button variant="outline" onClick={() => setChecking(true)}>
+            <Dot tone={all} label={t(`dot.${all}`)} />
+            {t('connection.title')}
+          </Button>
+        )}
+      </div>
+      <Tabs defaultValue="leads" className="gap-0">
+        <div className="overflow-x-auto border-y border-border px-3">
+          <TabsList variant="line" className="h-11 gap-2">
+            {TABS.map((tab) => (
+              <TabsTrigger key={tab} value={tab} className="px-3 group-data-horizontal/tabs:after:bottom-0">
+                {tab !== 'history' && <Dot tone={tones[tab]} label={t(`dot.${tones[tab]}`)} />}
+                {t(`tabs.${tab}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        <TabsContent value="leads">
+          <LeadsTab page={page} busy={busy} lists={lists} list={forms} onSave={save} onChange={onChange} />
+        </TabsContent>
+        <TabsContent value="messages">
+          <MessagesTab page={page} busy={busy} hours={lists?.hours ?? null} onSave={save} />
+        </TabsContent>
+        <TabsContent value="comments">
+          <CommentsTab page={page} busy={busy} lists={lists} onSave={save} onConnection={() => setChecking(true)} />
+        </TabsContent>
+        <TabsContent value="history">
+          <HistoryTab page={page} forms={forms.forms ?? []} onChanged={() => void forms.reload()} />
+        </TabsContent>
+      </Tabs>
+      {checking && <ConnectionSheet page={page} onChange={onChange} onClose={() => setChecking(false)} />}
+    </section>
   )
 }
