@@ -47,6 +47,8 @@ import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { ContactReferralSourceLine } from '@/components/contacts/contact-referral-source';
 import { ContactCare } from '@/components/contacts/contact-care';
+import { CustomFieldInput } from '@/components/contacts/custom-field-input';
+import { JoinBox } from '@/components/inbox/join-box';
 import { FormAnswers } from '@/components/contacts/form-answers';
 import { LeadStageControl } from '@/components/contacts/lead-stage-control';
 
@@ -493,6 +495,7 @@ export function ContactDetailView({
               {/* Details Tab */}
               <TabsContent value="details" className="flex-1 overflow-y-auto px-4 py-3">
                 <div className="space-y-3">
+                  <JoinBox contactId={contact.id} className="border-b border-border pb-3" />
                   <FormAnswers contactId={contact.id} className="border-b border-border pb-3" />
                   <ContactCare contactId={contact.id} onUpdated={onUpdated} />
                   <div className="border-t border-border" />
@@ -677,16 +680,11 @@ export function ContactDetailView({
                         <Label className="text-muted-foreground text-xs capitalize">
                           {field.field_name}
                         </Label>
-                        <Input
+                        <CustomFieldInput
+                          field={field}
                           value={customValues[field.id] ?? ''}
-                          onChange={(e) =>
-                            setCustomValues((prev) => ({
-                              ...prev,
-                              [field.id]: e.target.value,
-                            }))
-                          }
+                          onChange={(value) => setCustomValues((prev) => ({ ...prev, [field.id]: value }))}
                           placeholder={t('enterCustomField', { name: field.field_name })}
-                          className="bg-muted border-border text-foreground h-8 text-sm placeholder:text-muted-foreground"
                         />
                       </div>
                     ))}

@@ -38,6 +38,7 @@ import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
 import { NextFollowUpBox } from "@/components/drip/next-follow-up";
 import { ContactCare } from "@/components/contacts/contact-care";
+import { JoinBox } from "@/components/inbox/join-box";
 import { FormAnswers } from "@/components/contacts/form-answers";
 import { LeadStageControl } from "@/components/contacts/lead-stage-control";
 
@@ -234,6 +235,8 @@ export function ContactSidebar({ contact, resyncToken }: ContactSidebarProps) {
 
           {/* Divider */}
           <div className="my-4 border-t border-border" />
+
+          <JoinBox key={`join-${contact.id}`} contactId={contact.id} className="mb-4 border-b border-border pb-4" />
 
           {(contact.phone || contact.wa_user_id) && (
             <>

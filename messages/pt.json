@@ -392,7 +392,8 @@
         "campaigns": "Campanhas",
         "adsets": "Conjuntos",
         "ads": "Anúncios",
-        "people": "Pessoas e horário"
+        "people": "Pessoas e horário",
+        "forms": "Formulários"
       },
       "first": {
         "all": "Campanha, conjunto, anúncio",
@@ -487,7 +488,27 @@
       },
       "peopleNote": "A Meta informa isso só para cliques e conversas. Não diz a idade nem o gênero de um lead.",
       "peopleFailed": "A Meta não respondeu. Tente de novo em alguns minutos.",
-      "noClicks": "Nenhum clique neste período"
+      "noClicks": "Nenhum clique neste período",
+      "forms": {
+        "form": "Formulário",
+        "ad": "Anúncio",
+        "leads": "Leads",
+        "customers": "Clientes",
+        "spent": "Gasto",
+        "per_lead": "Por lead",
+        "per_customer": "Por cliente",
+        "answer": "Primeira resposta",
+        "minutes": "{count} min",
+        "hours": "{count} h",
+        "days": "{count, plural, one {# dia} other {# dias}}",
+        "minutesUnit": "minutos",
+        "sortBy": "Ordenar por",
+        "sort": "Ordem: {name}",
+        "download": "Baixar",
+        "all": "Todos os formulários",
+        "empty": "Nenhum lead de formulários neste período",
+        "note": "O dinheiro vem dos anúncios em que cada formulário foi usado. A primeira resposta é o tempo usual até sua equipe ou o agente de IA escrever ou ligar; mensagens automáticas não contam. Leads de teste e antigos que você trouxe não contam."
+      }
     }
   },
   "Inbox": {
@@ -548,7 +569,6 @@
       "customer": "Cliente",
       "unknown": "Desconhecido",
       "sendFailed": "Falha ao enviar: {reason}",
-      "sendTemplateFailed": "Falha ao enviar o modelo: {reason}",
       "waitForSending": "Aguarde a mensagem terminar de ser enviada",
       "reactionFailed": "Falha na reação: {reason}",
       "assignmentUpdateFailed": "Falha ao atualizar a atribuição",
@@ -563,7 +583,8 @@
       "withSomeone": "Com {name}",
       "nobodyYet": "Ninguém tem esta conversa ainda",
       "withSomeoneElse": "Outra pessoa tem este lead",
-      "assign": "Atribuir"
+      "assign": "Atribuir",
+      "noMarketing": "{name} não recebe mais mensagens de marketing. Você ainda pode responder."
     },
     "sessionTimer": {
       "expired": "Expirada",
@@ -622,7 +643,8 @@
       "answerPublic": "Responder na publicação",
       "answerPrivate": "Mensagem privada",
       "publicHint": "Todos podem ver.",
-      "privateHint": "A Meta permite uma por comentário, em até 7 dias."
+      "privateHint": "A Meta permite uma por comentário, em até 7 dias.",
+      "answerUntil": "Você pode responder até {at}. A Meta dá 7 dias após a última mensagem."
     },
     "bubble": {
       "photo": "Foto",
@@ -642,7 +664,19 @@
       "downloadFailed": "Não foi possível baixar o anexo",
       "viewImage": "Ver imagem",
       "expandVideo": "Expandir vídeo",
-      "imageAlt": "Imagem compartilhada"
+      "imageAlt": "Imagem compartilhada",
+      "auto": {
+        "form": "Primeira mensagem",
+        "comment": "Resposta automática na publicação",
+        "private": "Mensagem privada automática",
+        "first_reply": "Automática",
+        "stop": "Automática"
+      },
+      "hidden": "Oculto para os outros",
+      "seen": "Visto",
+      "delivered": "Entregue",
+      "sendAgain": "Enviar de novo",
+      "commentDeleted": "Sua equipe apagou este comentário"
     },
     "mediaViewer": {
       "counter": "{index} de {total}",
@@ -814,6 +848,56 @@
       "publicReply": "Resposta na publicação",
       "story": "Sobre o seu story",
       "open": "Abrir no Facebook ou Instagram"
+    },
+    "oldMessages": {
+      "bring": "Trazer as mensagens antigas desta conversa",
+      "oldest": "Estas são as mais antigas que a Meta fornece.",
+      "came": "{count, plural, =0 {Não faltava nada aqui.} one {Veio # mensagem, só nesta conversa.} other {Vieram # mensagens, só nesta conversa.}}",
+      "failed": "As mensagens antigas não vieram"
+    },
+    "commentMenu": {
+      "options": "Opções do comentário",
+      "openPost": "Abrir a publicação",
+      "hide": "Ocultar dos outros",
+      "show": "Mostrar de novo",
+      "delete": "Apagar o comentário",
+      "failed": "A Meta não fez isso",
+      "askTitle": "Apagar este comentário?",
+      "askText": "“{comment}” é removido para todos. Não dá para recuperar.",
+      "askHide": "Ocultar pode ser desfeito.",
+      "cancel": "Cancelar",
+      "hideInstead": "Só ocultar",
+      "deleteYes": "Apagar"
+    },
+    "join": {
+      "isThis": "É {name}?",
+      "isThisText": "{phone} foi escrito nesta conversa. Esse número já é um contato do WhatsApp.",
+      "look": "Ver e juntar",
+      "find": "Juntar com outro contato",
+      "nameOrPhone": "Nome ou telefone",
+      "nobody": "Ninguém encontrado que possa ser a mesma pessoa",
+      "title": "Juntar dois contatos",
+      "sub": "Escolha o que manter",
+      "name": "Nome",
+      "stage": "Etapa",
+      "givenTo": "Dado a",
+      "none": "Nenhuma",
+      "nobodyYet": "Ninguém",
+      "on": {
+        "whatsapp": "WhatsApp",
+        "instagram": "Instagram",
+        "messenger": "Messenger"
+      },
+      "together": "As conversas, etiquetas, notas, tarefas e respostas de formulários se juntam. Campos vazios são preenchidos com os do outro.",
+      "later": "Você pode separá-los depois. O que foi escrito após juntar fica com o contato que tem o número.",
+      "cancel": "Cancelar",
+      "join": "Juntar",
+      "samePerson": "A mesma pessoa em",
+      "separate": "Separar de novo",
+      "separateAsk": "Separar de novo em dois contatos?",
+      "notYours": "Os dois leads precisam ser seus",
+      "twoPeople": "Cada um tem seu próprio número ou conta do Instagram, então continuam dois contatos",
+      "failed": "Não funcionou. Nada foi alterado."
     }
   },
   "PhoneCountrySelect": {
@@ -1083,7 +1167,9 @@
       "toastCreated": "\"{name}\" criado.",
       "toastRenameFailed": "Não foi possível renomear o campo.",
       "toastDeleteFailed": "Não foi possível excluir o campo.",
-      "toastDeleted": "\"{name}\" excluído."
+      "toastDeleted": "\"{name}\" excluído.",
+      "yes": "Sim",
+      "no": "Não"
     },
     "leadFilters": {
       "button": "Filtrar",
@@ -1145,7 +1231,16 @@
         "7d": "Últimos 7 dias",
         "30d": "Últimos 30 dias",
         "month": "Este mês"
-      }
+      },
+      "form": "Formulário",
+      "formAny": "Qualquer formulário",
+      "campaign": "Campanha",
+      "campaignAny": "Qualquer campanha",
+      "platform": "Facebook ou Instagram",
+      "platformAny": "Facebook e Instagram",
+      "field": "Campo personalizado",
+      "fieldAny": "Qualquer",
+      "fieldValue": "O que deve conter"
     },
     "care": {
       "optedOut": "Não quer ofertas",
@@ -1195,7 +1290,10 @@
       "latest": "Mais recente",
       "page": "Página de destino",
       "campaign": "Campanha",
-      "consent": "Concordou com"
+      "consent": "Concordou com",
+      "ad": "Anúncio",
+      "from": "Veio de",
+      "aiReads": "O agente de IA também lê isto."
     },
     "board": {
       "loadFailed": "Não foi possível carregar o quadro",
@@ -4981,7 +5079,8 @@
       "late": "Sem resposta em {minutes} min. O lead foi para {to}",
       "shared": "Este lead foi para {to}",
       "gave": "{by} passou este lead para {to}",
-      "private": "Só sua equipe vê isto"
+      "private": "Só sua equipe vê isto",
+      "form": "Formulário “{form}” preenchido em {at}"
     },
     "activity": {
       "filter": "Mostrar",

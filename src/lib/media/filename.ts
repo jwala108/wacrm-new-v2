@@ -42,6 +42,7 @@ const EXTENSION_BY_MIME: Record<string, string> = {
   "audio/mp4": "m4a",
   "audio/aac": "aac",
   "audio/amr": "amr",
+  "audio/wav": "wav",
   "application/pdf": "pdf",
   "application/msword": "doc",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document":

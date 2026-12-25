@@ -70,7 +70,7 @@ import {
 } from '@/components/contacts/contact-cells';
 import { ColumnChooser, useColumns } from '@/components/contacts/contact-columns';
 import type { Column } from '@/lib/contacts/columns';
-import { FilterButton, FilterChips, QuickViews } from '@/components/contacts/lead-filters-bar';
+import { FilterButton, FilterChips, QuickViews, useFormFilters } from '@/components/contacts/lead-filters-bar';
 import { latestEventByContact } from '@/lib/capi/status-label';
 import { stuckFor, type ContactChat } from '@/lib/contacts/contact-list';
 import { addedRange } from '@/lib/contacts/added-range';
@@ -155,6 +155,7 @@ function Contacts() {
   const [totalCount, setTotalCount] = useState(0);
   const [waitingCount, setWaitingCount] = useState(0);
   const [leadFilters, setLeadFilters] = useState<LeadFilters>(EMPTY_LEAD_FILTERS);
+  const formFilters = useFormFilters();
   const [sort, setSort] = useState<Sort>({ by: 'added', desc: true });
   const columns = useColumns();
   const shownColumns = columns.order.filter((c) => !columns.hidden.includes(c));
@@ -536,7 +537,7 @@ function Contacts() {
     setPage(0);
   }
 
-  const filterProps = { filters: leadFilters, stages: leadStages, tags, members, onChange: applyLeadFilters };
+  const filterProps = { filters: leadFilters, stages: leadStages, tags, members, from: formFilters, onChange: applyLeadFilters };
 
   /** The heading of a column; one that can be sorted is a button. */
   function head(column: Column) {

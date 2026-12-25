@@ -48,7 +48,7 @@ import {
   MEDIA_MAX_BYTES_BY_KIND,
 } from "@/lib/storage/upload-media";
 import { ReplyQuote } from "./reply-quote";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   InteractiveBuilder,
   blankButtonsPayload,
@@ -69,6 +69,8 @@ export const MEDIA_CAPTION_MAX = 1024;
 /** Hard cap on a single voice recording so it can't blow the upload/
  *  transcode limits — auto-stops the recorder when reached. */
 const MAX_RECORDING_SECONDS = 5 * 60;
+/** WAV is much larger: this is what fits in the bucket's 16 MB. */
+const MAX_WAV_SECONDS = 150;
 
 export interface SendMediaPayload {
   kind: ComposerMediaKind;
@@ -117,6 +119,8 @@ interface MessageComposerProps {
   hasWhatsApp: boolean;
   /** Set while a comment is answered: under the post, or in private. */
   comment?: { privately: boolean; onChange: (privately: boolean) => void };
+  /** Instagram and Messenger: when they stop taking an answer. */
+  answerUntil?: Date | null;
   sessionExpired: boolean;
   onSend: (text: string, replyToId?: string) => void;
   onSendMedia: (payload: SendMediaPayload) => void;
@@ -137,12 +141,15 @@ function formatDuration(seconds: number): string {
  *  (vendored from opus-recorder into /public). Recording client-side in a
  *  Meta-accepted format means no server ffmpeg / transcode step. */
 const OPUS_ENCODER_PATH = "/opus/encoderWorker.min.js";
+/** Instagram and Messenger take no Ogg. */
+const WAV_ENCODER_PATH = "/opus/waveWorker.min.js";
 
 export function MessageComposer({
   conversationId,
   channel,
   hasWhatsApp,
   comment,
+  answerUntil,
   sessionExpired,
   onSend,
   onSendMedia,
@@ -154,6 +161,9 @@ export function MessageComposer({
 }: MessageComposerProps) {
   const t = useTranslations("Inbox.composer");
   const tGate = useTranslations("GatedButton");
+  const locale = useLocale();
+  const inWav = channel !== "whatsapp";
+  const maxSeconds = inWav ? MAX_WAV_SECONDS : MAX_RECORDING_SECONDS;
 
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -448,14 +458,14 @@ export function MessageComposer({
 
   // ---- Voice recording (client-side Ogg/Opus, no server transcode) ---
 
-  // The encoded Ogg/Opus file from opus-recorder → upload as an audio
-  // draft. WhatsApp renders Ogg/Opus as a playable voice note.
+  // The encoded file from opus-recorder → upload as an audio draft.
+  // WhatsApp renders Ogg/Opus as a playable voice note.
   const finalizeRecording = useCallback(
     async (bytes: Uint8Array) => {
       // Uint8Array is a valid BlobPart at runtime; the cast sidesteps the
       // lib.dom ArrayBufferLike-vs-ArrayBuffer generic mismatch.
-      const file = new File([bytes as unknown as BlobPart], `voice-${Date.now()}.ogg`, {
-        type: "audio/ogg",
+      const file = new File([bytes as unknown as BlobPart], `voice-${Date.now()}.${inWav ? "wav" : "ogg"}`, {
+        type: inWav ? "audio/wav" : "audio/ogg",
       });
       if (file.size === 0) return; // cancelled / empty take
       if (file.size > MEDIA_MAX_BYTES_BY_KIND.audio) {
@@ -473,7 +483,7 @@ export function MessageComposer({
         setBusy(false);
       }
     },
-    [removeStaged, t],
+    [inWav, removeStaged, t],
   );
 
   const startRecording = useCallback(async () => {
@@ -487,7 +497,7 @@ export function MessageComposer({
       // keeping it out of the main bundle.
       const { default: Recorder } = await import("opus-recorder");
       const recorder = new Recorder({
-        encoderPath: OPUS_ENCODER_PATH,
+        encoderPath: inWav ? WAV_ENCODER_PATH : OPUS_ENCODER_PATH,
         numberOfChannels: 1,
         encoderApplication: 2048, // VOIP — tuned for speech
         encoderSampleRate: 48000,
@@ -508,7 +518,7 @@ export function MessageComposer({
       recorderRef.current = null;
       toast.error(t("microphoneDenied"));
     }
-  }, [inputsDisabled, busy, recording, finalizeRecording, t]);
+  }, [inputsDisabled, busy, recording, finalizeRecording, inWav, t]);
 
   const stopRecording = useCallback(() => {
     clearTimer();
@@ -526,10 +536,10 @@ export function MessageComposer({
   // Auto-stop at the cap so a forgotten recording can't blow the
   // upload size limit.
   useEffect(() => {
-    if (recording && recordSeconds >= MAX_RECORDING_SECONDS) {
+    if (recording && recordSeconds >= maxSeconds) {
       stopRecording();
     }
-  }, [recording, recordSeconds, stopRecording]);
+  }, [recording, recordSeconds, maxSeconds, stopRecording]);
 
   // ---- Draft send / discard -----------------------------------------
 
@@ -596,6 +606,13 @@ export function MessageComposer({
           <p className="text-xs text-muted-foreground">{t(comment.privately ? "privateHint" : "publicHint")}</p>
         </div>
       )}
+      {answerUntil && !sessionExpired && (
+        <p className="mb-2 text-xs text-muted-foreground">
+          {t("answerUntil", {
+            at: answerUntil.toLocaleString(locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }),
+          })}
+        </p>
+      )}
       {sessionExpired && (
         <div className="mb-2 flex items-center justify-between rounded-lg bg-amber-500/10 px-3 py-2">
           <p className="text-xs text-amber-400">
@@ -660,7 +677,7 @@ export function MessageComposer({
         <div className="flex items-center gap-3 rounded-xl border border-border bg-muted px-4 py-2.5">
           <span className="flex h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-red-500" />
           <span className="flex-1 text-sm text-foreground">
-            {t("recording", { current: formatDuration(recordSeconds), max: formatDuration(MAX_RECORDING_SECONDS) })}
+            {t("recording", { current: formatDuration(recordSeconds), max: formatDuration(maxSeconds) })}
           </span>
           <button
             type="button"
@@ -716,11 +733,6 @@ export function MessageComposer({
                 <FileText className="mr-2 h-4 w-4" />
                 {t("document")}
               </DropdownMenuItem>
-              {/* Instagram takes no Ogg, the format we record in. */}
-              {channel !== "instagram" && <DropdownMenuItem onClick={() => void startRecording()}>
-                <Mic className="mr-2 h-4 w-4" />
-                {t("voiceNote")}
-              </DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>}
 
@@ -805,6 +817,22 @@ export function MessageComposer({
               (sessionExpired || readOnly) && "cursor-not-allowed opacity-50"
             )}
           />
+
+          {!comment && (
+            <GatedButton
+              variant="ghost"
+              size="sm"
+              canAct={!readOnly}
+              gateReason={tGate("reasons.sendMessages")}
+              disabled={inputsDisabled || busy}
+              aria-label={t("voiceNote")}
+              title={readOnly ? undefined : t("voiceNote")}
+              onClick={() => void startRecording()}
+              className="order-1 h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-foreground sm:order-3"
+            >
+              <Mic className="h-4 w-4" />
+            </GatedButton>
+          )}
 
           <GatedButton
             size="sm"

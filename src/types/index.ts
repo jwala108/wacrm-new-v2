@@ -221,6 +221,8 @@ export interface Conversation {
   last_reply_at?: string | null;
   last_call_at?: string | null;
   closed_at?: string | null;
+  /** Somebody brought the old Instagram or Messenger messages (migration 111). */
+  old_read_at?: string | null;
   created_at: string;
   updated_at: string;
   contact?: Contact;

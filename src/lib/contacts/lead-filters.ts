@@ -34,6 +34,13 @@ export interface LeadFilters {
   owner: string | null;
   /** true = opted out of offers, false = not. */
   optedOut: boolean | null;
+  /** The lead form somebody filled in, and what brought them there (migration 113). */
+  formId: string | null;
+  campaignId: string | null;
+  /** Meta's words: fb, ig. */
+  platform: 'fb' | 'ig' | null;
+  /** A custom field and what must stand in it. */
+  field: { id: string; value: string } | null;
 }
 
 /** Whoever is looking, so that a saved view fits everyone. */
@@ -54,6 +61,10 @@ export const EMPTY_LEAD_FILTERS: LeadFilters = {
   stageKind: null,
   owner: null,
   optedOut: null,
+  formId: null,
+  campaignId: null,
+  platform: null,
+  field: null,
 };
 
 /**
@@ -81,6 +92,15 @@ export function filterRpcArgs(
     p_added_from: added.from,
     p_added_before: added.before,
     p_waiting: f.waiting,
+    p_form: f.formId || f.campaignId || f.platform || f.field
+      ? {
+          form_id: f.formId ?? undefined,
+          campaign_id: f.campaignId ?? undefined,
+          platform: f.platform ?? undefined,
+          field_id: f.field?.id,
+          value: f.field?.value.replace(/[\\%_]/g, '\\$&'),
+        }
+      : null,
   };
 }
 
@@ -119,8 +139,16 @@ export function builtInViews(stages: LeadStage[]): QuickView[] {
   return views;
 }
 
+/** Meta's ids are digits, a landing page's form is a UUID. */
+const formRef = (v: unknown) => (typeof v === 'string' && /^[\w-]{1,64}$/.test(v) ? v : null);
+
 const isStringArray = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((x) => typeof x === 'string');
+
+function readField(raw: unknown): LeadFilters['field'] {
+  const { id, value } = (raw ?? {}) as { id?: unknown; value?: unknown };
+  return typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id) && typeof value === 'string' && value ? { id, value } : null;
+}
 
 /** Stored JSON (contact_views.filters) → LeadFilters, dropping anything unknown. */
 export function filtersFromJson(raw: unknown): LeadFilters {
@@ -144,6 +172,10 @@ export function filtersFromJson(raw: unknown): LeadFilters {
     owner:
       typeof o.owner === 'string' && /^(me|none|[0-9a-f-]{36})$/.test(o.owner) ? o.owner : null,
     optedOut: typeof o.opted_out === 'boolean' ? o.opted_out : null,
+    formId: formRef(o.form_id),
+    campaignId: formRef(o.campaign_id),
+    platform: o.platform === 'fb' || o.platform === 'ig' ? o.platform : null,
+    field: readField(o.field),
   };
 }
 
@@ -160,6 +192,10 @@ export function filtersToJson(f: LeadFilters): Record<string, unknown> {
   if (f.stageKind) out.stage_kind = f.stageKind;
   if (f.owner) out.owner = f.owner;
   if (f.optedOut !== null) out.opted_out = f.optedOut;
+  if (f.formId) out.form_id = f.formId;
+  if (f.campaignId) out.campaign_id = f.campaignId;
+  if (f.platform) out.platform = f.platform;
+  if (f.field) out.field = f.field;
   return out;
 }
 

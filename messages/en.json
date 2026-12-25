@@ -392,7 +392,8 @@
         "campaigns": "Campaigns",
         "adsets": "Ad sets",
         "ads": "Ad copies",
-        "people": "People and time"
+        "people": "People and time",
+        "forms": "Forms"
       },
       "first": {
         "all": "Campaign, ad set, ad",
@@ -487,7 +488,27 @@
       },
       "peopleNote": "Meta gives this for clicks and chats only. It does not tell the age or gender of one lead.",
       "peopleFailed": "Meta did not tell. Try again in a few minutes.",
-      "noClicks": "No clicks in this period"
+      "noClicks": "No clicks in this period",
+      "forms": {
+        "form": "Form",
+        "ad": "Ad",
+        "leads": "Leads",
+        "customers": "Customers",
+        "spent": "Spent",
+        "per_lead": "Per lead",
+        "per_customer": "Per customer",
+        "answer": "First answer",
+        "minutes": "{count} min",
+        "hours": "{count} h",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "minutesUnit": "minutes",
+        "sortBy": "Sort by",
+        "sort": "Sort: {name}",
+        "download": "Download",
+        "all": "All forms",
+        "empty": "No leads from forms in this period",
+        "note": "The money comes from the ads each form was used in. First answer is the usual time until your team or the AI agent wrote or called; automatic messages do not count. Test leads and old leads you brought do not count."
+      }
     }
   },
   "Inbox": {
@@ -548,7 +569,6 @@
       "customer": "Customer",
       "unknown": "Unknown",
       "sendFailed": "Failed to send: {reason}",
-      "sendTemplateFailed": "Failed to send template: {reason}",
       "waitForSending": "Wait for the message to finish sending",
       "reactionFailed": "Reaction failed: {reason}",
       "assignmentUpdateFailed": "Failed to update assignment",
@@ -563,7 +583,8 @@
       "withSomeone": "With {name}",
       "nobodyYet": "Nobody has this chat yet",
       "withSomeoneElse": "Someone else has this lead",
-      "assign": "Assign"
+      "assign": "Assign",
+      "noMarketing": "{name} gets no more marketing messages. You can still answer."
     },
     "sessionTimer": {
       "expired": "Expired",
@@ -622,7 +643,8 @@
       "answerPublic": "Reply under the post",
       "answerPrivate": "Private message",
       "publicHint": "Everyone can see it.",
-      "privateHint": "Meta allows one per comment, within 7 days."
+      "privateHint": "Meta allows one per comment, within 7 days.",
+      "answerUntil": "You can answer until {at}. Meta gives 7 days after their last message."
     },
     "bubble": {
       "photo": "Photo",
@@ -642,7 +664,19 @@
       "downloadFailed": "Couldn't download the attachment",
       "viewImage": "View image",
       "expandVideo": "Expand video",
-      "imageAlt": "Shared image"
+      "imageAlt": "Shared image",
+      "auto": {
+        "form": "First message",
+        "comment": "Automatic answer under the post",
+        "private": "Automatic private message",
+        "first_reply": "Automatic",
+        "stop": "Automatic"
+      },
+      "hidden": "Hidden from others",
+      "seen": "Seen",
+      "delivered": "Delivered",
+      "sendAgain": "Send again",
+      "commentDeleted": "Your team deleted this comment"
     },
     "mediaViewer": {
       "counter": "{index} of {total}",
@@ -814,6 +848,56 @@
       "publicReply": "Reply under the post",
       "story": "About your story",
       "open": "Open in Facebook or Instagram"
+    },
+    "oldMessages": {
+      "bring": "Bring old messages of this chat",
+      "oldest": "These are the oldest Meta gives.",
+      "came": "{count, plural, =0 {Nothing was missing here.} one {# message came, only in this chat.} other {# messages came, only in this chat.}}",
+      "failed": "The old messages did not come"
+    },
+    "commentMenu": {
+      "options": "Comment options",
+      "openPost": "Open the post",
+      "hide": "Hide from others",
+      "show": "Show it again",
+      "delete": "Delete the comment",
+      "failed": "Meta did not do it",
+      "askTitle": "Delete this comment?",
+      "askText": "“{comment}” is removed for everyone. It can't come back.",
+      "askHide": "Hiding can be undone.",
+      "cancel": "Cancel",
+      "hideInstead": "Hide instead",
+      "deleteYes": "Delete"
+    },
+    "join": {
+      "isThis": "Is this {name}?",
+      "isThisText": "{phone} was written in this chat. That number is already a WhatsApp contact.",
+      "look": "Look and join",
+      "find": "Join with another contact",
+      "nameOrPhone": "Name or phone",
+      "nobody": "Nobody found who could be the same person",
+      "title": "Join two contacts",
+      "sub": "Choose what to keep",
+      "name": "Name",
+      "stage": "Stage",
+      "givenTo": "Given to",
+      "none": "None",
+      "nobodyYet": "Nobody",
+      "on": {
+        "whatsapp": "WhatsApp",
+        "instagram": "Instagram",
+        "messenger": "Messenger"
+      },
+      "together": "Both chats, tags, notes, tasks and form answers come together. Empty fields are filled from the other one.",
+      "later": "You can separate them again later. What was written after joining stays with the contact that has the phone number.",
+      "cancel": "Cancel",
+      "join": "Join",
+      "samePerson": "Same person on",
+      "separate": "Separate again",
+      "separateAsk": "Make two contacts again?",
+      "notYours": "Both leads must be yours to work with",
+      "twoPeople": "Both have a phone number or an Instagram account of their own, so they stay two contacts",
+      "failed": "That did not work. Nothing was changed."
     }
   },
   "PhoneCountrySelect": {
@@ -1083,7 +1167,9 @@
       "toastCreated": "Created \"{name}\".",
       "toastRenameFailed": "Could not rename field.",
       "toastDeleteFailed": "Could not delete field.",
-      "toastDeleted": "Deleted \"{name}\"."
+      "toastDeleted": "Deleted \"{name}\".",
+      "yes": "Yes",
+      "no": "No"
     },
     "leadFilters": {
       "button": "Filter",
@@ -1145,7 +1231,16 @@
         "7d": "Last 7 days",
         "30d": "Last 30 days",
         "month": "This month"
-      }
+      },
+      "form": "Lead form",
+      "formAny": "Any form",
+      "campaign": "Campaign",
+      "campaignAny": "Any campaign",
+      "platform": "Facebook or Instagram",
+      "platformAny": "Facebook and Instagram",
+      "field": "Custom field",
+      "fieldAny": "Any",
+      "fieldValue": "What must stand in it"
     },
     "care": {
       "optedOut": "Opted out",
@@ -1195,7 +1290,10 @@
       "latest": "Latest",
       "page": "Landing page",
       "campaign": "Campaign",
-      "consent": "Agreed to"
+      "consent": "Agreed to",
+      "ad": "Ad",
+      "from": "Came from",
+      "aiReads": "The AI agent reads this too."
     },
     "board": {
       "loadFailed": "Couldn't load the board",
@@ -4981,7 +5079,8 @@
       "late": "No reply in {minutes} min. This lead went to {to}",
       "shared": "This lead went to {to}",
       "gave": "{by} gave this lead to {to}",
-      "private": "Only your team sees this"
+      "private": "Only your team sees this",
+      "form": "Lead form “{form}” filled {at}"
     },
     "activity": {
       "filter": "Show",

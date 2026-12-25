@@ -7,6 +7,7 @@ import { LeadSourceIcon } from '@/components/contacts/lead-source-icon'
 import { safeReferralUrl } from '@/lib/contacts/referral-source'
 import type { LeadSource } from '@/lib/contacts/lead-source'
 import type { Answer } from '@/lib/meta-pages/lead'
+import { readRules } from '@/lib/meta-pages/rules'
 import { createClient } from '@/lib/supabase/client'
 
 interface FormLead {
@@ -14,11 +15,17 @@ interface FormLead {
   form_name: string | null
   answers: Answer[]
   lead_at: string
+  form_id: string
+  ad_name: string | null
+  /** Meta's words: fb, ig. */
+  platform: string | null
   source: LeadSource
   /** Only from a landing page. */
   web: { url: string | null; consent: string } | null
   contacts: { lead_source: LeadSource; ctwa_clid_at: string | null }
 }
+
+interface Form { form_id: string; questions: { key: string; label: string }[]; rules: unknown }
 
 /** "what_is_your_budget?" is how Meta names a question. */
 const question = (name: string) => {
@@ -31,17 +38,25 @@ export function FormAnswers({ contactId, className }: { contactId: string; class
   const t = useTranslations('Contacts.formAnswers')
   const tSource = useTranslations('Contacts.sources')
   const format = useFormatter()
-  const [leads, setLeads] = useState<{ contactId: string; rows: FormLead[] } | null>(null)
+  const [leads, setLeads] = useState<{ contactId: string; rows: FormLead[]; forms: Form[] } | null>(null)
 
   useEffect(() => {
-    void createClient()
-      .from('form_leads').select('id, form_name, answers, lead_at, source, web, contacts(lead_source, ctwa_clid_at)').eq('contact_id', contactId)
-      .order('lead_at', { ascending: false }).limit(5)
-      .then(({ data }) => setLeads({ contactId, rows: (data ?? []) as unknown as FormLead[] }))
+    void (async () => {
+      const supabase = createClient()
+      const { data } = await supabase
+        .from('form_leads').select('id, form_id, form_name, answers, lead_at, source, web, ad_name, platform, contacts(lead_source, ctwa_clid_at)').eq('contact_id', contactId)
+        .order('lead_at', { ascending: false }).limit(5)
+      const rows = (data ?? []) as unknown as FormLead[]
+      const { data: forms } = rows.length
+        ? await supabase.from('meta_forms').select('form_id, questions, rules').in('form_id', rows.map((row) => row.form_id))
+        : { data: [] }
+      setLeads({ contactId, rows, forms: (forms ?? []) as Form[] })
+    })()
   }, [contactId])
 
   if (leads?.contactId !== contactId || !leads.rows.length) return null
   const [newest] = leads.rows
+  const formOf = (lead: FormLead) => leads.forms.find((form) => form.form_id === lead.form_id)
   const { lead_source: first, ctwa_clid_at: clickedAt } = newest.contacts
   // An ad clicked after the last form is the newest thing that brought them.
   const latest = clickedAt && Date.parse(clickedAt) > Date.parse(newest.lead_at) ? 'meta' : newest.source
@@ -64,11 +79,26 @@ export function FormAnswers({ contactId, className }: { contactId: string; class
           <dl className="mt-1.5 space-y-1.5 text-sm">
             {lead.answers.map((answer, i) => (
               <div key={i}>
-                <dt className="text-xs text-muted-foreground">{question(answer.name)}</dt>
+                <dt className="text-xs text-muted-foreground">{formOf(lead)?.questions.find((q) => q.key === answer.name)?.label ?? question(answer.name)}</dt>
                 <dd className="break-words text-foreground">{answer.value}</dd>
               </div>
             ))}
+            {lead.ad_name && (
+              <div>
+                <dt className="text-xs text-muted-foreground">{t('ad')}</dt>
+                <dd className="break-words text-foreground">{lead.ad_name}</dd>
+              </div>
+            )}
+            {lead.platform && (
+              <div>
+                <dt className="text-xs text-muted-foreground">{t('from')}</dt>
+                <dd className="text-foreground">{{ ig: 'Instagram', fb: 'Facebook' }[lead.platform] ?? lead.platform}</dd>
+              </div>
+            )}
           </dl>
+          {lead === newest && lead.source === 'meta' && readRules(formOf(lead)?.rules).ai_reads && (
+            <p className="mt-1.5 text-xs text-muted-foreground">{t('aiReads')}</p>
+          )}
           {lead.web && <CameThrough web={lead.web} />}
         </div>
       ))}

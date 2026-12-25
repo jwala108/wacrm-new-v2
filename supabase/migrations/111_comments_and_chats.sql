@@ -214,3 +214,7 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- Voice notes for Instagram and Messenger, which take no Ogg.
+UPDATE storage.buckets SET allowed_mime_types = array_append(allowed_mime_types, 'audio/wav')
+WHERE id = 'chat-media' AND NOT 'audio/wav' = ANY (allowed_mime_types);

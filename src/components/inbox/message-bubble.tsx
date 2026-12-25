@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type {
   Message,
@@ -22,6 +23,7 @@ import {
   Copy,
   CircleDashed,
   MessageCircle,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { format } from "date-fns";
@@ -55,6 +57,12 @@ interface MessageBubbleProps {
    * stays inline and non-clickable.
    */
   onOpenMedia?: (messageId: string) => void;
+  /** Instagram and Messenger: "Seen" in words beside the ticks. */
+  sayStatus?: boolean;
+  /** Sends a failed message once more. */
+  onRetry?: () => void;
+  /** What can be done with a comment. */
+  menu?: ReactNode;
 }
 
 /**
@@ -375,7 +383,7 @@ function MessageContent({
 }
 
 /** Under which post a comment stands, or which story it answers. */
-function AboutLine({ about, isAgent }: { about: NonNullable<Message["about"]>; isAgent: boolean }) {
+function AboutLine({ about, isAgent, menu }: { about: NonNullable<Message["about"]>; isAgent: boolean; menu?: ReactNode }) {
   const t = useTranslations("Inbox.about");
   const url = about.kind === "comment" ? about.post_url : about.url;
   const Icon = about.kind === "comment" ? MessageCircle : CircleDashed;
@@ -387,14 +395,16 @@ function AboutLine({ about, isAgent }: { about: NonNullable<Message["about"]>; i
       {about.kind === "comment" && about.post_text && <span className="truncate">{about.post_text}</span>}
     </>
   );
-  const className = cn(
-    "mb-1 flex max-w-72 items-center gap-1 text-[11px]",
-    isAgent ? "text-primary-foreground/80" : "text-muted-foreground",
-  );
-  return url ? (
-    <a href={url} target="_blank" rel="noreferrer" title={t("open")} className={cn(className, "hover:underline")}>{line}</a>
-  ) : (
-    <span className={className}>{line}</span>
+  const className = "flex min-w-0 items-center gap-1";
+  return (
+    <div className={cn("mb-1 flex max-w-72 items-center gap-1 text-[11px]", isAgent ? "text-primary-foreground/80" : "text-muted-foreground")}>
+      {url ? (
+        <a href={url} target="_blank" rel="noreferrer" title={t("open")} className={cn(className, "hover:underline")}>{line}</a>
+      ) : (
+        <span className={className}>{line}</span>
+      )}
+      {menu && <span className="ml-auto">{menu}</span>}
+    </div>
   );
 }
 
@@ -405,12 +415,18 @@ export function MessageBubble({
   reactions,
   onToggleReaction,
   onOpenMedia,
+  sayStatus,
+  onRetry,
+  menu,
 }: MessageBubbleProps) {
   const t = useTranslations("Inbox.bubble");
+  const comment = message.about?.kind === "comment" ? message.about : null;
 
   const isAgent = message.sender_type === "agent" || message.sender_type === "bot";
   const time = format(new Date(message.created_at), "HH:mm");
   const failure = isAgent ? failureReason(message) : null;
+
+  if (comment?.deleted) return <p className="text-xs italic text-muted-foreground">{t("commentDeleted")}</p>;
 
   // Row alignment + width cap are owned by <MessageActions> so its hover
   // group matches the bubble's content area, not the full row.
@@ -427,9 +443,16 @@ export function MessageBubble({
           isAgent
             ? "rounded-br-md bg-primary text-primary-foreground"
             : "rounded-bl-md bg-muted text-foreground",
+          comment?.hidden && "opacity-60",
         )}
       >
-        {message.about && <AboutLine about={message.about} isAgent={isAgent} />}
+        {message.auto && (
+          <p className="mb-1 flex items-center gap-1 text-[11px] font-medium text-primary-foreground/80">
+            <Zap className="size-3 shrink-0" aria-hidden />
+            {t(`auto.${message.auto}`)}
+          </p>
+        )}
+        {message.about && <AboutLine about={message.about} isAgent={isAgent} menu={menu} />}
         {reply && (
           <ReplyQuote
             authorLabel={reply.authorLabel}
@@ -474,6 +497,8 @@ export function MessageBubble({
             )}
           >
             {time}
+            {comment?.hidden && ` · ${t("hidden")}`}
+            {sayStatus && isAgent && !comment && (message.status === "read" || message.status === "delivered") && ` · ${t(message.status === "read" ? "seen" : "delivered")}`}
           </span>
           {isAgent && <StatusIcon status={message.status} title={failure} />}
         </div>
@@ -485,6 +510,11 @@ export function MessageBubble({
         >
           {t("notDelivered")}: {failure}
         </p>
+      )}
+      {onRetry && (
+        <button type="button" onClick={onRetry} className="mt-0.5 px-1 text-xs font-medium text-primary hover:underline">
+          {t("sendAgain")}
+        </button>
       )}
       {reactions && reactions.length > 0 && onToggleReaction && (
         <MessageReactions

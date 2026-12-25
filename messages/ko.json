@@ -392,7 +392,8 @@
         "campaigns": "캠페인",
         "adsets": "광고 세트",
         "ads": "광고",
-        "people": "사람과 시간"
+        "people": "사람과 시간",
+        "forms": "양식"
       },
       "first": {
         "all": "캠페인, 광고 세트, 광고",
@@ -487,7 +488,27 @@
       },
       "peopleNote": "Meta는 클릭과 채팅에 대해서만 이 정보를 제공하며, 개별 리드의 나이나 성별은 알려주지 않습니다.",
       "peopleFailed": "Meta가 응답하지 않았습니다. 몇 분 후 다시 시도하세요.",
-      "noClicks": "이 기간에 클릭이 없습니다"
+      "noClicks": "이 기간에 클릭이 없습니다",
+      "forms": {
+        "form": "양식",
+        "ad": "광고",
+        "leads": "리드",
+        "customers": "고객",
+        "spent": "지출",
+        "per_lead": "리드당",
+        "per_customer": "고객당",
+        "answer": "첫 응답",
+        "minutes": "{count}분",
+        "hours": "{count}시간",
+        "days": "{count}일",
+        "minutesUnit": "분",
+        "sortBy": "정렬 기준",
+        "sort": "정렬: {name}",
+        "download": "다운로드",
+        "all": "모든 양식",
+        "empty": "이 기간에 양식 리드가 없습니다",
+        "note": "비용은 각 양식이 사용된 광고에서 가져옵니다. 첫 응답은 팀이나 AI 상담원이 메시지를 보내거나 전화하기까지 걸린 보통 시간이며 자동 메시지는 제외됩니다. 테스트 리드와 가져온 이전 리드는 세지 않습니다."
+      }
     }
   },
   "Inbox": {
@@ -548,7 +569,6 @@
       "customer": "고객",
       "unknown": "알 수 없음",
       "sendFailed": "전송 실패: {reason}",
-      "sendTemplateFailed": "템플릿 전송 실패: {reason}",
       "waitForSending": "메시지 전송이 끝날 때까지 기다려 주세요",
       "reactionFailed": "반응 추가 실패: {reason}",
       "assignmentUpdateFailed": "담당자 변경에 실패했습니다",
@@ -563,7 +583,8 @@
       "withSomeone": "{name}님 담당",
       "nobodyYet": "아직 담당자가 없습니다",
       "withSomeoneElse": "다른 사람이 맡은 리드입니다",
-      "assign": "담당자 지정"
+      "assign": "담당자 지정",
+      "noMarketing": "{name} 님은 더 이상 마케팅 메시지를 받지 않습니다. 답장은 계속 보낼 수 있습니다."
     },
     "sessionTimer": {
       "expired": "만료됨",
@@ -622,7 +643,8 @@
       "answerPublic": "게시물에 답글",
       "answerPrivate": "비공개 메시지",
       "publicHint": "모든 사람이 볼 수 있습니다.",
-      "privateHint": "Meta는 댓글당 한 번, 7일 이내에만 허용합니다."
+      "privateHint": "Meta는 댓글당 한 번, 7일 이내에만 허용합니다.",
+      "answerUntil": "{at}까지 답장할 수 있습니다. Meta는 마지막 메시지 후 7일을 줍니다."
     },
     "bubble": {
       "photo": "사진",
@@ -642,7 +664,19 @@
       "downloadFailed": "첨부파일을 다운로드할 수 없습니다",
       "viewImage": "이미지 보기",
       "expandVideo": "동영상 확대",
-      "imageAlt": "공유된 이미지"
+      "imageAlt": "공유된 이미지",
+      "auto": {
+        "form": "첫 메시지",
+        "comment": "게시물 아래 자동 답글",
+        "private": "자동 비공개 메시지",
+        "first_reply": "자동",
+        "stop": "자동"
+      },
+      "hidden": "다른 사람에게 숨김",
+      "seen": "읽음",
+      "delivered": "전달됨",
+      "sendAgain": "다시 보내기",
+      "commentDeleted": "팀에서 이 댓글을 삭제했습니다"
     },
     "mediaViewer": {
       "counter": "{total}개 중 {index}번째",
@@ -814,6 +848,56 @@
       "publicReply": "게시물에 단 답글",
       "story": "스토리 관련",
       "open": "Facebook 또는 Instagram에서 열기"
+    },
+    "oldMessages": {
+      "bring": "이 채팅의 이전 메시지 가져오기",
+      "oldest": "Meta가 제공하는 가장 오래된 메시지입니다.",
+      "came": "{count, plural, =0 {빠진 메시지가 없습니다.} other {이 채팅에만 메시지 #개를 가져왔습니다.}}",
+      "failed": "이전 메시지를 가져오지 못했습니다"
+    },
+    "commentMenu": {
+      "options": "댓글 옵션",
+      "openPost": "게시물 열기",
+      "hide": "다른 사람에게 숨기기",
+      "show": "다시 표시",
+      "delete": "댓글 삭제",
+      "failed": "Meta에서 처리하지 못했습니다",
+      "askTitle": "이 댓글을 삭제할까요?",
+      "askText": "“{comment}” 댓글이 모두에게서 삭제됩니다. 되돌릴 수 없습니다.",
+      "askHide": "숨기기는 취소할 수 있습니다.",
+      "cancel": "취소",
+      "hideInstead": "대신 숨기기",
+      "deleteYes": "삭제"
+    },
+    "join": {
+      "isThis": "{name} 님인가요?",
+      "isThisText": "이 채팅에 {phone} 번호가 있습니다. 이미 WhatsApp 연락처에 있는 번호입니다.",
+      "look": "확인하고 합치기",
+      "find": "다른 연락처와 합치기",
+      "nameOrPhone": "이름 또는 전화번호",
+      "nobody": "같은 사람일 수 있는 연락처가 없습니다",
+      "title": "두 연락처 합치기",
+      "sub": "유지할 항목 선택",
+      "name": "이름",
+      "stage": "단계",
+      "givenTo": "담당자",
+      "none": "없음",
+      "nobodyYet": "없음",
+      "on": {
+        "whatsapp": "WhatsApp",
+        "instagram": "Instagram",
+        "messenger": "Messenger"
+      },
+      "together": "두 채팅, 태그, 메모, 할 일, 양식 답변이 합쳐집니다. 빈 항목은 다른 쪽에서 채워집니다.",
+      "later": "나중에 다시 분리할 수 있습니다. 합친 뒤 작성된 내용은 전화번호가 있는 연락처에 남습니다.",
+      "cancel": "취소",
+      "join": "합치기",
+      "samePerson": "같은 사람",
+      "separate": "다시 분리",
+      "separateAsk": "다시 두 연락처로 나눌까요?",
+      "notYours": "두 리드 모두 담당 권한이 있어야 합니다",
+      "twoPeople": "각각 전화번호나 Instagram 계정이 있어 두 연락처로 유지됩니다",
+      "failed": "작업에 실패했습니다. 변경된 내용은 없습니다."
     }
   },
   "PhoneCountrySelect": {
@@ -1083,7 +1167,9 @@
       "toastCreated": "\"{name}\"을(를) 만들었습니다.",
       "toastRenameFailed": "필드 이름을 변경할 수 없습니다.",
       "toastDeleteFailed": "필드를 삭제할 수 없습니다.",
-      "toastDeleted": "\"{name}\"을(를) 삭제했습니다."
+      "toastDeleted": "\"{name}\"을(를) 삭제했습니다.",
+      "yes": "예",
+      "no": "아니요"
     },
     "leadFilters": {
       "button": "필터",
@@ -1145,7 +1231,16 @@
         "7d": "최근 7일",
         "30d": "최근 30일",
         "month": "이번 달"
-      }
+      },
+      "form": "잠재고객 양식",
+      "formAny": "모든 양식",
+      "campaign": "캠페인",
+      "campaignAny": "모든 캠페인",
+      "platform": "Facebook 또는 Instagram",
+      "platformAny": "Facebook 및 Instagram",
+      "field": "맞춤 항목",
+      "fieldAny": "전체",
+      "fieldValue": "포함할 값"
     },
     "care": {
       "optedOut": "수신 거부",
@@ -1195,7 +1290,10 @@
       "latest": "최근 유입 경로",
       "page": "랜딩 페이지",
       "campaign": "캠페인",
-      "consent": "동의한 문구"
+      "consent": "동의한 문구",
+      "ad": "광고",
+      "from": "유입 경로",
+      "aiReads": "AI 상담원도 이 내용을 읽습니다."
     },
     "board": {
       "loadFailed": "보드를 불러오지 못했습니다",
@@ -4981,7 +5079,8 @@
       "late": "{minutes}분 동안 답장이 없어 {to}님에게 넘어갔습니다",
       "shared": "이 리드는 {to}님에게 갔습니다",
       "gave": "{by}님이 {to}님에게 이 리드를 넘겼습니다",
-      "private": "팀에게만 보입니다"
+      "private": "팀에게만 보입니다",
+      "form": "{at}에 잠재고객 양식 “{form}” 작성"
     },
     "activity": {
       "filter": "보기",
