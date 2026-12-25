@@ -53,6 +53,12 @@ function readPhone(raw: string, callingCode: string | null): string | null {
   return isValidE164(full) ? full : null
 }
 
+/** "what_is_your_budget?" is how Meta names a question. */
+export function questionText(name: string): string {
+  const words = name.replaceAll('_', ' ').trim()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 export const answerFor = (answers: Answer[], name: string) => answers.find((a) => a.name === name)?.value
 
 /** Meta fills its own test leads with "<test lead: dummy data for full_name>". */

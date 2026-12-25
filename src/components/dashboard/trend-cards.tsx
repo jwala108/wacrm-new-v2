@@ -35,6 +35,7 @@ export function NewLeadsCard({ board, now }: { board: Board; now: number }) {
   const change = leads.before ? Math.round((leads.total / leads.before - 1) * 100) : null
   const sources = [
     { key: 'meta', value: leads.sources.meta, color: COLOR.meta },
+    { key: 'google', value: leads.sources.google, color: COLOR.google },
     { key: 'direct', value: leads.sources.direct, color: COLOR.direct },
     { key: 'added', value: leads.sources.added, color: COLOR.rest },
   ]

@@ -1,6 +1,6 @@
 -- Contacts by lead form, and what each form brought.
 --
--- * list_contacts(): as in 098, plus p_form: {"form_id", "campaign_id",
+-- * list_contacts(): as in 098 and 108, plus p_form: {"form_id", "campaign_id",
 --   "platform", "field_id", "value"}, each may be missing. `value` is a LIKE
 --   pattern the app has escaped.
 -- * form_filters(): the forms and campaigns there are to choose from.
@@ -62,9 +62,11 @@ BEGIN
       AND (p_owner_id IS NULL OR c.owner_id = p_owner_id
            OR (p_owner_id = '00000000-0000-0000-0000-000000000000' AND c.owner_id IS NULL))
       AND (p_opted_out IS NULL OR (c.opted_out_at IS NOT NULL) = p_opted_out)
-      AND (p_from_ad IS NULL OR (c.ctwa_clid IS NOT NULL) = p_from_ad)
+      AND (p_from_ad IS NULL OR (c.lead_source IN ('meta', 'google')) = p_from_ad)
       AND (p_meta_status IS NULL
-           OR (p_meta_status IN ('sent', 'failed', 'pending') AND c.capi_last_status = p_meta_status)
+           OR (p_meta_status IN ('sent', 'failed') AND c.capi_last_status = p_meta_status)
+           OR (p_meta_status = 'pending' AND c.capi_last_status IN ('pending', 'waiting'))
+           OR (p_meta_status = 'check_source' AND c.source_hint IS NOT NULL)
            OR (p_meta_status = 'not_sent' AND c.ctwa_clid IS NOT NULL
                AND (c.capi_last_status IS NULL OR c.capi_last_status = 'skipped_no_clid')))
       AND (coalesce(cardinality(p_sources), 0) = 0 OR c.lead_source = ANY (p_sources))

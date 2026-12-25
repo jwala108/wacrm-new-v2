@@ -1,17 +1,22 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { AlertTriangle, CheckCircle2, Clock, History, Loader2, RotateCw } from 'lucide-react';
+import { AlertTriangle, Clock, History, Loader2, RotateCw } from 'lucide-react';
 
+import { TickDisc, useEventText } from '@/components/contacts/event-tick';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { canSendMessages } from '@/lib/auth/roles';
 import { putLeadStage } from '@/lib/capi/client';
 import { isStalePending } from '@/lib/capi/dispatch-rules';
-import { clickWindowDaysLeft, isWithinClickWindow } from '@/lib/capi/events';
+import { stageChoice } from '@/lib/capi/ad-events';
+import { clickKind, clickWindowDaysLeft, isWithinClickWindow, type ClickKind } from '@/lib/capi/events';
+import { cn } from '@/lib/utils';
 import type { CapiEventLog, LeadStage, LeadStageHistory } from '@/types';
+
+type StageRow = LeadStage & { google: { label: string } | null };
 
 interface ContactLeadState {
   lead_stage_id: string | null;
@@ -29,12 +34,15 @@ interface ContactLeadState {
  */
 export function LeadStageControl({ contactId }: { contactId: string }) {
   const t = useTranslations('LeadStages');
+  const locale = useLocale();
+  const eventText = useEventText();
   const { accountRole } = useAuth();
   const canEdit = accountRole ? canSendMessages(accountRole) : false;
 
-  const [stages, setStages] = useState<LeadStage[]>([]);
+  const [stages, setStages] = useState<StageRow[]>([]);
   const [state, setState] = useState<ContactLeadState | null>(null);
-  const [lastEvent, setLastEvent] = useState<CapiEventLog | null>(null);
+  const [events, setEvents] = useState<CapiEventLog[]>([]);
+  const [showEvents, setShowEvents] = useState(false);
   const [busy, setBusy] = useState(false);
   // The server's last word on whether a Purchase waits for its amount.
   const [held, setHeld] = useState<{ contactId: string; needsValue: boolean } | null>(null);
@@ -45,7 +53,7 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
   const load = useCallback(async () => {
     const supabase = createClient();
     const [stagesRes, contactRes, eventRes, historyRes] = await Promise.all([
-      supabase.from('lead_stages').select('*').order('position'),
+      supabase.from('lead_stages').select('*, google:ad_events(label)').order('position'),
       supabase
         .from('contacts')
         .select('lead_stage_id, lead_value, ctwa_clid, ctwa_clid_at')
@@ -56,8 +64,7 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
         .select('*')
         .eq('contact_id', contactId)
         .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+        .limit(20),
       supabase
         .from('lead_stage_history')
         .select('*')
@@ -65,11 +72,11 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
         .order('changed_at', { ascending: false })
         .limit(10),
     ]);
-    setStages((stagesRes.data as LeadStage[] | null) ?? []);
+    setStages((stagesRes.data as StageRow[] | null) ?? []);
     const contact = contactRes.data as ContactLeadState | null;
     setState(contact);
     setValueDraft(contact?.lead_value != null ? String(contact.lead_value) : '');
-    setLastEvent((eventRes.data as CapiEventLog | null) ?? null);
+    setEvents((eventRes.data as CapiEventLog[] | null) ?? []);
     setHistory((historyRes.data as LeadStageHistory[] | null) ?? []);
   }, [contactId]);
 
@@ -83,16 +90,21 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
   }, [load]);
 
   const selected = stages.find((s) => s.id === state?.lead_stage_id) ?? null;
+  const lastEvent = events[0] ?? null;
+  const kind = clickKind(state?.ctwa_clid);
+  const toGoogle = kind === 'google';
+  // What entering the chosen stage sends for a lead like this one.
+  const stageEvent = selected && kind ? (toGoogle ? selected.google?.label : stageChoice(selected, kind)) || null : null;
+  const isSale = toGoogle ? selected?.meta_event === 'Purchase' : stageEvent === 'Purchase';
 
   // Before any change here, the saved data tells: an ad lead in a Purchase
   // stage with no amount and no Purchase logged.
   const purchaseHeld =
-    selected?.meta_event === 'Purchase' &&
-    selected.meta_event_enabled !== false &&
-    Boolean(state?.ctwa_clid) &&
+    isSale &&
+    stageEvent !== null &&
     (held?.contactId === contactId
       ? held.needsValue
-      : !state?.lead_value && lastEvent?.event_name !== 'Purchase');
+      : !state?.lead_value && !events.some((e) => e.event_name === stageEvent));
 
   async function put(
     body: { stage_id?: string; lead_value?: number | null },
@@ -198,9 +210,9 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
         {busy ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : null}
       </div>
 
-      {selected?.meta_event && selected.meta_event_enabled !== false ? (
+      {stageEvent ? (
         <p className="px-1 text-xs text-muted-foreground">
-          {t('sendsEvent', { event: selected.meta_event })}
+          {t('sendsEvent', { event: stageEvent, to: toGoogle ? 'Google' : 'Meta' })}
         </p>
       ) : null}
 
@@ -231,12 +243,38 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
 
       <CapiStatusLine
         event={lastEvent}
-        fromAd={Boolean(state?.ctwa_clid)}
+        kind={kind}
         canRetry={canEdit && !busy}
         onRetry={retry}
       />
 
-      {state?.ctwa_clid ? <ClickWindowNote clickAt={state.ctwa_clid_at} /> : null}
+      {events.length > 1 ? (
+        <div className="px-1">
+          <button
+            type="button"
+            aria-expanded={showEvents}
+            onClick={() => setShowEvents((v) => !v)}
+            className="cursor-pointer text-xs font-medium text-primary hover:underline"
+          >
+            {t(showEvents ? 'hideEvents' : 'allEvents')}
+          </button>
+          {showEvents ? (
+            <ul className="mt-1.5 space-y-2 rounded-lg bg-muted/60 p-2.5 text-xs" data-testid="lead-events">
+              {events.map((e) => (
+                <li key={e.id} className="flex items-start gap-2">
+                  <TickDisc status={e.status} className="size-4" />
+                  <span className="min-w-0 flex-1 wrap-break-word text-foreground">{eventText(e)}</span>
+                  <time dateTime={e.created_at} className="shrink-0 text-muted-foreground">
+                    {new Date(e.created_at).toLocaleString(locale, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+
+      {state?.ctwa_clid && !toGoogle ? <ClickWindowNote clickAt={state.ctwa_clid_at} /> : null}
 
       {history.length > 0 ? (
         <div className="px-1">
@@ -270,69 +308,67 @@ export function LeadStageControl({ contactId }: { contactId: string }) {
 
 function CapiStatusLine({
   event,
-  fromAd,
+  kind,
   canRetry,
   onRetry,
 }: {
   event: CapiEventLog | null;
-  fromAd: boolean;
+  kind: ClickKind | null;
   canRetry: boolean;
   onRetry: (id: string) => void;
 }) {
   const t = useTranslations('LeadStages');
+  const locale = useLocale();
+  const text = useEventText();
+  // Read once: the time that is left need not tick.
+  const [now] = useState(() => Date.now());
 
-  if (!event) {
-    return (
-      <p className="px-1 text-xs text-muted-foreground">
-        {fromAd ? t('fromAd') : t('noAdClick')}
-      </p>
-    );
-  }
-  if (event.status === 'sent') {
-    if (!isWithinClickWindow(event.click_at, new Date(event.event_time))) {
-      return (
-        <p className="flex items-start gap-1 px-1 text-xs text-amber-600">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-          {t('sentLate', { event: event.event_name })}
-        </p>
-      );
-    }
-    return (
-      <p className="flex items-center gap-1 px-1 text-xs text-emerald-600">
-        <CheckCircle2 className="size-3.5" />
-        {t('sentToMeta', { event: event.event_name })}
-      </p>
-    );
+  if (!event || event.status === 'skipped_no_clid') {
+    return <p className="px-1 text-xs text-muted-foreground">{t(kind ? `from.${kind}` : 'noAdClick')}</p>;
   }
   const stuck = isStalePending(event);
-  if (event.status === 'failed' || stuck) {
-    return (
-      <div className="space-y-1 px-1 text-xs">
-        <p className="flex items-center gap-1 text-destructive">
-          <AlertTriangle className="size-3.5" />
-          {stuck ? t('stuck') : t('failedToMeta', { event: event.event_name })}
-        </p>
-        {!stuck && event.error_message ? (
-          <p className="break-words text-muted-foreground">{event.error_message}</p>
-        ) : null}
-        {canRetry ? (
-          <button
-            type="button"
-            onClick={() => onRetry(event.id)}
-            className="inline-flex items-center gap-1 text-primary hover:underline"
-            style={{ cursor: 'pointer' }}
-          >
-            <RotateCw className="size-3" />
-            {t('retry')}
-          </button>
-        ) : null}
-      </div>
-    );
-  }
-  if (event.status === 'skipped_no_clid') {
-    return <p className="px-1 text-xs text-muted-foreground">{t('noAdClick')}</p>;
-  }
-  return <p className="px-1 text-xs text-muted-foreground">{t('pending')}</p>;
+  const failed = event.status === 'failed' || stuck;
+  const late = event.status === 'sent' && event.platform !== 'google' && !isWithinClickWindow(event.click_at, new Date(event.event_time));
+  return (
+    <div className="space-y-1 px-1 text-xs">
+      <p
+        className={cn(
+          'flex items-start gap-1.5',
+          failed ? 'text-red-700 dark:text-red-400'
+            : event.status === 'sent' && !late ? 'text-emerald-700 dark:text-emerald-400'
+            : 'text-amber-700 dark:text-amber-400',
+        )}
+      >
+        <TickDisc status={stuck ? 'failed' : event.status} className="size-4" />
+        <span className="min-w-0 wrap-break-word">
+          {stuck ? t('stuck') : late ? t('sentLate', { event: event.event_name }) : text(event, false)}
+        </span>
+      </p>
+      {event.status === 'failed' && event.error_message ? (
+        <p className="wrap-break-word text-muted-foreground">{event.error_message}</p>
+      ) : null}
+      {event.status === 'failed' && event.next_try_at ? (
+        <p className="text-muted-foreground">{t('triesAgain', { when: untilText(Date.parse(event.next_try_at) - now, locale) })}</p>
+      ) : null}
+      {failed && canRetry ? (
+        <button
+          type="button"
+          onClick={() => onRetry(event.id)}
+          className="inline-flex cursor-pointer items-center gap-1 text-primary hover:underline"
+        >
+          <RotateCw className="size-3" />
+          {t('retry')}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** "in 40 minutes", "in 6 hours". */
+function untilText(ms: number, locale: string): string {
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  const format = new Intl.RelativeTimeFormat(locale);
+  return minutes < 90 ? format.format(minutes, 'minute') : format.format(Math.round(minutes / 60), 'hour');
 }
 
 /**

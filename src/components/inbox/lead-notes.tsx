@@ -13,8 +13,7 @@ const SHOWN = ["transfer", "given", "handover", "shared", "late"] as const;
 interface LeadNote {
   id: string;
   at: string;
-  /** "form": they filled in a lead form, its name is in `to`. */
-  how: (typeof SHOWN)[number] | "form";
+  how: (typeof SHOWN)[number];
   to: string;
   by: string | null;
   reason: string | null;
@@ -40,13 +39,13 @@ export function useLeadNotes(
         .eq("contact_id", contactId)
         .in("how", SHOWN)
         .order("started_at"),
-      supabase.from("contacts").select("opted_out_at, form_leads(id, form_name, lead_at)").eq("id", contactId).maybeSingle(),
+      supabase.from("contacts").select("opted_out_at").eq("id", contactId).maybeSingle(),
     ]);
     if (error) {
       console.error("[useLeadNotes] error:", error.message);
       return;
     }
-    const given = (data ?? []).map((h) => ({
+    const notes = (data ?? []).map((h) => ({
       id: h.id,
       at: h.started_at,
       how: h.how,
@@ -54,14 +53,7 @@ export function useLeadNotes(
       by: h.given_by_name,
       reason: h.reason,
     }));
-    const forms = (contact?.form_leads ?? []).map((lead) => ({
-      id: lead.id, at: lead.lead_at, how: "form" as const, to: lead.form_name ?? "", by: null, reason: null,
-    }));
-    setLoaded({
-      contactId,
-      notes: [...given, ...forms].sort((x, y) => Date.parse(x.at) - Date.parse(y.at)),
-      optedOut: Boolean(contact?.opted_out_at),
-    });
+    setLoaded({ contactId, notes, optedOut: Boolean(contact?.opted_out_at) });
   }, [contactId]);
 
   useEffect(() => {
@@ -84,9 +76,6 @@ export function LeadNoteBox({ note }: { note: LeadNote }) {
   const locale = useLocale();
   const by = note.by || tLead("someone");
   const at = new Date(note.at).toLocaleString(locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-  if (note.how === "form") {
-    return <p className="py-1 text-center text-xs text-muted-foreground">{t("form", { form: note.to, at })}</p>;
-  }
   return (
     <div className="flex justify-center py-1" data-testid="lead-note">
       <div className="max-w-[86%] rounded-xl border border-amber-500/40 bg-amber-50 px-3.5 py-2 text-center text-xs text-amber-950 dark:bg-amber-950 dark:text-amber-100">

@@ -74,8 +74,13 @@ export async function POST(request: Request) {
       .select('ctwa_clid')
       .eq('account_id', ctx.accountId)
       .not('ctwa_clid', 'is', null)
-      // Those came through a landing page.
+      // Other kinds of clicks, see clickKind().
       .not('ctwa_clid', 'like', 'fb.%')
+      .not('ctwa_clid', 'like', 'lead:%')
+      .not('ctwa_clid', 'like', 'gclid:%')
+      .not('ctwa_clid', 'like', 'gbraid:%')
+      .not('ctwa_clid', 'like', 'wbraid:%')
+      .not('ctwa_clid', 'like', 'glead:%')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();

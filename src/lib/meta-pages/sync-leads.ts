@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { metaToken } from '@/lib/ads/access'
 import { resolveAuditUserId } from '@/lib/api/v1/contacts'
+import { dispatchFirstStage } from '@/lib/capi/dispatch'
 import type { DripMessage } from '@/lib/drip/message'
 import { sendDripMessage } from '@/lib/drip/runner'
 import { MetaApiError } from '@/lib/whatsapp/meta-api'
@@ -147,7 +148,11 @@ export async function keepLead(desk: Desk, form: MetaForm, lead: MetaLead, how: 
   })
   if (error) throw new Error(error.message)
   if (!data) return null
-  // The lead is in; a message that fails must not stop the others.
+  // The lead is in; an event or a message that fails must not stop the others.
+  if (!quiet) {
+    await dispatchFirstStage(db, page.account_id, data.contact_id)
+      .catch((err) => console.error('[form-leads] event:', reasonOf(err)))
+  }
   if (data.send_now) await sendFormMessages(db, data.id)
   return data.new ? 'new' : 'known'
 }

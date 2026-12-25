@@ -9,7 +9,7 @@ import { LEAD_SOURCES, type LeadSource } from './lead-source';
 // views built on them. A view is just a saved LeadFilters value.
 // ============================================================
 
-export const META_STATUS_FILTERS = ['sent', 'failed', 'pending', 'not_sent'] as const;
+export const META_STATUS_FILTERS = ['sent', 'failed', 'pending', 'not_sent', 'check_source'] as const;
 export type MetaStatusFilter = (typeof META_STATUS_FILTERS)[number];
 
 export const STAGE_KIND_FILTERS = ['open', 'closed'] as const;
@@ -108,7 +108,7 @@ export function hasAnyLeadFilter(f: LeadFilters): boolean {
   return !sameFilters(f, EMPTY_LEAD_FILTERS);
 }
 
-export type BuiltInViewId = 'all' | 'waiting' | 'my_leads' | 'ad_leads' | 'meta_failed' | 'customers';
+export type BuiltInViewId = 'all' | 'waiting' | 'my_leads' | 'ad_leads' | 'check_source' | 'meta_failed' | 'customers';
 
 export interface QuickView {
   id: string;
@@ -124,7 +124,8 @@ export function builtInViews(stages: LeadStage[]): QuickView[] {
     { id: 'builtin:all', builtIn: 'all', name: '', filters: EMPTY_LEAD_FILTERS },
     { id: 'builtin:waiting', builtIn: 'waiting', name: '', filters: { ...EMPTY_LEAD_FILTERS, waiting: true } },
     { id: 'builtin:my_leads', builtIn: 'my_leads', name: '', filters: { ...EMPTY_LEAD_FILTERS, owner: OWNER_ME } },
-    { id: 'builtin:ad_leads', builtIn: 'ad_leads', name: '', filters: { ...EMPTY_LEAD_FILTERS, sources: ['meta'] } },
+    { id: 'builtin:ad_leads', builtIn: 'ad_leads', name: '', filters: { ...EMPTY_LEAD_FILTERS, sources: ['meta', 'google'] } },
+    { id: 'builtin:check_source', builtIn: 'check_source', name: '', filters: { ...EMPTY_LEAD_FILTERS, metaStatus: 'check_source' } },
     { id: 'builtin:meta_failed', builtIn: 'meta_failed', name: '', filters: { ...EMPTY_LEAD_FILTERS, metaStatus: 'failed' } },
   ];
   const purchase = stages.filter((s) => s.meta_event === 'Purchase').map((s) => s.id);

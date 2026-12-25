@@ -49,7 +49,9 @@ import { ContactReferralSourceLine } from '@/components/contacts/contact-referra
 import { ContactCare } from '@/components/contacts/contact-care';
 import { CustomFieldInput } from '@/components/contacts/custom-field-input';
 import { JoinBox } from '@/components/inbox/join-box';
+import { DeleteLead } from '@/components/contacts/delete-lead';
 import { FormAnswers } from '@/components/contacts/form-answers';
+import { LeadOrigin } from '@/components/contacts/lead-origin';
 import { LeadStageControl } from '@/components/contacts/lead-stage-control';
 
 interface ContactDetailViewProps {
@@ -68,7 +70,7 @@ export function ContactDetailView({
   const t = useTranslations('Contacts.detailView');
   const locale = useLocale();
   const supabase = createClient();
-  const { accountId, defaultCurrency } = useAuth();
+  const { accountId, defaultCurrency, canEditSettings } = useAuth();
 
   const [contact, setContact] = useState<Contact | null>(null);
   const [loading, setLoading] = useState(false);
@@ -459,43 +461,52 @@ export function ContactDetailView({
 
             {/* Tabs */}
             <Tabs defaultValue="details" className="flex-1 flex flex-col min-h-0">
-              <TabsList className="bg-muted/50 border-b border-border mx-4 mt-3">
+              <TabsList className="bg-muted/50 border-b border-border mx-4 mt-3 max-w-[calc(100%-2rem)] justify-start overflow-x-auto">
                 <TabsTrigger
                   value="details"
-                  className="data-active:bg-muted data-active:text-primary text-muted-foreground"
+                  className="data-active:bg-muted data-active:text-primary px-1.5 text-[13px] text-muted-foreground"
                 >
                   {t('tabs.details')}
                 </TabsTrigger>
                 <TabsTrigger
                   value="tags"
-                  className="data-active:bg-muted data-active:text-primary text-muted-foreground"
+                  className="data-active:bg-muted data-active:text-primary px-1.5 text-[13px] text-muted-foreground"
                 >
                   {t('tabs.tags')}
                 </TabsTrigger>
                 <TabsTrigger
                   value="notes"
-                  className="data-active:bg-muted data-active:text-primary text-muted-foreground"
+                  className="data-active:bg-muted data-active:text-primary px-1.5 text-[13px] text-muted-foreground"
                 >
                   {t('tabs.notes')}
                 </TabsTrigger>
                 <TabsTrigger
                   value="custom"
-                  className="data-active:bg-muted data-active:text-primary text-muted-foreground"
+                  className="data-active:bg-muted data-active:text-primary px-1.5 text-[13px] text-muted-foreground"
                 >
                   {t('tabs.custom')}
                 </TabsTrigger>
                 <TabsTrigger
                   value="deals"
-                  className="data-active:bg-muted data-active:text-primary text-muted-foreground"
+                  className="data-active:bg-muted data-active:text-primary px-1.5 text-[13px] text-muted-foreground"
                 >
                   {t('tabs.deals')}
                 </TabsTrigger>
+                {canEditSettings ? (
+                  <TabsTrigger
+                    value="more"
+                    className="data-active:bg-muted data-active:text-primary px-1.5 text-[13px] text-muted-foreground"
+                  >
+                    {t('tabs.more')}
+                  </TabsTrigger>
+                ) : null}
               </TabsList>
 
               {/* Details Tab */}
               <TabsContent value="details" className="flex-1 overflow-y-auto px-4 py-3">
                 <div className="space-y-3">
                   <JoinBox contactId={contact.id} className="border-b border-border pb-3" />
+                  <LeadOrigin contactId={contact.id} onUpdated={onUpdated} className="border-b border-border pb-3" />
                   <FormAnswers contactId={contact.id} className="border-b border-border pb-3" />
                   <ContactCare contactId={contact.id} onUpdated={onUpdated} />
                   <div className="border-t border-border" />
@@ -761,6 +772,19 @@ export function ContactDetailView({
                   </div>
                 )}
               </TabsContent>
+              {canEditSettings ? (
+                <TabsContent value="more" className="flex-1 overflow-y-auto px-4 py-3">
+                  <DeleteLead
+                    contactId={contact.id}
+                    name={contact.name || contactHandle(contact)}
+                    onDeleted={() => {
+                      onOpenChange(false);
+                      onUpdated();
+                    }}
+                    onRestored={onUpdated}
+                  />
+                </TabsContent>
+              ) : null}
             </Tabs>
           </div>
         )}

@@ -12,8 +12,11 @@ export interface InboxRow {
     | { kind: "late" | "date"; at: string }
     | { kind: "needs_you"; at: string; reason: NeedReason; detail: string | null };
   stage: string | null;
-  source: "meta" | "direct" | "added";
-  meta_event: "sent" | "failed" | null;
+  source: "meta" | "google" | "direct" | "added";
+  /** Maybe an ad lead that Meta sent no details for. */
+  check_source: boolean;
+  meta_event: "sent" | "failed" | "waiting" | "pending" | null;
+  event_to: "meta" | "google" | null;
   /** How far our message got, when ours is the last one. */
   last_sent: MessageStatus | null;
   need: Need | null;

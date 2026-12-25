@@ -164,7 +164,7 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
       : isPageNews(notification.type)
         ? '/settings?tab=meta-pages'
       : notification.ad_alert
-        ? '/ads'
+        ? notification.ad_alert === 'event_failed' ? '/settings?tab=ad-events' : '/ads'
       : notification.type === 'needs_you' || notification.type === 'drip_problem'
         ? '/drip-campaigns'
         : notification.type.startsWith('lead_') || notification.type === 'hot_lead'

@@ -39,6 +39,7 @@ import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
 import { NextFollowUpBox } from "@/components/drip/next-follow-up";
 import { ContactCare } from "@/components/contacts/contact-care";
 import { JoinBox } from "@/components/inbox/join-box";
+import { LeadOrigin } from "@/components/contacts/lead-origin";
 import { FormAnswers } from "@/components/contacts/form-answers";
 import { LeadStageControl } from "@/components/contacts/lead-stage-control";
 
@@ -251,6 +252,7 @@ export function ContactSidebar({ contact, resyncToken, className }: ContactSideb
 
           <div className="my-4 border-t border-border" />
 
+          <LeadOrigin key={`origin-${contact.id}`} contactId={contact.id} className="mb-4 border-b border-border px-1 pb-4" />
           <FormAnswers contactId={contact.id} className="mb-4 border-b border-border pb-4" />
 
           <ContactCare contactId={contact.id} />

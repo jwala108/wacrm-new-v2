@@ -43,7 +43,7 @@ CREATE FUNCTION pg_temp.named(p_name TEXT) RETURNS UUID LANGUAGE sql AS
 CREATE FUNCTION pg_temp.move(p UUID, p_stage TEXT) RETURNS VOID LANGUAGE sql AS
   $$ UPDATE contacts SET lead_stage_id = pg_temp.named(p_stage) WHERE id = p $$;
 CREATE FUNCTION pg_temp.from_ad(p UUID, p_ad TEXT, p_ago INTERVAL DEFAULT '1 minute') RETURNS VOID LANGUAGE sql AS
-  $$ UPDATE contacts SET referral_source = jsonb_build_object('source_type', 'ad', 'source_id', p_ad, 'headline', 'H ' || p_ad),
+  $$ UPDATE contacts SET lead_source = 'meta', referral_source = jsonb_build_object('source_type', 'ad', 'source_id', p_ad, 'headline', 'H ' || p_ad),
        ctwa_clid = 'clid', referral_received_at = now() - p_ago WHERE id = p $$;
 CREATE FUNCTION pg_temp.today() RETURNS DATE LANGUAGE sql AS
   $$ SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date $$;

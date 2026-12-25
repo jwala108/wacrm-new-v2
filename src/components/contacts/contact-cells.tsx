@@ -1,14 +1,12 @@
 'use client';
 
-import { ArrowDownLeft, ArrowUpRight, CalendarPlus, Check, Clock, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CalendarPlus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { formatEventValue } from '@/lib/capi/status-label';
 import type { ContactChat } from '@/lib/contacts/contact-list';
 import { shortAge } from '@/lib/inbox/row-status';
 import { formatDue, taskGroup } from '@/lib/tasks/tasks';
 import { cn } from '@/lib/utils';
-import type { CapiEventLog } from '@/types';
 
 /** One colour for everything that needs someone to act. */
 const ACT = 'font-semibold text-orange-400';
@@ -73,35 +71,6 @@ export function LastCell({ chat, now }: { chat: ContactChat; now: number }) {
         </svg>
       ) : null}
     </span>
-  );
-}
-
-export type ShownEvent = Pick<
-  CapiEventLog,
-  'contact_id' | 'event_name' | 'status' | 'value' | 'currency' | 'error_message' | 'created_at'
->;
-
-/** The newest event sent to the ad platform the lead came from. */
-export function EventCell({ event, fromAd }: { event: ShownEvent | undefined; fromAd: boolean }) {
-  const t = useTranslations('LeadStages.column');
-  const locale = useLocale();
-  if (!event || event.status === 'skipped_no_clid') {
-    if (!fromAd) return null;
-    return <Clock role="img" aria-label={t('adLead')} className="size-4"><title>{t('adLead')}</title></Clock>;
-  }
-  const amount = formatEventValue(event.value, event.currency, locale);
-  const label = [
-    amount ? `${event.event_name} · ${amount}` : event.event_name,
-    t(event.status),
-    event.status === 'failed' && event.error_message,
-  ]
-    .filter(Boolean)
-    .join('. ');
-  const Icon = event.status === 'sent' ? Check : event.status === 'failed' ? X : Clock;
-  return (
-    <Icon role="img" aria-label={label} className={cn('size-4', event.status === 'failed' && 'text-orange-400')}>
-      <title>{label}</title>
-    </Icon>
   );
 }
 

@@ -166,7 +166,7 @@ export default function NotificationsPage() {
       } else if (isPageNews(n.type)) {
         router.push("/settings?tab=meta-pages");
       } else if (n.ad_alert) {
-        router.push("/ads");
+        router.push(n.ad_alert === "event_failed" ? "/settings?tab=ad-events" : "/ads");
       } else if (n.type === "needs_you" || n.type === "drip_problem") {
         router.push("/drip-campaigns");
       } else if (n.type.startsWith("lead_")) {
