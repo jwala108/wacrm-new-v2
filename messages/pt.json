@@ -217,6 +217,7 @@
         "connected": "Conectado",
         "notConnected": "Não conectado",
         "unreachable": "A Meta não consegue acessá-lo",
+        "stopped": "Parado, veja o motivo",
         "quality": {
           "GREEN": "Qualidade boa",
           "YELLOW": "Qualidade média",
@@ -2759,10 +2760,16 @@
         "handover": "Uma conversa passada pelo agente de IA",
         "assigned": "Uma conversa ou tarefa que me atribuem",
         "task_due": "Uma tarefa a vencer",
-        "every_message": "Cada mensagem de um cliente"
+        "every_message": "Cada mensagem de um cliente",
+        "whatsapp": "WhatsApp para ou volta a funcionar"
       },
       "denied": "As notificações estão bloqueadas para este site. Permita-as nas definições do navegador e tente de novo.",
-      "failed": "Não resultou. Tente de novo."
+      "failed": "Não resultou. Tente de novo.",
+      "test": "Enviar um alerta de teste",
+      "testTitle": "Alerta de teste",
+      "testBody": "Os alertas chegam a este dispositivo.",
+      "testSent": "Alerta de teste enviado",
+      "testFailed": "Nenhum dispositivo recebeu o alerta. Desligue e ligue os alertas de novo."
     }
   },
   "SignupPage": {
@@ -2904,6 +2911,22 @@
       "rejected": "A Meta rejeitou um anúncio",
       "rule": "Um anúncio precisa de atenção",
       "rule_off": "Uma regra desligou um anúncio"
+    },
+    "whatsappStoppedTitle": "O WhatsApp parou",
+    "whatsappBackTitle": "O WhatsApp voltou a funcionar",
+    "whatsappMetaSays": "A Meta diz: {text}",
+    "whatsappToldAt": "Último alerta: {when}. Depois que resolver, você saberá em cerca de 10 minutos que voltou.",
+    "whatsappMetaStatus": "Abrir a página de status da Meta",
+    "whatsappManager": "Abrir o WhatsApp Manager",
+    "whatsappAlert": {
+      "token": "A Meta não aceita mais o token de acesso. Crie um novo na Meta e salve em Configurações, WhatsApp.",
+      "access": "O token de acesso não pode mais usar este número. Atribua o número de novo na Meta ou salve um novo token.",
+      "payment": "A Meta tem um problema com sua forma de pagamento. Modelos e transmissões não saem. Verifique o cartão no WhatsApp Manager.",
+      "blocked": "A Meta bloqueou os envios do seu número ou conta. Abra o WhatsApp Manager para ver o motivo.",
+      "unsubscribed": "A Meta não envia mais suas mensagens ao CRM. Salve a conexão de novo em Configurações, WhatsApp.",
+      "silent": "As mensagens saem, mas a Meta não entrega nada ao CRM, então podem faltar mensagens de clientes. Verifique o webhook na Meta.",
+      "unreachable": "A Meta não responde há 15 minutos. Normalmente se resolve sozinho. Avisaremos quando voltar.",
+      "back": "As mensagens entram e saem como antes."
     }
   },
   "Agents": {

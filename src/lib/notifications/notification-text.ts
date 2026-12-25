@@ -3,7 +3,7 @@ import type { Translate } from '@/lib/i18n/translate';
 
 /** Localize system notifications without rewriting stored text or personal names. */
 export function notificationText(
-  notification: Pick<Notification, 'type' | 'title' | 'body' | 'ad_alert'>,
+  notification: Pick<Notification, 'type' | 'title' | 'body' | 'ad_alert' | 'whatsapp_alert'>,
   names: { actor?: string | null; contact?: string | null },
   t: Translate
 ): { title: string; body: string | undefined } {
@@ -22,6 +22,12 @@ export function notificationText(
     return {
       title: t(notification.type === 'task_due' ? 'taskDueTitle' : 'taskAssignedTitle'),
       body: notification.body ? `${contact}: ${notification.body}` : contact,
+    };
+  }
+  if (notification.whatsapp_alert) {
+    return {
+      title: t(notification.whatsapp_alert === 'back' ? 'whatsappBackTitle' : 'whatsappStoppedTitle'),
+      body: t(`whatsappAlert.${notification.whatsapp_alert}`),
     };
   }
   if (notification.ad_alert) {

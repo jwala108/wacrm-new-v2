@@ -7,13 +7,14 @@ import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
 import type { Notification } from '@/types'
 import { isPushEndpoint } from './endpoint'
 
-export type PushKind = 'handover' | 'assigned' | 'task_due' | 'every_message'
+export type PushKind = 'handover' | 'assigned' | 'task_due' | 'every_message' | 'whatsapp'
 
 const DEFAULTS: Record<PushKind, boolean> = {
   handover: true,
   assigned: true,
   task_due: true,
   every_message: false,
+  whatsapp: true,
 }
 
 const KIND_OF: Record<Notification['type'], PushKind> = {
@@ -77,11 +78,11 @@ export interface PushMessage {
   tag: string
 }
 
-/** Send to every device of these people, where they want this kind. */
+/** Send to every device of these people, where they want this kind. Null: whatever they chose. */
 export async function sendPush(
   db: SupabaseClient,
   userIds: string[],
-  kind: PushKind,
+  kind: PushKind | null,
   message: PushMessage,
 ): Promise<number> {
   if (userIds.length === 0) return 0
@@ -93,9 +94,9 @@ export async function sendPush(
   if (!devices || devices.length === 0) return 0
 
   const { data: preferences } = await db.from('push_preferences').select('*').in('user_id', userIds)
-  const wants = new Map((preferences ?? []).map((p) => [p.user_id as string, p[kind] as boolean]))
+  const wants = new Map((preferences ?? []).map((p) => [p.user_id as string, p]))
   const targets = devices.filter(
-    (d) => (wants.get(d.user_id) ?? DEFAULTS[kind]) && isPushEndpoint(d.endpoint),
+    (d) => (!kind || (wants.get(d.user_id)?.[kind] ?? DEFAULTS[kind])) && isPushEndpoint(d.endpoint),
   )
   if (targets.length === 0) return 0
 
@@ -152,11 +153,13 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
     { actor: actor?.full_name, contact: contact?.name || contact?.phone },
     getT('Notifications'),
   )
-  return sendPush(db, [notification.user_id], KIND_OF[notification.type], {
+  return sendPush(db, [notification.user_id], notification.whatsapp_alert ? 'whatsapp' : KIND_OF[notification.type], {
     title,
     body,
     url: notification.conversation_id
       ? `/inbox?c=${notification.conversation_id}`
+      : notification.whatsapp_alert
+        ? '/settings?tab=whatsapp'
       : notification.ad_alert
         ? '/ads'
       : notification.type === 'needs_you' || notification.type === 'drip_problem'
@@ -164,7 +167,8 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
         : notification.type.startsWith('lead_') || notification.type === 'hot_lead'
           ? '/contacts'
           : '/tasks',
-    tag: notification.task_id ?? notification.conversation_id ?? notification.id,
+    // The news that it is back takes the place of the news that it stopped.
+    tag: notification.whatsapp_alert ? 'whatsapp' : notification.task_id ?? notification.conversation_id ?? notification.id,
   })
 }
 

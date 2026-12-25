@@ -10,6 +10,7 @@ import { QrCodes } from './qr-codes'
 import { SettingsPanelHead } from './settings-panel-head'
 import { WhatsAppConfig } from './whatsapp-config'
 import { WhatsAppProfile } from './whatsapp-profile'
+import { WhatsAppStopped } from './whatsapp-stopped'
 
 type View = 'connection' | 'profile' | 'qr'
 
@@ -22,6 +23,7 @@ export function WhatsAppPanel() {
   return (
     <section className="animate-in fade-in-50 duration-200">
       <SettingsPanelHead title="WhatsApp" className="mb-1" />
+      <WhatsAppStopped />
       <div role="tablist" aria-label="WhatsApp" className="mb-6 flex gap-6 overflow-x-auto border-b border-border [scrollbar-width:none]">
         {views.map((v) => (
           <button

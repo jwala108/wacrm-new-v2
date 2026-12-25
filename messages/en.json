@@ -217,6 +217,7 @@
         "connected": "Connected",
         "notConnected": "Not connected",
         "unreachable": "Meta can't reach it",
+        "stopped": "Stopped, see why",
         "quality": {
           "GREEN": "Quality good",
           "YELLOW": "Quality medium",
@@ -2759,10 +2760,16 @@
         "handover": "A chat the AI agent hands over",
         "assigned": "A chat or task given to me",
         "task_due": "A task that is due",
-        "every_message": "Every customer message"
+        "every_message": "Every customer message",
+        "whatsapp": "WhatsApp stops or works again"
       },
       "denied": "Notifications are blocked for this site. Allow them in the browser settings and try again.",
-      "failed": "That did not work. Please try again."
+      "failed": "That did not work. Please try again.",
+      "test": "Send a test alert",
+      "testTitle": "Test alert",
+      "testBody": "Alerts reach this device.",
+      "testSent": "Test alert sent",
+      "testFailed": "No device got the test alert. Switch alerts off and on again."
     }
   },
   "SignupPage": {
@@ -2904,6 +2911,22 @@
       "rejected": "Meta rejected an ad",
       "rule": "An ad needs a look",
       "rule_off": "A rule turned an ad off"
+    },
+    "whatsappStoppedTitle": "WhatsApp has stopped",
+    "whatsappBackTitle": "WhatsApp works again",
+    "whatsappMetaSays": "Meta says: {text}",
+    "whatsappToldAt": "Last alert: {when}. After you fix it, you hear within about 10 minutes that it works again.",
+    "whatsappMetaStatus": "Open Meta's status page",
+    "whatsappManager": "Open WhatsApp Manager",
+    "whatsappAlert": {
+      "token": "Meta no longer accepts the access token. Make a new one in Meta and save it in Settings, WhatsApp.",
+      "access": "The access token may no longer use this number. Give it the number again in Meta, or save a new token.",
+      "payment": "Meta has a problem with your payment method. Templates and broadcasts do not go out. Check the card in WhatsApp Manager.",
+      "blocked": "Meta has blocked sending from your number or account. Open WhatsApp Manager to see why.",
+      "unsubscribed": "Meta no longer sends your messages to the CRM. Save the connection again in Settings, WhatsApp.",
+      "silent": "Messages go out, but Meta delivers nothing to the CRM, so new customer messages may be missing. Check the webhook in Meta.",
+      "unreachable": "Meta has not answered for 15 minutes. Usually it mends itself. You hear when it is back.",
+      "back": "Messages come and go as before."
     }
   },
   "Agents": {

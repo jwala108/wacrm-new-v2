@@ -107,7 +107,7 @@ export function WorksRow({
         </strong>
         <span className={cn('flex items-center gap-1.5 text-sm font-medium', HEALTH_TEXT[health.whatsapp])}>
           <WhatsAppMark className="size-4" aria-hidden />
-          {health.whatsapp === 'good' ? t('connected') : phone?.state === 'unavailable' ? t('unreachable') : t('notConnected')}
+          {health.whatsapp === 'good' ? t('connected') : phone?.state === 'stopped' ? t('stopped') : phone?.state === 'unavailable' ? t('unreachable') : t('notConnected')}
         </span>
         {health.whatsapp === 'good' ? (
           <span className="mt-0.5 block text-[13px] text-muted-foreground">

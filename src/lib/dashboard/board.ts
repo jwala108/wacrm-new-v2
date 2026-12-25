@@ -2,6 +2,7 @@ import type { Heat } from '@/lib/ai/lead-score'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import type { LeadSource } from '@/lib/contacts/lead-source'
+import type { PhoneHealth } from '@/lib/whatsapp/phone-health'
 import type { Days } from './period'
 
 /** What a chat needs from us, one thing per chat. Also inbox filters. */
@@ -91,9 +92,9 @@ export type Health = 'good' | 'bad' | 'off'
 /** `phone` is what Meta itself says about the number; undefined while asking. */
 export function boardHealth(
   status: BoardStatus,
-  phone: 'connected' | 'disconnected' | 'unavailable' | undefined,
+  phone: PhoneHealth['state'] | undefined,
 ): Record<keyof BoardStatus, Health> {
-  const connected = status.whatsapp.connected && phone !== 'disconnected' && phone !== 'unavailable'
+  const connected = status.whatsapp.connected && (phone === undefined || phone === 'connected')
   const { bot, meta, followUps } = status
   return {
     whatsapp: connected ? 'good' : 'bad',

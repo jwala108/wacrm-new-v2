@@ -30,7 +30,7 @@ export async function GET() {
 
     const { data: config } = await supabase
       .from('whatsapp_config')
-      .select('phone_number_id, access_token, status')
+      .select('phone_number_id, access_token, status, health_told')
       .eq('account_id', accountId)
       .maybeSingle()
 
@@ -44,14 +44,14 @@ export async function GET() {
         accessToken: decrypt(config.access_token),
       })
       return reply({
-        state: 'connected',
+        state: config.health_told ? 'stopped' : 'connected',
         displayPhoneNumber: info.display_phone_number ?? null,
         quality: parseQualityRating(info.quality_rating),
         limit: parseMessagingLimit(info.whatsapp_business_manager_messaging_limit),
       })
     } catch (err) {
       console.error('[whatsapp/health] lookup failed:', err instanceof Error ? err.message : err)
-      return reply({ state: 'unavailable', ...EMPTY })
+      return reply({ state: config.health_told ? 'stopped' : 'unavailable', ...EMPTY })
     }
   } catch (err) {
     return toErrorResponse(err)
