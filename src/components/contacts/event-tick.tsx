@@ -3,9 +3,9 @@
 import { Check, Clock, Minus, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { GoogleIcon } from '@/components/contacts/lead-source-icon';
-import { MetaIcon } from '@/components/inbox/row-icons';
+import { GoogleIcon, MetaIcon } from '@/components/inbox/row-icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { platformOf } from '@/lib/capi/ad-events';
 import { formatEventValue } from '@/lib/capi/status-label';
 import { cn } from '@/lib/utils';
 import type { CapiEventLog } from '@/types';
@@ -24,7 +24,6 @@ export function PlatformIcon({ platform, className }: { platform: Platform; clas
   );
 }
 
-/** `null`: an ad lead that has sent nothing yet. */
 export type TickEvent = Pick<CapiEventLog, 'event_name' | 'status' | 'platform'> &
   Partial<Pick<CapiEventLog, 'value' | 'currency' | 'error_message'>>;
 
@@ -59,22 +58,25 @@ export function TickDisc({ status, className }: { status: CapiEventLog['status']
   );
 }
 
-/** Green sent, orange waiting, red failed; hovering says to which company. */
-export function EventTick({ event, waitsFor, className }: {
+/** Green sent, orange waiting, red failed; hovering says to which company. Nothing for a lead without an ad. */
+export function EventTick({ event, lead, className }: {
   event: TickEvent | undefined;
-  /** The company an ad lead without any event yet would report to. */
-  waitsFor: Platform | null;
+  lead: { ctwa_clid?: string | null; lead_source?: string | null };
   className?: string;
 }) {
   const t = useTranslations('AdEvents.tick');
   const text = useEventText();
-  const platform = event?.platform ?? waitsFor;
+  const shown = event?.status === 'skipped_no_clid' ? undefined : event;
+  const clicked = platformOf(lead.ctwa_clid);
+  const source = lead.lead_source === 'meta' || lead.lead_source === 'google' ? lead.lead_source : null;
+  const platform = shown?.platform ?? clicked ?? source;
   if (!platform) return null;
-  const label = event ? text(event) : t('none', { to: platform === 'google' ? 'Google' : 'Meta' });
+  const to = platform === 'google' ? 'Google' : 'Meta';
+  const label = shown ? text(shown) : t(clicked ? 'none' : 'skipped_no_clid', { to });
   return (
     <Tooltip>
-      <TooltipTrigger render={<span role="img" aria-label={label} className="inline-flex" />}>
-        <TickDisc status={event?.status ?? 'waiting'} className={className} />
+      <TooltipTrigger delay={100} render={<span role="img" aria-label={label} className="inline-flex" />}>
+        <TickDisc status={shown?.status ?? (clicked ? 'waiting' : 'skipped_no_clid')} className={className} />
       </TooltipTrigger>
       <TooltipContent className="flex max-w-80 items-center gap-2">
         <span className="grid size-5 shrink-0 place-items-center rounded bg-white">

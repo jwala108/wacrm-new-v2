@@ -11,6 +11,7 @@ export const COLOR = {
   bot: 'bg-primary',
   you: 'bg-[#00a383]',
   meta: 'bg-[#257de0] text-white',
+  google: 'bg-[#188038] text-white',
   direct: 'bg-[#f47230] text-[#1b1e27]',
   rest: 'bg-[#d5d8df] text-[#1b1e27]',
   sent: 'bg-[#0b7f0b] text-white',

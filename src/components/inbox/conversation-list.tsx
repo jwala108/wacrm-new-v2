@@ -604,7 +604,7 @@ function ConversationItem({
               ? <span className="font-medium text-red-700 dark:text-red-400">{t("blocked")}</span>
               : <RowStatusText status={rowStatus(conversation, row)} now={now} />}
             <span className="ml-auto flex shrink-0 items-center gap-2">
-              {row && <SourceIcon source={row.source} metaEvent={row.meta_event} />}
+              {row && <SourceIcon row={row} />}
               <HandlerIcon ai={handledByAi(conversation, autoReplyOn)} />
             </span>
           </span>
