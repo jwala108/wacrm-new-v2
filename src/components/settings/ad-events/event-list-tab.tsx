@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
 import { PlatformIcon } from '@/components/contacts/event-tick';
 import { Button } from '@/components/ui/button';
@@ -19,18 +20,21 @@ export function EventListTab({ stages, events, canEdit, reload }: {
 }) {
   const t = useTranslations('AdEvents');
   const [editing, setEditing] = useState<string | null>(null);
-  const [problem, setProblem] = useState('');
+  // A row stays where it is while its box is ticked on and off.
+  const [order] = useState(() => events.map((e) => e.id));
+  const place = (e: AdEvent) => order.indexOf(e.id) + 1 || order.length + 1;
+  const listed = [...events].sort((a, b) => place(a) - place(b));
 
   const usedBy = (event: AdEvent) =>
     stages.filter((s) => EVENT_KINDS.some((k) => kindsOf(event).includes(k) && stageChoice(s, k) === eventValue(event))).map((s) => s.name);
 
   async function change(event: AdEvent, action: 'on' | 'off' | 'delete') {
     const used = action === 'on' ? [] : usedBy(event);
-    if (used.length) return setProblem(t('list.used', { event: eventTitle(event), stages: used.join(', ') }));
+    if (used.length) return void toast.error(t('list.used', { event: eventTitle(event), stages: used.join(', ') }));
     if (action === 'delete' && !window.confirm(t('list.deleteAsk', { event: eventTitle(event) }))) return;
     const table = createClient().from('ad_events');
     const { error } = await (action === 'delete' ? table.delete().eq('id', event.id) : table.update({ is_on: action === 'on' }).eq('id', event.id));
-    setProblem(error ? t('list.failed') : '');
+    if (error) toast.error(t('list.failed'));
     await reload();
   }
 
@@ -57,9 +61,8 @@ export function EventListTab({ stages, events, canEdit, reload }: {
         {canEdit ? <Button onClick={() => setEditing('new')}>{t('list.add')}</Button> : null}
       </div>
       {editing === 'new' ? form(null) : null}
-      {problem ? <p role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">{problem}</p> : null}
       <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-        {events.map((event) => editing === event.id ? <li key={event.id} className="p-2">{form(event)}</li> : (
+        {listed.map((event) => editing === event.id ? <li key={event.id} className="p-2">{form(event)}</li> : (
           <li key={event.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
             <PlatformIcon platform={event.platform} />
             <div className="min-w-0 flex-[1_1_10rem]">

@@ -38,7 +38,7 @@ export function EventsTab({ canRetry }: { canRetry: boolean }) {
     const [rows, failed, sent, waiting, noClick] = await Promise.all([
       log().neq('status', 'skipped_no_clid').order('created_at', { ascending: false }).limit(shown + 1),
       log().eq('status', 'failed').gte('created_at', since).order('created_at', { ascending: false }).limit(100),
-      db.from('capi_events_log').select('id', count).eq('status', 'sent').gte('updated_at', since),
+      db.from('capi_events_log').select('id, contacts!inner(id)', count).is('contacts.deleted_at', null).eq('status', 'sent').gte('updated_at', since),
       db.from('contacts').select('id', count).is('deleted_at', null).not('ctwa_clid', 'is', null).is('capi_last_status', null),
       db.from('contacts').select('id', count).is('deleted_at', null).in('lead_source', ['meta', 'google']).is('ctwa_clid', null),
     ]);

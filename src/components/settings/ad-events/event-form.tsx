@@ -43,11 +43,12 @@ export function EventForm({ event, events, platform, fixedOnly = false, onSaved,
     const sent = name.trim();
     if (google ? !label.trim() : !sent) return setError(t('empty'));
     if (google ? sent !== '' && !/^\d{1,20}$/.test(sent) : !isEventName(sent)) return setError(t(google ? 'badId' : 'badName'));
-    // A name of Meta's that was switched off comes back; it is not added twice.
-    const known = event ? null : (events.find((e) => e.platform === to && e.name === sent && sent !== '') ?? null);
+    // A name of Meta's that was switched off comes back; it is not added twice, nor
+    // as "lead" beside "Lead".
+    const known = event ? null : (events.find((e) => e.platform === to && e.name?.toLowerCase() === sent.toLowerCase() && sent !== '') ?? null);
     if (known?.is_on) return setError(t('exists'));
     const target = event ?? known;
-    const values = google ? { name: sent || null, label: label.trim() } : { name: sent };
+    const values = known && !google ? {} : google ? { name: sent || null, label: label.trim() } : { name: sent };
     setBusy(true);
     const table = createClient().from('ad_events');
     const { data, error: failed } = await (target

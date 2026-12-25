@@ -257,4 +257,97 @@ $$;
 
 RESET ROLE;
 
+-- ---- 106 to 108: events by kind of lead, source, Google --------------
+DO $$
+DECLARE
+  v_a UUID := current_setting('ci.account')::uuid;
+  v_u UUID := 'a7200000-0000-4000-8000-000000000001';
+  s RECORD;
+BEGIN
+  IF (SELECT count(*) FROM ad_events WHERE account_id = v_a AND is_on) <> 8 THEN
+    RAISE EXCEPTION 'the event list was not filled';
+  END IF;
+  SELECT form_event, web_event, (SELECT label FROM ad_events WHERE id = google_event) AS google INTO s
+  FROM lead_stages WHERE account_id = v_a AND name = 'Booked';
+  IF (s.form_event, s.web_event, s.google) IS DISTINCT FROM ('Purchase', 'Purchase', 'Converted lead') THEN
+    RAISE EXCEPTION 'a stage did not get the usual events: %', s;
+  END IF;
+
+  -- One's own event: renamed everywhere, kept while a stage uses it.
+  INSERT INTO ad_events (account_id, platform, name) VALUES (v_a, 'meta', 'Demo booked');
+  UPDATE lead_stages SET form_event = 'Demo booked' WHERE account_id = v_a AND name = 'Site visit';
+  UPDATE ad_events SET name = 'Demo done' WHERE account_id = v_a AND name = 'Demo booked';
+  IF (SELECT form_event FROM lead_stages WHERE account_id = v_a AND name = 'Site visit') <> 'Demo done' THEN
+    RAISE EXCEPTION 'renaming an event did not reach the stage';
+  END IF;
+  BEGIN
+    DELETE FROM ad_events WHERE account_id = v_a AND name = 'Demo done';
+    RAISE EXCEPTION 'an event in use was deleted';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'event_in_use' THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE ad_events SET name = 'Leads' WHERE account_id = v_a AND name = 'Lead';
+    RAISE EXCEPTION 'an event of Meta was renamed';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'event_fixed' THEN RAISE; END IF;
+  END;
+
+  -- A Google lead form and a Meta one each leave their click on the contact.
+  INSERT INTO contacts (id, user_id, account_id, phone, lead_source) VALUES
+    ('c7200000-0000-4000-8000-0000000000d1', v_u, v_a, '15557200011', 'google'),
+    ('c7200000-0000-4000-8000-0000000000d2', v_u, v_a, '15557200012', 'meta');
+  INSERT INTO form_leads (account_id, contact_id, leadgen_id, page_id, form_id, lead_at, source, web) VALUES
+    (v_a, 'c7200000-0000-4000-8000-0000000000d1', 'g1', 'g', 'g', now(), 'google', '{"google":"gclid:abc"}'),
+    (v_a, 'c7200000-0000-4000-8000-0000000000d2', '900', 'p', 'f', now(), 'meta', NULL);
+  IF (SELECT string_agg(click_kind(ctwa_clid) || ' ' || ctwa_clid, ',' ORDER BY phone) FROM contacts WHERE phone LIKE '1555720001%')
+     <> 'google gclid:abc,form lead:900' THEN
+    RAISE EXCEPTION 'the click of a form did not reach the contact';
+  END IF;
+
+  -- Three leads with the same first message; two of them with ad details.
+  INSERT INTO contacts (id, user_id, account_id, phone, lead_source) VALUES
+    ('c7200000-0000-4000-8000-0000000000e1', v_u, v_a, '15557200021', 'meta'),
+    ('c7200000-0000-4000-8000-0000000000e2', v_u, v_a, '15557200022', 'meta'),
+    ('c7200000-0000-4000-8000-0000000000e3', v_u, v_a, '15557200023', 'whatsapp');
+  INSERT INTO conversations (id, user_id, account_id, contact_id)
+  VALUES ('d7200000-0000-4000-8000-0000000000e3', v_u, v_a, 'c7200000-0000-4000-8000-0000000000e3');
+  INSERT INTO messages (conversation_id, sender_type, content_text, message_id)
+  VALUES ('d7200000-0000-4000-8000-0000000000e3', 'customer', 'Can I get the full details? ', 'w3');
+  INSERT INTO ad_clicks (account_id, contact_id, message_id, clicked_at, referral, first_text)
+  VALUES (v_a, 'c7200000-0000-4000-8000-0000000000e1', 'w1', now(), '{"source_id":"A9"}', 'Can I get the full details?');
+  IF mark_maybe_ad('c7200000-0000-4000-8000-0000000000e3') THEN
+    RAISE EXCEPTION 'one lead was enough to suspect an ad';
+  END IF;
+  INSERT INTO ad_clicks (account_id, contact_id, message_id, clicked_at, referral, first_text)
+  VALUES (v_a, 'c7200000-0000-4000-8000-0000000000e2', 'w2', now(), '{"source_id":"A9"}', 'can i get the full details?');
+  IF NOT mark_maybe_ad('c7200000-0000-4000-8000-0000000000e3') THEN
+    RAISE EXCEPTION 'a lead that looks like an ad lead was not marked';
+  END IF;
+END;
+$$;
+
+SELECT set_config('request.jwt.claims', '{"sub":"a7200000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+  c contacts;
+BEGIN
+  -- A person's choice stays, whatever comes later.
+  UPDATE contacts SET lead_source = 'whatsapp' WHERE id = 'c7200000-0000-4000-8000-0000000000e2';
+  UPDATE contacts SET referral_source = '{"source_type":"ad"}' WHERE id = 'c7200000-0000-4000-8000-0000000000e2' RETURNING * INTO c;
+  IF c.lead_source <> 'whatsapp' OR c.source_set_by IS NULL THEN
+    RAISE EXCEPTION 'the source chosen by hand was lost: % %', c.lead_source, c.source_set_by;
+  END IF;
+  UPDATE contacts SET lead_source = 'meta' WHERE id = 'c7200000-0000-4000-8000-0000000000e3' RETURNING * INTO c;
+  IF c.source_hint IS NOT NULL THEN
+    RAISE EXCEPTION 'the question about the source stayed after the answer';
+  END IF;
+  BEGIN
+    PERFORM 1 FROM google_ads_config;
+    RAISE EXCEPTION 'a member can read the Google connection';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END;
+$$;
+RESET ROLE;
+
 ROLLBACK;

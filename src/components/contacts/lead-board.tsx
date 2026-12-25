@@ -300,7 +300,7 @@ function LeadCard({
         {chat.last_text || (chat.last_at ? '' : t('neverTalked'))}
       </p>
       <div className="mt-1.5 flex min-h-5 items-center gap-2">
-        <LeadSourceIcon source={contact.lead_source ?? 'manual'} />
+        <LeadSourceIcon source={contact.lead_source ?? 'manual'} maybeAd={Boolean(contact.source_hint)} />
         {money ? <span className="text-[13px] font-semibold tabular-nums">{money}</span> : null}
         {owner ? (
           <span

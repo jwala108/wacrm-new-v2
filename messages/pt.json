@@ -5268,6 +5268,13 @@
       "open": "Ver o anúncio",
       "picture": "Imagem do anúncio",
       "video": "Anúncio em vídeo"
+    },
+    "filledForm": {
+      "meta": "Preencheu um formulário da Meta",
+      "google": "Preencheu um formulário do Google",
+      "name": "Nome",
+      "phone": "Telefone",
+      "landing": "Preencheu uma página de destino"
     }
   }
 }

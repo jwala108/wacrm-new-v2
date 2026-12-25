@@ -51,7 +51,7 @@ export function AdEventsPanel() {
         value={tab}
         onPick={setTab}
         options={tabs.map((value) => ({ value, label: t(`tabs.${value}`) }))}
-        className="max-w-xl overflow-x-auto"
+        className="max-w-xl overflow-x-auto max-sm:[&>button]:flex-auto max-sm:[&>button]:px-2 max-sm:[&>button]:text-[13px] [&>button]:whitespace-nowrap"
       />
       {tab === 'events' ? <EventsTab canRetry={accountRole ? canSendMessages(accountRole) : false} />
         : tab === 'connect' ? <ConnectionsTab />
