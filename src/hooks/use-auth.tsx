@@ -13,6 +13,7 @@ import {
 import { unsubscribeFromPush } from "@/lib/push/client";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
+import { BRAND_COOKIE } from "@/lib/brand/brand";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
 import type { Permissions } from "@/lib/auth/permissions";
 import {
@@ -46,6 +47,8 @@ interface AccountSummary {
   /** Default deal currency (ISO-4217). NOT NULL DEFAULT 'USD' in the
    *  DB (migration 021); narrowed to DEFAULT_CURRENCY when absent. */
   default_currency: string;
+  brand_name: string | null;
+  brand_logo_at: string | null;
 }
 
 /**
@@ -257,7 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .from("accounts")
             // default_currency added in migration 021; narrowed to the
             // USD fallback below for older schemas where it reads null.
-            .select("id, name, default_currency")
+            .select("id, name, default_currency, brand_name, brand_logo_at")
             .eq("id", data.account_id)
             .maybeSingle();
           if (accountErr) {
@@ -272,7 +275,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               id: account.id,
               name: account.name,
               default_currency: account.default_currency ?? DEFAULT_CURRENCY,
+              brand_name: account.brand_name,
+              brand_logo_at: account.brand_logo_at,
             };
+            // The sign-in page shows this business's brand from now on.
+            document.cookie = `${BRAND_COOKIE}=${account.id}; path=/; max-age=31536000; samesite=lax`;
           }
         }
 

@@ -1,39 +1,30 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, type ReactNode } from 'react';
+import { Suspense, useEffect, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
-import { useAuth } from '@/hooks/use-auth';
-import { useTheme } from '@/hooks/use-theme';
-import { SettingsRail } from '@/components/settings/settings-rail';
-import { SettingsOverview } from '@/components/settings/settings-overview';
-import { ProfileForm } from '@/components/settings/profile-form';
-import { SecurityPanel } from '@/components/settings/security-panel';
-import { AppearancePanel } from '@/components/settings/appearance-panel';
-import { WhatsAppPanel } from '@/components/settings/whatsapp-panel';
-import { MetaPagesPanel } from '@/components/settings/meta-pages-panel';
-import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
-import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
-import { DealsSettings } from '@/components/settings/deals-settings';
+import { useCan } from '@/hooks/use-can';
+import { AccountPanel } from '@/components/settings/account-panel';
 import { AdEventsPanel } from '@/components/settings/ad-events/ad-events-panel';
-import { ConversionsPanel } from '@/components/settings/conversions-panel';
-import { InboxSettings } from '@/components/settings/inbox-settings';
-import { MembersTab } from '@/components/settings/members-tab';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
+import { MembersTab } from '@/components/settings/members-tab';
+import { MetaPagesPanel } from '@/components/settings/meta-pages-panel';
+import { SettingsOverview } from '@/components/settings/settings-overview';
+import { SettingsRail } from '@/components/settings/settings-rail';
+import { StagesAndTagsPanel } from '@/components/settings/stages-and-tags-panel';
+import { WhatsAppPanel } from '@/components/settings/whatsapp-panel';
 import {
+  ACCOUNT_VIEWS,
+  LEFT_SETTINGS,
+  pickView,
   resolveSection,
+  STAGE_VIEWS,
   type SettingsSection,
 } from '@/components/settings/settings-sections';
 
-// `useSearchParams` opts this page out of static prerendering unless it
-// sits under a Suspense boundary. Without one, the production build hits
-// the "missing Suspense with CSR bailout" error and the whole page bails
-// to client-side rendering — shipping a settings screen whose rail never
-// wires up its click handlers. You land on the section the URL carried
-// (the account-menu Settings link points at `?tab=whatsapp`) and can't
-// navigate away. Mirror the login/signup split: a thin wrapper supplies
-// the boundary; the inner component reads the query string.
+// `useSearchParams` needs a Suspense boundary, or the production build
+// ships this page without its click handlers.
 export default function SettingsPage() {
   return (
     <Suspense fallback={null}>
@@ -44,68 +35,47 @@ export default function SettingsPage() {
 
 function SettingsPageInner() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const { defaultCurrency } = useAuth();
-  const { mode } = useTheme();
+  const params = useSearchParams();
   const t = useTranslations('Settings');
+  const canEdit = useCan('edit-settings');
 
-  // The URL (`?tab=`) is the single source of truth for the active
-  // section — deep-linkable, and it keeps the existing links in the
-  // app sidebar/header working. Legacy tab values (tags, custom-fields)
-  // resolve onto their new home; unknown/empty → the Overview landing.
-  const section = resolveSection(searchParams.get('tab'));
+  // The address is the only record of what is open.
+  const tab = params.get('tab');
+  const elsewhere = tab ? LEFT_SETTINGS[tab] : undefined;
+  const { section, view: meant } = resolveSection(tab);
+  const view = params.get('view') ?? meant;
 
-  // Templates moved to Campaigns; old links go there.
   useEffect(() => {
-    if (section === 'templates') router.replace('/broadcasts/templates');
-  }, [section, router]);
+    if (elsewhere) router.replace(elsewhere);
+  }, [elsewhere, router]);
 
-  const go = (next: SettingsSection) => {
-    router.replace(`/settings?tab=${next}`, { scroll: false });
-  };
-
-  // Cheap, fetch-free rail hints. The Overview landing carries the
-  // full live status/counts; the rail just surfaces the two that are
-  // already in context.
-  const hints: Partial<Record<SettingsSection, ReactNode>> = useMemo(
-    () => ({
-      appearance: mode.charAt(0).toUpperCase() + mode.slice(1),
-      deals: defaultCurrency,
-    }),
-    [mode, defaultCurrency],
-  );
+  const go = (next: SettingsSection, part?: string) =>
+    router.replace(`/settings?tab=${next}${part ? `&view=${part}` : ''}`, { scroll: false });
 
   const panel: Record<SettingsSection, ReactNode> = {
     overview: <SettingsOverview onSelect={go} />,
-    profile: <ProfileForm />,
-    security: <SecurityPanel />,
-    appearance: <AppearancePanel />,
+    account: (
+      <AccountPanel view={pickView(ACCOUNT_VIEWS.filter((v) => canEdit || v !== 'business'), view)} onPick={(v) => go('account', v)} />
+    ),
+    members: <MembersTab />,
+    stages: (
+      <StagesAndTagsPanel view={pickView(STAGE_VIEWS.filter((v) => canEdit || v !== 'fields'), view)} onPick={(v) => go('stages', v)} />
+    ),
     whatsapp: <WhatsAppPanel />,
     'meta-pages': <MetaPagesPanel />,
-    templates: null,
-    'quick-replies': <QuickRepliesManager />,
-    fields: <FieldsAndTagsPanel />,
-    inbox: <InboxSettings />,
-    deals: <DealsSettings />,
-    conversions: <ConversionsPanel />,
     'ad-events': <AdEventsPanel />,
-    members: <MembersTab />,
     api: <ApiKeysSettings />,
   };
 
+  if (elsewhere) return null;
   return (
     <div>
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {t('pageTitle')}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t('pageDesc')}
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('pageTitle')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t('pageDesc')}</p>
       </div>
-
       <div className="mt-6 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
-        <SettingsRail active={section} onSelect={go} hints={hints} />
+        <SettingsRail active={section} onSelect={(next) => go(next)} connections={canEdit} />
         <div className="min-w-0">{panel[section]}</div>
       </div>
     </div>

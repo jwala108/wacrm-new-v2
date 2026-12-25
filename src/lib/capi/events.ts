@@ -152,7 +152,7 @@ export function buildFormEvent(input: HashedPerson & {
 
 const crmData = (input: { eventName: string; value?: number | null; currency?: string | null }) => ({
   event_source: 'crm',
-  lead_event_source: 'WACRM',
+  lead_event_source: 'CRM',
   ...(eventCarriesValue(input.eventName) && purchaseData(input)),
 });
 

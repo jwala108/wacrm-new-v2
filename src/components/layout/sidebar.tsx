@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
+import { BrandLogo, useBrand } from "@/components/brand/brand";
 import {
   ClipboardList,
   Bot,
@@ -82,7 +83,7 @@ interface NavItem {
   labelKey: string;
   icon: typeof LayoutDashboard;
   /** Other pages that belong to it. */
-  also?: string;
+  also?: string[];
 }
 
 const navItems: NavItem[] = [
@@ -91,8 +92,8 @@ const navItems: NavItem[] = [
   { href: "/contacts", labelKey: "contacts", icon: Users },
   { href: "/tasks", labelKey: "tasks", icon: ClipboardList },
   { href: "/ads", labelKey: "ads", icon: Megaphone },
-  { href: "/broadcasts", labelKey: "campaigns", icon: Radio, also: "/drip-campaigns" },
-  { href: "/agents", labelKey: "aiAgents", icon: Bot },
+  { href: "/broadcasts", labelKey: "campaigns", icon: Radio, also: ["/drip-campaigns"] },
+  { href: "/agents", labelKey: "aiAgents", icon: Bot, also: ["/automations", "/flows"] },
 ];
 
 const bottomNavItems = [
@@ -116,6 +117,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
+  const brand = useBrand();
   const totalUnread = useTotalUnread();
   // On a computer only the icons show until somebody opens it; each browser
   // remembers. Never rendered on the server, so storage can be read at once.
@@ -221,12 +223,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         {/* Logo row. On mobile we put a close button here; on desktop the
             close button is hidden since the sidebar is always-visible. */}
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4 lg:px-3.5">
-          <Link href="/dashboard" title={t("title")} className="flex min-w-0 items-center gap-2">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <MessageSquare className="h-4 w-4" />
-            </div>
+          <Link href="/dashboard" title={brand.name} className="flex min-w-0 items-center gap-2">
+            <BrandLogo logo={brand.logo} className="size-8" />
             <span className={cn("text-sm font-semibold text-foreground", name)}>
-              {t("title")}
+              {brand.name}
             </span>
           </Link>
           <button
@@ -260,7 +260,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               const isActive =
                 pathname === item.href ||
                 (item.href !== "/dashboard" && pathname.startsWith(item.href)) ||
-                Boolean(item.also && pathname.startsWith(item.also));
+                Boolean(item.also?.some((path) => pathname.startsWith(path)));
 
               const showUnreadDot =
                 item.href === "/inbox" && totalUnread > 0 && !isActive;
@@ -391,7 +391,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               <DropdownMenuItem
                 render={
                   <Link
-                    href="/settings?tab=profile"
+                    href="/settings?tab=account"
                     onClick={onClose}
                     className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
                   />
@@ -403,7 +403,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               <DropdownMenuItem
                 render={
                   <Link
-                    href="/settings?tab=whatsapp"
+                    href="/settings"
                     onClick={onClose}
                     className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
                   />

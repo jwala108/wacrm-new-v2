@@ -1,97 +1,76 @@
 import {
-  Coins,
-  FileText,
-  Inbox,
-  Megaphone,
   KeyRound,
   LayoutGrid,
-  Palette,
+  ListChecks,
+  Megaphone,
   PlugZap,
   RadioTower,
-  Target,
-  Shield,
-  Tags,
   User,
   UsersRound,
-  Zap,
   type LucideIcon,
 } from 'lucide-react';
 
-/**
- * Settings information architecture for the redesigned page.
- *
- * The flat tab strip became a grouped left rail with a new Overview
- * landing. The URL query param stays `?tab=` (deep-linkable, and it
- * keeps the existing links in sidebar.tsx / header.tsx working) — we
- * just map the old values onto the new sections.
- */
 export const SETTINGS_SECTIONS = [
   'overview',
-  'profile',
-  'security',
-  'appearance',
+  'account',
+  'members',
+  'stages',
   'whatsapp',
   'meta-pages',
-  'templates',
-  'quick-replies',
-  'inbox',
-  'fields',
-  'deals',
-  'conversions',
   'ad-events',
-  'members',
   'api',
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
-export const DEFAULT_SECTION: SettingsSection = 'overview';
-
-/** Rail grouping. `adminOnly` items are hidden for non-admins. */
-export interface SectionMeta {
-  id: SettingsSection;
-  label: string;
-  icon: LucideIcon;
-  /** Null: opens on a page of its own and is not in the rail. */
-  group: 'top' | 'account' | 'workspace' | null;
-}
-
-export const SECTION_META: Record<SettingsSection, SectionMeta> = {
-  overview: { id: 'overview', label: 'Overview', icon: LayoutGrid, group: 'top' },
-  profile: { id: 'profile', label: 'Your profile', icon: User, group: 'account' },
-  security: { id: 'security', label: 'Login & security', icon: Shield, group: 'account' },
-  appearance: { id: 'appearance', label: 'Appearance', icon: Palette, group: 'account' },
-  whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
-  'meta-pages': { id: 'meta-pages', label: 'Facebook & Instagram', icon: Megaphone, group: 'workspace' },
-  templates: { id: 'templates', label: 'Templates', icon: FileText, group: null },
-  'quick-replies': { id: 'quick-replies', label: 'Quick replies', icon: Zap, group: 'workspace' },
-  inbox: { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'workspace' },
-  fields: { id: 'fields', label: 'Fields & tags', icon: Tags, group: 'workspace' },
-  deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
-  conversions: { id: 'conversions', label: 'Lead stages & Meta', icon: Target, group: 'workspace' },
-  'ad-events': { id: 'ad-events', label: 'Ad events', icon: RadioTower, group: 'workspace' },
-  members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace' },
-  api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
+/** `connections` is only in the menu of the owner and admins. */
+export const SECTION_META: Record<
+  SettingsSection,
+  { icon: LucideIcon; group: 'top' | 'you' | 'business' | 'connections' }
+> = {
+  overview: { icon: LayoutGrid, group: 'top' },
+  account: { icon: User, group: 'you' },
+  members: { icon: UsersRound, group: 'business' },
+  stages: { icon: ListChecks, group: 'business' },
+  whatsapp: { icon: PlugZap, group: 'connections' },
+  'meta-pages': { icon: Megaphone, group: 'connections' },
+  'ad-events': { icon: RadioTower, group: 'connections' },
+  api: { icon: KeyRound, group: 'connections' },
 };
 
-export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[] = [
-  { label: null, group: 'top' },
-  { label: 'Account', group: 'account' },
-  { label: 'Workspace', group: 'workspace' },
-];
+export const RAIL_GROUPS = ['top', 'you', 'business', 'connections'] as const;
 
-function isSection(value: string | null): value is SettingsSection {
-  return !!value && (SETTINGS_SECTIONS as readonly string[]).includes(value);
+export const ACCOUNT_VIEWS = ['profile', 'notifications', 'security', 'appearance', 'business'] as const;
+export type AccountView = (typeof ACCOUNT_VIEWS)[number];
+export const STAGE_VIEWS = ['stages', 'tags', 'fields'] as const;
+export type StageView = (typeof STAGE_VIEWS)[number];
+
+/** Pages that are now a part of another one; their links are saved in many places. */
+const MOVED: Record<string, { section: SettingsSection; view: string }> = {
+  profile: { section: 'account', view: 'profile' },
+  security: { section: 'account', view: 'security' },
+  appearance: { section: 'account', view: 'appearance' },
+  inbox: { section: 'account', view: 'business' },
+  deals: { section: 'account', view: 'business' },
+  fields: { section: 'stages', view: 'tags' },
+  tags: { section: 'stages', view: 'tags' },
+  'custom-fields': { section: 'stages', view: 'fields' },
+  conversions: { section: 'stages', view: 'stages' },
+};
+
+/** Pages that left Settings. */
+export const LEFT_SETTINGS: Record<string, string> = {
+  templates: '/broadcasts/templates',
+  'quick-replies': '/agents?tab=setup&section=quick-replies',
+};
+
+/** The page a `?tab=` stands for, and the part of it an old link meant. Unknown: the overview. */
+export function resolveSection(raw: string | null): { section: SettingsSection; view: string | null } {
+  if (raw && Object.hasOwn(MOVED, raw)) return MOVED[raw];
+  const section = SETTINGS_SECTIONS.find((s) => s === raw);
+  return { section: section ?? 'overview', view: null };
 }
 
-/**
- * Resolve a raw `?tab=` value to a section. Legacy tabs from the old
- * flat layout collapse onto their new home (Tags + Custom fields → the
- * merged "Fields & tags" section). Anything unknown falls back to the
- * Overview landing.
- */
-export function resolveSection(raw: string | null): SettingsSection {
-  if (raw === 'tags' || raw === 'custom-fields') return 'fields';
-  if (isSection(raw)) return raw;
-  return DEFAULT_SECTION;
+export function pickView<T extends string>(views: readonly T[], raw: string | null): T {
+  return views.find((v) => v === raw) ?? views[0];
 }

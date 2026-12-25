@@ -8,7 +8,7 @@ export function buildLoginMessage(args: {
   password: string;
 }): string {
   return [
-    "Your WACRM is ready",
+    "Your CRM is ready",
     `Link: ${args.loginUrl}`,
     `Email: ${args.email}`,
     `Temporary password: ${args.password}`,

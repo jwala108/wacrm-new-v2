@@ -16,7 +16,6 @@ import { useFollowUpSetup } from "@/components/drip/use-follow-up-setup";
 import { GatedButton } from "@/components/ui/gated-button";
 import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
-import { browserTimeZone } from "@/lib/automations/time-of-day";
 import { STEP_WAITS, type DripCampaign } from "@/lib/drip/types";
 import { createClient } from "@/lib/supabase/client";
 
@@ -61,7 +60,10 @@ export default function DripCampaignsPage() {
         name: t("newName"),
         steps: STEP_WAITS.map((wait_days) => ({ wait_days, message: null })),
         stage_ids: setup.stages.filter((stage) => stage.kind === "open").map((stage) => stage.id),
-        timezone: browserTimeZone(),
+        timezone: setup.hours.timezone,
+        send_days: setup.hours.send_days,
+        send_from: setup.hours.from,
+        send_to: setup.hours.to,
       })
       .select("id")
       .single();

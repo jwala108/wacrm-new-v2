@@ -2,17 +2,16 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { LeadStage } from '@/types';
 
-// Changes to the lead stages that take more than one write. Shared by
-// Settings > Lead stages & Meta and Settings > Ad events.
+// Changes to the lead stages that take more than one write.
 
-export async function swapStages(db: SupabaseClient, a: LeadStage, b: LeadStage) {
+async function swapStages(db: SupabaseClient, a: LeadStage, b: LeadStage) {
   const first = await db.from('lead_stages').update({ position: b.position }).eq('id', a.id);
   if (first.error) return first;
   return db.from('lead_stages').update({ position: a.position }).eq('id', b.id);
 }
 
 /** New leads start in this stage. */
-export async function makeFirstStage(db: SupabaseClient, stage: Pick<LeadStage, 'id' | 'account_id'>) {
+async function makeFirstStage(db: SupabaseClient, stage: Pick<LeadStage, 'id' | 'account_id'>) {
   // Partial unique index: clear the old default first.
   const clear = await db
     .from('lead_stages')
@@ -21,6 +20,19 @@ export async function makeFirstStage(db: SupabaseClient, stage: Pick<LeadStage, 
     .eq('is_default', true);
   if (clear.error) return clear;
   return db.from('lead_stages').update({ is_default: true }).eq('id', stage.id);
+}
+
+/** The stage that comes to the top takes the new leads, so a closed one cannot go there. */
+export function canMoveStage(stages: Pick<LeadStage, 'kind'>[], at: number, step: -1 | 1): boolean {
+  const other = stages[at + step];
+  return Boolean(other) && (Math.min(at, at + step) > 0 || (step < 0 ? stages[at] : other).kind !== 'closed');
+}
+
+export async function moveStage(db: SupabaseClient, stages: LeadStage[], at: number, step: -1 | 1) {
+  const other = stages[at + step];
+  const moved = await swapStages(db, stages[at], other);
+  const top = step < 0 ? stages[at] : other;
+  return moved.error || Math.min(at, at + step) > 0 || top.is_default ? moved : makeFirstStage(db, top);
 }
 
 /** Its leads move to the first stage. */

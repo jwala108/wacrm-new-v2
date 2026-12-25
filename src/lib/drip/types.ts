@@ -91,11 +91,24 @@ export interface OfficeHours {
   usual: string
 }
 
+/** accounts.office_hours, set in Settings > My account > Business. */
+export interface OfficeTiming {
+  /** 0 is Sunday. */
+  days: number[]
+  /** "10:00" */
+  from: string
+  to: string
+  tz: string
+}
+
 /** The same rule as working_hours() in the database. */
 export function officeHours(
   campaigns: Pick<DripCampaign, 'timezone' | 'send_days' | 'send_from' | 'send_to'>[],
-  settings: FollowUpSettings | null,
+  settings: Pick<FollowUpSettings, 'timezone' | 'send_time'> | null,
+  office: OfficeTiming | null,
 ): OfficeHours {
+  const usual = settings?.send_time.slice(0, 5) ?? '11:00'
+  if (office) return { timezone: office.tz, send_days: office.days, from: office.from, to: office.to, usual }
   const [first] = campaigns
   const saved = settings && settings.timezone !== 'UTC' ? settings.timezone : first?.timezone
   return {
@@ -103,7 +116,7 @@ export function officeHours(
     send_days: first?.send_days.length ? first.send_days : [1, 2, 3, 4, 5, 6],
     from: first?.send_from.slice(0, 5) ?? '10:00',
     to: first?.send_to.slice(0, 5) ?? '19:00',
-    usual: settings?.send_time.slice(0, 5) ?? '11:00',
+    usual,
   }
 }
 

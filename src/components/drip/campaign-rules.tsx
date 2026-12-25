@@ -7,7 +7,7 @@ import { Box, Chip, Hint, List, Pick, Pill, Row } from "@/components/drip/parts"
 import { Switch } from "@/components/ui/switch";
 import { listTimeZones } from "@/lib/automations/time-of-day";
 
-const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0];
+export const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0];
 const RESTART = [null, 30, 90];
 
 /** 0 = Sunday. 4 January 2026 was one. */

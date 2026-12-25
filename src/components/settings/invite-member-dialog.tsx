@@ -83,7 +83,7 @@ export function InviteMemberDialog({
               className="h-11 bg-muted"
             />
             <p className="text-xs text-muted-foreground">{t('once')}</p>
-            <ShareOnce copy={url} message={t('message', { account: account?.name ?? 'WACRM', email, url })} />
+            <ShareOnce copy={url} message={t('message', { account: brand.name, email, url })} />
           </div>
         ) : (
           <form onSubmit={create} className="space-y-4">

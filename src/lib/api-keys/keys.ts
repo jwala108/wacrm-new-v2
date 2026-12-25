@@ -12,7 +12,7 @@
 //   only slow the per-request auth lookup. A fast hash with a UNIQUE
 //   index is the correct, indexable choice for opaque secrets.
 //
-// Why the `wacrm_live_` prefix
+// Why the `crm_live_` prefix
 //   - Self-identifying: a leaked string is instantly recognisable as
 //     a wacrm key (handy for secret-scanners like GitGuardian).
 //   - Forward-compatible: leaves room for a `wacrm_test_` variant if
@@ -22,7 +22,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 /** Secret prefix on every key. Part of the plaintext, not a secret. */
-export const API_KEY_PREFIX = 'wacrm_live_';
+export const API_KEY_PREFIX = 'crm_live_';
 
 /**
  * Length of the non-secret display prefix stored in `key_prefix` and

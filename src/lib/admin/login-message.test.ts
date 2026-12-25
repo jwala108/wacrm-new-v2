@@ -12,7 +12,7 @@ describe("buildLoginMessage", () => {
       }),
     ).toBe(
       [
-        "Your WACRM is ready",
+        "Your CRM is ready",
         "Link: https://crm.example.com/login",
         "Email: ana@example.com",
         "Temporary password: Tmp-9fK2xQ7m",
