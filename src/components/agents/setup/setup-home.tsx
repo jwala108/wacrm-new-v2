@@ -1,22 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   BookOpen,
   ChevronRight,
-  Flag,
   Gauge,
   MessageCircle,
+  MessageSquareText,
   Plug,
+  UserCheck,
   Users,
+  Workflow,
+  Zap,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { useAuth } from '@/hooks/use-auth';
+import { useCan } from '@/hooks/use-can';
 import { choiceFromConfig } from '@/lib/ai/presets';
+import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 
 import type { SetupView } from './agent-setup';
@@ -36,6 +43,8 @@ export interface HomeProps {
   reload: () => Promise<void>;
   onOpen: (view: SetupView) => void;
   onTest: () => void;
+  /** Not there for who may not see it. */
+  onUsage?: () => void;
 }
 
 export function SetupHome({
@@ -44,6 +53,7 @@ export function SetupHome({
   reload,
   onOpen,
   onTest,
+  onUsage,
 }: HomeProps) {
   const t = useTranslations('Agents.setup');
   const providerLabel = useProviderLabel();
@@ -71,6 +81,7 @@ export function SetupHome({
 
   return (
     <div className="space-y-4">
+      {on ? <Silenced /> : null}
       <Box className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-foreground flex flex-wrap items-center gap-2 text-base font-semibold">
@@ -89,10 +100,15 @@ export function SetupHome({
             {on ? t('home.onHint') : t('home.offHint')}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" size="lg" onClick={onTest}>
-            {t('testIt')}
+            {t('home.testChat')}
           </Button>
+          {onUsage ? (
+            <Button variant="outline" size="lg" onClick={onUsage}>
+              {t('home.usage')}
+            </Button>
+          ) : null}
           <Switch
             checked={on}
             onCheckedChange={flip}
@@ -133,7 +149,7 @@ export function SetupHome({
         </Box>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <Group title={t('home.answers')}>
         <HomeCard
           icon={BookOpen}
           title={t('knowledge.title')}
@@ -146,7 +162,6 @@ export function SetupHome({
                 })
           }
           onClick={() => onOpen('knowledge')}
-          className="sm:col-span-2"
         />
         <HomeCard
           icon={MessageCircle}
@@ -157,7 +172,20 @@ export function SetupHome({
           onClick={() => onOpen('talks')}
         />
         <HomeCard
-          icon={Flag}
+          icon={Plug}
+          title={t('connection.title')}
+          status={t('home.connected', {
+            provider: providerLabel(
+              choiceFromConfig(config.provider ?? 'openai', config.base_url)
+            ),
+          })}
+          onClick={() => onOpen('connection')}
+        />
+      </Group>
+
+      <Group title={t('home.leads')}>
+        <HomeCard
+          icon={UserCheck}
           title={t('stages.title')}
           status={
             ruled.length === 0
@@ -186,19 +214,122 @@ export function SetupHome({
           }
           onClick={() => onOpen('handover')}
         />
-        <HomeCard
-          icon={Plug}
-          title={t('connection.title')}
-          status={t('home.connected', {
-            provider: providerLabel(
-              choiceFromConfig(config.provider ?? 'openai', config.base_url)
-            ),
-          })}
-          onClick={() => onOpen('connection')}
-          className="sm:col-span-2"
-        />
-      </div>
+      </Group>
+
+      <ReadyReplies onOpen={onOpen} />
     </div>
+  );
+}
+
+/** Active automations that answer every message: the AI agent then answers none (auto-reply.ts). */
+function Silenced() {
+  const t = useTranslations('Agents.setup.home');
+  const canStop = useCan('automations');
+  const { accountId } = useAuth();
+  const [found, setFound] = useState<{ id: string; name: string }[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!accountId) return;
+    const { data } = await createClient()
+      .from('automations')
+      .select('id, name')
+      .eq('account_id', accountId)
+      .eq('is_active', true)
+      .in('trigger_type', ['new_message_received', 'keyword_match']);
+    setFound(data ?? []);
+  }, [accountId]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
+  }, [load]);
+
+  if (!found.length) return null;
+
+  const stop = async () => {
+    setBusy(true);
+    try {
+      await Promise.all(found.map((a) => api(`/api/automations/${a.id}`, 'PATCH', { is_active: false })));
+      toast.success(t('stopped'));
+    } catch (err) {
+      toast.error(errorText(err, t('stopFailed')));
+    }
+    await load();
+    setBusy(false);
+  };
+
+  return (
+    <Box tone="attention" className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0 flex-[1_1_18rem]">
+        <p className="text-foreground font-semibold">{t('silent')}</p>
+        <p className="text-muted-foreground mt-0.5">
+          {t('silentText', { count: found.length, names: found.map((a) => a.name).join(', ') })}
+        </p>
+      </div>
+      {canStop ? (
+        <Button variant="outline" size="lg" disabled={busy} onClick={() => void stop()}>
+          {t('stopThem', { count: found.length })}
+        </Button>
+      ) : null}
+    </Box>
+  );
+}
+
+/** Also shown before the AI is set up: these work without it. */
+export function ReadyReplies({ onOpen }: Pick<HomeProps, 'onOpen'>) {
+  const t = useTranslations('Agents.setup.home');
+  const router = useRouter();
+  const { accountId } = useAuth();
+  const [counts, setCounts] = useState<number[] | null>(null);
+
+  useEffect(() => {
+    if (!accountId) return;
+    let gone = false;
+    const db = createClient();
+    const count = (table: string) => db.from(table).select('id', { count: 'exact', head: true }).eq('account_id', accountId);
+    void Promise.all([
+      count('quick_replies'),
+      count('automations').eq('is_active', true),
+      count('flows').eq('status', 'active'),
+    ]).then((all) => {
+      if (!gone) setCounts(all.map((r) => r.count ?? 0));
+    });
+    return () => {
+      gone = true;
+    };
+  }, [accountId]);
+
+  return (
+    <Group title={t('ready')}>
+      <HomeCard
+        icon={MessageSquareText}
+        title={t('quickReplies')}
+        status={counts ? t('replies', { count: counts[0] }) : ' '}
+        onClick={() => onOpen('quick-replies')}
+      />
+      <HomeCard
+        icon={Zap}
+        title={t('automations')}
+        status={counts ? t('active', { count: counts[1] }) : ' '}
+        onClick={() => router.push('/automations')}
+      />
+      <HomeCard
+        icon={Workflow}
+        title={t('flows')}
+        status={counts ? t('active', { count: counts[2] }) : ' '}
+        onClick={() => router.push('/flows')}
+      />
+    </Group>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2 pt-2">
+      <h2 className="text-foreground text-sm font-semibold">{title}</h2>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
+    </section>
   );
 }
 

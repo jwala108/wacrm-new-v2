@@ -1,23 +1,29 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ClipboardCheck, Loader2 } from "lucide-react";
+import { ClipboardCheck, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { ContactDetailView } from "@/components/contacts/contact-detail-view";
+import { NeedsYouTab } from "@/components/tasks/needs-you-tab";
+import { TaskDialog } from "@/components/tasks/task-dialog";
 import { TaskRow } from "@/components/tasks/task-row";
 import { UnmessagedLeads } from "@/components/tasks/unmessaged-leads";
+import { Button } from "@/components/ui/button";
 import { Segments } from "@/components/ui/segments";
 import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
 import { useMembers } from "@/hooks/use-members";
 import { createClient } from "@/lib/supabase/client";
+import { countNeeds } from "@/lib/tasks/needs";
 import { taskGroup, type Task, type TaskGroup } from "@/lib/tasks/tasks";
 import { cn } from "@/lib/utils";
 
 const GROUPS: TaskGroup[] = ["overdue", "today", "upcoming"];
+const VIEWS = ["tasks", "needs-you", "unmessaged"] as const;
+type View = (typeof VIEWS)[number];
 const DONE_SHOWN = 50;
 const OPEN_SHOWN = 500;
 
@@ -27,7 +33,10 @@ export default function TasksPage() {
   const canEdit = useCan("send-messages");
   const members = useMembers();
   const params = useSearchParams();
-  const [view, setView] = useState<"tasks" | "unmessaged">(params.get("tab") === "unmessaged" ? "unmessaged" : "tasks");
+  const router = useRouter();
+  const view: View = VIEWS.find((v) => v === params.get("tab")) ?? "tasks";
+  const [needs, setNeeds] = useState(0);
+  const [adding, setAdding] = useState(false);
   const [waiting, setWaiting] = useState<number | null>(null);
   const [scope, setScope] = useState<"mine" | "all">("mine");
   const [showDone, setShowDone] = useState(false);
@@ -78,6 +87,11 @@ export default function TasksPage() {
     };
   }, [accountId, load]);
 
+  const loadNeeds = useCallback(() => {
+    void countNeeds(createClient()).then(setNeeds, () => {});
+  }, []);
+  useEffect(loadNeeds, [loadNeeds]);
+
   // The number on the tab; the list itself keeps it up to date once open.
   useEffect(() => {
     void createClient().rpc("unmessaged_leads", { p_limit: 1 }).then(({ data }) => data && setWaiting(data.todo));
@@ -103,20 +117,30 @@ export default function TasksPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
+        </div>
+        {canEdit && (
+          <Button onClick={() => setAdding(true)}>
+            <Plus /> {t("add")}
+          </Button>
+        )}
       </div>
       <Segments
         label={t("title")}
         value={view}
-        onPick={setView}
+        onPick={(v) => router.replace(v === "tasks" ? "/tasks" : `/tasks?tab=${v}`, { scroll: false })}
         options={[
           { value: "tasks", label: t("title") },
+          { value: "needs-you", label: needs ? t("needsTab", { count: needs }) : t("needs.title") },
           { value: "unmessaged", label: waiting ? t("unmessagedTab", { count: waiting }) : t("unmessaged.title") },
         ]}
       />
-      {view === "unmessaged" ? <UnmessagedLeads source={params.get("source") ?? ""} onCount={setWaiting} /> : <>
+      {view === "unmessaged" ? <UnmessagedLeads source={params.get("source") ?? ""} onCount={setWaiting} />
+      : view === "needs-you" ? <NeedsYouTab canEdit={canEdit} onChanged={loadNeeds} />
+      : <>
       <div className="flex flex-wrap items-center gap-2">
         {(["mine", "all"] as const).map((s) => (
           <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)} className={tab(scope === s)}>
@@ -164,6 +188,7 @@ export default function TasksPage() {
         onUpdated={load}
       />
       </>}
+      {adding && <TaskDialog members={members} onClose={() => setAdding(false)} onSaved={load} />}
     </div>
   );
 }

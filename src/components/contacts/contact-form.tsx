@@ -28,7 +28,12 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { browserTimeZone } from '@/lib/dashboard/board';
 import { LEAD_SOURCES, PICKED_SOURCES, type LeadSource } from '@/lib/contacts/lead-source';
+
+/** Most people type the number as their neighbours write it. */
+// shortcut: only for people in India, ask for the country in Settings when a client elsewhere wants it.
+const PREFIX = /^Asia\/(Kolkata|Calcutta)$/.test(browserTimeZone()) ? '+91 ' : '';
 
 interface ContactFormProps {
   open: boolean;
@@ -77,7 +82,7 @@ export function ContactForm({
   useEffect(() => {
     if (open) {
       setName(contact?.name ?? '');
-      setPhone(contact?.phone ?? '');
+      setPhone(contact ? contact.phone ?? '' : PREFIX);
       setEmail(contact?.email ?? '');
       setCompany(contact?.company ?? '');
       setLeadSource(contact?.lead_source ?? 'manual');
@@ -92,7 +97,7 @@ export function ContactForm({
   async function checkDuplicate() {
     if (isEdit || !accountId) return;
     const value = phone.trim();
-    if (!value) {
+    if (!value || value === PREFIX.trim()) {
       setDupMatch(null);
       return;
     }
@@ -125,7 +130,7 @@ export function ContactForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
-    if (!phone.trim()) {
+    if (!phone.trim() || phone.trim() === PREFIX.trim()) {
       toast.error(t('phoneRequired'));
       return;
     }
@@ -296,7 +301,8 @@ export function ContactForm({
               id="cf-phone"
               value={phone}
               onChange={(e) => {
-                setPhone(e.target.value);
+                // A pasted number brings its own country code.
+                setPhone(e.target.value.replace(/^\+\d*\s*(?=\+)/, ''));
                 if (dupMatch) setDupMatch(null);
               }}
               onBlur={checkDuplicate}

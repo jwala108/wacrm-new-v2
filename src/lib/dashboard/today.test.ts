@@ -18,6 +18,8 @@ const today = (over: Partial<Today> = {}): Today => ({
   works: { broadcasts: null, templates: { approved: 1, stopped: 0 }, score: { on: true, lastAt: null, behind: 0 }, phones: 1 },
   colors: {},
   pages: [],
+  needs: 0,
+  overdue: { count: 0, since: null },
   ...over,
 })
 
@@ -41,10 +43,17 @@ describe('featureHealth', () => {
     })
     const sent = { ...works, templates: { approved: 0, stopped: 0 }, broadcasts: { status: 'sent' as const, at: '', sent: 2, failed: 9 } }
     expect(featureHealth(board(0, 0), today({ works: sent }), 'connected', null)).toMatchObject({ broadcasts: 'bad', templates: 'off', adReport: 'off' })
+    // Meta was never asked about the cost, so there is no tick.
+    expect(featureHealth(board(0, 0), today(), 'connected', report([ad('1', 0, 0)], 'hidden')).adReport).toBe('off')
+    expect(featureHealth(board(0, 0), today(), 'connected', report([ad('1', 0, 0)])).adReport).toBe('good')
   })
 })
 
 describe('todayItems', () => {
+  it('shows the leads that need a person and the late tasks', () => {
+    expect(ids(board(0, 0), today({ needs: 2, overdue: { count: 1, since: '' } }))).toEqual(['needs', 'overdue'])
+  })
+
   it('puts what stopped first, and the follow-ups under the number that stopped them', () => {
     const health = featureHealth(board(0, 0), today(), 'disconnected', null)
     expect(health.followUps).toBe('bad')

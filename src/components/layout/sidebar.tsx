@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
@@ -41,7 +41,7 @@ const ROLE_CHIP: Record<
     labelKey: "roleOwner",
     // Amber: scarce, immutable, "the boss" — gets visual emphasis.
     className:
-      "border-amber-500/40 bg-amber-500/10 text-amber-300",
+      "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300",
   },
   admin: {
     icon: Shield,
@@ -103,40 +103,25 @@ const bottomNavItems = [
 /** Shown under Settings to platform admins only (see /api/admin/me). */
 const adminNavItem = { href: "/admin", labelKey: "admin", icon: Shield };
 
-const WIDE_KEY = "wacrm:sidebar-open";
-
 interface SidebarProps {
-  /** Controlled on mobile by the Header's hamburger button. Ignored on lg+. */
-  open?: boolean;
-  onClose?: () => void;
+  /** A drawer on a phone; on a computer the names beside the icons. */
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
 }
 
 import { useTranslations } from "next-intl";
 
-export function Sidebar({ open = false, onClose }: SidebarProps) {
+export function Sidebar({ open, onOpen, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
   const brand = useBrand();
   const totalUnread = useTotalUnread();
-  // On a computer only the icons show until somebody opens it; each browser
-  // remembers. Never rendered on the server, so storage can be read at once.
-  const [wide, setWide] = useState(() => {
-    try {
-      return localStorage.getItem(WIDE_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
-  function toggleWide() {
-    setWide(!wide);
-    try {
-      localStorage.setItem(WIDE_KEY, wide ? "0" : "1");
-    } catch {
-      // Private window: it just is not remembered.
-    }
-  }
-  const name = cn("truncate", !wide && "lg:sr-only");
+  // Moving the mouse away closes it, but not when it only slips out for a moment.
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(leaving.current), []);
+  const name = cn("truncate", !open && "lg:sr-only");
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
   // (the 017 signup trigger seeds it from `full_name`), so showing it
@@ -170,19 +155,18 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   // Close the drawer when route changes — users opened it to navigate,
   // so once they pick a destination the drawer should get out of the way.
   useEffect(() => {
-    onClose?.();
+    onClose();
     // Only pathname drives this — onClose identity doesn't need to re-run it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  // Lock body scroll and allow Escape to close while the drawer is open on
-  // mobile. No-ops on desktop because the sidebar isn't positioned there.
+  // Escape closes it too.
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose?.();
+      if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -193,37 +177,40 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
   return (
     <>
-      {/* Backdrop — only exists on mobile and only when open. Clicking
-          it closes the drawer. Hidden from lg+ since the sidebar is
-          part of the main flex row there. */}
+      {/* A click anywhere beside the open menu closes it. */}
       <button
         type="button"
         aria-label={t("closeMenu")}
         onClick={onClose}
         className={cn(
-          "fixed inset-0 z-30 bg-background/70 backdrop-blur-sm transition-opacity lg:hidden",
+          "fixed inset-0 z-30 bg-background/70 backdrop-blur-sm transition-opacity lg:bg-transparent lg:backdrop-blur-none",
           open
             ? "pointer-events-auto opacity-100"
             : "pointer-events-none opacity-0",
         )}
       />
 
+      {/* The open menu lies over the page, so nothing moves. */}
+      <div aria-hidden className="hidden w-15 shrink-0 lg:block" />
       <aside
+        onPointerEnter={() => clearTimeout(leaving.current)}
+        onPointerLeave={(e) => {
+          if (open && e.pointerType === "mouse") leaving.current = setTimeout(onClose, 400);
+        }}
         className={cn(
           // Mobile: fixed drawer that slides in from the left.
           "fixed inset-y-0 left-0 z-40 flex h-full w-64 flex-col border-r border-border bg-card",
           "transition-transform duration-200 ease-out will-change-transform",
-          open ? "translate-x-0" : "-translate-x-full",
-          // Desktop: static, always visible — reset all the mobile framing.
-          "lg:static lg:z-0 lg:translate-x-0 lg:transition-none",
-          wide ? "lg:w-60" : "lg:w-15",
+          // Desktop: the icons are always there.
+          "lg:translate-x-0 lg:transition-[width]",
+          open ? "translate-x-0 shadow-xl lg:w-60" : "-translate-x-full lg:w-15",
         )}
         aria-label={t("primaryNav")}
       >
         {/* Logo row. On mobile we put a close button here; on desktop the
             close button is hidden since the sidebar is always-visible. */}
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4 lg:px-3.5">
-          <Link href="/dashboard" title={brand.name} className="flex min-w-0 items-center gap-2">
+          <Link href="/dashboard" onClick={onClose} title={brand.name} className="flex min-w-0 items-center gap-2">
             <BrandLogo logo={brand.logo} className="size-8" />
             <span className={cn("text-sm font-semibold text-foreground", name)}>
               {brand.name}
@@ -241,16 +228,16 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
         <button
           type="button"
-          aria-expanded={wide}
-          aria-label={t(wide ? "narrowMenu" : "openMenu")}
-          title={t(wide ? "narrowMenu" : "openMenu")}
-          onClick={toggleWide}
+          aria-expanded={open}
+          aria-label={t(open ? "narrowMenu" : "openMenu")}
+          title={t(open ? "narrowMenu" : "openMenu")}
+          onClick={open ? onClose : onOpen}
           className={cn(
             "mt-3 hidden size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:flex",
-            wide ? "ml-3" : "mx-auto",
+            open ? "ml-3" : "mx-auto",
           )}
         >
-          {wide ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+          {open ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
         </button>
 
         {/* Main navigation */}
@@ -269,7 +256,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    title={wide ? undefined : t(item.labelKey as string)}
+                    onClick={onClose}
+                    title={open ? undefined : t(item.labelKey as string)}
                     className={cn(
                       // Taller on mobile so fingers can hit the row reliably (≥44px).
                       "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:min-h-9 lg:py-2",
@@ -283,7 +271,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                     {showUnreadDot && (
                       <span
                         aria-label={t("unreadConversations", { count: totalUnread })}
-                        className={cn("relative flex h-2 w-2", !wide && "lg:absolute lg:top-1.5 lg:right-1.5")}
+                        className={cn("relative flex h-2 w-2", !open && "lg:absolute lg:top-1.5 lg:right-1.5")}
                       >
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
                         <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
@@ -304,7 +292,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    title={wide ? undefined : t(item.labelKey as string)}
+                    onClick={onClose}
+                    title={open ? undefined : t(item.labelKey as string)}
                     className={cn(
                       "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:min-h-9 lg:py-2",
                       isActive
@@ -322,7 +311,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         </nav>
 
         {/* User section */}
-        <div className={cn("shrink-0 border-t border-border p-3", !wide && "lg:px-1.5")}>
+        <div className={cn("shrink-0 border-t border-border p-3", !open && "lg:px-1.5")}>
           {/* Account name display — surfaced only when the account
               name differs from the user's own name (see
               `showAccountStrip`). For a default solo account the two
@@ -330,7 +319,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               below; for renamed or shared accounts it tells the user
               which account they're acting in. */}
           {showAccountStrip && account?.name ? (
-            <div className={cn("mb-2 flex items-center gap-2 px-3 text-xs text-muted-foreground", !wide && "lg:hidden")}>
+            <div className={cn("mb-2 flex items-center gap-2 px-3 text-xs text-muted-foreground", !open && "lg:hidden")}>
               <UsersRound className="size-3.5 shrink-0" />
               {/* `title=` exposes the full name on hover when it
                   gets truncated (long account names + narrow
@@ -359,7 +348,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             </div>
           ) : null}
           <DropdownMenu>
-            <DropdownMenuTrigger title={wide ? undefined : (profile?.full_name ?? t("defaultUser"))} className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none data-popup-open:bg-muted/60", !wide && "lg:justify-center lg:gap-0 lg:px-0")}>
+            <DropdownMenuTrigger title={open ? undefined : (profile?.full_name ?? t("defaultUser"))} className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none data-popup-open:bg-muted/60", !open && "lg:justify-center lg:gap-0 lg:px-0")}>
               <Avatar className="size-8 shrink-0">
                 {profile?.avatar_url ? (
                   <AvatarImage
@@ -373,7 +362,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                     "U"}
                 </AvatarFallback>
               </Avatar>
-              <div className={cn("min-w-0 flex-1", !wide && "lg:sr-only")}>
+              <div className={cn("min-w-0 flex-1", !open && "lg:sr-only")}>
                 <p className="truncate text-sm font-medium text-foreground">
                   {profile?.full_name ?? t("defaultUser")}
                 </p>

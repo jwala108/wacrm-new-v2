@@ -135,7 +135,7 @@ export async function planNamedDay(
     void logAiUsage(db, {
       accountId,
       conversationId,
-      mode: 'stage_check',
+      mode: 'day_read',
       provider: config.provider,
       model: config.model,
       usage: result.usage,

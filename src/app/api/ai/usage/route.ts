@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { resolveTimeZone, zonedDayKey, zonedDayStart, zonedLastNDayKeys } from '@/lib/ai/usage-days'
+import { AI_USAGE_MODES, type AiUsageMode } from '@/lib/ai/usage-modes'
 import { fetchPagesUpTo } from '@/lib/supabase/paged-query'
 import { getT } from '@/lib/i18n/translate'
 
@@ -16,7 +17,7 @@ const DEFAULT_WINDOW_DAYS = 30
 
 interface UsageRow {
   created_at: string
-  mode: 'auto_reply' | 'draft' | 'stage_check'
+  mode: AiUsageMode
   provider: string
   model: string
   prompt_tokens: number
@@ -84,11 +85,10 @@ export async function GET(request: Request) {
     let totalTokens = 0
 
     // Per-mode + per-model tallies.
-    const byMode = {
-      auto_reply: { calls: 0, tokens: 0 },
-      draft: { calls: 0, tokens: 0 },
-      stage_check: { calls: 0, tokens: 0 },
-    }
+    const none = () => Object.fromEntries(AI_USAGE_MODES.map((mode) => [mode, 0])) as Record<AiUsageMode, number>
+    const byMode = Object.fromEntries(
+      AI_USAGE_MODES.map((mode) => [mode, { calls: 0, tokens: 0 }]),
+    ) as Record<AiUsageMode, { calls: number; tokens: number }>
     const modelMap = new Map<
       string,
       { model: string; provider: string; calls: number; tokens: number }
@@ -96,9 +96,9 @@ export async function GET(request: Request) {
 
     // Zero-filled daily buckets so the chart shows quiet days as gaps,
     // not missing points. Oldest → newest, in the caller's time zone.
-    const daily = new Map<string, { date: string; tokens: number; calls: number }>()
+    const daily = new Map<string, { date: string; tokens: number; calls: number; by_mode: Record<AiUsageMode, number> }>()
     for (const key of dayKeys) {
-      daily.set(key, { date: key, tokens: 0, calls: 0 })
+      daily.set(key, { date: key, tokens: 0, calls: 0, by_mode: none() })
     }
 
     for (const r of rows) {
@@ -122,6 +122,7 @@ export async function GET(request: Request) {
       if (bucket) {
         bucket.tokens += r.total_tokens
         bucket.calls += 1
+        bucket.by_mode[r.mode] += r.total_tokens
       }
     }
 

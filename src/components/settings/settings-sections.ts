@@ -45,6 +45,9 @@ export type AccountView = (typeof ACCOUNT_VIEWS)[number];
 export const STAGE_VIEWS = ['stages', 'tags', 'fields'] as const;
 export type StageView = (typeof STAGE_VIEWS)[number];
 
+export const AD_EVENT_VIEWS = ['events', 'stages', 'list', 'connect'] as const;
+export type AdEventView = (typeof AD_EVENT_VIEWS)[number];
+
 /** Pages that are now a part of another one; their links are saved in many places. */
 const MOVED: Record<string, { section: SettingsSection; view: string }> = {
   profile: { section: 'account', view: 'profile' },

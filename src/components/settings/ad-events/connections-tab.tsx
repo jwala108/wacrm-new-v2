@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Copy, ExternalLink, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { PlatformIcon, TickDisc } from '@/components/contacts/event-tick';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import type { LeadStage } from '@/types';
 import { FIELD } from './event-form';
+import { MetaForm, type MetaConfig } from './meta-form';
 
 interface Google {
   connected: boolean;
@@ -50,10 +51,11 @@ function CopyLine({ label, value }: { label: string; value: string }) {
 }
 
 /** Where the events go, and the link and form that bring the Google click along. */
-export function ConnectionsTab() {
+export function ConnectionsTab({ stages }: { stages: LeadStage[] }) {
   const t = useTranslations('AdEvents.connect');
   const [google, setGoogle] = useState<Google | null>(null);
-  const [meta, setMeta] = useState<boolean | null>(null);
+  const [meta, setMeta] = useState<MetaConfig | null>(null);
+  const [metaOpen, setMetaOpen] = useState(false);
   const [state, setState] = useState<'loading' | 'failed' | 'ready'>('loading');
   const [steps, setSteps] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -63,7 +65,7 @@ export function ConnectionsTab() {
     Promise.all([get('/api/google-ads'), get('/api/capi/config')]).then(
       ([ads, capi]) => {
         setGoogle(ads as Google);
-        setMeta(Boolean(capi?.dataset_id && capi?.is_enabled));
+        setMeta(capi as MetaConfig | null);
         setState('ready');
       },
       () => setState('failed'),
@@ -91,6 +93,7 @@ export function ConnectionsTab() {
   if (state === 'loading') return <Loader2 className="size-5 animate-spin text-muted-foreground" />;
   if (state === 'failed' || !google) return <p role="alert" className="text-sm text-red-700 dark:text-red-400">{t('failed')}</p>;
 
+  const metaOn = Boolean(meta?.dataset_id && meta.is_enabled);
   const connected = (
     <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
       <TickDisc status="sent" />
@@ -118,7 +121,10 @@ export function ConnectionsTab() {
               <h3 className="font-semibold">{t('metaTitle')}</h3>
               <p className="text-xs text-muted-foreground">{t('goTo', { to: 'Meta' })}</p>
             </div>
-            {meta ? connected : <Link href="/settings?tab=conversions" className={buttonVariants({ size: 'sm' })}>{t('connectMeta')}</Link>}
+            {metaOn ? connected : null}
+            <Button size="sm" variant={metaOn ? 'outline' : 'default'} aria-expanded={metaOpen} onClick={() => setMetaOpen((v) => !v)}>
+              {metaOn ? t('metaSettings') : t('connectMeta')}
+            </Button>
           </div>
           {rows(['ctwa', 'form', 'page'])}
         </section>
@@ -146,6 +152,7 @@ export function ConnectionsTab() {
         </section>
       </div>
 
+      {metaOpen ? <MetaForm config={meta} stages={stages} onSaved={setMeta} /> : null}
       {steps && !google.connected ? <GoogleSteps google={google} busy={busy} call={call} /> : null}
       <LinkForm google={google} busy={busy} call={call} />
 

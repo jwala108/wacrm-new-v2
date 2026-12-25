@@ -2,9 +2,10 @@
 
 import { Suspense, useEffect, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { useCan } from '@/hooks/use-can';
+import { useAuth } from '@/hooks/use-auth';
 import { AccountPanel } from '@/components/settings/account-panel';
 import { AdEventsPanel } from '@/components/settings/ad-events/ad-events-panel';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
@@ -16,6 +17,7 @@ import { StagesAndTagsPanel } from '@/components/settings/stages-and-tags-panel'
 import { WhatsAppPanel } from '@/components/settings/whatsapp-panel';
 import {
   ACCOUNT_VIEWS,
+  AD_EVENT_VIEWS,
   LEFT_SETTINGS,
   pickView,
   resolveSection,
@@ -37,7 +39,8 @@ function SettingsPageInner() {
   const router = useRouter();
   const params = useSearchParams();
   const t = useTranslations('Settings');
-  const canEdit = useCan('edit-settings');
+  // Not useCan: it says no while the profile is read again, which would close the Business page.
+  const { canEditSettings: canEdit, accountRole } = useAuth();
 
   // The address is the only record of what is open.
   const tab = params.get('tab');
@@ -63,7 +66,9 @@ function SettingsPageInner() {
     ),
     whatsapp: <WhatsAppPanel />,
     'meta-pages': <MetaPagesPanel />,
-    'ad-events': <AdEventsPanel />,
+    'ad-events': (
+      <AdEventsPanel view={pickView(AD_EVENT_VIEWS.filter((v) => canEdit || v !== 'connect'), view)} onPick={(v) => go('ad-events', v)} />
+    ),
     api: <ApiKeysSettings />,
   };
 
@@ -76,7 +81,7 @@ function SettingsPageInner() {
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
         <SettingsRail active={section} onSelect={(next) => go(next)} connections={canEdit} />
-        <div className="min-w-0">{panel[section]}</div>
+        <div className="min-w-0">{accountRole ? panel[section] : <Loader2 className="size-5 animate-spin text-muted-foreground" />}</div>
       </div>
     </div>
   );

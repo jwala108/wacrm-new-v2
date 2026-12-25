@@ -1,7 +1,7 @@
 {
   "LoginPage": {
     "titleAccept": "Sign in to accept",
-    "titleWelcome": "Welcome back",
+    "titleWelcome": "Welcome to {brand}",
     "descAccept": "Sign in and we'll take you to the invitation.",
     "descWelcome": "Sign in to your account",
     "emailLabel": "Email",
@@ -19,7 +19,6 @@
     "blocked": "Your access is blocked. Ask an admin of your team."
   },
   "Sidebar": {
-    "title": "WACRM",
     "primaryNav": "Primary",
     "dashboard": "Dashboard",
     "inbox": "Inbox",
@@ -260,7 +259,7 @@
           "good": "Reading Meta spend",
           "bad": "Can't read Meta spend",
           "asking": "Asking Meta",
-          "none": "No ad leads yet"
+          "none": "Nothing to show yet"
         },
         "templates": {
           "name": "Templates",
@@ -335,6 +334,16 @@
           "title": "{ad} is doing well",
           "why": "One {stage} lead costs {cost} and your target is {target}. You could raise the budget.",
           "act": "See the ad"
+        },
+        "needs": {
+          "title": "{count, plural, one {# lead needs you} other {# leads need you}}",
+          "why": "Drip, a date message or the AI agent could not finish them.",
+          "act": "Open list"
+        },
+        "overdue": {
+          "title": "{count, plural, one {# task is overdue} other {# tasks are overdue}}",
+          "why": "The oldest was due {time} ago.",
+          "act": "Open tasks"
         }
       },
       "hotLeads": {
@@ -627,7 +636,7 @@
       "document": "Document",
       "voiceNote": "Voice note",
       "sendTemplate": "Send template",
-      "aiNotConfigured": "AI isn't set up yet — enable it in Settings → AI Assistant.",
+      "aiNotConfigured": "AI is not set up yet. Turn it on in AI Agent.",
       "draftFailed": "Couldn't draft a reply.",
       "draftEmpty": "The assistant didn't return a reply.",
       "aiUnreachable": "Couldn't reach the AI assistant.",
@@ -640,7 +649,7 @@
       "moreActions": "More",
       "interactiveMessage": "Interactive message",
       "quickReplies": "Quick replies",
-      "quickRepliesEmpty": "No quick replies yet. Add some in Settings → Quick replies.",
+      "quickRepliesEmpty": "No quick replies yet. Add some in AI Agent, Quick replies.",
       "saveAsQuickReply": "Save as quick reply",
       "send": "Send",
       "quickReplyNamePrompt": "Name this quick reply:",
@@ -735,7 +744,7 @@
       "fillPlaceholders": "Fill in the placeholders to render this template. Meta requires every variable to be set.",
       "pickTemplate": "Pick an approved WhatsApp template to send to this contact.",
       "noApprovedTemplates": "No approved templates",
-      "noApprovedTemplatesHint": "Approve a template in Meta WhatsApp Manager, then sync it from Settings → Templates.",
+      "noApprovedTemplatesHint": "Approve a template in Meta WhatsApp Manager, then sync it in Campaigns, Templates.",
       "preview": "Preview",
       "headerValuePlaceholder": "Value for the header variable",
       "bodyValuePlaceholder": "Value for {val}",
@@ -975,7 +984,7 @@
       "sendToMetaConfirm": "Send the Meta event for the current stage of {count, plural, one {# contact} other {# contacts}}? Only ad leads in a stage with an event are sent, and nothing is sent twice.",
       "sendToMetaResult": "Sent {sent}, failed {failed}, skipped {skipped}",
       "sendToMetaFailed": "Could not send to Meta",
-      "sendToMetaDisabled": "Meta Conversions is switched off. Turn it on in Settings → Lead stages & Meta.",
+      "sendToMetaDisabled": "Sending to Meta is switched off. Turn it on in Settings, Ad events, Connections.",
       "trashBtn": "Trash",
       "exportBtn": "Export",
       "exportAll": "Download all contacts as CSV",
@@ -1183,7 +1192,8 @@
         "my_leads": "My leads",
         "all": "All",
         "waiting": "Reply pending",
-        "check_source": "Check source"
+        "check_source": "Check source",
+        "opted_out": "Asked to stop"
       },
       "saveView": "Save view",
       "savePrompt": "Name this view",
@@ -1339,8 +1349,12 @@
         "negotiation": "Negotiation",
         "won": "Won"
       },
-      "leadStages": "Lead stages",
-      "leadWon": "{name} moved to {stage}"
+      "leadWon": "{name} moved to {stage}",
+      "show": "What the board shows",
+      "leads": "Leads",
+      "deals": "Deals",
+      "noPipeline": "No pipeline",
+      "noDeals": "No pipeline yet. The owner or an admin adds one from the list above."
     },
     "board": {
       "dropDealHere": "Drop a deal here",
@@ -2206,23 +2220,6 @@
     "pageTitle": "Settings",
     "pageDesc": "Everything in one place — your account and your workspace. Pick a section to manage it.",
     "sectionsNav": "Settings sections",
-    "overview": {
-      "notSetup": "Not set up yet",
-      "connected": "Connected",
-      "needsReconnecting": "Needs reconnecting",
-      "viewTeamMembers": "View team members",
-      "membersCount": "{count} {count, plural, =1 {member} other {members}}",
-      "pendingInvites": "{count} pending {count, plural, =1 {invite} other {invites}}",
-      "manageTemplates": "Manage message templates",
-      "templatesCount": "{count} {count, plural, =1 {template} other {templates}}",
-      "pendingReview": "{count} pending review",
-      "tagsAndFields": "Tags and custom fields",
-      "tagsCount": "{count} {count, plural, =1 {tag} other {tags}}",
-      "fieldsCount": "{count} custom {count, plural, =1 {field} other {fields}}",
-      "appearance": "{mode} mode · {theme} accent",
-      "yourAccount": "Your account",
-      "loading": "Loading…"
-    },
     "members": {
       "networkError": "Could not reach the server",
       "cancel": "Cancel",
@@ -2355,8 +2352,8 @@
       "saveResubmit": "Save & Resubmit",
       "submitApproval": "Submit for Approval",
       "deleteDialogTitle": "Delete template?",
-      "deleteMetaDesc": "\"{name}\" will be deleted from Meta and from wacrm. Active broadcasts using this template will start failing on their next send. This can't be undone.",
-      "deleteLocalDesc": "\"{name}\" will be deleted from wacrm. It was never submitted to Meta, so no remote cleanup is needed.",
+      "deleteMetaDesc": "\"{name}\" will be deleted from Meta and from the CRM. Active broadcasts using this template will start failing on their next send. This can't be undone.",
+      "deleteLocalDesc": "\"{name}\" will be deleted from the CRM. It was never submitted to Meta, so no remote cleanup is needed.",
       "deleting": "Deleting…",
       "delete": "Delete",
       "toastLoadFailed": "Failed to load templates",
@@ -2402,23 +2399,14 @@
       "tokenCorrupted": "Stored token can't be decrypted",
       "resetting": "Resetting...",
       "resetConfig": "Reset Configuration",
-      "credentialsValid": "Credentials valid",
-      "notConnected": "Not Connected",
-      "connectedDesc": "Your access token authenticates with Meta. See Registration status below for whether webhooks are actually wired.",
-      "notConnectedDesc": "Configure your Meta API credentials below to connect your WhatsApp Business account.",
-      "registered": "Registered — Meta will deliver events to wacrm",
-      "notRegistered": "Not registered — Meta will not deliver events",
       "verifyWithMeta": "Verify with Meta",
-      "subscribedSince": "Subscribed since {date}. Click Verify with Meta if events stop arriving.",
-      "unknownDate": "unknown",
       "lastAttemptFailed": "Last attempt failed with: ",
       "retryHint": "Enter (or correct) the 2-step PIN below and click Save Configuration to retry.",
       "noRegistrationHint": "This number was saved before registration tracking existed, or registration was skipped. Enter the 2-step PIN below and click Save Configuration to subscribe it.",
       "diagnosticLastRun": "Diagnostic — last run: ",
       "live": "live",
       "notLive": "not live",
-      "apiCredentialsTitle": "API Credentials",
-      "apiCredentialsDesc": "Enter your Meta WhatsApp Business API credentials.",
+      "apiCredentialsTitle": "Connection details",
       "phoneNumberId": "Phone Number ID",
       "wabaId": "WhatsApp Business Account ID",
       "accessToken": "Permanent Access Token",
@@ -2431,8 +2419,7 @@
       "twoStepPin": "Two-step verification PIN",
       "optional": "(optional)",
       "pinPlaceholder": "6-digit PIN from Meta WhatsApp Manager",
-      "pinHint": "Needed only to wire inbound messages for a production number. Set it in Meta Business Manager → WhatsApp Accounts → Phone Numbers → Two-step verification, then paste it here so wacrm can subscribe the number — otherwise Meta routes inbound events to whichever app last claimed it (the symptom that hits second numbers under a shared WABA). Meta test numbers have no PIN and are pre-registered — leave this blank for them. Leaving it blank also keeps an existing registration untouched.",
-      "webhookTitle": "Webhook Configuration",
+      "pinHint": "Needed only to wire inbound messages for a production number. Set it in Meta Business Manager → WhatsApp Accounts → Phone Numbers → Two-step verification, then paste it here so the CRM can subscribe the number — otherwise Meta routes inbound events to whichever app last claimed it (the symptom that hits second numbers under a shared WABA). Meta test numbers have no PIN and are pre-registered — leave this blank for them. Leaving it blank also keeps an existing registration untouched.",
       "webhookDesc": "Use this URL as your webhook callback in the Meta App Dashboard.",
       "webhookUrl": "Webhook Callback URL",
       "mediaTitle": "Attachment Storage",
@@ -2467,8 +2454,7 @@
       "saveConfig": "Save Configuration",
       "testing": "Testing...",
       "testConnection": "Test API Connection",
-      "setupInstructions": "Setup Instructions",
-      "setupInstructionsDesc": "Follow these steps to connect your WhatsApp Business API.",
+      "setupInstructions": "How to connect, step by step",
       "step1": "Create a Meta App",
       "step1_1": "Go to developers.facebook.com",
       "step1_2": "Click \"My Apps\" and then \"Create App\"",
@@ -2500,7 +2486,6 @@
       "wabaIdNotNumeric": "WhatsApp Business Account ID must contain only digits. Copy it from Meta → WhatsApp → API Setup.",
       "wabaSubscribed": "The WhatsApp Business Account is subscribed to this app — inbound webhooks can be delivered.",
       "wabaNotSubscribed": "The WhatsApp Business Account is not subscribed to this app, so Meta will not deliver inbound webhooks. Re-enter the access token and save again to subscribe it.",
-      "wabaOtherApp": "Your number is subscribed to a different Meta app. Enter that app's App ID and App Secret, or messages will not arrive.",
       "metaAppTitle": "Your Meta App",
       "metaAppId": "Meta App ID",
       "metaAppIdPlaceholder": "e.g. 123456789012345",
@@ -2583,7 +2568,35 @@
         "removeText": "Copies you already printed will stop working. This cannot be undone.",
         "removeYes": "Delete",
         "removeFailed": "Could not delete the code"
-      }
+      },
+      "state": {
+        "working": {
+          "title": "WhatsApp is working",
+          "text": "Messages come in and go out."
+        },
+        "off": {
+          "title": "WhatsApp needs connecting again",
+          "text": "Meta does not accept the saved details. Enter them again under Connection details."
+        },
+        "empty": {
+          "title": "WhatsApp is not connected yet",
+          "text": "Follow the steps below, then save the connection details."
+        },
+        "otherApp": {
+          "title": "Messages do not arrive",
+          "text": "Your number belongs to another Meta app. Enter that app’s ID and secret under Connection details."
+        },
+        "notSubscribed": {
+          "title": "Messages do not arrive",
+          "text": "Enter the access token again under Connection details and save."
+        },
+        "notRegistered": {
+          "title": "Messages may not arrive yet",
+          "text": "Enter the two-step PIN under Connection details and save."
+        }
+      },
+      "technical": "Technical details",
+      "registeredOn": "Registered with Meta on {date}."
     },
     "metaPages": {
       "title": "Facebook & Instagram",
@@ -2711,7 +2724,7 @@
         "stage": "Lead stage",
         "give": "Give the lead to",
         "tags": "Tags",
-        "noTags": "No tags yet. Make them in Settings > Fields & tags.",
+        "noTags": "No tags yet. Make them in Settings, Stage and Tag.",
         "known": "When the person is in Contacts already",
         "knownHint": "The same phone number, or the same email when there is no phone.",
         "keep": {
@@ -3108,30 +3121,6 @@
         "days": "{days, plural, =0 {Never} one {After # day} other {After # days}}"
       }
     },
-    "sections": {
-      "overview": "Overview",
-      "profile": "Your profile",
-      "security": "Login & security",
-      "appearance": "Appearance",
-      "whatsapp": "WhatsApp",
-      "meta-pages": "Facebook & Instagram",
-      "templates": "Templates",
-      "quick-replies": "Quick replies",
-      "fields": "Fields & tags",
-      "deals": "Deals & currency",
-      "inbox": "Inbox",
-      "members": "Team members",
-      "api": "API keys",
-      "conversions": "Lead stages & Meta",
-      "automations": "Automations",
-      "flows": "Flows",
-      "ad-events": "Ad events"
-    },
-    "groups": {
-      "account": "Account",
-      "workspace": "Workspace",
-      "hidden": "Not in the menu"
-    },
     "profile": {
       "title": "Your profile",
       "description": "How you show up across the app. Your avatar and name appear in the header, sidebar, and anywhere your teammates see you.",
@@ -3256,7 +3245,7 @@
     },
     "apiKeys": {
       "title": "API keys",
-      "description": "Keys authenticate the public REST API (<apiCode>/api/v1</apiCode>) so you can build your own automations. Send them as <headerCode>Authorization: Bearer &lt;key&gt;</headerCode>.",
+      "description": "Keys authenticate the public REST API (<apiCode>/api/v1</apiCode>) so you can build your own automations. Send them as <headerCode>Authorization: Bearer YOUR_KEY</headerCode>.",
       "newApiKey": "New API key",
       "noApiKeys": "No API keys yet.",
       "createOneHint": "Click <bold>New API key</bold> to create one.",
@@ -3292,33 +3281,6 @@
       "done": "Done",
       "networkError": "Could not reach the server"
     },
-    "deals": {
-      "title": "Deals & currency",
-      "description": "The currency used for new deals and for pipeline and dashboard totals.",
-      "defaultCurrency": "Default currency",
-      "defaultCurrencyDesc": "New deals default to this currency, and pipeline and dashboard totals are shown in it. Existing deals keep the currency they were saved with.",
-      "currencyLabel": "Currency",
-      "adminOnlyHint": "Only account admins can change the default currency.",
-      "save": "Save",
-      "saving": "Saving...",
-      "saveFailed": "Failed to save default currency",
-      "saveSuccess": "Default currency updated"
-    },
-    "inbox": {
-      "title": "Inbox",
-      "description": "How the dashboard measures your team's reply times.",
-      "replyTarget": "Reply time target",
-      "replyTargetDesc": "The dashboard flags conversations that wait longer than this for a first reply, and compares your median reply time with it.",
-      "minutesLabel": "Minutes",
-      "hint": "A whole number from 1 to 1440 (24 hours).",
-      "invalid": "Enter a whole number from 1 to 1440.",
-      "adminOnlyHint": "Only account admins can change the reply time target.",
-      "save": "Save",
-      "saving": "Saving...",
-      "saveFailed": "Couldn't save the reply time target",
-      "saveSuccess": "Reply time target updated",
-      "loadFailed": "Couldn't load the reply time target"
-    },
     "quickReplies": {
       "nameRequired": "Give the quick reply a name.",
       "saveError": "Couldn't save the quick reply.",
@@ -3337,7 +3299,9 @@
       "kindInteractive": "Interactive",
       "textPlaceholder": "The message text to insert",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "editOne": "Edit {name}",
+      "delete": "Delete {name}"
     },
     "pushNotifications": {
       "title": "Phone notifications",
@@ -3361,6 +3325,125 @@
       "testBody": "Alerts reach this device.",
       "testSent": "Test alert sent",
       "testFailed": "No device got the test alert. Switch alerts off and on again."
+    },
+    "sections": {
+      "overview": "Overview",
+      "account": "My account",
+      "members": "Team",
+      "stages": "Stage and Tag",
+      "whatsapp": "WhatsApp",
+      "meta-pages": "Facebook & Instagram",
+      "ad-events": "Ad events",
+      "api": "API keys"
+    },
+    "groups": {
+      "you": "You",
+      "business": "Business",
+      "connections": "Connections"
+    },
+    "views": {
+      "profile": "Profile",
+      "notifications": "Notifications",
+      "security": "Security",
+      "appearance": "Appearance",
+      "business": "Business",
+      "stages": "Stages",
+      "tags": "Tags",
+      "fields": "Fields"
+    },
+    "overview": {
+      "connections": "Connections",
+      "business": "Business",
+      "unknown": "Could not be checked",
+      "working": "Working",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "connectAgain": "Needs connecting again",
+      "needsLook": "Needs a look",
+      "lastFailed": "Last event failed",
+      "keys": "{count, plural, one {# key} other {# keys}}",
+      "noKeys": "No keys",
+      "rows": {
+        "whatsapp": {
+          "title": "WhatsApp",
+          "text": "Your business number"
+        },
+        "pages": {
+          "title": "Facebook & Instagram",
+          "text": "Leads and messages from your Pages"
+        },
+        "meta": {
+          "title": "Ad events: Meta",
+          "text": "Tells Meta which ad leads were good"
+        },
+        "google": {
+          "title": "Ad events: Google Ads",
+          "text": "Only needed for Google ads"
+        },
+        "keys": {
+          "title": "API keys",
+          "text": "Only needed for your own software"
+        }
+      },
+      "membersCount": "{count, plural, one {# member} other {# members}}",
+      "stagesCount": "{stages, plural, one {# stage} other {# stages}}, {tags, plural, one {# tag} other {# tags}}",
+      "businessDetails": "Business details",
+      "timing": "{days}, {from} to {to}",
+      "everyDay": "Every day"
+    },
+    "business": {
+      "loadFailed": "This could not be loaded",
+      "saveFailed": "That could not be saved",
+      "saved": "Saved",
+      "save": "Save",
+      "brand": {
+        "title": "Name and logo",
+        "text": "Your team sees these everywhere in the CRM.",
+        "upload": "Upload logo",
+        "remove": "Remove",
+        "fileHint": "A square picture works best. PNG, JPG or WebP.",
+        "name": "Name of the CRM",
+        "signIn": "Sign-in page",
+        "app": "Menu",
+        "badFile": "This picture could not be read. Choose a PNG, JPG or WebP."
+      },
+      "money": {
+        "title": "Currency and reply time",
+        "text": "For deals, ad costs and the dashboard.",
+        "currency": "Currency",
+        "currencyHint": "Amounts that are already saved keep their number.",
+        "reply": "Reply within (minutes)",
+        "replyHint": "The dashboard shows chats that wait longer.",
+        "replyWrong": "Enter a whole number from 1 to 1440."
+      },
+      "office": {
+        "title": "Office timing",
+        "text": "Used by lead sharing, drip campaigns and first replies.",
+        "days": "Days",
+        "from": "From",
+        "to": "To",
+        "zone": "Time zone",
+        "wrong": "The end must be after the start.",
+        "mine": "Use my time zone ({zone})",
+        "campaigns": "A drip campaign with its own timing keeps it."
+      }
+    },
+    "stages": {
+      "loadFailed": "This could not be loaded",
+      "moveFailed": "The stage could not be moved",
+      "text": "The steps a lead goes through. New leads start at the top.",
+      "readOnly": "The steps a lead goes through. The owner and admins change them.",
+      "add": "Add stage",
+      "newLeads": "New leads",
+      "open": "Open",
+      "closed": "Closed",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "edit": "Edit {name}",
+      "events": "What Meta and Google hear",
+      "eventsText": "Choose the ad event of each stage in Ad events.",
+      "qualifier": "Lead Qualifier",
+      "qualifierText": "Let the AI agent mark leads with a stage by your rules."
     }
   },
   "SignupPage": {
@@ -3530,18 +3613,15 @@
     "messageFailedTitle": "The first message did not reach {contact}"
   },
   "Agents": {
-    "title": "AI Agents",
-    "description": "Your AI agent for WhatsApp. Teach it your business in Setup, try it in the Playground, then let it reply.",
-    "tabPlayground": "Playground",
-    "tabSetup": "Setup",
-    "tabUsage": "Usage",
+    "title": "AI Agent",
+    "description": "Answers your customers and sorts your leads.",
     "playground": {
       "title": "Test chat",
       "subtitle": "Not sent to anyone.",
       "reset": "Start again",
       "emptyTitle": "Write as a customer to see how your agent replies.",
       "emptyDesc": "It uses your knowledge base and instructions, exactly like a real chat.",
-      "goToSetup": "Not set up yet? Go to Setup",
+      "goToSetup": "Not set up yet? Set it up",
       "handoff": "The chat goes to your team here",
       "silent": "The agent sends nothing here: this message needs no answer",
       "thinking": "Thinking…",
@@ -3551,31 +3631,13 @@
       "unreachable": "Couldn't reach the agent.",
       "unanswered": "It did not know this. In a real chat it would appear in the knowledge base for you to answer: {question}"
     },
-    "usage": {
-      "title": "Token usage",
-      "description": "Tokens spent on your provider key by drafts and the auto-reply bot. Counts only — no message content is stored here.",
-      "window": "Last {days} days",
-      "loadFailed": "Failed to load usage",
-      "empty": "No AI usage in the last {days} days yet.",
-      "emptyHint": "This fills in as the assistant drafts and auto-replies.",
-      "totalTokens": "Total tokens",
-      "llmCalls": "LLM calls",
-      "autoReply": "Auto-reply",
-      "drafts": "Drafts",
-      "tokens": "Tokens",
-      "tokensPerDay": "Tokens per day",
-      "byModel": "By model",
-      "modelCalls": "{tokens} tok · {count, plural, =1 {# call} other {# calls}}",
-      "partialWindow": "Showing a partial window — usage is high enough that only the most recent records are summarized here.",
-      "stageChecks": "Lead stages"
-    },
     "understood": {
       "title": "What the agent understood",
       "empty": "Send a message and it shows up here.",
       "cameFor": "Came for",
       "wants": "Wants",
       "notClear": "Not clear yet",
-      "noRules": "No lead stage has a rule yet. Add one in Setup, Lead stages.",
+      "noRules": "No stage has a rule yet. Add one in Lead Qualifier.",
       "noStage": "Nothing here matches a lead stage rule yet.",
       "progress": "{stage}? {met} of {total}",
       "met": "met",
@@ -3584,16 +3646,15 @@
       "notYet": "The agent marks a lead only when the whole rule is met.",
       "secondNo": "A second check did not agree, so a real lead would stay where it is.",
       "wouldMark": "A second check agreed. A real lead would be marked now.",
-      "wouldAsk": "A second check agreed. A real lead would now wait for your Accept in Lead stages."
+      "wouldAsk": "A second check agreed. A real lead would now wait for your Accept in Lead Qualifier."
     },
     "setup": {
-      "back": "Setup",
+      "back": "Back",
       "adminOnly": "Only owners and admins can change this.",
       "loading": "Loading…",
       "loadFailed": "Could not load the setup.",
       "saveFailed": "Could not save. Please try again.",
       "tryAgain": "Try again",
-      "testIt": "Test it",
       "save": "Save",
       "saveChanges": "Save changes",
       "saved": "Saved",
@@ -3621,7 +3682,22 @@
         "rules": "{count, plural, =1 {Marks # stage by your rule} other {Marks # stages by your rules}}",
         "toMember": "Goes to one person",
         "toQueue": "Goes to the unassigned queue",
-        "connected": "{provider}, connected"
+        "connected": "{provider}, connected",
+        "testChat": "Test chat",
+        "usage": "Usage",
+        "answers": "How it answers",
+        "leads": "What it does with leads",
+        "ready": "Ready replies and rules",
+        "quickReplies": "Quick replies",
+        "automations": "Automations",
+        "flows": "Flows",
+        "replies": "{count, plural, =0 {None yet} one {# ready answer} other {# ready answers}}",
+        "active": "{count, plural, =0 {None on} other {# on}}",
+        "silent": "Your AI agent is silent",
+        "silentText": "It answers nobody while {count, plural, one {this automation is} other {these automations are}} on: {names}",
+        "stopThem": "{count, plural, one {Turn that automation off} other {Turn those automations off}}",
+        "stopped": "Turned off. The AI agent answers again.",
+        "stopFailed": "That could not be turned off"
       },
       "first": {
         "title": "Set up your agent in 3 steps",
@@ -3632,7 +3708,7 @@
         "serviceHint": "Give it a name and write anything about it.",
         "later": "Later",
         "test": "Test it, then switch it on",
-        "testHint": "Chat with it in the Playground first. Customers get no replies until you switch it on."
+        "testHint": "Chat with it in Test chat first. Customers get no replies until you switch it on."
       },
       "knowledge": {
         "title": "Knowledge base",
@@ -3676,7 +3752,7 @@
         "saveAndTest": "Save and test"
       },
       "stages": {
-        "title": "Lead stages",
+        "title": "Lead Qualifier",
         "description": "The agent reads the chat and marks the lead using your rules.",
         "toCheck": "Leads to check",
         "toCheckHint": "The lead moves only after you accept.",
@@ -3687,7 +3763,7 @@
         "noRule": "No rule yet, so the agent does not mark this.",
         "setRule": "Set rule",
         "setRuleFor": "Set the rule for {name}",
-        "settingsNote": "To add or rename a stage or change its Meta event, go to <link>Settings, Lead stages & Meta</link>.",
+        "settingsNote": "To add or rename a stage, go to <link>Settings, Stage and Tag</link>.",
         "tellsMeta": "Meta: {event}",
         "whoMarks": "Who marks it",
         "mode": {
@@ -3791,6 +3867,69 @@
         "nothingYet": "No score yet",
         "fromNext": "New rules count from the next message of each customer.",
         "invalid": "Fill in every rule and number. Warm must be below hot."
+      },
+      "testIt": "Test it"
+    },
+    "testText": "Write as a customer. Nothing is sent to anyone.",
+    "usage": {
+      "title": "Usage",
+      "description": "Tokens spent on your own AI key. Only counts are kept here, never the messages.",
+      "period": "Period",
+      "window": "Last {days} days",
+      "loadFailed": "This could not be loaded",
+      "retry": "Try again",
+      "empty": "The AI was not used in the last {days} days",
+      "emptyHint": "Numbers show here when it answers a customer or writes a draft.",
+      "tokens": "Tokens",
+      "totalTokens": "Total tokens",
+      "timesUsed": "Times used",
+      "perDay": "Average in a day",
+      "highestDay": "Highest day",
+      "where": "Where the tokens went",
+      "most": "{name} used the most, {share} of all tokens.",
+      "usedFor": "Used for",
+      "share": "Share",
+      "eachTime": "Tokens each time",
+      "total": "Total",
+      "underOne": "under 1%",
+      "countedTogether": "Before 26 December 2026, Lead score and Customer dates were counted under Lead Qualifier.",
+      "tokensPerDay": "Tokens per day",
+      "everyDay": "Every day in a list",
+      "day": "Day",
+      "readAndWrote": "What the AI read and wrote",
+      "read": "Read",
+      "readText": "The customer chat, your knowledge base and your instructions",
+      "wrote": "Wrote",
+      "wroteText": "The replies, drafts and marks",
+      "tokensShare": "{tokens} tokens, {share}",
+      "byModel": "By AI model",
+      "modelCalls": "{tokens} tokens, used {count, plural, one {# time} other {# times}}",
+      "partialWindow": "There is so much usage that only the newest part is counted here.",
+      "modes": {
+        "auto_reply": {
+          "name": "Auto-reply",
+          "text": "Answers the AI sent to customers by itself"
+        },
+        "draft": {
+          "name": "Drafts",
+          "text": "Replies it wrote for your team in the Inbox"
+        },
+        "stage_check": {
+          "name": "Lead Qualifier",
+          "text": "Checks to mark a lead with a stage"
+        },
+        "lead_score": {
+          "name": "Lead score",
+          "text": "Checks to give a lead its score"
+        },
+        "day_read": {
+          "name": "Customer dates",
+          "text": "Reading a day the customer asked for"
+        },
+        "test_chat": {
+          "name": "Test chat",
+          "text": "Your own trials. Nothing goes to customers"
+        }
       }
     }
   },
@@ -3853,7 +3992,7 @@
     "lastMessage": " Last customer message: “{message}”"
   },
   "Metadata": {
-    "description": "WACRM — self-hostable CRM for WhatsApp."
+    "description": "self-hostable CRM for WhatsApp."
   },
   "Currency": {
     "USD": "US Dollar",
@@ -3894,7 +4033,7 @@
       "text": "Thanks for your message! Our team is offline right now (9am–6pm) and will reply first thing tomorrow."
     },
     "lead_qualifier": {
-      "name": "Lead Qualifier",
+      "name": "Price questions",
       "description": "Ask qualification questions to filter inbound leads.",
       "keywords": "pricing,quote,buy",
       "text": "Great — happy to help with pricing! Quick question: roughly how many seats are you looking for?"
@@ -4245,7 +4384,7 @@
       "password": {
         "tooShort": "Password must be at least {min} characters",
         "failed": "Could not update the password",
-        "notRequired": "Your password does not need to be changed here. Use Settings → Login & security."
+        "notRequired": "Your password does not need to be changed here. Use Settings, My account, Security."
       },
       "wrongPassword": "Your password is not correct",
       "leadSharing": {
@@ -4280,11 +4419,11 @@
       "deleteConfigFailed": "Failed to delete AI configuration",
       "conversationIdRequired": "conversation_id is required",
       "storedKeyUndecryptable": "Stored API key could not be decrypted.",
-      "notConfigured": "AI is not set up. Turn it on in AI Agents, Setup.",
+      "notConfigured": "AI is not set up. Turn it on in AI Agent.",
       "noMessages": "No messages to draft from yet.",
       "messagesRequired": "messages is required",
       "sendMessageToTest": "Send a message to test the agent.",
-      "noAgentConfigured": "No agent configured yet. Add your provider key in Setup.",
+      "noAgentConfigured": "The AI agent is not set up yet. Connect your AI in AI Agent.",
       "enterApiKey": "Enter an API key to test.",
       "validateFailed": "Could not validate the API key.",
       "loadUsageFailed": "Failed to load usage",
@@ -4353,7 +4492,7 @@
       "wabaIdDigits": "WhatsApp Business Account ID must contain only digits — copy it from Meta → WhatsApp → API Setup.",
       "pinDigits": "PIN must be exactly 6 digits.",
       "validateFailed": "Failed to validate configuration",
-      "numberLinkedElsewhere": "This WhatsApp phone number is already linked to another account on this instance. Each phone number can only be connected to one wacrm user.",
+      "numberLinkedElsewhere": "This WhatsApp phone number is already linked to another account on this instance. Each phone number can only be connected to one CRM account.",
       "encryptFailed": "Failed to encrypt token. Check that ENCRYPTION_KEY is a valid 64-character hex string in your environment variables.",
       "updateFailed": "Failed to update configuration",
       "saveFailed": "Failed to save configuration",
@@ -4454,34 +4593,11 @@
     "clickExpired": "The ad click was {days} days ago. Meta still accepts events, but no longer credits them to the ad.",
     "sentLate": "{event} sent, but more than 7 days after the ad click, so Meta does not credit the ad.",
     "settings": {
-      "title": "Lead stages & Meta",
-      "description": "Define the stages your leads move through and which Meta Conversions API event each one reports back to your Click-to-WhatsApp ads.",
-      "stagesTitle": "Lead stages",
-      "stagesDesc": "New contacts start in the default stage. A stage with an event tells Meta when an ad lead reaches it, so Meta can find more people like them.",
-      "name": "Stage name",
-      "color": "Stage colour",
-      "event": "Meta event",
-      "noEvent": "Don’t send to Meta",
-      "defaultBadge": "Default",
-      "moveUp": "Move up",
-      "moveDown": "Move down",
-      "makeDefault": "Make default",
-      "delete": "Delete stage",
-      "deleteConfirm": "Delete the stage \"{name}\"? Contacts in it move to the default stage.",
-      "deleted": "Stage deleted",
-      "newStageName": "New stage name",
-      "newStagePlaceholder": "e.g. Site visit booked",
-      "addStage": "Add stage",
-      "addFailed": "Could not add the stage (is the name already used?)",
       "saveFailed": "Could not save the change",
-      "deleteFailed": "Could not delete the stage",
-      "adminOnly": "Only admins can edit lead stages.",
-      "junkHint": "Meta has no “junk” event, so leave junk stages on “Don’t send to Meta”. Meta learns from the leads you DO mark as qualified or sold.",
       "metaTitle": "Meta Conversions API",
       "metaDesc": "Sends stage changes of ad leads back to Meta using your WhatsApp access token. The token needs the whatsapp_business_manage_events permission and the dataset must be linked to your WhatsApp Business Account.",
       "datasetId": "Dataset ID",
       "fetchFromMeta": "Fetch from Meta",
-      "fetching": "Fetching…",
       "fetched": "Dataset ID fetched",
       "fetchFailed": "Could not fetch the dataset ID",
       "datasetHint": "“Fetch from Meta” uses your dataset, or creates one if you have none. You can also paste the ID from Events Manager → Data sources.",
@@ -4492,13 +4608,7 @@
       "save": "Save",
       "saving": "Saving…",
       "saved": "Settings saved",
-      "eventsTitle": "Recent events",
-      "eventsDesc": "The last events wacrm tried to send to Meta.",
-      "eventsEmpty": "Nothing sent yet.",
-      "retry": "Retry",
       "lateNote": "Sent more than 7 days after the ad click: Meta credits no ad.",
-      "retryOk": "Event sent again",
-      "retryFailed": "Retry failed",
       "status": {
         "pending": "Pending",
         "sent": "Sent",
@@ -4540,35 +4650,10 @@
         "test_mode": "A test event code is set. Meta still counts these events for your ads, so clear the code when you finish testing.",
         "late_click": "Several ad leads were marked more than 7 days after the ad click. Meta accepted them but credits no ad. Mark ad leads within 7 days."
       },
-      "reportTitle": "Results by ad",
-      "reportDesc": "Leads from each click-to-WhatsApp ad (first touch), where they are now, and what reached Meta.",
-      "reportRange": "Period",
-      "ranges": {
-        "7": "Last 7 days",
-        "30": "Last 30 days",
-        "90": "Last 90 days",
-        "all": "All time"
-      },
-      "reportEmpty": "No ad leads in this period.",
-      "reportAd": "Ad",
-      "reportLeads": "Leads",
-      "reportSent": "Sent to Meta",
-      "reportFailed": "Failed",
-      "reportPurchases": "Purchases",
-      "reportUnknownAd": "Unknown ad",
-      "reportOpenAd": "Open ad",
-      "kind": "Open / Closed",
-      "kindOpen": "Open",
-      "kindClosed": "Closed",
-      "eventEnabled": "Send Meta event",
-      "saveConfig": "Save config",
-      "configSaved": "Stage configuration saved",
       "testEvent": "Test event",
       "testEventHint": "Test event: sent with your newest ad lead’s click, so Meta counts it for your ads",
       "testSent": "Test {event} sent to Events Manager",
-      "testFailed": "Could not send the test event",
-      "lastDelivery": "Last: {event} — {status}",
-      "unsavedHint": "Unsaved changes"
+      "testFailed": "Could not send the test event"
     },
     "confirmSend": "This sends {event} to the company whose ad this lead came from. Continue?",
     "openStages": "Open stages",
@@ -4686,7 +4771,7 @@
       "today": "Today",
       "upcoming": "Upcoming"
     },
-    "none": "Nothing to do. Add a task from a contact or a chat.",
+    "none": "Nothing to do.",
     "noneDone": "No finished tasks yet.",
     "noneForContact": "No open tasks.",
     "add": "Add task",
@@ -4766,6 +4851,19 @@
       "sending": "Sending",
       "sent": "Message sent to {name}",
       "sendFailed": "The message could not be sent. {reason}"
+    },
+    "lead": {
+      "label": "Which lead?",
+      "search": "Name or phone",
+      "none": "Nobody found",
+      "change": "Choose someone else"
+    },
+    "needsTab": "Needs you ({count})",
+    "needs": {
+      "title": "Needs you",
+      "loadFailed": "This list could not be loaded",
+      "stages": "Is this the right stage?",
+      "stagesText": "The AI agent wants to move these leads and asks you first."
     }
   },
   "Drip": {
@@ -4784,7 +4882,10 @@
         "draft": "Draft",
         "on": "On",
         "off": "Paused"
-      }
+      },
+      "title": "Drip campaigns",
+      "needsYou": "Leads that need you, in Tasks",
+      "stopped": "People who asked to stop, in Contacts"
     },
     "template": {
       "choose": "Choose a template",
@@ -4868,13 +4969,6 @@
       "saveFailed": "This could not be saved",
       "sampleName": "Rahul",
       "sampleDate": "30 December"
-    },
-    "stopped": {
-      "title": "People who asked you to stop",
-      "text": "No campaign or broadcast sends them marketing messages.",
-      "empty": "Nobody so far. This fills by itself.",
-      "blocked": "No marketing",
-      "more": "And {count} more."
     },
     "campaign": {
       "notFound": "This campaign could not be opened.",
@@ -5287,7 +5381,7 @@
       "empty": "Nothing here yet",
       "failed": "The activity could not be loaded",
       "more": "Show more",
-      "system": "WACRM",
+      "system": "CRM",
       "did": {
         "joined": "<b>{who}</b> joined as {role}",
         "left": "<b>{who}</b> left the team",
@@ -5377,10 +5471,7 @@
         "title": "Working hours",
         "summary": "{days}, {from} to {till}",
         "everyDay": "Every day",
-        "days": "Working days",
-        "from": "Start time",
-        "to": "to",
-        "till": "End time"
+        "change": "Change it in My account, Business"
       },
       "night": {
         "title": "A lead comes after hours",
@@ -5838,7 +5929,7 @@
     "description": "Choose what Meta and Google hear about the leads from their ads, and see what was sent.",
     "tabs": {
       "events": "Events",
-      "stages": "Stages",
+      "stages": "What is sent",
       "list": "Event list",
       "connect": "Connections"
     },
@@ -5867,14 +5958,13 @@
       "notSent": "Not sent, last 7 days",
       "noClick": "Ad leads without a click ID",
       "empty": "No events yet. They show here when an ad lead reaches a stage with an event.",
-      "more": "Show more"
+      "more": "Show more",
+      "reports": "Leads and stages of each ad, in Ads, Reports"
     },
     "stages": {
       "when": "When the stage becomes",
       "goesTo": "Goes to {to}",
       "startsHere": "New leads start here",
-      "editStage": "Edit stage {name}",
-      "add": "Add stage",
       "none": "Do not send",
       "addEvent": "Add event",
       "editEvent": "Edit {name}",
@@ -5882,7 +5972,8 @@
       "save": "Save",
       "saved": "Saved",
       "failed": "That could not be saved",
-      "note": "Direct WhatsApp, Instagram, manual and imported leads have no ad click, so nothing is sent for them. Purchase goes once for each ad click, with the amount. A Meta lead form needs a different event for each stage, or Meta sees two stages as one."
+      "note": "Direct WhatsApp, Instagram, manual and imported leads have no ad click, so nothing is sent for them. Purchase goes once for each ad click, with the amount. A Meta lead form needs a different event for each stage, or Meta sees two stages as one.",
+      "editStages": "Add, rename or move stages in Stage and Tag"
     },
     "stage": {
       "add": "Add stage",
@@ -5893,8 +5984,6 @@
       "kind": "A lead in this stage is",
       "open": "Still open",
       "closed": "Closed",
-      "up": "Move up",
-      "down": "Move down",
       "save": "Save",
       "cancel": "Cancel",
       "delete": "Delete",
@@ -5903,7 +5992,8 @@
       "deleteFirst": "New leads start here. Move another stage to the top, then delete this one.",
       "nameEmpty": "Write a name for the stage",
       "nameTaken": "There is a stage with this name already",
-      "failed": "That could not be saved"
+      "failed": "That could not be saved",
+      "otherColor": "Another colour"
     },
     "form": {
       "add": "Add event",
@@ -5925,7 +6015,7 @@
       "failed": "That could not be saved"
     },
     "list": {
-      "text": "These events appear in the Stages dropdowns.",
+      "text": "These events appear in the lists under What is sent.",
       "add": "Add event",
       "used": "{event} is used by {stages}. Choose another event there first.",
       "metas": "Meta’s own name",
@@ -6018,7 +6108,8 @@
         "bad_phone": "Write the number with the country code",
         "bad_text": "The message can have up to 200 characters",
         "slug_taken": "This link is taken. Choose another ending."
-      }
+      },
+      "metaSettings": "Settings"
     },
     "origin": {
       "title": "Where this lead came from",

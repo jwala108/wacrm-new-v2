@@ -1,5 +1,6 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 
+import type { OfficeTiming } from "@/lib/drip/types";
 import { RECOMMENDED, type LeadRules } from "./sharing";
 
 /** One line of lead_history() (migration 093), newest first. */

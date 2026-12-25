@@ -38,13 +38,14 @@ describe('lead filters', () => {
       stage('new', { is_default: true }),
       stage('won', { meta_event: 'Purchase' }),
     ]);
-    expect(views.map((v) => v.builtIn)).toEqual(['all', 'waiting', 'my_leads', 'ad_leads', 'check_source', 'meta_failed', 'customers']);
+    expect(views.map((v) => v.builtIn)).toEqual(['all', 'waiting', 'my_leads', 'ad_leads', 'check_source', 'meta_failed', 'customers', 'opted_out']);
     expect(views[3].filters.sources).toEqual(['meta', 'google']);
     expect(views[6].filters.leadStageIds).toEqual(['won']);
+    expect(views[7].filters.optedOut).toBe(true);
   });
 
   it('skips views the stages cannot support', () => {
-    expect(builtInViews([stage('x')]).map((v) => v.builtIn)).toEqual(['all', 'waiting', 'my_leads', 'ad_leads', 'check_source', 'meta_failed']);
+    expect(builtInViews([stage('x')]).map((v) => v.builtIn)).toEqual(['all', 'waiting', 'my_leads', 'ad_leads', 'check_source', 'meta_failed', 'opted_out']);
   });
 
   it('round-trips through JSON and drops junk', () => {

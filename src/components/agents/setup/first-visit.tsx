@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { ConnectionForm } from './connection-form';
 import { NewServiceForm } from './new-service-form';
 import { Box } from './shared';
-import type { HomeProps } from './setup-home';
+import { ReadyReplies, type HomeProps } from './setup-home';
 
 /** Setup before the agent has anything to work with: three steps. */
 export function FirstVisit({
@@ -76,6 +76,8 @@ export function FirstVisit({
           {t('testIt')}
         </Button>
       </Step>
+
+      <ReadyReplies onOpen={onOpen} />
     </div>
   );
 }

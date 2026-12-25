@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { useCan } from '@/hooks/use-can';
+import { useAuth } from '@/hooks/use-auth';
 import { AppearancePanel } from './appearance-panel';
 import { BrowserNotificationsCard } from './browser-notifications-card';
 import { BusinessPanel } from './business-panel';
@@ -16,7 +16,7 @@ import { SettingsTabs } from './settings-tabs';
 /** Settings > My account. The Business part is for the owner and admins. */
 export function AccountPanel({ view, onPick }: { view: AccountView; onPick: (view: AccountView) => void }) {
   const t = useTranslations('Settings');
-  const canEdit = useCan('edit-settings');
+  const { canEditSettings: canEdit } = useAuth();
   return (
     <section className="animate-in fade-in-50 duration-200">
       <SettingsPanelHead title={t('sections.account')} className="mb-1" />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ChevronDown, Loader2, Pencil, Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -22,7 +23,6 @@ import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 import type { LeadStage } from '@/types';
 import { EventForm } from './event-form';
-import { StageForm } from './stage-form';
 
 type Choices = Partial<Record<ClickKind, string>>;
 
@@ -72,7 +72,6 @@ export function StagesTab({ stages, events, canEdit, reload, onEditList }: {
     }
   }
 
-  const popover = 'w-72 border border-border p-3';
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-border bg-card">
@@ -98,23 +97,13 @@ export function StagesTab({ stages, events, canEdit, reload, onEditList }: {
               {stages.map((stage) => (
                 <tr key={stage.id} className="border-t border-border">
                   <th scope="row" className="p-1.5 pl-2 text-left font-semibold">
-                    <Popover open={open === stage.id} onOpenChange={toggle(stage.id)}>
-                      <PopoverTrigger
-                        disabled={!canEdit}
-                        aria-label={t('stages.editStage', { name: stage.name })}
-                        className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:hover:bg-transparent"
-                      >
-                        <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: stage.color }} />
-                        <span className="min-w-0 flex-1 wrap-break-word">
-                          {stage.name}
-                          {stage.is_default ? <span className="block text-xs font-normal text-muted-foreground">{t('stages.startsHere')}</span> : null}
-                        </span>
-                        {canEdit ? <Pencil className="size-3.5 shrink-0 text-muted-foreground" /> : null}
-                      </PopoverTrigger>
-                      <PopoverContent align="start" className={popover}>
-                        <StageForm stage={stage} stages={stages} onChanged={reload} onClose={() => setOpen(null)} />
-                      </PopoverContent>
-                    </Popover>
+                    <span className="flex min-h-10 items-center gap-2 px-2">
+                      <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: stage.color }} />
+                      <span className="min-w-0 flex-1 wrap-break-word">
+                        {stage.name}
+                        {stage.is_default ? <span className="block text-xs font-normal text-muted-foreground">{t('stages.startsHere')}</span> : null}
+                      </span>
+                    </span>
                   </th>
                   {EVENT_KINDS.map((kind) => {
                     const key = `${stage.id}:${kind}`;
@@ -139,19 +128,9 @@ export function StagesTab({ stages, events, canEdit, reload, onEditList }: {
             </tbody>
           </table>
         </div>
-        {canEdit ? (
-          <div className="border-t border-border p-2">
-            <Popover open={open === 'new'} onOpenChange={toggle('new')}>
-              <PopoverTrigger render={<Button variant="ghost" className="text-primary" />}>
-                <Plus className="size-4" />
-                {t('stages.add')}
-              </PopoverTrigger>
-              <PopoverContent align="start" className={popover}>
-                <StageForm stage={null} stages={stages} onChanged={reload} onClose={() => setOpen(null)} />
-              </PopoverContent>
-            </Popover>
-          </div>
-        ) : null}
+        <p className="border-t border-border px-4 py-3 text-sm">
+          <Link href="/settings?tab=stages" className="font-medium text-primary hover:underline">{t('stages.editStages')}</Link>
+        </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-[1_1_24rem] text-xs leading-relaxed text-muted-foreground">{t('stages.note')}</p>
