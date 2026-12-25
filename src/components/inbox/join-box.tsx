@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Phone } from "lucide-react";
+import { UsersRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { ChannelIcon } from "@/components/inbox/row-icons";
@@ -100,7 +100,7 @@ export function JoinBox({ contactId, className }: { contactId: string; className
       ) : null}
       {!joinId && (finding
         ? <FindContact me={me} onPick={setOther} />
-        : <button type="button" onClick={() => setFinding(true)} className="mt-2 flex items-center gap-1.5 px-1 text-xs font-medium text-primary hover:underline"><Phone className="size-3" />{t("find")}</button>)}
+        : <button type="button" onClick={() => setFinding(true)} className="mt-2 flex items-center gap-1.5 px-1 text-xs font-medium text-primary hover:underline"><UsersRound className="size-3" />{t("find")}</button>)}
       {other && <JoinSheet me={me} other={other} onClose={() => setOther(null)} />}
     </section>
   );

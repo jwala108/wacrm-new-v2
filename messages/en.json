@@ -865,7 +865,8 @@
       "comment": "Comment on",
       "publicReply": "Reply under the post",
       "story": "About your story",
-      "open": "Open in Facebook or Instagram"
+      "open": "Open in Facebook or Instagram",
+      "commentOnly": "Comment"
     },
     "oldMessages": {
       "bring": "Bring old messages of this chat",

@@ -468,7 +468,10 @@ DECLARE
 BEGIN
   UPDATE form_imports x SET found = p_found,
     added = (SELECT count(*) FROM form_leads f WHERE f.import_id = x.id AND f.made_contact),
-    known = p_found - (SELECT count(*) FROM form_leads f WHERE f.import_id = x.id AND (f.made_contact OR f.contact_id IS NULL))
+    known = p_found - (SELECT count(*) FROM form_leads f WHERE f.import_id = x.id AND (f.made_contact OR f.contact_id IS NULL)
+      -- Could not come in before either, so not in Contacts.
+      OR f.import_id IS DISTINCT FROM x.id AND f.account_id = x.account_id AND f.problem IS NOT NULL
+         AND f.form_id = ANY (x.form_ids) AND f.lead_at BETWEEN x.since AND x.until)
   WHERE x.id = p_import_id RETURNING * INTO i;
   INSERT INTO notifications (account_id, user_id, type, title, body)
   SELECT i.account_id, c.owner_id, 'lead_given', 'New leads for you', count(DISTINCT c.id)::text

@@ -1,6 +1,6 @@
 -- ============================================================
--- Behaviour checks for migrations 110 to 112 (form rules, imports, comment
--- answers, joining contacts). Runs inside one transaction and rolls back.
+-- Behaviour checks for migrations 110 to 113 (form rules, imports, comment
+-- answers, joining contacts, the report and filters by form). Runs inside one transaction and rolls back.
 -- ============================================================
 BEGIN;
 
@@ -160,6 +160,43 @@ BEGIN
   PERFORM pg_temp.is('tag back', (SELECT count(*) FROM contact_tags WHERE contact_id = g.id), 1::bigint);
   PERFORM pg_temp.is('tag stays', (SELECT count(*) FROM contact_tags WHERE contact_id = w.id), 1::bigint);
   PERFORM pg_temp.is('note back', (SELECT count(*) FROM contact_notes WHERE contact_id = g.id), 1::bigint);
+END $$;
+
+-- ---- the report and the filters by form ------------------------------------
+DO $$
+DECLARE
+  a UUID := current_setting('ci.account')::uuid;
+  o UUID := 'a1100000-0000-4000-8000-000000000001';
+  b UUID := 'a1100000-0000-4000-8000-000000000002';
+  c UUID; v UUID; f JSONB; n INTEGER; q UUID;
+BEGIN
+  SELECT id INTO q FROM lead_stages WHERE account_id = a AND name = 'Qualified';
+  FOR n IN 1..3 LOOP
+    INSERT INTO contacts (account_id, user_id, name, phone, owner_id) VALUES (a, o, 'Report ' || n, '91970000000' || n, CASE n WHEN 1 THEN b END) RETURNING id INTO c;
+    INSERT INTO form_leads (account_id, contact_id, leadgen_id, page_id, form_id, form_name, ad_id, ad_name, campaign_id, campaign_name, platform, answers, lead_at)
+    VALUES (a, c, 'r' || n, '9001', 'fr', 'Report form', 'ad1', 'Ad one', 'cp1', 'December', CASE n WHEN 1 THEN 'ig' ELSE 'fb' END, '[]', now() - interval '3 hours');
+    INSERT INTO conversations (account_id, user_id, contact_id) VALUES (a, o, c) RETURNING id INTO v;
+    -- What the CRM sends by itself is no answer.
+    INSERT INTO messages (conversation_id, sender_type, content_type, content_text, status, created_at) VALUES
+      (v, 'bot', 'text', 'welcome', 'sent', now() - interval '179 minutes'),
+      (v, 'agent', 'text', 'hello', 'sent', now() - interval '3 hours' + make_interval(mins => n * 10));
+    IF n = 1 THEN UPDATE contacts SET lead_stage_id = q WHERE id = c; END IF;
+  END LOOP;
+  -- A test lead and an old one do not count.
+  INSERT INTO form_leads (account_id, leadgen_id, page_id, form_id, answers, lead_at, is_test) VALUES (a, 'rt', '9001', 'fr', '[]', now(), TRUE);
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, TRUE);
+  SELECT x INTO f FROM jsonb_array_elements(form_results(current_date - 1, current_date + 1, 'UTC')->'forms') x WHERE x->>'id' = 'fr';
+  PERFORM pg_temp.is('report', concat_ws(' ', f->>'leads', f->>'qualified', f->>'first_answer', f->'ads'->0->>'leads'), '3 1 20.0 3');
+  PERFORM pg_temp.is('by form', (SELECT count(*) FROM list_contacts(p_form => '{"form_id": "fr"}')), 3::bigint);
+  PERFORM pg_temp.is('by platform', (SELECT count(*) FROM list_contacts(p_form => '{"form_id": "fr", "platform": "ig"}')), 1::bigint);
+  PERFORM pg_temp.is('by field', (SELECT count(*) FROM list_contacts(p_form => jsonb_build_object('field_id', (SELECT id FROM custom_fields WHERE account_id = a LIMIT 1), 'value', 'pun'))), 1::bigint);
+  PERFORM pg_temp.is('campaigns', form_filters()->'campaigns', '[{"id": "cp1", "name": "December"}]'::jsonb);
+  -- Somebody who sees only their own leads.
+  UPDATE accounts SET agents_see_own_leads = TRUE WHERE id = a;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, TRUE);
+  SELECT x INTO f FROM jsonb_array_elements(form_results(current_date - 1, current_date + 1, 'UTC')->'forms') x WHERE x->>'id' = 'fr';
+  PERFORM pg_temp.is('own leads only', f->>'leads', '1');
 END $$;
 
 ROLLBACK;

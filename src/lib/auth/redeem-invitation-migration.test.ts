@@ -75,6 +75,13 @@ const tablesWithoutDomainData = new Set([
   "ad_clicks",
   "google_ads_config",
   "link_clicks",
+  // 110 to 112: settings of a connected page, its imports and answers, and
+  // what joining two contacts moved.
+  "meta_forms",
+  "form_imports",
+  "comment_rules",
+  "comment_answers",
+  "contact_joins",
 ]);
 
 function accountScopedTables(): Set<string> {

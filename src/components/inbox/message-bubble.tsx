@@ -387,7 +387,7 @@ function AboutLine({ about, isAgent, menu }: { about: NonNullable<Message["about
   const t = useTranslations("Inbox.about");
   const url = about.kind === "comment" ? about.post_url : about.url;
   const Icon = about.kind === "comment" ? MessageCircle : CircleDashed;
-  const label = about.kind === "story" ? t("story") : isAgent ? t("publicReply") : t("comment");
+  const label = about.kind === "story" ? t("story") : isAgent ? t("publicReply") : t(about.post_text ? "comment" : "commentOnly");
   const line = (
     <>
       <Icon className="size-3 shrink-0" aria-hidden />

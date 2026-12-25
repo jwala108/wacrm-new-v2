@@ -865,7 +865,8 @@
       "comment": "댓글",
       "publicReply": "게시물에 단 답글",
       "story": "스토리 관련",
-      "open": "Facebook 또는 Instagram에서 열기"
+      "open": "Facebook 또는 Instagram에서 열기",
+      "commentOnly": "댓글"
     },
     "oldMessages": {
       "bring": "이 채팅의 이전 메시지 가져오기",

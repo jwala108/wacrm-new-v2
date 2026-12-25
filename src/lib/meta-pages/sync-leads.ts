@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { metaToken } from '@/lib/ads/access'
 import { resolveAuditUserId } from '@/lib/api/v1/contacts'
-import { dispatchFirstStage } from '@/lib/capi/dispatch'
+import { dispatchFirstStage, dispatchLeadStageEvent } from '@/lib/capi/dispatch'
 import type { DripMessage } from '@/lib/drip/message'
 import { sendDripMessage } from '@/lib/drip/runner'
 import { MetaApiError } from '@/lib/whatsapp/meta-api'
@@ -150,7 +150,11 @@ export async function keepLead(desk: Desk, form: MetaForm, lead: MetaLead, how: 
   if (!data) return null
   // The lead is in; an event or a message that fails must not stop the others.
   if (!quiet) {
-    await dispatchFirstStage(db, page.account_id, data.contact_id)
+    // The form can put its leads at another stage than the first; that one counts then.
+    const moved = rules.stage_id && (data.new || rules.keep === 'move') ? rules.stage_id : null
+    await (moved
+      ? dispatchLeadStageEvent({ db, accountId: page.account_id, contactId: data.contact_id, stageId: moved })
+      : dispatchFirstStage(db, page.account_id, data.contact_id))
       .catch((err) => console.error('[form-leads] event:', reasonOf(err)))
   }
   if (data.send_now) await sendFormMessages(db, data.id)

@@ -865,7 +865,8 @@
       "comment": "Comentário em",
       "publicReply": "Resposta na publicação",
       "story": "Sobre o seu story",
-      "open": "Abrir no Facebook ou Instagram"
+      "open": "Abrir no Facebook ou Instagram",
+      "commentOnly": "Comentário"
     },
     "oldMessages": {
       "bring": "Trazer as mensagens antigas desta conversa",

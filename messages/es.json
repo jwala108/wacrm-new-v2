@@ -865,7 +865,8 @@
       "comment": "Comentario en",
       "publicReply": "Respuesta en la publicación",
       "story": "Sobre tu historia",
-      "open": "Abrir en Facebook o Instagram"
+      "open": "Abrir en Facebook o Instagram",
+      "commentOnly": "Comentario"
     },
     "oldMessages": {
       "bring": "Traer los mensajes antiguos de este chat",
