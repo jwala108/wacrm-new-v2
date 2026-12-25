@@ -4,6 +4,7 @@ import {
   engineSendInteractiveButtons,
   engineSendInteractiveList,
 } from '@/lib/flows/meta-send'
+import { botTextOnChannel } from '@/lib/channels/send'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import {
   persistBotMessage,
@@ -58,7 +59,8 @@ interface SendTemplateArgs {
 }
 
 export async function engineSendText(args: SendTextArgs): Promise<{ whatsapp_message_id: string }> {
-  return sendViaMeta({ ...args, kind: 'text' })
+  const elsewhere = await botTextOnChannel(supabaseAdmin(), args)
+  return elsewhere ? { whatsapp_message_id: elsewhere } : sendViaMeta({ ...args, kind: 'text' })
 }
 
 export async function engineSendTemplate(

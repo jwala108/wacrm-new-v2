@@ -27,15 +27,24 @@ export interface Today {
     phones: number
   }
   colors: Record<string, string>
+  /** The Facebook Pages in use, and why one does not work. */
+  pages: { name: string; problem: string | null }[]
 }
 
 export async function loadToday(db: SupabaseClient, { from, to }: Days, timeZone: string): Promise<Today> {
-  const { data, error } = await db.rpc('dashboard_today', { p_from: from, p_to: to, p_tz: timeZone })
-  if (error) throw error
-  return data as Today
+  const [{ data, error }, pages] = await Promise.all([
+    db.rpc('dashboard_today', { p_from: from, p_to: to, p_tz: timeZone }),
+    db.from('meta_pages').select('name, leads_problem, messages_problem')
+      .or('leads_on.eq.true,messages_on.eq.true,comments_on.eq.true'),
+  ])
+  if (error ?? pages.error) throw error ?? pages.error
+  return {
+    ...data,
+    pages: pages.data!.map((p) => ({ name: p.name, problem: p.leads_problem ?? p.messages_problem })),
+  } as Today
 }
 
-export const FEATURES = ['bot', 'meta', 'followUps', 'broadcasts', 'adReport', 'templates', 'score', 'phones'] as const
+export const FEATURES = ['bot', 'meta', 'followUps', 'broadcasts', 'adReport', 'templates', 'score', 'pages', 'phones'] as const
 export type Feature = (typeof FEATURES)[number]
 
 /** Every feature and the number itself. `report` is null while Meta is asked. */
@@ -58,6 +67,7 @@ export function featureHealth(
     adReport,
     templates: templates.approved ? 'good' : templates.stopped ? 'bad' : 'off',
     score: !score.on ? 'off' : score.behind ? 'bad' : 'good',
+    pages: !today.pages.length ? 'off' : today.pages.some((p) => p.problem) ? 'bad' : 'good',
     phones: phones ? 'good' : 'off',
   }
 }

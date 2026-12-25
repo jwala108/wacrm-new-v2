@@ -274,6 +274,10 @@
           "name": "Phone alerts",
           "on": "{count, plural, =1 {On 1 phone} other {On # phones}}",
           "none": "No phone yet"
+        },
+        "pages": {
+          "name": "Facebook & Instagram",
+          "bad": "Needs a look"
         }
       },
       "today": {
@@ -564,8 +568,8 @@
     "sessionTimer": {
       "expired": "Expired",
       "xhRemaining": "{hours}h remaining",
-      "xmRemaining": "{minutes}m remaining",
-      "noCustomerMessages": "No customer messages"
+      "noCustomerMessages": "No customer messages",
+      "xdRemaining": "{days}d left"
     },
     "composer": {
       "draftHint": "Tap the ✨ to draft a reply with AI — you can edit it before sending",
@@ -611,7 +615,14 @@
         "audio": "audio"
       },
       "uploadFailed": "Upload failed.",
-      "scheduleFollowUp": "Schedule follow-up"
+      "scheduleFollowUp": "Schedule follow-up",
+      "channelExpiredHint": "You can send a message again when they write to you. A comment can still be answered.",
+      "channelExpiredPlaceholder": "Waiting for a message from them",
+      "commentAnswer": "How to answer this comment",
+      "answerPublic": "Reply under the post",
+      "answerPrivate": "Private message",
+      "publicHint": "Everyone can see it.",
+      "privateHint": "Meta allows one per comment, within 7 days."
     },
     "bubble": {
       "photo": "Photo",
@@ -791,6 +802,18 @@
       "unblock": "Unblock",
       "blockFailed": "Could not block this number",
       "unblockFailed": "Could not unblock this number"
+    },
+    "channel": {
+      "all": "All channels",
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger"
+    },
+    "about": {
+      "comment": "Comment on",
+      "publicReply": "Reply under the post",
+      "story": "About your story",
+      "open": "Open in Facebook or Instagram"
     }
   },
   "PhoneCountrySelect": {
@@ -1156,6 +1179,8 @@
       "meta": "Meta ad",
       "google": "Google",
       "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger",
       "website": "Website",
       "referral": "Referral",
       "walkin": "Walk-in",
@@ -2455,7 +2480,7 @@
     },
     "metaPages": {
       "title": "Facebook & Instagram",
-      "description": "Leads from your Meta lead forms come into Contacts by themselves.",
+      "description": "Leads, messages and comments of your Page come into the CRM.",
       "adminOnly": "Only the owner and admins can change this.",
       "loading": "Loading",
       "notConnected": "Connect WhatsApp first. The CRM uses the same Meta access for your Facebook Page.",
@@ -2474,6 +2499,17 @@
         "message": "First WhatsApp message",
         "messageText": "Goes to each new form lead right away. Use it only if your form asks for permission to write on WhatsApp.",
         "noMessage": "Send nothing"
+      },
+      "inbox": {
+        "messages": "Messages in the Inbox",
+        "messagesText": "Messenger and Instagram messages show up next to WhatsApp. You answer from the same place.",
+        "messagesBoth": "Messenger and Instagram (@{username}) messages show up next to WhatsApp. You answer from the same place.",
+        "comments": "Comments in the Inbox",
+        "commentsText": "Answer under the post or with a private message. Everyone who comments is added to Contacts.",
+        "ai": "AI agent answers new chats",
+        "aiText": "Only messages, never comments. Old chats stay with your team.",
+        "problem": "Messages can't come in yet.",
+        "again": "Check again"
       }
     },
     "sections": {
@@ -3786,7 +3822,7 @@
     "retryOk": "Sent to Meta",
     "retryFailed": "Retry failed",
     "fromAd": "From a click-to-WhatsApp ad",
-    "noAdClick": "Not from an ad, so nothing is sent to Meta",
+    "noAdClick": "No WhatsApp ad click, so nothing is sent to Meta",
     "pending": "Sending to Meta…",
     "stuck": "Sending got stuck. Retry to send it again.",
     "clickDaysLeft": "{days, plural, one {# day} other {# days}} left to mark this ad lead, so Meta credits the ad",

@@ -20,6 +20,8 @@ import {
   ExternalLink,
   Phone,
   Copy,
+  CircleDashed,
+  MessageCircle,
   type LucideIcon,
 } from "lucide-react";
 import { format } from "date-fns";
@@ -372,6 +374,30 @@ function MessageContent({
   }
 }
 
+/** Under which post a comment stands, or which story it answers. */
+function AboutLine({ about, isAgent }: { about: NonNullable<Message["about"]>; isAgent: boolean }) {
+  const t = useTranslations("Inbox.about");
+  const url = about.kind === "comment" ? about.post_url : about.url;
+  const Icon = about.kind === "comment" ? MessageCircle : CircleDashed;
+  const label = about.kind === "story" ? t("story") : isAgent ? t("publicReply") : t("comment");
+  const line = (
+    <>
+      <Icon className="size-3 shrink-0" aria-hidden />
+      <span className="shrink-0 font-medium">{label}</span>
+      {about.kind === "comment" && about.post_text && <span className="truncate">{about.post_text}</span>}
+    </>
+  );
+  const className = cn(
+    "mb-1 flex max-w-72 items-center gap-1 text-[11px]",
+    isAgent ? "text-primary-foreground/80" : "text-muted-foreground",
+  );
+  return url ? (
+    <a href={url} target="_blank" rel="noreferrer" title={t("open")} className={cn(className, "hover:underline")}>{line}</a>
+  ) : (
+    <span className={className}>{line}</span>
+  );
+}
+
 export function MessageBubble({
   message,
   template = null,
@@ -403,6 +429,7 @@ export function MessageBubble({
             : "rounded-bl-md bg-muted text-foreground",
         )}
       >
+        {message.about && <AboutLine about={message.about} isAgent={isAgent} />}
         {reply && (
           <ReplyQuote
             authorLabel={reply.authorLabel}

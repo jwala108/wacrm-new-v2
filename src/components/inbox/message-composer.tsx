@@ -54,7 +54,7 @@ import {
   blankButtonsPayload,
 } from "@/components/interactive/interactive-builder";
 import { validateInteractivePayload } from "@/lib/whatsapp/interactive";
-import type { InteractiveMessagePayload, QuickReply } from "@/types";
+import type { Channel, InteractiveMessagePayload, QuickReply } from "@/types";
 import { QuickReplyPicker } from "./quick-reply-picker";
 
 /** Media content types an agent can send from the composer. */
@@ -112,6 +112,11 @@ interface MediaDraft {
 
 interface MessageComposerProps {
   conversationId: string;
+  channel: Channel;
+  /** False: known only from Instagram or Messenger, so no templates. */
+  hasWhatsApp: boolean;
+  /** Set while a comment is answered: under the post, or in private. */
+  comment?: { privately: boolean; onChange: (privately: boolean) => void };
   sessionExpired: boolean;
   onSend: (text: string, replyToId?: string) => void;
   onSendMedia: (payload: SendMediaPayload) => void;
@@ -135,6 +140,9 @@ const OPUS_ENCODER_PATH = "/opus/encoderWorker.min.js";
 
 export function MessageComposer({
   conversationId,
+  channel,
+  hasWhatsApp,
+  comment,
   sessionExpired,
   onSend,
   onSendMedia,
@@ -566,12 +574,34 @@ export function MessageComposer({
           />
         </div>
       )}
+      {comment && !readOnly && (
+        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div role="radiogroup" aria-label={t("commentAnswer")} className="flex rounded-lg bg-muted p-0.5 text-xs">
+            {[false, true].map((privately) => (
+              <button
+                key={String(privately)}
+                type="button"
+                role="radio"
+                aria-checked={comment.privately === privately}
+                onClick={() => comment.onChange(privately)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 font-medium",
+                  comment.privately === privately ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t(privately ? "answerPrivate" : "answerPublic")}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">{t(comment.privately ? "privateHint" : "publicHint")}</p>
+        </div>
+      )}
       {sessionExpired && (
         <div className="mb-2 flex items-center justify-between rounded-lg bg-amber-500/10 px-3 py-2">
           <p className="text-xs text-amber-400">
-            {t("sessionExpiredHint")}
+            {t(channel === "whatsapp" ? "sessionExpiredHint" : "channelExpiredHint")}
           </p>
-          <Button
+          {hasWhatsApp && <Button
             variant="ghost"
             size="sm"
             className="h-7 text-xs text-amber-400 hover:text-amber-300"
@@ -579,7 +609,7 @@ export function MessageComposer({
           >
             <LayoutTemplate className="mr-1 h-3 w-3" />
             {t("templates")}
-          </Button>
+          </Button>}
         </div>
       )}
 
@@ -655,7 +685,7 @@ export function MessageComposer({
               the full width; on sm+ it sits inline before the textarea. */}
           <div className="order-2 flex basis-full items-end gap-2 sm:order-1 sm:basis-auto">
           {/* Attach menu — photo / video / document / voice. */}
-          <DropdownMenu>
+          {!comment && <DropdownMenu>
             <DropdownMenuTrigger
               disabled={inputsDisabled || busy}
               title={
@@ -686,12 +716,13 @@ export function MessageComposer({
                 <FileText className="mr-2 h-4 w-4" />
                 {t("document")}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void startRecording()}>
+              {/* Instagram takes no Ogg, the format we record in. */}
+              {channel !== "instagram" && <DropdownMenuItem onClick={() => void startRecording()}>
                 <Mic className="mr-2 h-4 w-4" />
                 {t("voiceNote")}
-              </DropdownMenuItem>
+              </DropdownMenuItem>}
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
 
           {/* + menu — interactive messages + quick replies. Gated on the
               24h window like free-form text (interactive requires it). */}
@@ -710,10 +741,10 @@ export function MessageComposer({
               <Plus className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="border-border bg-popover">
-              <DropdownMenuItem onClick={() => openInteractiveBuilder()}>
+              {channel === "whatsapp" && <DropdownMenuItem onClick={() => openInteractiveBuilder()}>
                 <MessageSquareDashed className="mr-2 h-4 w-4" />
                 {t("interactiveMessage")}
-              </DropdownMenuItem>
+              </DropdownMenuItem>}
               <DropdownMenuItem onClick={() => setQuickReplyOpen(true)}>
                 <Zap className="mr-2 h-4 w-4" />
                 {t("quickReplies")}
@@ -721,7 +752,7 @@ export function MessageComposer({
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <GatedButton
+          {hasWhatsApp && <GatedButton
             variant="ghost"
             size="sm"
             canAct={!readOnly}
@@ -731,7 +762,7 @@ export function MessageComposer({
             onClick={onOpenTemplates}
           >
             <LayoutTemplate className="h-4 w-4" />
-          </GatedButton>
+          </GatedButton>}
 
           <GatedButton
             variant="ghost"
@@ -760,7 +791,7 @@ export function MessageComposer({
               readOnly
                 ? t("readOnlyPlaceholder")
                 : sessionExpired
-                  ? t("sessionExpiredPlaceholder")
+                  ? t(channel === "whatsapp" ? "sessionExpiredPlaceholder" : "channelExpiredPlaceholder")
                   : t("typeMessagePlaceholder")
             }
             disabled={sessionExpired || readOnly}
@@ -793,7 +824,7 @@ export function MessageComposer({
           under the textarea left edge. */}
       {!draft && !recording && (
         <div className="mt-1 flex items-center justify-between gap-3">
-          <GatedButton
+          {hasWhatsApp && <GatedButton
             variant="ghost"
             size="sm"
             canAct={!readOnly}
@@ -803,8 +834,8 @@ export function MessageComposer({
           >
             <AlarmClock className="h-3.5 w-3.5" />
             {t("scheduleFollowUp")}
-          </GatedButton>
-          <p className="text-right text-[10px] text-muted-foreground">{t("draftHint")}</p>
+          </GatedButton>}
+          <p className="ml-auto text-right text-[10px] text-muted-foreground">{t("draftHint")}</p>
         </div>
       )}
 

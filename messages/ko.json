@@ -274,6 +274,10 @@
           "name": "휴대폰 알림",
           "on": "{count, plural, other {기기 #대}}",
           "none": "아직 기기 없음"
+        },
+        "pages": {
+          "name": "Facebook 및 Instagram",
+          "bad": "확인 필요"
         }
       },
       "today": {
@@ -564,8 +568,8 @@
     "sessionTimer": {
       "expired": "만료됨",
       "xhRemaining": "{hours}시간 남음",
-      "xmRemaining": "{minutes}분 남음",
-      "noCustomerMessages": "고객 메시지 없음"
+      "noCustomerMessages": "고객 메시지 없음",
+      "xdRemaining": "{days}일 남음"
     },
     "composer": {
       "draftHint": "✨를 눌러 AI로 답장 초안을 작성하세요 — 보내기 전에 수정할 수 있습니다",
@@ -611,7 +615,14 @@
         "audio": "오디오"
       },
       "uploadFailed": "업로드에 실패했습니다.",
-      "scheduleFollowUp": "후속 연락 예약"
+      "scheduleFollowUp": "후속 연락 예약",
+      "channelExpiredHint": "상대방이 다시 메시지를 보내면 답장할 수 있습니다. 댓글에는 계속 답할 수 있습니다.",
+      "channelExpiredPlaceholder": "상대방의 메시지를 기다리는 중",
+      "commentAnswer": "이 댓글에 답하는 방법",
+      "answerPublic": "게시물에 답글",
+      "answerPrivate": "비공개 메시지",
+      "publicHint": "모든 사람이 볼 수 있습니다.",
+      "privateHint": "Meta는 댓글당 한 번, 7일 이내에만 허용합니다."
     },
     "bubble": {
       "photo": "사진",
@@ -791,6 +802,18 @@
       "unblock": "차단 해제",
       "blockFailed": "이 번호를 차단하지 못했습니다",
       "unblockFailed": "차단을 해제하지 못했습니다"
+    },
+    "channel": {
+      "all": "모든 채널",
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger"
+    },
+    "about": {
+      "comment": "댓글",
+      "publicReply": "게시물에 단 답글",
+      "story": "스토리 관련",
+      "open": "Facebook 또는 Instagram에서 열기"
     }
   },
   "PhoneCountrySelect": {
@@ -1156,6 +1179,8 @@
       "meta": "Meta 광고",
       "google": "Google",
       "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger",
       "website": "웹사이트",
       "referral": "추천",
       "walkin": "방문",
@@ -2455,7 +2480,7 @@
     },
     "metaPages": {
       "title": "Facebook 및 Instagram",
-      "description": "Meta 리드 양식의 리드가 자동으로 연락처에 들어옵니다.",
+      "description": "페이지의 리드, 메시지, 댓글이 CRM으로 들어옵니다.",
       "adminOnly": "소유자와 관리자만 바꿀 수 있습니다.",
       "loading": "불러오는 중",
       "notConnected": "먼저 WhatsApp을 연결하세요. CRM은 Facebook 페이지에도 같은 Meta 액세스를 사용합니다.",
@@ -2474,6 +2499,17 @@
         "message": "첫 WhatsApp 메시지",
         "messageText": "새 양식 리드에게 바로 보냅니다. 양식에서 WhatsApp 연락 동의를 받는 경우에만 사용하세요.",
         "noMessage": "보내지 않기"
+      },
+      "inbox": {
+        "messages": "받은편지함에서 메시지 보기",
+        "messagesText": "Messenger와 Instagram 메시지가 WhatsApp과 함께 표시됩니다. 같은 곳에서 답장하세요.",
+        "messagesBoth": "Messenger와 Instagram(@{username}) 메시지가 WhatsApp과 함께 표시됩니다. 같은 곳에서 답장하세요.",
+        "comments": "받은편지함에서 댓글 보기",
+        "commentsText": "게시물에 답글을 달거나 비공개 메시지를 보내세요. 댓글을 단 사람은 모두 연락처에 추가됩니다.",
+        "ai": "AI 에이전트가 새 채팅에 답변",
+        "aiText": "메시지에만 답하며 댓글에는 답하지 않습니다. 기존 채팅은 팀이 계속 담당합니다.",
+        "problem": "아직 메시지를 받을 수 없습니다.",
+        "again": "다시 확인"
       }
     },
     "sections": {
@@ -3786,7 +3822,7 @@
     "retryOk": "Meta에 전송했습니다",
     "retryFailed": "재시도에 실패했습니다",
     "fromAd": "WhatsApp 클릭 광고에서 유입",
-    "noAdClick": "광고 유입이 아니므로 Meta에 아무것도 보내지 않습니다",
+    "noAdClick": "WhatsApp 광고 클릭이 없어 Meta로 전송되지 않습니다",
     "pending": "Meta로 전송 중…",
     "stuck": "전송이 멈췄습니다. 다시 시도해 다시 보내세요.",
     "clickDaysLeft": "Meta가 광고 성과로 인정하도록 이 광고 리드를 표시할 시간이 {days}일 남았습니다",

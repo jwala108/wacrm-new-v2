@@ -20,11 +20,11 @@ import {
 } from "@/lib/inbox/row-status";
 import { fetchAiAccountStatus } from "@/lib/ai/account-status-cache";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
-import type { Contact, Conversation, Tag } from "@/types";
+import type { Channel, Contact, Conversation, Tag } from "@/types";
 import { Search, ChevronDown, X, SquarePen } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CallButton } from "@/components/inbox/call-button";
-import { HandlerIcon, SentTicks, SourceIcon } from "@/components/inbox/row-icons";
+import { ChannelIcon, HandlerIcon, SentTicks, SourceIcon } from "@/components/inbox/row-icons";
 import { RowStatusText } from "@/components/inbox/row-status-text";
 import { MessageSearchResults } from "@/components/inbox/message-search-results";
 import { Input } from "@/components/ui/input";
@@ -95,6 +95,10 @@ export function ConversationList({
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<InboxFilter>(initialFilter);
+  const [channel, setChannel] = useState<Channel | null>(null);
+  const tChannel = useTranslations("Inbox.channel");
+  // With WhatsApp alone there is nothing to tell apart.
+  const manyChannels = conversations.some((c) => c.channel && c.channel !== "whatsapp");
   const { accountId } = useAuth();
   const [autoReplyOn, setAutoReplyOn] = useState(false);
   useEffect(() => {
@@ -209,6 +213,8 @@ export function ConversationList({
       (c) => rows?.[c.id]?.need ?? null,
     );
 
+    if (channel) result = result.filter((c) => (c.channel ?? "whatsapp") === channel);
+
     // Contact-based filters (tags via OR logic, exact company match).
     if (selectedTagIds.length > 0 || selectedCompany !== null) {
       result = result.filter((c) =>
@@ -223,7 +229,7 @@ export function ConversationList({
       const q = search.toLowerCase();
       result = result.filter((c) => {
         const name = c.contact?.name?.toLowerCase() ?? "";
-        const phone = c.contact?.phone?.toLowerCase() ?? "";
+        const phone = (c.contact ? contactHandle(c.contact) : "").toLowerCase();
         const lastMsg = c.last_message_text?.toLowerCase() ?? "";
         return name.includes(q) || phone.includes(q) || lastMsg.includes(q);
       });
@@ -233,7 +239,7 @@ export function ConversationList({
     return filter === "waiting" || filter === "expiring"
       ? result
       : [...result].sort(byUrgency(rows ?? {}));
-  }, [conversations, rows, filter, now, search, selectedTagIds, selectedCompany]);
+  }, [conversations, rows, filter, channel, now, search, selectedTagIds, selectedCompany]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -323,6 +329,32 @@ export function ConversationList({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {manyChannels && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
+                  channel ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {tChannel(channel ?? "all")}
+                <ChevronDown className="h-3 w-3" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="border-border bg-popover">
+                {([null, "whatsapp", "instagram", "messenger"] as const).map((c) => (
+                  <DropdownMenuItem
+                    key={c ?? "all"}
+                    onClick={() => setChannel(c)}
+                    className={cn("text-sm", c === channel ? "text-primary" : "text-popover-foreground")}
+                  >
+                    {c && <ChannelIcon channel={c} />}
+                    {tChannel(c ?? "all")}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
 
           {tags.length > 0 && (
             <DropdownMenu>
@@ -475,6 +507,7 @@ export function ConversationList({
                 row={rows[conv.id]}
                 now={now}
                 autoReplyOn={autoReplyOn}
+                showChannel={manyChannels}
                 isActive={conv.id === activeConversationId}
                 onSelect={handleSelect}
                 onCall={canSend ? onCall : undefined}
@@ -494,6 +527,7 @@ interface ConversationItemProps {
   row: InboxRow | undefined;
   now: number;
   autoReplyOn: boolean;
+  showChannel: boolean;
   isActive: boolean;
   onSelect: (conversation: Conversation) => void;
   onCall?: (contact: Contact) => void;
@@ -505,6 +539,7 @@ function ConversationItem({
   row,
   now,
   autoReplyOn,
+  showChannel,
   isActive,
   onSelect,
   onCall,
@@ -529,11 +564,16 @@ function ConversationItem({
         aria-current={isActive || undefined}
         className="flex min-w-0 flex-1 items-start gap-3 py-3 pr-2 pl-3 text-left"
       >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
+        <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
           {contact?.avatar_url ? (
             <img src={contact.avatar_url} alt="" className="size-10 rounded-full object-cover" />
           ) : (
-            displayName.charAt(0).toUpperCase()
+            displayName.replace(/^@/, "").charAt(0).toUpperCase()
+          )}
+          {showChannel && (
+            <span className="absolute -right-0.5 -bottom-0.5 rounded-full bg-card p-0.5">
+              <ChannelIcon channel={conversation.channel ?? "whatsapp"} className="block size-3.5" />
+            </span>
           )}
         </span>
 

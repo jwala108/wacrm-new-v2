@@ -1,8 +1,10 @@
-/** Where a lead came from, as saved on the contact (migration 094). */
+/** Where a lead came from, as saved on the contact (migrations 094 and 104). */
 export const LEAD_SOURCES = [
   'meta',
   'google',
   'whatsapp',
+  'instagram',
+  'messenger',
   'website',
   'referral',
   'walkin',

@@ -33,6 +33,7 @@ import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { planNamedDay } from '@/lib/drip/read-day'
+import { isPageDelivery, processPageDelivery } from '@/lib/channels/inbound'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { isAccountBlocked } from '@/lib/admin/account-blocked'
@@ -304,7 +305,8 @@ export async function POST(request: Request) {
   // maxDuration).
   after(async () => {
     try {
-      await processWebhook(body, signer)
+      if (isPageDelivery(body)) await processPageDelivery(supabaseAdmin(), body, signer)
+      else await processWebhook(body, signer)
     } catch (error) {
       console.error('Error processing webhook:', error)
     }
@@ -762,6 +764,15 @@ async function processMessage(
   )
   if (!convResult) return
   const conversation = convResult.conversation
+
+  // They wrote on Instagram or Messenger before: answers come here again.
+  if (conversation.channel && conversation.channel !== 'whatsapp') {
+    const { error } = await supabaseAdmin()
+      .from('conversations')
+      .update({ channel: 'whatsapp' })
+      .eq('id', conversation.id)
+    if (error) console.error('[webhook] channel update failed:', error.message)
+  }
 
   // A blocked account keeps receiving: the contact, conversation, message,
   // unread bump, reopen and broadcast-reply flag are all stored as usual,

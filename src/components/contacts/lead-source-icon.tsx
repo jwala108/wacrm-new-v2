@@ -3,7 +3,7 @@
 import { Code2, FileUp, Footprints, Globe, HelpCircle, MessageCircle, Pencil, Users, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { MetaIcon } from '@/components/inbox/row-icons';
+import { ChannelIcon, MetaIcon } from '@/components/inbox/row-icons';
 import type { LeadSource } from '@/lib/contacts/lead-source';
 import { cn } from '@/lib/utils';
 
@@ -18,7 +18,7 @@ function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
-const ICONS: Record<Exclude<LeadSource, 'meta' | 'google'>, LucideIcon> = {
+const ICONS: Record<Exclude<LeadSource, 'meta' | 'google' | 'instagram' | 'messenger'>, LucideIcon> = {
   whatsapp: MessageCircle,
   website: Globe,
   referral: Users,
@@ -33,6 +33,7 @@ const ICONS: Record<Exclude<LeadSource, 'meta' | 'google'>, LucideIcon> = {
 export function LeadSourceIcon({ source, className }: { source: LeadSource; className?: string }) {
   const label = useTranslations('Contacts.sources')(source);
   const size = cn('size-4', className);
+  if (source === 'instagram' || source === 'messenger') return <ChannelIcon channel={source} className={className} />;
   const Icon = source === 'meta' || source === 'google' ? null : ICONS[source];
   return (
     <span role="img" aria-label={label} title={label} className="inline-flex shrink-0 text-muted-foreground">

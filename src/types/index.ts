@@ -121,6 +121,11 @@ export interface Contact {
   /** WhatsApp username without the leading @. Display only: usernames
    *  are user-changeable, so they must never key a contact. */
   wa_username?: string | null;
+  /** Who the person is on Instagram or Messenger (migration 104). */
+  instagram_id?: string | null;
+  instagram_username?: string | null;
+  messenger_id?: string | null;
+  meta_page_id?: string | null;
   name?: string;
   email?: string;
   company?: string;
@@ -204,6 +209,8 @@ export interface Conversation {
   user_id: string;
   contact_id: string;
   status: ConversationStatus;
+  /** Where the customer wrote last. Answers go there (migration 104). */
+  channel?: Channel;
   assigned_agent_id?: string;
   last_message_text?: string;
   last_message_at?: string;
@@ -269,6 +276,13 @@ export interface Notification {
   created_at: string;
 }
 
+export type Channel = 'whatsapp' | 'instagram' | 'messenger';
+
+/** The comment or story a message belongs to (migration 104). */
+export type MessageAbout =
+  | { kind: 'comment'; id: string; parent_id?: string | null; post_url?: string | null; post_text?: string | null }
+  | { kind: 'story'; url?: string | null };
+
 export type SenderType = 'customer' | 'agent' | 'bot';
 export type ContentType =
   | 'text'
@@ -298,6 +312,7 @@ export interface Message {
   media_type?: string | null;
   template_name?: string;
   message_id?: string;
+  about?: MessageAbout | null;
   status: MessageStatus;
   created_at: string;
   reply_to_message_id?: string;

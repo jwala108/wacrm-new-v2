@@ -92,6 +92,40 @@ function PageBox({ page, onChange }: { page: Page; onChange: (next: Partial<Page
         onChange={(on) => void save({ leads_on: on })}
       />
       {page.leads_on && <Leads page={page} busy={busy} onSave={save} onChange={onChange} />}
+      <div className="space-y-5 border-t border-border pt-5">
+        <SwitchRow
+          title={t('inbox.messages')}
+          text={page.instagram_username ? t('inbox.messagesBoth', { username: page.instagram_username }) : t('inbox.messagesText')}
+          on={page.messages_on ?? false}
+          busy={busy}
+          onChange={(on) => void save({ messages_on: on })}
+        />
+        <SwitchRow
+          title={t('inbox.comments')}
+          text={t('inbox.commentsText')}
+          on={page.comments_on ?? false}
+          busy={busy}
+          onChange={(on) => void save({ comments_on: on })}
+        />
+        {page.messages_on && (
+          <SwitchRow
+            title={t('inbox.ai')}
+            text={t('inbox.aiText')}
+            on={page.ai_on ?? false}
+            busy={busy}
+            onChange={(on) => void save({ ai_on: on })}
+          />
+        )}
+        {page.messages_problem && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1 basis-56"><Problem title={t('inbox.problem')} reason={page.messages_problem} /></div>
+            <Button variant="outline" disabled={busy} onClick={() => void save({ messages_on: page.messages_on, comments_on: page.comments_on })}>
+              {busy && <Loader2 className="animate-spin" />}
+              {t('inbox.again')}
+            </Button>
+          </div>
+        )}
+      </div>
     </Box>
   )
 }

@@ -4,8 +4,10 @@ import { logTeam } from '@/lib/account/log-team'
 import { metaToken } from '@/lib/ads/access'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
+import { connectPage } from '@/lib/channels/connect'
 import { listPages, savedPages, type MetaPage } from '@/lib/meta-pages/pages'
 import { syncLeads } from '@/lib/meta-pages/sync-leads'
+import { siteBaseUrl } from '@/lib/site-url'
 import { metaRefused, notConnected } from '@/lib/whatsapp/phone-tools'
 
 export const maxDuration = 300
@@ -36,7 +38,7 @@ export async function GET() {
   }
 }
 
-/** Switches a Page's form leads on or off, or sets the first message. */
+/** Switches form leads, messages, comments and the AI agent on or off for a Page, or sets the first message. */
 export async function PUT(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
@@ -63,6 +65,9 @@ export async function PUT(request: Request) {
       if (body.leads_on && !saved?.leads_on) values.leads_since = new Date().toISOString()
       if (!body.leads_on) values.leads_problem = null
     }
+    for (const key of ['messages_on', 'comments_on', 'ai_on'] as const) {
+      if (typeof body[key] === 'boolean') values[key] = body[key]
+    }
     if ('first_message' in body) values.first_message = body.first_message as MetaPage['first_message']
 
     const db = supabaseAdmin()
@@ -73,9 +78,15 @@ export async function PUT(request: Request) {
     if (error?.code === '23505') return NextResponse.json({ error: 'taken' }, { status: 409 })
     if (error) throw new Error(error.message)
     await logTeam(accountId, userId, 'Data', 'meta_page')
-    if (!values.leads_on) return NextResponse.json({ page: data })
-
-    await syncLeads(db, data as MetaPage)
+    const page = data as MetaPage
+    if (values.messages_on !== undefined || values.comments_on !== undefined) {
+      const connected = page.messages_on || page.comments_on
+        ? await connectPage(db, page, token, `${siteBaseUrl(request)}/api/whatsapp/webhook`)
+        : { messages_problem: null }
+      const { error: saveError } = await db.from('meta_pages').update(connected).eq('id', page.id)
+      if (saveError) throw new Error(saveError.message)
+    }
+    if (values.leads_on) await syncLeads(db, page)
     return NextResponse.json({ page: (await savedPages(supabase, accountId)).find((page) => page.page_id === pageId) })
   } catch (err) {
     return toErrorResponse(err)

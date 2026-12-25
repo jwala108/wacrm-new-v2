@@ -33,6 +33,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { format } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
+import { ChannelIcon } from "@/components/inbox/row-icons";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
 import { NextFollowUpBox } from "@/components/drip/next-follow-up";
@@ -205,12 +206,14 @@ export function ContactSidebar({ contact, resyncToken }: ContactSidebarProps) {
 
           {/* Phone */}
           <div className="mt-4 space-y-2">
-            <button
+            {contactHandle(contact) && <button
               onClick={handleCopyPhone}
               style={{ cursor: "pointer" }}
               className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted"
             >
-              <Phone className="h-4 w-4 text-muted-foreground" />
+              {!contact.phone && contact.instagram_username
+                ? <ChannelIcon channel="instagram" />
+                : <Phone className="h-4 w-4 text-muted-foreground" />}
               <span className="flex-1 text-left">
                 {contactHandle(contact)}
               </span>
@@ -219,7 +222,7 @@ export function ContactSidebar({ contact, resyncToken }: ContactSidebarProps) {
               ) : (
                 <Copy className="h-3 w-3 text-muted-foreground" />
               )}
-            </button>
+            </button>}
 
             {contact.email && (
               <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground">
@@ -232,9 +235,12 @@ export function ContactSidebar({ contact, resyncToken }: ContactSidebarProps) {
           {/* Divider */}
           <div className="my-4 border-t border-border" />
 
-          <NextFollowUpBox key={contact.id} contact={contact} />
-
-          <div className="my-4 border-t border-border" />
+          {(contact.phone || contact.wa_user_id) && (
+            <>
+              <NextFollowUpBox key={contact.id} contact={contact} />
+              <div className="my-4 border-t border-border" />
+            </>
+          )}
 
           {/* Lead stage */}
           <LeadStageControl contactId={contact.id} />

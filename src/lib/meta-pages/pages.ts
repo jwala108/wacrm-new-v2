@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DripMessage } from '@/lib/drip/message'
 import { metaCall } from '@/lib/whatsapp/phone-tools'
 
-/** A Facebook Page the CRM works with (migration 103). */
+/** A Facebook Page the CRM works with (migrations 103 and 104). */
 export interface MetaPage {
   id: string
   account_id: string
@@ -14,6 +14,12 @@ export interface MetaPage {
   leads_read_at: string | null
   leads_problem: string | null
   first_message: DripMessage | null
+  instagram_id: string | null
+  instagram_username: string | null
+  messages_on: boolean
+  comments_on: boolean
+  ai_on: boolean
+  messages_problem: string | null
 }
 
 /** Every Page the token was given. */

@@ -9,6 +9,7 @@ import {
   type MetaSendResult,
 } from '@/lib/whatsapp/meta-api'
 import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive'
+import { botTextOnChannel } from '@/lib/channels/send'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import {
   persistBotMessage,
@@ -117,6 +118,8 @@ interface SendTextEngineArgs {
 export async function engineSendText(
   args: SendTextEngineArgs,
 ): Promise<{ whatsapp_message_id: string }> {
+  const elsewhere = await botTextOnChannel(supabaseAdmin(), args)
+  if (elsewhere) return { whatsapp_message_id: elsewhere }
   return engineSendBase(
     args,
     ({ phoneNumberId, accessToken }, phone) =>

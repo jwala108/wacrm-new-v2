@@ -274,6 +274,10 @@
           "name": "Alertas en el teléfono",
           "on": "{count, plural, =1 {En 1 teléfono} other {En # teléfonos}}",
           "none": "Aún sin teléfono"
+        },
+        "pages": {
+          "name": "Facebook e Instagram",
+          "bad": "Necesita revisión"
         }
       },
       "today": {
@@ -564,8 +568,8 @@
     "sessionTimer": {
       "expired": "Expirada",
       "xhRemaining": "{hours}h restantes",
-      "xmRemaining": "{minutes}min restantes",
-      "noCustomerMessages": "Sin mensajes del cliente"
+      "noCustomerMessages": "Sin mensajes del cliente",
+      "xdRemaining": "Quedan {days} d"
     },
     "composer": {
       "draftHint": "Toca ✨ para redactar una respuesta con IA; puedes editarla antes de enviarla",
@@ -611,7 +615,14 @@
         "audio": "audio"
       },
       "uploadFailed": "Falló la carga.",
-      "scheduleFollowUp": "Programar seguimiento"
+      "scheduleFollowUp": "Programar seguimiento",
+      "channelExpiredHint": "Podrás enviar un mensaje cuando te vuelvan a escribir. Los comentarios sí se pueden responder.",
+      "channelExpiredPlaceholder": "Esperando un mensaje suyo",
+      "commentAnswer": "Cómo responder a este comentario",
+      "answerPublic": "Responder en la publicación",
+      "answerPrivate": "Mensaje privado",
+      "publicHint": "Todos pueden verlo.",
+      "privateHint": "Meta permite uno por comentario, en un plazo de 7 días."
     },
     "bubble": {
       "photo": "Foto",
@@ -791,6 +802,18 @@
       "unblock": "Desbloquear",
       "blockFailed": "No se pudo bloquear este número",
       "unblockFailed": "No se pudo desbloquear este número"
+    },
+    "channel": {
+      "all": "Todos los canales",
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger"
+    },
+    "about": {
+      "comment": "Comentario en",
+      "publicReply": "Respuesta en la publicación",
+      "story": "Sobre tu historia",
+      "open": "Abrir en Facebook o Instagram"
     }
   },
   "PhoneCountrySelect": {
@@ -1156,6 +1179,8 @@
       "meta": "Anuncio de Meta",
       "google": "Google",
       "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "messenger": "Messenger",
       "website": "Sitio web",
       "referral": "Recomendación",
       "walkin": "Visita directa",
@@ -2455,7 +2480,7 @@
     },
     "metaPages": {
       "title": "Facebook e Instagram",
-      "description": "Los leads de tus formularios de Meta llegan solos a Contactos.",
+      "description": "Los clientes potenciales, mensajes y comentarios de tu página llegan al CRM.",
       "adminOnly": "Solo el propietario y los administradores pueden cambiar esto.",
       "loading": "Cargando",
       "notConnected": "Conecta WhatsApp primero. El CRM usa el mismo acceso de Meta para tu página de Facebook.",
@@ -2474,6 +2499,17 @@
         "message": "Primer mensaje de WhatsApp",
         "messageText": "Se envía enseguida a cada lead nuevo. Úsalo solo si tu formulario pide permiso para escribir por WhatsApp.",
         "noMessage": "No enviar nada"
+      },
+      "inbox": {
+        "messages": "Mensajes en la bandeja",
+        "messagesText": "Los mensajes de Messenger e Instagram aparecen junto a WhatsApp. Respondes desde el mismo lugar.",
+        "messagesBoth": "Los mensajes de Messenger e Instagram (@{username}) aparecen junto a WhatsApp. Respondes desde el mismo lugar.",
+        "comments": "Comentarios en la bandeja",
+        "commentsText": "Responde en la publicación o con un mensaje privado. Quien comenta se añade a Contactos.",
+        "ai": "El agente de IA responde los chats nuevos",
+        "aiText": "Solo mensajes, nunca comentarios. Los chats anteriores siguen con tu equipo.",
+        "problem": "Los mensajes todavía no pueden llegar.",
+        "again": "Comprobar de nuevo"
       }
     },
     "sections": {
@@ -3786,7 +3822,7 @@
     "retryOk": "Enviado a Meta",
     "retryFailed": "Falló el reintento",
     "fromAd": "Viene de un anuncio de clic a WhatsApp",
-    "noAdClick": "No viene de un anuncio, no se envía nada a Meta",
+    "noAdClick": "Sin clic en un anuncio de WhatsApp: no se envía nada a Meta",
     "pending": "Enviando a Meta…",
     "stuck": "El envío se quedó atascado. Reinténtalo para enviarlo de nuevo.",
     "clickDaysLeft": "{days, plural, one {Queda # día} other {Quedan # días}} para marcar este lead del anuncio y que Meta lo atribuya al anuncio",
