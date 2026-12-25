@@ -4,22 +4,16 @@ import { useEffect, useState } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { safeReferralUrl } from '@/lib/contacts/referral-source'
-import type { Answer } from '@/lib/meta-pages/lead'
+import { questionText, type Answer } from '@/lib/meta-pages/lead'
 import { createClient } from '@/lib/supabase/client'
 
-interface FormLead {
+export interface FormLead {
   id: string
   form_name: string | null
   answers: Answer[]
   lead_at: string
   /** Only from a landing page. */
-  web: { url: string | null; consent: string } | null
-}
-
-/** "what_is_your_budget?" is how Meta names a question. */
-const question = (name: string) => {
-  const words = name.replaceAll('_', ' ').trim()
-  return words.charAt(0).toUpperCase() + words.slice(1)
+  web: { url?: string | null; consent?: string; google?: string | null } | null
 }
 
 /** What this person wrote in Meta lead forms and landing pages. Nothing when there is no form. */
@@ -44,18 +38,26 @@ export function FormAnswers({ contactId, className }: { contactId: string; class
           <p className="text-xs text-muted-foreground">
             {[lead.form_name, format.dateTime(new Date(lead.lead_at), { dateStyle: 'medium', timeStyle: 'short' })].filter(Boolean).join(', ')}
           </p>
-          <dl className="mt-1.5 space-y-1.5 text-sm">
-            {lead.answers.map((answer, i) => (
-              <div key={i}>
-                <dt className="text-xs text-muted-foreground">{question(answer.name)}</dt>
-                <dd className="break-words text-foreground">{answer.value}</dd>
-              </div>
-            ))}
-          </dl>
-          {lead.web && <CameThrough web={lead.web} />}
+          <Answers lead={lead} />
         </div>
       ))}
     </section>
+  )
+}
+
+export function Answers({ lead }: { lead: Pick<FormLead, 'answers' | 'web'> }) {
+  return (
+    <>
+      <dl className="mt-1.5 space-y-1.5 text-sm">
+        {lead.answers.map((answer, i) => (
+          <div key={i}>
+            <dt className="text-xs text-muted-foreground">{questionText(answer.name)}</dt>
+            <dd className="break-words text-foreground">{answer.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {lead.web && <CameThrough web={lead.web} />}
+    </>
   )
 }
 
@@ -79,10 +81,12 @@ function CameThrough({ web }: { web: NonNullable<FormLead['web']> }) {
           <dd className="break-words text-foreground">{campaign}</dd>
         </div>
       )}
-      <div>
-        <dt className="text-xs text-muted-foreground">{t('consent')}</dt>
-        <dd className="break-words text-foreground">{web.consent}</dd>
-      </div>
+      {web.consent && (
+        <div>
+          <dt className="text-xs text-muted-foreground">{t('consent')}</dt>
+          <dd className="break-words text-foreground">{web.consent}</dd>
+        </div>
+      )}
     </dl>
   )
 }

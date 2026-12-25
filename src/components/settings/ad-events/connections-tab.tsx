@@ -177,7 +177,7 @@ function GoogleSteps({ google, busy, call }: Part) {
             href="https://developers.google.com/data-manager/api/devguides/quickstart/set-up-access"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+            className="flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline"
           >
             {t('steps.keyHelp')}
             <ExternalLink className="size-3" />

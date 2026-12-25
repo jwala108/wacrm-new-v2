@@ -98,8 +98,10 @@ export function PlacesList({ results, report }: { results: Board['sourceResults'
   const ads = report ? reportRows(report.ads, 'ads').filter((a) => a.leads > 0) : []
   const rows: { key: string; source: LeadSource; name: string; kind: string | null; leads: number; won: number }[] = [
     ...results
-      .filter((r) => r.source !== 'meta' || ads.length === 0)
-      .map((r) => ({ key: r.source, source: r.source, name: tSource(r.source), kind: null, leads: r.won + r.talking + r.lost, won: r.won })),
+      .map((r) => ({ key: r.source, source: r.source, name: tSource(r.source), kind: null, leads: r.won + r.talking + r.lost, won: r.won }))
+      // Meta leads whose ad is not known stay in a row of their own.
+      .map((r) => r.source !== 'meta' ? r : ads.reduce((left, ad) => ({ ...left, leads: left.leads - ad.leads, won: Math.max(0, left.won - ad.won) }), r))
+      .filter((r) => r.leads > 0),
     ...ads.map((a) => ({ key: a.key, source: 'meta' as const, name: a.name ?? t('unknownAd'), kind: t('metaAd'), leads: a.leads, won: a.won })),
   ].sort((a, b) => b.leads - a.leads)
   const rest = rows.slice(TOP)

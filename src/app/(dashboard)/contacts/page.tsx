@@ -618,7 +618,7 @@ function Contacts() {
           </span>
         ),
       },
-      source: { content: <LeadSourceIcon source={contact.lead_source ?? 'manual'} /> },
+      source: { content: <LeadSourceIcon source={contact.lead_source ?? 'manual'} maybeAd={Boolean(contact.source_hint)} /> },
       stage: {
         content: (
           <span className="inline-flex items-center gap-2">

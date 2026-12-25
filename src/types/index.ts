@@ -155,6 +155,8 @@ export interface Contact {
   owner_id?: string | null;
   /** Where the lead came from (migration 094). */
   lead_source?: LeadSource;
+  /** Maybe from a Meta ad: somebody has to check the source. */
+  source_hint?: { headline?: string } | null;
   created_at: string;
   updated_at: string;
   /** Hydrated by queries that embed `contact_tags(tags(*))` (e.g. the

@@ -5364,6 +5364,13 @@
       "open": "See the ad",
       "picture": "Picture of the ad",
       "video": "Video ad"
+    },
+    "filledForm": {
+      "meta": "Filled in a Meta form",
+      "google": "Filled in a Google form",
+      "name": "Name",
+      "phone": "Phone",
+      "landing": "Filled in a landing page"
     }
   }
 }
