@@ -51,6 +51,11 @@ export function byUrgency(rows: InboxRows) {
   };
 }
 
+/** Pinned chats on top; both parts keep their order. */
+export function pinnedFirst(chats: Conversation[], pins: ReadonlySet<string>): Conversation[] {
+  return [...chats].sort((a, b) => Number(pins.has(b.id)) - Number(pins.has(a.id)));
+}
+
 /** "5m", "12h", "3d", in the reader's language. */
 export function shortAge(at: string, now: number, locale: string): string {
   const minutes = Math.max(1, Math.floor((now - Date.parse(at)) / 60_000));

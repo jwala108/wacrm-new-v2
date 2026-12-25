@@ -100,3 +100,20 @@ describe("applyInboxFilter", () => {
     expect(list.map((c) => c.id)).toEqual(before);
   });
 });
+
+describe("mine", () => {
+  const chats = [
+    conv("a", { assigned_agent_id: "me" }),
+    conv("b", { assigned_agent_id: "other" }),
+    conv("c"),
+    conv("d", { assigned_agent_id: "me", status: "closed" }),
+  ];
+  const mine = (me?: string) => applyInboxFilter(chats, "mine", NOW, undefined, undefined, me).map((c) => c.id);
+
+  it("shows the open chats given to the member who looks", () => {
+    expect(mine("me")).toEqual(["a"]);
+  });
+  it("shows no unassigned chat while the member is not known yet", () => {
+    expect(mine(undefined)).toEqual([]);
+  });
+});

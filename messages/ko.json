@@ -494,13 +494,14 @@
   "Inbox": {
     "page": {
       "whatsappNotConnected": "WhatsApp®이 연결되어 있지 않습니다. 설정으로 이동해 계정을 연결하세요.",
-      "openConversationFailed": "대화를 열 수 없습니다. 받은편지함을 새로고침한 후 다시 시도하세요."
+      "openConversationFailed": "대화를 열 수 없습니다. 받은편지함을 새로고침한 후 다시 시도하세요.",
+      "leadDetails": "리드 정보",
+      "markUnreadFailed": "읽지 않음 표시를 저장하지 못했습니다"
     },
     "conversationList": {
       "searchPlaceholder": "대화 검색...",
       "filterAll": "전체",
       "filterUnread": "읽지 않음",
-      "filterWaiting": "답장 대기",
       "filterUnassigned": "미배정",
       "filterExpiring": "응답 창 종료 임박",
       "filterOpen": "열림",
@@ -520,11 +521,21 @@
       "noMessagesFound": "해당 단어가 있는 메시지가 없습니다",
       "us": "우리",
       "unreadCount": "읽지 않음 {count}개",
-      "filterReply": "답장 대기",
       "filterHelp": "봇이 도움 필요",
-      "filterLate": "후속 연락 지연",
       "filterFailed": "메시지 실패",
-      "blocked": "차단됨"
+      "blocked": "차단됨",
+      "filterMine": "내 대화",
+      "filterReplyShort": "답장",
+      "filterLateShort": "지연",
+      "filterMore": "필터 더 보기",
+      "quickFilters": "빠른 필터",
+      "pin": "맨 위에 고정",
+      "unpin": "고정 해제",
+      "pinned": "고정됨",
+      "pinFailed": "고정을 저장하지 못했습니다",
+      "markUnread": "읽지 않음으로 표시",
+      "markRead": "읽음으로 표시",
+      "draft": "작성 중:"
     },
     "messageThread": {
       "backToConversations": "대화 목록으로 돌아가기",
@@ -564,7 +575,9 @@
       "withSomeone": "{name}님 담당",
       "nobodyYet": "아직 담당자가 없습니다",
       "withSomeoneElse": "다른 사람이 맡은 리드입니다",
-      "assign": "담당자 지정"
+      "assign": "담당자 지정",
+      "leadDetails": "리드 정보",
+      "leadDetailsOf": "{name} 리드 정보"
     },
     "sessionTimer": {
       "expired": "만료됨",

@@ -494,13 +494,14 @@
   "Inbox": {
     "page": {
       "whatsappNotConnected": "O WhatsApp® não está conectado. Vá em Configurações para conectar sua conta.",
-      "openConversationFailed": "Não foi possível abrir a conversa. Atualize a caixa de entrada e tente novamente."
+      "openConversationFailed": "Não foi possível abrir a conversa. Atualize a caixa de entrada e tente novamente.",
+      "leadDetails": "Dados do lead",
+      "markUnreadFailed": "Não foi possível salvar a marca de não lida"
     },
     "conversationList": {
       "searchPlaceholder": "Buscar conversas...",
       "filterAll": "Todas",
       "filterUnread": "Não lidas",
-      "filterWaiting": "Aguardando resposta",
       "filterUnassigned": "Sem responsável",
       "filterExpiring": "Janela fechando",
       "filterOpen": "Abertas",
@@ -520,11 +521,21 @@
       "noMessagesFound": "Nenhuma mensagem com estas palavras",
       "us": "Nós",
       "unreadCount": "{count} não lidas",
-      "filterReply": "Resposta pendente",
       "filterHelp": "O bot precisa de ajuda",
-      "filterLate": "Acompanhamento atrasado",
       "filterFailed": "Mensagem falhou",
-      "blocked": "Bloqueado"
+      "blocked": "Bloqueado",
+      "filterMine": "Minhas",
+      "filterReplyShort": "Responder",
+      "filterLateShort": "Atrasadas",
+      "filterMore": "Mais filtros",
+      "quickFilters": "Filtros rápidos",
+      "pin": "Fixar no topo",
+      "unpin": "Desafixar",
+      "pinned": "Fixada",
+      "pinFailed": "Não foi possível salvar",
+      "markUnread": "Marcar como não lida",
+      "markRead": "Marcar como lida",
+      "draft": "Rascunho:"
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -564,7 +575,9 @@
       "withSomeone": "Com {name}",
       "nobodyYet": "Ninguém tem esta conversa ainda",
       "withSomeoneElse": "Outra pessoa tem este lead",
-      "assign": "Atribuir"
+      "assign": "Atribuir",
+      "leadDetails": "Dados do lead",
+      "leadDetailsOf": "Dados do lead {name}"
     },
     "sessionTimer": {
       "expired": "Expirada",

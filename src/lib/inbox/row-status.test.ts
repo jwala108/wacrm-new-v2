@@ -4,6 +4,7 @@ import {
   byUrgency,
   dialLink,
   handledByAi,
+  pinnedFirst,
   rowStatus,
   shortAge,
   type InboxRow,
@@ -74,4 +75,11 @@ it("dials with the country code", () => {
   expect(dialLink("91 98765-43210")).toBe("tel:+919876543210");
   expect(dialLink("")).toBeNull();
   expect(dialLink(undefined)).toBeNull();
+});
+
+describe("pinnedFirst", () => {
+  it("lifts pinned chats and keeps the order inside both parts", () => {
+    const list = ["a", "b", "c", "d"].map((id) => chat(id));
+    expect(pinnedFirst(list, new Set(["d", "b", "gone"])).map((c) => c.id)).toEqual(["b", "d", "a", "c"]);
+  });
 });
