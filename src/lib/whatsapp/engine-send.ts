@@ -36,13 +36,14 @@ export async function resolveEngineRecipient(
   // so nobody can send to another tenant's contact.
   const { data: contact, error: contactErr } = await db
     .from('contacts')
-    .select('id, phone, wa_user_id')
+    .select('id, phone, wa_user_id, blocked_at')
     .eq('id', args.contactId)
     .eq('account_id', args.accountId)
     .maybeSingle();
   if (contactErr || !contact) {
     throw new Error(t('send.contactNotFound'));
   }
+  if (contact.blocked_at) throw new Error(t('send.blocked'));
 
   // Same for the conversation (GHSA-m4fx-g6pr-hrw8).
   await assertConversationInAccount(db, args.conversationId, args.accountId);

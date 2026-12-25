@@ -144,6 +144,8 @@ export interface Contact {
   /** Set while the contact wants no marketing messages (migration 081). */
   opted_out_at?: string | null;
   opted_out_source?: 'keyword' | 'whatsapp' | 'manual' | null;
+  /** Set while Meta keeps this person from writing to us (migration 101). */
+  blocked_at?: string | null;
   /** The member this lead belongs to (migration 086). */
   owner_id?: string | null;
   /** Where the lead came from (migration 094). */

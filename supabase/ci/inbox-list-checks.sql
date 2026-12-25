@@ -1,5 +1,6 @@
 -- ============================================================
--- Behaviour checks for migration 090 (inbox_rows, save_call). Runs in
+-- Behaviour checks for migrations 090 and 101 (inbox_rows, save_call,
+-- blocked people, QR codes). Runs in
 -- one transaction and rolls back.
 -- ============================================================
 BEGIN;
@@ -120,6 +121,30 @@ BEGIN
   BEGIN PERFORM save_call(c, TRUE, 'x', NULL, now() + INTERVAL '3 days', '{}', '{"template":"nope","language":"en"}'); RAISE EXCEPTION 'took an unknown template';
   EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
 
+  -- ---- a blocked person waits for nobody and gets nothing ----
+  t := pg_temp.lead('blocked');
+  PERFORM pg_temp.say(t, 'customer', '5 minutes');
+  INSERT INTO follow_ups (account_id, contact_id, send_at, message, set_by)
+  VALUES (pg_temp.acct(), t, now() + INTERVAL '1 day', '{}', 'member');
+  PERFORM raise_need(t, 'unanswered');
+  UPDATE contacts SET blocked_at = now() WHERE id = t;
+  PERFORM pg_temp.eq('blocked: does not wait', pg_temp.waits(t), NULL);
+  PERFORM pg_temp.eq('blocked: not on the list', pg_temp.r(t)->>'need', NULL);
+  PERFORM pg_temp.eq('blocked: date gone', (SELECT status FROM follow_ups WHERE contact_id = t), 'cancelled');
+  PERFORM raise_need(t, 'unanswered');
+  PERFORM pg_temp.eq('blocked: not raised', (SELECT count(*) FROM needs_you WHERE contact_id = t AND resolved_at IS NULL)::text, '0');
+  UPDATE contacts SET blocked_at = NULL WHERE id = t;
+  PERFORM pg_temp.eq('unblocked: waits again', pg_temp.waits(t), '00:05:00');
+
+  -- ---- leads of a QR code: only when its text came first ----
+  INSERT INTO whatsapp_qr_codes (account_id, phone_number_id, code, name, message, link, image, created_at)
+  VALUES (pg_temp.acct(), 'n1', 'Q1', 'Poster', 'I saw the poster', 'x', 'x', now() - INTERVAL '1 hour');
+  UPDATE messages SET content_text = ' i saw the POSTER ' WHERE conversation_id = (SELECT id FROM conversations WHERE contact_id = t);
+  PERFORM pg_temp.say(c, 'customer', '1 minute');
+  UPDATE messages SET content_text = 'I saw the poster'
+  WHERE conversation_id = (SELECT id FROM conversations WHERE contact_id = c) AND created_at = now() - INTERVAL '1 minute';
+  PERFORM pg_temp.eq('QR leads', (SELECT leads::text FROM qr_code_leads()), '1');
+
   -- ---- a closed lead has no next step ----
   UPDATE contacts SET lead_stage_id = pg_temp.stage('closed') WHERE id = d;
   PERFORM pg_temp.eq('closed lead', pg_temp.nxt(d), 'closed');
@@ -127,6 +152,7 @@ BEGIN
   -- ---- other accounts ----
   PERFORM pg_temp.me('a9000000-0000-4000-8000-000000000002');
   PERFORM pg_temp.eq('another account sees nothing', inbox_rows()::text, '{}');
+  PERFORM pg_temp.eq('nor its QR codes', (SELECT count(*)::text FROM qr_code_leads()), '0');
   BEGIN PERFORM save_call(c, TRUE, 'x', 'x', now() + INTERVAL '1 day'); RAISE EXCEPTION 'another account saved a call';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   RAISE NOTICE 'inbox list checks passed';

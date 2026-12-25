@@ -476,13 +476,14 @@ function recipientFields(to: string): Record<string, unknown> {
     : { recipient_type: 'individual', to }
 }
 
-/** POST to `/messages`; throws `MetaApiError` on non-2xx. */
+/** POST to `/messages`, or its twin for marketing; throws `MetaApiError` on non-2xx. */
 async function postToMessagesEndpoint(
   phoneNumberId: string,
   accessToken: string,
   body: Record<string, unknown>,
+  endpoint: 'messages' | 'marketing_messages' = 'messages',
 ): Promise<Response> {
-  const url = `${META_API_BASE}/${phoneNumberId}/messages`
+  const url = `${META_API_BASE}/${phoneNumberId}/${endpoint}`
   const response = await fetch(url, {
     method: 'POST',
     headers: {
@@ -505,11 +506,13 @@ interface PostMessageArgs {
   type: string
   payload: unknown
   contextMessageId?: string
+  /** Where to send it, and where to try when Meta refuses that road. */
+  routes?: ('messages' | 'marketing_messages')[]
 }
 
 /** Wrap `payload` in Meta's message envelope, send it, return the message id. */
 async function postMessage(args: PostMessageArgs): Promise<MetaSendResult> {
-  const { phoneNumberId, accessToken, to, type, payload, contextMessageId } = args
+  const { phoneNumberId, accessToken, to, type, payload, contextMessageId, routes = ['messages'] } = args
   const body: Record<string, unknown> = {
     messaging_product: 'whatsapp',
     ...recipientFields(to),
@@ -517,10 +520,22 @@ async function postMessage(args: PostMessageArgs): Promise<MetaSendResult> {
     [type]: payload,
   }
   if (contextMessageId) body.context = { message_id: contextMessageId }
-  const response = await postToMessagesEndpoint(phoneNumberId, accessToken, body)
+  const [first, second] = routes
+  const response = await postToMessagesEndpoint(phoneNumberId, accessToken, body, first).catch((err) => {
+    if (!second || !(err instanceof MetaApiError) || !WRONG_ROUTE.has(err.code ?? 0)) throw err
+    return postToMessagesEndpoint(phoneNumberId, accessToken, body, second)
+  })
   const data = await response.json()
   return { messageId: data.messages[0].id }
 }
+
+/**
+ * Meta refused the road, not the message, so nothing went out and the other
+ * road may be tried: 131055, 134100 to 134102 on /marketing_messages (not
+ * set up, or the template is not there yet), 131063 on /messages (closed
+ * for marketing, for everyone from 13 October 2027).
+ */
+const WRONG_ROUTE = new Set([131055, 131063, 134100, 134101, 134102])
 
 export interface SendTextMessageArgs {
   phoneNumberId: string
@@ -647,6 +662,8 @@ export interface SendTemplateMessageArgs {
   messageParams?: SendTimeParams
   /** Meta's message_id of the message being replied to. */
   contextMessageId?: string
+  /** whatsapp_config.marketing_route: marketing goes through /marketing_messages. */
+  marketingRoute?: boolean
 }
 
 /**
@@ -674,6 +691,7 @@ export async function sendTemplateMessage(
     template,
     messageParams,
     contextMessageId,
+    marketingRoute,
   } = args
 
   const templatePayload: Record<string, unknown> = {
@@ -711,6 +729,10 @@ export async function sendTemplateMessage(
     type: 'template',
     payload: templatePayload,
     contextMessageId,
+    routes:
+      template?.category !== 'Marketing' ? undefined
+      : marketingRoute ? ['marketing_messages', 'messages']
+      : ['messages', 'marketing_messages'],
   })
 }
 

@@ -49,6 +49,7 @@ import { deleteAccountMedia } from "@/lib/storage/upload-media";
 import { TemplatePicker } from "./template-picker";
 import { TransferDialog } from "@/components/leads/transfer-dialog";
 import { leadChanged } from "@/lib/leads/transfer";
+import { BlockMenu, BlockedBar } from "./block-menu";
 import { AiThreadBanner } from "./ai-thread-banner";
 import { LeadNoteBox, useLeadNotes } from "./lead-notes";
 import { buildReplyPreview } from "./reply-quote";
@@ -207,6 +208,8 @@ export function MessageThread({
 
   const { user, canManageMembers } = useAuth();
   const canTransfer = useCan("transfer");
+  // What was just changed here, until the list is read again.
+  const [justSet, setJustSet] = useState<{ contactId: string; blocked: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
@@ -1062,6 +1065,12 @@ export function MessageThread({
     canSend &&
     (canManageMembers || (!!user && (contact.owner_id ?? assignedAgentId) === user.id));
 
+  const blocked = justSet?.contactId === contact.id ? justSet.blocked : Boolean(contact.blocked_at);
+  const handleBlocked = (now: boolean) => {
+    setJustSet({ contactId: contact.id, blocked: now });
+    onRefresh?.();
+  };
+
   return (
     // `min-w-0` is load-bearing: the page already puts min-w-0 on the
     // thread's flex *wrapper* (issue #165), but this root keeps the
@@ -1223,10 +1232,11 @@ export function MessageThread({
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+          {canSend && !blocked && <BlockMenu contactId={contact.id} late={sessionInfo.expired} onDone={handleBlocked} />}
         </div>
       </div>
 
-      {status && (
+      {status && !blocked && (
         <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-1.5 text-xs text-muted-foreground sm:px-4">
           <RowStatusText status={status} now={statusNow} />
           {canSend && status.kind !== "closed" && (
@@ -1344,7 +1354,7 @@ export function MessageThread({
       {/* AI auto-reply banner — take over an active bot, or resume it
           after a handoff. Renders nothing unless the account has
           auto-reply configured. */}
-      <AiThreadBanner
+      {!blocked && <AiThreadBanner
         conversationId={conversation.id}
         disabled={conversation.ai_autoreply_disabled ?? false}
         handoffSummary={conversation.ai_handoff_summary}
@@ -1355,10 +1365,12 @@ export function MessageThread({
             onAssignChange(conversation.id, patch.assigned_agent_id ?? null);
           }
         }}
-      />
+      />}
 
       {/* Composer */}
-      <MessageComposer
+      {blocked ? (
+        <BlockedBar contactId={contact.id} canUnblock={canManageMembers} onDone={handleBlocked} />
+      ) : <MessageComposer
         conversationId={conversation.id}
         sessionExpired={sessionInfo.expired}
         onSend={handleSend}
@@ -1368,7 +1380,7 @@ export function MessageThread({
         onScheduleFollowUp={() => setSchedulingFollowUp(true)}
         replyTo={replyTo}
         onClearReply={() => setReplyTo(null)}
-      />
+      />}
 
       {transferring && (
         <TransferDialog

@@ -31,7 +31,7 @@ export async function POST(request: Request) {
         .maybeSingle(),
       supabase
         .from('whatsapp_config')
-        .select('phone_number_id, access_token')
+        .select('phone_number_id, access_token, marketing_route')
         .eq('account_id', accountId)
         .maybeSingle(),
       supabase.from('profiles').select('full_name, email').eq('user_id', userId).maybeSingle(),
@@ -59,6 +59,7 @@ export async function POST(request: Request) {
         language: message.language,
         template: row,
         params: params.map((value) => value || '…'),
+        marketingRoute: config.marketing_route,
       })
     }
     return NextResponse.json({ sent: messages.length })

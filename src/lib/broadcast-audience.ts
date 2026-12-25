@@ -155,14 +155,14 @@ async function fetchCountryFilter(
   return pattern ? fetchCountryContactIds(db, pattern) : null;
 }
 
-/** Contacts who opted out of marketing, id to normalized phone. */
+/** Contacts who opted out of marketing or are blocked, id to normalized phone. */
 function fetchOptedOut(db: SupabaseClient): Promise<Map<string, string>> {
   return withContext('opted-out contacts', async () => {
     const rows = await fetchAllPages<{ id: string; phone_normalized: string }>((from, to) =>
       db
         .from('contacts')
         .select('id, phone_normalized')
-        .not('opted_out_at', 'is', null)
+        .or('opted_out_at.not.is.null,blocked_at.not.is.null')
         .order('id')
         .range(from, to),
     );
@@ -212,7 +212,7 @@ export async function resolveAudienceContacts(
 ): Promise<Contact[]> {
   if (hasUnknownCountry(audience)) return [];
   const excluded = await fetchExcludedIds(db, audience);
-  const keep = (contact: Contact) => !excluded.has(contact.id) && !contact.opted_out_at;
+  const keep = (contact: Contact) => !excluded.has(contact.id) && !contact.opted_out_at && !contact.blocked_at;
 
   if (audience.type === 'all') {
     const pattern = phoneCountryLikePattern(audience.countryCode);

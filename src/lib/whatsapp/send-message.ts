@@ -238,6 +238,9 @@ export async function sendMessageToConversation(
   }
 
   const contact = conversation.contact;
+  if (contact?.blocked_at) {
+    throw new SendMessageError('contact_blocked', 'This number is blocked. Unblock it to write again.', 409);
+  }
 
   // A contact is addressable by phone number OR by business-scoped user
   // ID. Meta withholds the phone number for a customer who has adopted
@@ -357,6 +360,7 @@ export async function sendMessageToConversation(
         messageParams: templateMessageParams ?? undefined,
         params: templateParams || [],
         contextMessageId,
+        marketingRoute: config.marketing_route,
       });
       return result.messageId;
     }

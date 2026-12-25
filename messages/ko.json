@@ -518,7 +518,8 @@
       "filterReply": "답장 대기",
       "filterHelp": "봇이 도움 필요",
       "filterLate": "후속 연락 지연",
-      "filterFailed": "메시지 실패"
+      "filterFailed": "메시지 실패",
+      "blocked": "차단됨"
     },
     "messageThread": {
       "backToConversations": "대화 목록으로 돌아가기",
@@ -776,6 +777,20 @@
       "loadFailed": "달력을 불러오지 못했습니다",
       "remind": "전화 알림 만들기",
       "sendMessage": "WhatsApp 메시지 보내기"
+    },
+    "block": {
+      "more": "채팅 옵션",
+      "block": "차단",
+      "late": "마지막 메시지 후 24시간 이내에만 가능합니다",
+      "askTitle": "이 번호를 차단할까요?",
+      "askText": "이 사람은 메시지를 보낼 수 없습니다. 봇, 후속 메시지, 단체 메시지도 중단됩니다.",
+      "cancel": "취소",
+      "blocked": "차단됨",
+      "blockedText": "메시지를 보낼 수 없으며 봇과 후속 메시지가 중단되었습니다.",
+      "askAdmin": "소유자나 관리자가 차단을 해제할 수 있습니다.",
+      "unblock": "차단 해제",
+      "blockFailed": "이 번호를 차단하지 못했습니다",
+      "unblockFailed": "차단을 해제하지 못했습니다"
     }
   },
   "PhoneCountrySelect": {
@@ -2248,8 +2263,6 @@
       "ownerHint": "계정과 결제에 대한 전체 권한"
     },
     "whatsapp": {
-      "title": "WhatsApp 연결",
-      "description": "Meta WhatsApp 비즈니스 API를 연결하세요. 자격 증명, 웹훅, 설정 단계가 모두 여기 있습니다.",
       "tokenCorrupted": "저장된 토큰을 복호화할 수 없습니다",
       "resetting": "초기화 중...",
       "resetConfig": "설정 초기화",
@@ -2368,7 +2381,73 @@
       "callbackUrl": "콜백 URL",
       "valueCopied": "클립보드에 복사되었습니다",
       "copyCallbackUrl": "콜백 URL 복사",
-      "copyVerifyToken": "인증 토큰 복사"
+      "copyVerifyToken": "인증 토큰 복사",
+      "views": {
+        "connection": "연결",
+        "profile": "프로필",
+        "qr": "QR 코드"
+      },
+      "marketing": {
+        "title": "Meta 마케팅 경로",
+        "note": "마케팅 템플릿을 쓰는 단체 메시지와 자동 메시지가 이 경로로 전송됩니다. Meta는 2027년 10월 13일에 기존 경로를 닫습니다. 메시지는 작성한 그대로 전송됩니다.",
+        "terms": "먼저 Meta 약관에 동의하세요: 내 앱 > WhatsApp > Quickstart > Improve ROI with Marketing Messages API > Get started. 그런 다음 다시 켜세요. 그때까지는 기존 방식으로 전송됩니다.",
+        "openMeta": "Meta 열기",
+        "failed": "경로를 변경하지 못했습니다"
+      },
+      "profile": {
+        "loading": "불러오는 중",
+        "notConnected": "먼저 연결 탭에서 WhatsApp을 연결하세요.",
+        "loadFailed": "Meta에서 프로필을 읽지 못했습니다. 잠시 후 다시 시도하세요.",
+        "changePhoto": "사진 변경",
+        "fields": {
+          "about": "소개",
+          "description": "설명",
+          "address": "주소",
+          "email": "이메일",
+          "website": "웹사이트"
+        },
+        "save": "저장",
+        "saving": "저장 중…",
+        "saved": "저장되었습니다. 몇 분 후 고객에게 표시됩니다.",
+        "saveFailed": "프로필을 저장하지 못했습니다",
+        "preview": "고객에게 보이는 모습",
+        "problem": {
+          "about": "소개는 비워 둘 수 없습니다",
+          "website": "웹사이트는 https:// 또는 http://로 시작해야 합니다",
+          "photo": "5MB 이하의 JPG 또는 PNG 사진을 사용하세요",
+          "app_id": "사진을 변경하려면 연결 탭에 Meta 앱 ID를 추가하세요"
+        }
+      },
+      "qr": {
+        "loading": "불러오는 중",
+        "notConnected": "먼저 연결 탭에서 WhatsApp을 연결하세요.",
+        "loadFailed": "코드를 불러오지 못했습니다. 페이지를 새로고침하세요.",
+        "intro": "각 코드는 보낼 메시지가 준비된 상태로 WhatsApp을 엽니다. 그 메시지가 첫 메시지일 때 리드로 집계됩니다.",
+        "new": "새 코드",
+        "empty": "아직 코드가 없습니다. 포스터, 명함, 인스타그램 소개용으로 만들어 보세요.",
+        "codeOf": "{name} QR 코드",
+        "leads": "{count, plural, other {리드}}",
+        "copyLink": "링크 복사",
+        "copied": "링크가 복사되었습니다",
+        "download": "다운로드",
+        "downloadFailed": "이미지를 만들지 못했습니다",
+        "newTitle": "새 QR 코드",
+        "newText": "코드마다 다른 메시지를 사용하면 어떤 코드가 리드를 가져오는지 알 수 있습니다.",
+        "name": "이름 (나만 보임)",
+        "nameHint": "사무실 포스터",
+        "message": "고객이 보낼 메시지",
+        "messageHint": "안녕하세요, 포스터를 보고 문의드려요",
+        "sameMessage": "다른 코드에서 이미 이 메시지를 사용 중입니다",
+        "make": "코드 만들기",
+        "making": "만드는 중…",
+        "makeFailed": "코드를 만들지 못했습니다",
+        "cancel": "취소",
+        "remove": "{name} 삭제",
+        "removeTitle": "“{name}”을(를) 삭제할까요?",
+        "removeText": "이미 인쇄한 코드는 작동하지 않게 됩니다. 되돌릴 수 없습니다.",
+        "removeYes": "삭제",
+        "removeFailed": "코드를 삭제하지 못했습니다"
+      }
     },
     "sections": {
       "overview": "개요",
@@ -3232,7 +3311,8 @@
       "notConfigured": "이 계정에 WhatsApp이 설정되어 있지 않습니다",
       "dbInsertFailed": "Meta로 전송되었지만 DB 저장에 실패했습니다: {message}",
       "conversationLookupFailed": "대화 조회에 실패했습니다: {message}",
-      "conversationNotFound": "이 계정에서 대화를 찾을 수 없습니다"
+      "conversationNotFound": "이 계정에서 대화를 찾을 수 없습니다",
+      "blocked": "차단된 연락처입니다"
     },
     "engine": {
       "needsContact": "{step}에는 연락처가 필요합니다",
@@ -4459,7 +4539,12 @@
         "ad_on": "<b>{who}</b>님이 광고 “{name}”을(를) 켰습니다",
         "ad_off": "<b>{who}</b>님이 광고 “{name}”을(를) 껐습니다",
         "ad_budget": "<b>{who}</b>님이 “{name}”의 하루 예산을 {from}에서 {to}(으)로 바꿨습니다",
-        "ad_settings": "<b>{who}</b>님이 광고 설정을 바꿨습니다"
+        "ad_settings": "<b>{who}</b>님이 광고 설정을 바꿨습니다",
+        "lead_blocked": "<b>{who}</b>님이 WhatsApp에서 {lead}을(를) 차단했습니다",
+        "lead_unblocked": "<b>{who}</b>님이 WhatsApp에서 {lead}의 차단을 해제했습니다",
+        "wa_profile": "<b>{who}</b>님이 WhatsApp 프로필을 변경했습니다",
+        "marketing_on": "<b>{who}</b>님이 Meta 마케팅 경로를 켰습니다",
+        "marketing_off": "<b>{who}</b>님이 Meta 마케팅 경로를 껐습니다"
       }
     },
     "sharing": {

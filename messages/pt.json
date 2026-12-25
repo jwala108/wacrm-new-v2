@@ -518,7 +518,8 @@
       "filterReply": "Resposta pendente",
       "filterHelp": "O bot precisa de ajuda",
       "filterLate": "Acompanhamento atrasado",
-      "filterFailed": "Mensagem falhou"
+      "filterFailed": "Mensagem falhou",
+      "blocked": "Bloqueado"
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -776,6 +777,20 @@
       "loadFailed": "Não foi possível carregar o calendário",
       "remind": "Lembrar-me de ligar",
       "sendMessage": "Enviar uma mensagem do WhatsApp"
+    },
+    "block": {
+      "more": "Opções da conversa",
+      "block": "Bloquear",
+      "late": "Só é possível até 24 horas após a última mensagem",
+      "askTitle": "Bloquear este número?",
+      "askText": "A pessoa não poderá escrever para você. O bot, os acompanhamentos e as transmissões param para ela.",
+      "cancel": "Cancelar",
+      "blocked": "Bloqueado",
+      "blockedText": "A pessoa não pode escrever para você, e o bot e os acompanhamentos pararam.",
+      "askAdmin": "O proprietário ou um administrador pode desbloquear.",
+      "unblock": "Desbloquear",
+      "blockFailed": "Não foi possível bloquear este número",
+      "unblockFailed": "Não foi possível desbloquear este número"
     }
   },
   "PhoneCountrySelect": {
@@ -2248,8 +2263,6 @@
       "ownerHint": "Controle total da conta e do faturamento"
     },
     "whatsapp": {
-      "title": "Conexão com o WhatsApp",
-      "description": "Conecte sua API do WhatsApp Business da Meta. Credenciais, webhook e etapas de configuração ficam todos aqui.",
       "tokenCorrupted": "Não foi possível descriptografar o token armazenado",
       "resetting": "Redefinindo...",
       "resetConfig": "Redefinir configuração",
@@ -2368,7 +2381,73 @@
       "callbackUrl": "URL de retorno de chamada",
       "valueCopied": "Copiado para a área de transferência",
       "copyCallbackUrl": "Copiar URL de retorno de chamada",
-      "copyVerifyToken": "Copiar token de verificação"
+      "copyVerifyToken": "Copiar token de verificação",
+      "views": {
+        "connection": "Conexão",
+        "profile": "Perfil",
+        "qr": "Códigos QR"
+      },
+      "marketing": {
+        "title": "Rota de marketing da Meta",
+        "note": "Transmissões e sequências com modelo de marketing passam por ela. A Meta fecha a rota antiga para elas em 13 de outubro de 2027. Suas mensagens são enviadas exatamente como você escreveu.",
+        "terms": "Aceite primeiro os termos da Meta: seu app > WhatsApp > Quickstart > Improve ROI with Marketing Messages API > Get started. Depois ative de novo. Até lá as mensagens seguem pela rota antiga.",
+        "openMeta": "Abrir a Meta",
+        "failed": "Não foi possível mudar a rota"
+      },
+      "profile": {
+        "loading": "Carregando",
+        "notConnected": "Conecte o WhatsApp primeiro, em Conexão.",
+        "loadFailed": "Não foi possível ler o perfil da Meta. Tente de novo em um minuto.",
+        "changePhoto": "Mudar foto",
+        "fields": {
+          "about": "Recado",
+          "description": "Descrição",
+          "address": "Endereço",
+          "email": "E-mail",
+          "website": "Site"
+        },
+        "save": "Salvar",
+        "saving": "Salvando…",
+        "saved": "Salvo. Os clientes verão em alguns minutos.",
+        "saveFailed": "Não foi possível salvar o perfil",
+        "preview": "O que os clientes veem",
+        "problem": {
+          "about": "O recado não pode ficar vazio",
+          "website": "O site deve começar com https:// ou http://",
+          "photo": "Use uma foto JPG ou PNG de até 5 MB",
+          "app_id": "Adicione seu Meta App ID em Conexão para mudar a foto"
+        }
+      },
+      "qr": {
+        "loading": "Carregando",
+        "notConnected": "Conecte o WhatsApp primeiro, em Conexão.",
+        "loadFailed": "Não foi possível carregar os códigos. Atualize a página.",
+        "intro": "Cada código abre seu WhatsApp com uma mensagem pronta para enviar. Um lead é contado quando essa mensagem é a primeira que ele escreve.",
+        "new": "Novo código",
+        "empty": "Ainda não há códigos. Crie um para seu cartaz, cartão ou bio do Instagram.",
+        "codeOf": "Código QR de {name}",
+        "leads": "{count, plural, one {lead} other {leads}}",
+        "copyLink": "Copiar link",
+        "copied": "Link copiado",
+        "download": "Baixar",
+        "downloadFailed": "Não foi possível criar a imagem",
+        "newTitle": "Novo código QR",
+        "newText": "Use uma mensagem diferente em cada código para ver qual traz leads.",
+        "name": "Nome, só para você",
+        "nameHint": "Cartaz do escritório",
+        "message": "Mensagem que o cliente envia",
+        "messageHint": "Oi, vi seu cartaz e quero saber mais",
+        "sameMessage": "Outro código já usa esta mensagem",
+        "make": "Criar código",
+        "making": "Criando…",
+        "makeFailed": "Não foi possível criar o código",
+        "cancel": "Cancelar",
+        "remove": "Excluir {name}",
+        "removeTitle": "Excluir “{name}”?",
+        "removeText": "As cópias já impressas deixarão de funcionar. Não é possível desfazer.",
+        "removeYes": "Excluir",
+        "removeFailed": "Não foi possível excluir o código"
+      }
     },
     "sections": {
       "overview": "Visão geral",
@@ -3232,7 +3311,8 @@
       "notConfigured": "WhatsApp não configurado para esta conta",
       "dbInsertFailed": "enviado à Meta, mas a gravação no banco de dados falhou: {message}",
       "conversationLookupFailed": "falha ao buscar a conversa: {message}",
-      "conversationNotFound": "conversa não encontrada nesta conta"
+      "conversationNotFound": "conversa não encontrada nesta conta",
+      "blocked": "este contato está bloqueado"
     },
     "engine": {
       "needsContact": "{step} precisa de um contato",
@@ -4459,7 +4539,12 @@
         "ad_on": "<b>{who}</b> ligou o anúncio “{name}”",
         "ad_off": "<b>{who}</b> desligou o anúncio “{name}”",
         "ad_budget": "<b>{who}</b> mudou o orçamento diário de “{name}” de {from} para {to}",
-        "ad_settings": "<b>{who}</b> mudou as configurações de anúncios"
+        "ad_settings": "<b>{who}</b> mudou as configurações de anúncios",
+        "lead_blocked": "<b>{who}</b> bloqueou {lead} no WhatsApp",
+        "lead_unblocked": "<b>{who}</b> desbloqueou {lead} no WhatsApp",
+        "wa_profile": "<b>{who}</b> mudou o perfil do WhatsApp",
+        "marketing_on": "<b>{who}</b> ativou a rota de marketing da Meta",
+        "marketing_off": "<b>{who}</b> desativou a rota de marketing da Meta"
       }
     },
     "sharing": {

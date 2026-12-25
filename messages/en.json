@@ -518,7 +518,8 @@
       "filterReply": "Reply pending",
       "filterHelp": "Bot needs help",
       "filterLate": "Follow-up late",
-      "filterFailed": "Message failed"
+      "filterFailed": "Message failed",
+      "blocked": "Blocked"
     },
     "messageThread": {
       "backToConversations": "Back to conversations",
@@ -776,6 +777,20 @@
       "loadFailed": "The calendar could not be loaded",
       "remind": "Remind me to call",
       "sendMessage": "Send a WhatsApp message"
+    },
+    "block": {
+      "more": "Chat options",
+      "block": "Block",
+      "late": "Only possible within 24 hours of their last message",
+      "askTitle": "Block this number?",
+      "askText": "They will not be able to message you. The bot, follow-ups and broadcasts stop for them.",
+      "cancel": "Cancel",
+      "blocked": "Blocked",
+      "blockedText": "They cannot message you, and the bot and follow-ups have stopped.",
+      "askAdmin": "The owner or an admin can unblock them.",
+      "unblock": "Unblock",
+      "blockFailed": "Could not block this number",
+      "unblockFailed": "Could not unblock this number"
     }
   },
   "PhoneCountrySelect": {
@@ -2248,8 +2263,6 @@
       "ownerHint": "Full control over account and billing"
     },
     "whatsapp": {
-      "title": "WhatsApp connection",
-      "description": "Connect your Meta WhatsApp Business API. Credentials, webhook, and setup steps all live here.",
       "tokenCorrupted": "Stored token can't be decrypted",
       "resetting": "Resetting...",
       "resetConfig": "Reset Configuration",
@@ -2368,7 +2381,73 @@
       "callbackUrl": "Callback URL",
       "valueCopied": "Copied to clipboard",
       "copyCallbackUrl": "Copy callback URL",
-      "copyVerifyToken": "Copy verify token"
+      "copyVerifyToken": "Copy verify token",
+      "views": {
+        "connection": "Connection",
+        "profile": "Profile",
+        "qr": "QR codes"
+      },
+      "marketing": {
+        "title": "Meta's marketing route",
+        "note": "Broadcasts and drips with a marketing template go through it. Meta closes the old route for them on 13 October 2027. Your messages are sent exactly as you wrote them.",
+        "terms": "Accept Meta's terms first: your app > WhatsApp > Quickstart > Improve ROI with Marketing Messages API > Get started. Then switch this on again. Until then messages go the old way.",
+        "openMeta": "Open Meta",
+        "failed": "Could not change the route"
+      },
+      "profile": {
+        "loading": "Loading",
+        "notConnected": "Connect WhatsApp first, under Connection.",
+        "loadFailed": "Could not read the profile from Meta. Try again in a minute.",
+        "changePhoto": "Change photo",
+        "fields": {
+          "about": "About",
+          "description": "Description",
+          "address": "Address",
+          "email": "Email",
+          "website": "Website"
+        },
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved. Customers see it in a few minutes.",
+        "saveFailed": "Could not save the profile",
+        "preview": "What customers see",
+        "problem": {
+          "about": "About cannot be empty",
+          "website": "The website must start with https:// or http://",
+          "photo": "Use a JPG or PNG photo of up to 5 MB",
+          "app_id": "Add your Meta App ID under Connection to change the photo"
+        }
+      },
+      "qr": {
+        "loading": "Loading",
+        "notConnected": "Connect WhatsApp first, under Connection.",
+        "loadFailed": "Could not load the codes. Refresh the page.",
+        "intro": "Each code opens your WhatsApp with a message ready to send. A lead is counted when that message is the first thing they write.",
+        "new": "New code",
+        "empty": "No codes yet. Make one for your poster, visiting card or Instagram bio.",
+        "codeOf": "QR code of {name}",
+        "leads": "{count, plural, one {lead} other {leads}}",
+        "copyLink": "Copy link",
+        "copied": "Link copied",
+        "download": "Download",
+        "downloadFailed": "Could not make the picture",
+        "newTitle": "New QR code",
+        "newText": "Use a different message for each code, so you can see which one brings leads.",
+        "name": "Name, only for you",
+        "nameHint": "Office poster",
+        "message": "Message the customer sends",
+        "messageHint": "Hi, I saw your poster and want to know more",
+        "sameMessage": "Another code already uses this message",
+        "make": "Make code",
+        "making": "Making…",
+        "makeFailed": "Could not make the code",
+        "cancel": "Cancel",
+        "remove": "Delete {name}",
+        "removeTitle": "Delete “{name}”?",
+        "removeText": "Copies you already printed will stop working. This cannot be undone.",
+        "removeYes": "Delete",
+        "removeFailed": "Could not delete the code"
+      }
     },
     "sections": {
       "overview": "Overview",
@@ -3232,7 +3311,8 @@
       "notConfigured": "WhatsApp not configured for this account",
       "dbInsertFailed": "sent to Meta but DB insert failed: {message}",
       "conversationLookupFailed": "conversation lookup failed: {message}",
-      "conversationNotFound": "conversation not found for this account"
+      "conversationNotFound": "conversation not found for this account",
+      "blocked": "this contact is blocked"
     },
     "engine": {
       "needsContact": "{step} needs a contact",
@@ -4459,7 +4539,12 @@
         "ad_on": "<b>{who}</b> turned on the ad “{name}”",
         "ad_off": "<b>{who}</b> turned off the ad “{name}”",
         "ad_budget": "<b>{who}</b> changed the daily budget of “{name}” from {from} to {to}",
-        "ad_settings": "<b>{who}</b> changed the ad settings"
+        "ad_settings": "<b>{who}</b> changed the ad settings",
+        "lead_blocked": "<b>{who}</b> blocked {lead} on WhatsApp",
+        "lead_unblocked": "<b>{who}</b> unblocked {lead} on WhatsApp",
+        "wa_profile": "<b>{who}</b> changed the WhatsApp profile",
+        "marketing_on": "<b>{who}</b> switched on Meta's marketing route",
+        "marketing_off": "<b>{who}</b> switched off Meta's marketing route"
       }
     },
     "sharing": {
