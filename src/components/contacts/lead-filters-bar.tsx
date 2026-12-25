@@ -8,6 +8,7 @@ import { Bookmark, ListFilter, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { memberName, type Member } from '@/hooks/use-members';
+import { CustomFieldInput } from '@/components/contacts/custom-field-input';
 import { LeadSourceIcon } from '@/components/contacts/lead-source-icon';
 import { PhoneCountrySelect } from '@/components/contacts/phone-country-select';
 import { Button } from '@/components/ui/button';
@@ -34,7 +35,7 @@ import {
 } from '@/lib/contacts/lead-filters';
 import { LEAD_SOURCES } from '@/lib/contacts/lead-source';
 import { cn } from '@/lib/utils';
-import type { LeadStage, Tag } from '@/types';
+import type { CustomField, LeadStage, Tag } from '@/types';
 
 const SELECT_CLASS =
   'h-8 w-full rounded-lg border border-border bg-muted px-2 text-sm text-foreground outline-none focus:border-primary';
@@ -46,7 +47,27 @@ interface SavedViewRow {
   created_by: string | null;
 }
 
+interface Named { id: string; name: string }
+/** What there is to choose from: lead forms, their campaigns, custom fields. */
+interface FormFilters { forms: Named[]; campaigns: Named[]; fields: CustomField[] }
+
+export function useFormFilters(): FormFilters {
+  const [found, setFound] = useState<FormFilters>({ forms: [], campaigns: [], fields: [] });
+  useEffect(() => {
+    void (async () => {
+      const db = createClient();
+      const [{ data }, { data: fields }] = await Promise.all([
+        db.rpc('form_filters'),
+        db.from('custom_fields').select('*').order('field_name'),
+      ]);
+      setFound({ forms: data?.forms ?? [], campaigns: data?.campaigns ?? [], fields: (fields as CustomField[] | null) ?? [] });
+    })();
+  }, []);
+  return found;
+}
+
 interface FilterProps {
+  from: FormFilters;
   filters: LeadFilters;
   stages: LeadStage[];
   tags: Tag[];
@@ -54,11 +75,13 @@ interface FilterProps {
   onChange: (next: LeadFilters) => void;
 }
 
+const PLATFORMS = { fb: 'Facebook', ig: 'Instagram' };
+
 const toggled = <T,>(list: readonly T[], item: T): T[] =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
 /** One entry for each filter that is on: what it says, and the filters without it. */
-function useActiveFilters({ filters, stages, tags, members }: Omit<FilterProps, 'onChange'>) {
+function useActiveFilters({ filters, stages, tags, members, from: known }: Omit<FilterProps, 'onChange'>) {
   const t = useTranslations('Contacts.leadFilters');
   const tSource = useTranslations('Contacts.sources');
   const f = filters;
@@ -102,6 +125,10 @@ function useActiveFilters({ filters, stages, tags, members }: Omit<FilterProps, 
   if (f.stageKind) add('stageKind', `${t('stageKind')}: ${t(`stageKinds.${f.stageKind}`)}`);
   if (f.optedOut !== null) add('optedOut', t(f.optedOut ? 'offersOut' : 'offersIn'));
   if (f.countryCode) add('countryCode', `+${f.countryCode}`);
+  if (f.formId) add('formId', `${t('form')}: ${known.forms.find((x) => x.id === f.formId)?.name ?? ''}`);
+  if (f.campaignId) add('campaignId', `${t('campaign')}: ${known.campaigns.find((x) => x.id === f.campaignId)?.name ?? ''}`);
+  if (f.platform) add('platform', PLATFORMS[f.platform]);
+  if (f.field) add('field', `${known.fields.find((x) => x.id === f.field?.id)?.field_name ?? ''}: ${f.field.value}`);
   return found;
 }
 
@@ -116,7 +143,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 /** Every filter of the contacts page behind one button. */
 export function FilterButton(props: FilterProps) {
-  const { filters, stages, tags, members, onChange } = props;
+  const { filters, stages, tags, members, onChange, from: known } = props;
   const t = useTranslations('Contacts.leadFilters');
   const tSource = useTranslations('Contacts.sources');
   const count = useActiveFilters(props).length;
@@ -270,6 +297,30 @@ export function FilterButton(props: FilterProps) {
           </select>
         </Group>
 
+        {known.forms.length > 0 && (
+          <Group title={t('form')}>
+            {([['formId', 'form', known.forms], ['campaignId', 'campaign', known.campaigns], ['platform', 'platform', Object.entries(PLATFORMS).map(([id, name]) => ({ id, name }))]] as const).map(
+              ([key, label, options]) =>
+                options.length > 0 && (
+                  <select
+                    key={key}
+                    aria-label={t(label)}
+                    className={SELECT_CLASS}
+                    value={filters[key] ?? ''}
+                    onChange={(e) => onChange({ ...filters, [key]: e.target.value || null })}
+                  >
+                    <option value="">{t(`${label}Any`)}</option>
+                    {options.map((o) => (
+                      <option key={o.id} value={o.id}>{o.name}</option>
+                    ))}
+                  </select>
+                ),
+            )}
+          </Group>
+        )}
+
+        {known.fields.length > 0 && <FieldFilter fields={known.fields} field={filters.field} onChange={(field) => onChange({ ...filters, field })} />}
+
         <Group title={t('offers')}>
           <select
             aria-label={t('offers')}
@@ -294,6 +345,40 @@ export function FilterButton(props: FilterProps) {
         </Group>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** A custom field and what must stand in it. Counts once there is something to look for. */
+function FieldFilter({ fields, field, onChange }: { fields: CustomField[]; field: LeadFilters['field']; onChange: (field: LeadFilters['field']) => void }) {
+  const t = useTranslations('Contacts.leadFilters');
+  const [picked, setPicked] = useState(field?.id ?? '');
+  const [value, setValue] = useState(field?.value ?? '');
+  const chosen = fields.find((f) => f.id === picked);
+  useEffect(() => {
+    // Not a search for each letter.
+    const next = picked && value.trim() ? { id: picked, value: value.trim() } : null;
+    if (next?.id === field?.id && next?.value === field?.value) return;
+    const timer = setTimeout(() => onChange(next), 400);
+    return () => clearTimeout(timer);
+  }, [picked, value, field, onChange]);
+  return (
+    <Group title={t('field')}>
+      <select
+        aria-label={t('field')}
+        className={SELECT_CLASS}
+        value={picked}
+        onChange={(e) => {
+          setPicked(e.target.value);
+          setValue('');
+        }}
+      >
+        <option value="">{t('fieldAny')}</option>
+        {fields.map((f) => (
+          <option key={f.id} value={f.id}>{f.field_name}</option>
+        ))}
+      </select>
+      {chosen && <CustomFieldInput key={chosen.id} field={chosen} value={value} onChange={setValue} placeholder={t('fieldValue')} />}
+    </Group>
   );
 }
 

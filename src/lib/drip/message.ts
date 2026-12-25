@@ -1,12 +1,13 @@
 import { contactVariableValue } from '@/lib/broadcast-variables'
+import type { Answer } from '@/lib/meta-pages/lead'
 import { isSendableMediaUrl } from '@/lib/storage/media-ref'
 import { extractTemplateVariables, extractVariableIndices } from '@/lib/whatsapp/template-validators'
 import type { Contact, MessageTemplate } from '@/types'
 
 /** Where the value for one blank of a template comes from. */
 export interface DripVariable {
-  type: 'static' | 'field' | 'custom_field' | 'follow_up_date'
-  /** The text, the contact field, or the custom field's id. */
+  type: 'static' | 'field' | 'custom_field' | 'follow_up_date' | 'answer'
+  /** The text, the contact field, the custom field's id, or the question of a lead form. */
   value: string
 }
 
@@ -70,6 +71,7 @@ export interface FillContext {
   customValues?: Map<string, string>
   /** The chosen day, already written out. */
   followUpDate?: string
+  answers?: Answer[]
 }
 
 /** The value for one blank, or '' when this person has none. */
@@ -80,6 +82,8 @@ export function variableValue(variable: DripVariable | undefined, context: FillC
     field: () => contactVariableValue(context.contact, variable.value),
     custom_field: () => context.customValues?.get(variable.value),
     follow_up_date: () => context.followUpDate,
+    // A choice is written as "salaried_person".
+    answer: () => context.answers?.find((a) => a.name === variable.value)?.value.replaceAll('_', ' '),
   }[variable.type]?.()
   return value?.trim() ?? ''
 }

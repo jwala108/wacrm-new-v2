@@ -15,6 +15,8 @@ export interface ContactChat {
   /** Null: the chat does not say anything yet. */
   score: LeadScore | null;
   last_text: string | null;
+  /** The next open task or the planned message, whichever comes first (migration 140). */
+  next_at: string | null;
   /** What all leads that were found are worth together, not only this one. */
   total_value: number;
 }

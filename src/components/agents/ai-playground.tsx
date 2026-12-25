@@ -21,6 +21,8 @@ interface Turn {
   content: string;
   /** assistant-only: the chat would go to the team after this message. */
   handoff?: boolean;
+  /** assistant-only: the agent would send nothing here. */
+  silent?: boolean;
   /** assistant-only: a question that would be saved for the team to answer. */
   unanswered?: string;
 }
@@ -108,6 +110,7 @@ export function AiPlayground({ onGoToSetup }: { onGoToSetup?: () => void }) {
               ? data.reply
               : '',
           handoff: Boolean(data.handoff),
+          silent: Boolean(data.silent),
           unanswered: data.unanswered?.[0]?.question,
         },
       ]);
@@ -194,6 +197,9 @@ export function AiPlayground({ onGoToSetup }: { onGoToSetup?: () => void }) {
               >
                 {turn.content && (
                   <p className="whitespace-pre-wrap">{turn.content}</p>
+                )}
+                {turn.silent && (
+                  <p className="text-muted-foreground text-xs">{t('silent')}</p>
                 )}
                 {turn.role === 'assistant' && turn.handoff && (
                   <p

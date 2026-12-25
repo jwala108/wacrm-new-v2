@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 
 import { AdSheet } from '@/components/ads/ad-sheet'
 import { AdTabs } from '@/components/ads/ad-tabs'
+import { FormsReport } from '@/components/ads/forms-report'
 import { PeopleAndTime } from '@/components/ads/people-and-time'
 import { ColumnHead, ReportColumnChooser, useReportColumns } from '@/components/ads/report-columns'
 import { ResultLegend, resultParts } from '@/components/dashboard/ads-card'
@@ -91,7 +92,7 @@ function AdReportScreen() {
 function Report({ report, days }: { report: AdReport; days: Days }) {
   const t = useTranslations('Dashboard.ads')
   const { defaultCurrency, canEditSettings } = useAuth()
-  const [view, setView] = useState<ReportView | 'people'>('all')
+  const [view, setView] = useState<ReportView | 'people' | 'forms'>('all')
   const [opened, setOpened] = useState<ReportRow | null>(null)
   const table = useReportColumns(report)
   const [shut, setShut] = useState<string[]>([])
@@ -185,7 +186,7 @@ function Report({ report, days }: { report: AdReport; days: Days }) {
     return two(String(count), `${percent(count, row.leads)}%`)
   }
 
-  const rows = reportRows(ads, view === 'people' ? 'all' : view)
+  const rows = reportRows(ads, view === 'people' || view === 'forms' ? 'all' : view)
   const compared = view === 'all' ? rows.filter((r) => r.kind === 'ad') : rows
   // Judged by the last step that is shown.
   const judged = Math.max(-1, ...stages.map((s, i) => (columns.includes(stageColumn(s.id)) ? i : -1)))
@@ -195,7 +196,7 @@ function Report({ report, days }: { report: AdReport; days: Days }) {
 
   return (
     <>
-      {report.spend !== 'ok' ? (
+      {report.spend !== 'ok' && view !== 'forms' ? (
         <div role="alert" className="flex items-start gap-2.5 rounded-xl bg-status-warning/12 px-4 py-3 text-sm">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <p>
@@ -212,7 +213,7 @@ function Report({ report, days }: { report: AdReport; days: Days }) {
         </div>
       ) : null}
 
-      <section aria-label={t('totals')} className="grid grid-cols-2 gap-3.5 md:grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))]">
+      {view === 'forms' ? null : <section aria-label={t('totals')} className="grid grid-cols-2 gap-3.5 md:grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))]">
         <div className="flex flex-col gap-2 rounded-xl bg-card px-4 py-3.5 ring-1 ring-foreground/10">
           <span className="text-[13px] text-muted-foreground">{t('spent')}</span>
           <strong className="text-2xl leading-none font-semibold tracking-tight tabular-nums">
@@ -236,21 +237,23 @@ function Report({ report, days }: { report: AdReport; days: Days }) {
             />
           )
         })}
-      </section>
+      </section>}
 
       <section aria-label={t('title')} className="flex flex-col gap-3 rounded-xl bg-card px-4 py-4 text-sm ring-1 ring-foreground/10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Tabs value={view} className="max-w-full overflow-x-auto" onValueChange={(v) => setView(v as ReportView | 'people')}>
+          <Tabs value={view} className="max-w-full overflow-x-auto" onValueChange={(v) => setView(v as ReportView | 'people' | 'forms')}>
             <TabsList aria-label={t('viewLabel')}>
-              {([...REPORT_VIEWS, 'people'] as const).map((v) => (
+              {([...REPORT_VIEWS, 'people', 'forms'] as const).map((v) => (
                 <TabsTrigger key={v} value={v} className="px-3 text-[13px]">{t(`view.${v}`)}</TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
-          {view === 'people' ? null : <ReportColumnChooser {...table} stages={stages} others={others} />}
+          {view === 'people' || view === 'forms' ? null : <ReportColumnChooser {...table} stages={stages} others={others} />}
         </div>
 
-        {view === 'people' ? (
+        {view === 'forms' ? (
+          <FormsReport days={days} />
+        ) : view === 'people' ? (
           report.spend === 'hidden' ? <p className="py-16 text-center text-muted-foreground">{t('spendState.hidden')}</p> : <PeopleAndTime days={days} money={money} />
         ) : rows.length === 0 ? (
           <p className="py-16 text-center text-muted-foreground">{t('empty')}</p>
@@ -340,7 +343,7 @@ function Report({ report, days }: { report: AdReport; days: Days }) {
             </div>
           </DndContext>
         )}
-        {view === 'people' ? null : <div className="flex flex-wrap justify-between gap-x-6 gap-y-1.5">
+        {view === 'people' || view === 'forms' ? null : <div className="flex flex-wrap justify-between gap-x-6 gap-y-1.5">
           <ResultLegend />
           <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="size-2.5 rounded-[3px] bg-status-critical/40" aria-hidden />

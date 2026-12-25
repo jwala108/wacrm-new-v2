@@ -82,6 +82,8 @@ export interface GenerateResult {
   text: string
   /** True when the model asked to hand off to a human (auto-reply mode). */
   handoff: boolean
+  /** True when the model chose to send nothing (auto-reply mode). */
+  silent: boolean
   /** Questions the model could not answer, stripped from the text. */
   unanswered: UnansweredQuestion[]
   /** Provider token usage for this call, or null when unavailable. */

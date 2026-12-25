@@ -52,6 +52,7 @@ export function LeadScoreBadge({
   onChanged,
   className,
   emptyClassName,
+  full = false,
 }: {
   contactId: string;
   score: LeadScore | null;
@@ -61,14 +62,19 @@ export function LeadScoreBadge({
   className?: string;
   /** While there is no score. */
   emptyClassName?: string;
+  /** "72 Hot" on a pill instead of the number alone. */
+  full?: boolean;
 }) {
   const t = useTranslations('LeadScore');
   const [open, setOpen] = useState(false);
   const [own, setOwn] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const pill = 'h-7 rounded-full bg-muted px-2.5 text-[13px] whitespace-nowrap';
   if (isCustomer) {
-    return (
+    return full ? (
+      <span title={t('customer')} className={cn('inline-flex items-center font-semibold text-emerald-700 dark:text-emerald-400', pill, className)}>{t('customerShort')}</span>
+    ) : (
       <span title={t('customer')} className={cn('inline-flex', className)}>
         <Check role="img" aria-label={t('customer')} className="size-4 text-emerald-600 dark:text-emerald-400" />
       </span>
@@ -111,12 +117,13 @@ export function LeadScoreBadge({
               score
                 ? HEAT_COLOR[score.heat]
                 : cn('text-muted-foreground', emptyClassName),
+              full && pill,
               className,
             )}
           />
         }
       >
-        {score ? score.value : '–'}
+        {full ? (score ? `${score.value} ${t(`heat.${score.heat}`)}` : t('noneShort')) : score ? score.value : '–'}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 gap-3 p-3.5" onClick={(e) => e.stopPropagation()}>
         <p className="font-semibold">{score ? `${score.value}/100, ${t(`heat.${score.heat}`)}` : t('none')}</p>
@@ -172,9 +179,11 @@ export function ChatLeadScore({
   contactId,
   canEdit,
   changed,
+  full,
 }: {
   contactId: string;
   canEdit: boolean;
+  full?: boolean;
   /** Anything that changes when the chat does. */
   changed: unknown;
 }) {
@@ -207,6 +216,7 @@ export function ChatLeadScore({
       score={found.score}
       isCustomer={found.isCustomer}
       canEdit={canEdit}
+      full={full}
       onChanged={() => void load()}
     />
   );

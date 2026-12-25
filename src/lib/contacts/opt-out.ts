@@ -4,7 +4,7 @@ export type OptOutSource = 'keyword' | 'whatsapp' | 'manual'
 
 // The whole message must be one of these: "don't stop the order" is not
 // an opt-out. "stop promotions" is the label of Meta's own opt-out button.
-const STOP_WORDS = new Set([
+export const STOP_WORDS: ReadonlySet<string> = new Set([
   'stop',
   'stop all',
   'stop messages',
@@ -33,14 +33,13 @@ const START_WORDS = new Set([
   'शुरू करो',
 ])
 
-export function optOutIntent(text: string | null | undefined): 'stop' | 'start' | null {
-  const words = (text ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/[.!।]+$/u, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-  if (STOP_WORDS.has(words)) return 'stop'
+const plain = (text: string) =>
+  text.trim().toLowerCase().replace(/[.!।]+$/u, '').replace(/\s+/g, ' ').trim()
+
+/** `stopWords`: the business chose its own words for this channel. */
+export function optOutIntent(text: string | null | undefined, stopWords?: string[] | null): 'stop' | 'start' | null {
+  const words = plain(text ?? '')
+  if (stopWords ? words && stopWords.some((word) => plain(word) === words) : STOP_WORDS.has(words)) return 'stop'
   if (START_WORDS.has(words)) return 'start'
   return null
 }

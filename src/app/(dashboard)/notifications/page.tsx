@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
-import { notificationText } from "@/lib/notifications/notification-text";
+import { isPageNews, notificationText } from "@/lib/notifications/notification-text";
 
 // Icon per notification type.
 const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
@@ -29,6 +29,12 @@ const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   hot_lead: Flame,
   lead_transfer_ask: ArrowLeftRight,
   lead_transfer_no: ArrowLeftRight,
+  leads_stopped: AlarmClock,
+  leads_quiet: AlarmClock,
+  lead_failed: AlarmClock,
+  form_new: ClipboardList,
+  leads_unmessaged: AlarmClock,
+  message_failed: CircleAlert,
 };
 
 export default function NotificationsPage() {
@@ -159,6 +165,10 @@ export default function NotificationsPage() {
         router.push(`/inbox?c=${n.conversation_id}`);
       } else if (n.task_id) {
         router.push("/tasks");
+      } else if (n.type === "leads_unmessaged" || n.type === "message_failed") {
+        router.push("/tasks?tab=unmessaged");
+      } else if (isPageNews(n.type)) {
+        router.push("/settings?tab=meta-pages");
       } else if (n.whatsapp_alert) {
         router.push("/settings?tab=whatsapp");
       } else if (n.ad_alert) {

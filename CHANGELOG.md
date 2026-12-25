@@ -43,8 +43,28 @@ learns which ad leads were qualified or bought.
 > **Migration required:** apply `supabase/migrations/120_landing_page_features.sql`
 > after 109, before deploying this version.
 
+> **Migration required:** apply `130_form_settings.sql`, `131_comments_and_chats.sql`,
+> `132_join_contacts.sql` and `133_form_report.sql` from `supabase/migrations/`
+> after 126, in that order, before deploying this version.
+
 ### Added
 
+- **Settings > Facebook & Instagram, new.** Each lead form has its own stage,
+  tags, person, first WhatsApp message, call task, automation, fields for the
+  answers, and rules by answer; send a test lead to see what would happen. Leads
+  come the moment the form is filled, with a backup check every 1, 5, 15 or 30
+  minutes, and you are told when they stop. Old leads can be counted first,
+  brought in by date and form, and taken out again. History shows every lead,
+  why one could not come in, and lets you correct its number.
+- **Messages and comments of a Page.** A first reply for day and night, STOP and
+  START, who gets new chats, and automatic answers to comments with a word like
+  "price": under the post, as a private message with a button, or both.
+- **In the Inbox:** hide or delete a comment, voice notes and "Seen" on
+  Instagram and Messenger, "Send again" for a message that failed, the older
+  messages of one chat, and joining two contacts of the same person.
+- **Lead forms in Contacts and reports.** Filter by form, campaign, Facebook or
+  Instagram, and custom fields; Ads > Reports > Forms shows what each form
+  brought and cost, and how fast somebody answered.
 - **Landing pages** (Ads > Landing pages): a page of your own with a form for
   name and WhatsApp number. The lead is in Contacts at once, with its first and
   latest source, the page and the line the person agreed to. It is shared with

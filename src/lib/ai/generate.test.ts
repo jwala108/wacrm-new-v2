@@ -8,6 +8,7 @@ import {
   generateFreshReply,
   generateReply,
   generateReplyWithRetry,
+  missesItsLink,
   parseGeneration,
   repeatsEarlierReply,
 } from './generate'
@@ -59,6 +60,7 @@ describe('parseGeneration', () => {
     expect(parseGeneration('Hello there')).toEqual({
       text: 'Hello there',
       handoff: false,
+      silent: false,
       unanswered: [],
       usage: null,
     })
@@ -68,12 +70,14 @@ describe('parseGeneration', () => {
     expect(parseGeneration('[[HANDOFF]]')).toEqual({
       text: '',
       handoff: true,
+      silent: false,
       unanswered: [],
       usage: null,
     })
     expect(parseGeneration('Let me get a human [[HANDOFF]]')).toEqual({
       text: 'Let me get a human',
       handoff: true,
+      silent: false,
       unanswered: [],
       usage: null,
     })
@@ -84,6 +88,7 @@ describe('parseGeneration', () => {
     expect(parseGeneration('Hi', usage)).toEqual({
       text: 'Hi',
       handoff: false,
+      silent: false,
       unanswered: [],
       usage,
     })
@@ -97,6 +102,7 @@ describe('parseGeneration: unanswered questions', () => {
     ).toMatchObject({
       text: 'I will check and tell you.',
       handoff: false,
+      silent: false,
       unanswered: [{ question: 'Is EMI available?', section: 'Rooftop solar' }],
     })
   })
@@ -175,6 +181,7 @@ describe('generateReply — OpenAI', () => {
     expect(res).toEqual({
       text: 'Sure — happy to help!',
       handoff: false,
+      silent: false,
       unanswered: [],
       usage: { promptTokens: 42, completionTokens: 8, totalTokens: 50 },
     })
@@ -235,6 +242,7 @@ describe('generateReply — Anthropic', () => {
     expect(res).toEqual({
       text: 'Hi there!',
       handoff: false,
+      silent: false,
       unanswered: [],
       usage: { promptTokens: 30, completionTokens: 6, totalTokens: 36 },
     })
@@ -308,6 +316,7 @@ describe('generateReply — OpenAI-compatible', () => {
     expect(result).toEqual({
       text: 'Gateway reply',
       handoff: false,
+      silent: false,
       unanswered: [],
       usage: { promptTokens: 12, completionTokens: 4, totalTokens: 16 },
     })
@@ -436,5 +445,68 @@ describe('repeated replies', () => {
     const fetchMock = vi.mocked(globalThis.fetch)
     fetchMock.mockResolvedValueOnce(answer(OPENING)).mockResolvedValueOnce(errResponse(500, {}))
     expect((await generateFreshReply(args)).text).toBe(OPENING)
+  })
+})
+
+describe('a link that was promised', () => {
+  it('is missed only when the text hands one over without it', () => {
+    expect(missesItsLink('Here is your joining link, the code fills in by itself.')).toBe(true)
+    expect(missesItsLink('Yeh raha aapka joining link, register kar lijiye.')).toBe(true)
+    expect(missesItsLink('यह रहा आपका लिंक')).toBe(true)
+    expect(missesItsLink('Here is your link: https://example.com/a')).toBe(false)
+    expect(missesItsLink('Shall I send you the link?')).toBe(false)
+  })
+
+  it('makes the reply be written once more', async () => {
+    const say = (content: string) => okResponse({ choices: [{ message: { content } }] })
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(say('Here is your joining link.'))
+      .mockResolvedValueOnce(say('Here is your joining link: https://example.com/a'))
+    const out = await generateFreshReply({
+      config: config(),
+      systemPrompt: 's',
+      messages: [{ role: 'user', content: 'yes' }],
+    })
+    expect(out.text).toContain('https://example.com/a')
+  })
+})
+
+describe('no answer needed', () => {
+  it('is silent only when nothing else was written', () => {
+    expect(parseGeneration('[[NO_REPLY]]')).toMatchObject({ text: '', silent: true })
+    expect(parseGeneration('Sure! [[NO_REPLY]]')).toMatchObject({ text: 'Sure!', silent: false })
+    expect(parseGeneration('')).toMatchObject({ text: '', silent: false })
+  })
+})
+
+describe('thinking', () => {
+  beforeEach(() => {
+    // No DNS here, so let these two hosts past the address check.
+    vi.stubEnv(
+      'AI_PROVIDER_ALLOWED_PRIVATE_HOSTS',
+      'generativelanguage.googleapis.com,openrouter.ai',
+    )
+  })
+  afterEach(() => vi.unstubAllEnvs())
+
+  const bodyFor = async (baseUrl: string, model: string) => {
+    vi.mocked(fetch).mockResolvedValue(okResponse({ choices: [{ message: { content: 'ok' } }] }))
+    await generateReply({
+      config: config({ provider: 'openai_compatible', baseUrl, model }),
+      systemPrompt: 's',
+      messages: [{ role: 'user', content: 'hi' }],
+    })
+    return JSON.parse(vi.mocked(fetch).mock.lastCall![1]!.body as string)
+  }
+
+  it('is asked of Gemini, with room for it, and of nobody else', async () => {
+    const gemini = await bodyFor(
+      'https://generativelanguage.googleapis.com/v1beta/openai',
+      'gemini-3.5-flash-lite',
+    )
+    expect(gemini).toMatchObject({ reasoning_effort: 'medium', max_tokens: 8192 })
+    const other = await bodyFor('https://openrouter.ai/api/v1', 'some/model')
+    expect(other).not.toHaveProperty('reasoning_effort')
+    expect(other.max_tokens).toBe(1024)
   })
 })

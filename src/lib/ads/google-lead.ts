@@ -16,7 +16,7 @@ export function googleLead(body: Record<string, unknown>, ownPhone: string | nul
     const own = /^[A-Z_]+$/.test(name) ? name.toLowerCase() : String(column.column_name || name)
     return [{ name: own.slice(0, 200), values: [value.slice(0, 1000)] }]
   })
-  const who = readLead({ id: leadId, created_time: '', field_data: fields }, callingCodeOf(ownPhone && `+${ownPhone}`))
+  const who = readLead({ field_data: fields }, callingCodeOf(ownPhone && `+${ownPhone}`))
   const at = new Date(typeof body.lead_submit_time === 'string' ? body.lead_submit_time : now)
   return {
     ...who,

@@ -129,11 +129,25 @@ export async function fetchCompatible(
   }
 }
 
+/** Room for thinking, which counts towards the output cap. */
+const THINKING_MAX_TOKENS = 8192
+
+/** Gemini's small models hardly think unless asked. Only sent to Google and
+ *  to models that can: other providers refuse fields they do not know. */
+function canThink(endpoint: string, model: string): boolean {
+  return (
+    new URL(endpoint).hostname === 'generativelanguage.googleapis.com' &&
+    /^(models\/)?gemini-(2\.5|[3-9])/.test(model)
+  )
+}
+
 export async function generateOpenAiCompatible(
   args: ProviderArgs,
 ): Promise<ProviderResult> {
   const { apiKey, model, systemPrompt, messages, timeoutMs, maxTokens, baseUrl } = args
-  const res = await fetchCompatible(normalizeOpenAiCompatibleBaseUrl(baseUrl ?? ''), {
+  const endpoint = normalizeOpenAiCompatibleBaseUrl(baseUrl ?? '')
+  const think = args.think && canThink(endpoint, model)
+  const res = await fetchCompatible(endpoint, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -142,7 +156,8 @@ export async function generateOpenAiCompatible(
     body: JSON.stringify({
       model,
       messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(messages)],
-      max_tokens: maxTokens,
+      max_tokens: think ? Math.max(maxTokens, THINKING_MAX_TOKENS) : maxTokens,
+      ...(think && { reasoning_effort: 'medium' }),
     }),
     signal: AbortSignal.timeout(timeoutMs),
   })

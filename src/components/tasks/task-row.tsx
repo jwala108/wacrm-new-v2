@@ -19,9 +19,11 @@ interface TaskRowProps {
   onChanged: () => void;
   /** Shows whose task it is, for lists over many contacts. */
   onOpenContact?: (contactId: string) => void;
+  /** Without a box, for the lead panel. */
+  plain?: boolean;
 }
 
-export function TaskRow({ task, members, canEdit, onChanged, onOpenContact }: TaskRowProps) {
+export function TaskRow({ task, members, canEdit, onChanged, onOpenContact, plain }: TaskRowProps) {
   const t = useTranslations("Tasks");
   const locale = useLocale();
   const [editing, setEditing] = useState(false);
@@ -48,7 +50,7 @@ export function TaskRow({ task, members, canEdit, onChanged, onOpenContact }: Ta
   }
 
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2">
+    <div className={cn("group/task flex items-start", plain ? "gap-2.5 py-2" : "gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2")}>
       <Checkbox
         checked={done}
         onCheckedChange={() => void toggleDone()}
@@ -88,7 +90,7 @@ export function TaskRow({ task, members, canEdit, onChanged, onOpenContact }: Ta
         )}
       </div>
       {canEdit && (
-        <div className="flex shrink-0 gap-1">
+        <div className={cn("flex shrink-0 gap-1", plain && "pointer-fine:opacity-0 pointer-fine:group-hover/task:opacity-100 pointer-fine:group-focus-within/task:opacity-100")}>
           {!done && (
             <button
               type="button"

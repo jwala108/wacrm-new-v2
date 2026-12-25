@@ -40,7 +40,9 @@
     "admin": "Admin",
     "tasks": "Tareas",
     "ads": "Anuncios",
-    "campaigns": "Campañas"
+    "campaigns": "Campañas",
+    "openMenu": "Abrir menú",
+    "narrowMenu": "Mostrar solo iconos"
   },
   "Header": {
     "dashboard": "Panel",
@@ -304,7 +306,8 @@
           "broadcasts": "La mayoría de los mensajes de tu última difusión no se enviaron.",
           "adReport": "Meta no le dice al CRM cuánto cuestan tus anuncios.",
           "templates": "Meta detuvo tus plantillas y no puedes escribir primero a la gente.",
-          "score": "Los mensajes nuevos llevan más de una hora sin puntuarse."
+          "score": "Los mensajes nuevos llevan más de una hora sin puntuarse.",
+          "pages": "Es posible que los leads, mensajes o comentarios de tu página de Facebook no lleguen al CRM."
         },
         "late": {
           "title": "{count, plural, =1 {1 persona espera respuesta hace más de 1 hora} other {# personas esperan respuesta hace más de 1 hora}}",
@@ -394,7 +397,8 @@
         "campaigns": "Campañas",
         "adsets": "Conjuntos",
         "ads": "Anuncios",
-        "people": "Personas y horario"
+        "people": "Personas y horario",
+        "forms": "Formularios"
       },
       "first": {
         "all": "Campaña, conjunto, anuncio",
@@ -489,7 +493,27 @@
       },
       "peopleNote": "Meta da esto solo para clics y chats. No dice la edad ni el género de un lead.",
       "peopleFailed": "Meta no respondió. Inténtalo de nuevo en unos minutos.",
-      "noClicks": "Sin clics en este periodo"
+      "noClicks": "Sin clics en este periodo",
+      "forms": {
+        "form": "Formulario",
+        "ad": "Anuncio",
+        "leads": "Leads",
+        "customers": "Clientes",
+        "spent": "Gastado",
+        "per_lead": "Por lead",
+        "per_customer": "Por cliente",
+        "answer": "Primera respuesta",
+        "minutes": "{count} min",
+        "hours": "{count} h",
+        "days": "{count, plural, one {# día} other {# días}}",
+        "minutesUnit": "minutos",
+        "sortBy": "Ordenar por",
+        "sort": "Orden: {name}",
+        "download": "Descargar",
+        "all": "Todos los formularios",
+        "empty": "No hay leads de formularios en este periodo",
+        "note": "El dinero viene de los anuncios en que se usó cada formulario. La primera respuesta es el tiempo habitual hasta que tu equipo o el agente de IA escribió o llamó; los mensajes automáticos no cuentan. Los leads de prueba y los antiguos que trajiste no cuentan."
+      }
     }
   },
   "Inbox": {
@@ -561,7 +585,6 @@
       "customer": "Cliente",
       "unknown": "Desconocido",
       "sendFailed": "Error al enviar: {reason}",
-      "sendTemplateFailed": "Error al enviar la plantilla: {reason}",
       "waitForSending": "Espera a que el mensaje termine de enviarse",
       "reactionFailed": "Error en la reacción: {reason}",
       "assignmentUpdateFailed": "Error al actualizar la asignación",
@@ -578,7 +601,8 @@
       "withSomeoneElse": "Otra persona tiene este lead",
       "assign": "Asignar",
       "leadDetails": "Datos del lead",
-      "leadDetailsOf": "Datos del lead {name}"
+      "leadDetailsOf": "Datos del lead {name}",
+      "noMarketing": "{name} ya no recibe mensajes de marketing. Aún puedes responder."
     },
     "sessionTimer": {
       "expired": "Expirada",
@@ -637,7 +661,8 @@
       "answerPublic": "Responder en la publicación",
       "answerPrivate": "Mensaje privado",
       "publicHint": "Todos pueden verlo.",
-      "privateHint": "Meta permite uno por comentario, en un plazo de 7 días."
+      "privateHint": "Meta permite uno por comentario, en un plazo de 7 días.",
+      "answerUntil": "Puedes responder hasta el {at}. Meta da 7 días tras su último mensaje."
     },
     "bubble": {
       "photo": "Foto",
@@ -657,7 +682,19 @@
       "downloadFailed": "No se pudo descargar el adjunto",
       "viewImage": "Ver imagen",
       "expandVideo": "Ampliar video",
-      "imageAlt": "Imagen compartida"
+      "imageAlt": "Imagen compartida",
+      "auto": {
+        "form": "Primer mensaje",
+        "comment": "Respuesta automática bajo la publicación",
+        "private": "Mensaje privado automático",
+        "first_reply": "Automático",
+        "stop": "Automático"
+      },
+      "hidden": "Oculto para los demás",
+      "seen": "Visto",
+      "delivered": "Entregado",
+      "sendAgain": "Enviar de nuevo",
+      "commentDeleted": "Tu equipo eliminó este comentario"
     },
     "mediaViewer": {
       "counter": "{index} de {total}",
@@ -732,18 +769,12 @@
       "networkError": "error de red"
     },
     "sidebar": {
-      "contactInfo": "Información del contacto",
       "tags": "Etiquetas",
       "notes": "Notas",
       "deals": "Negocios",
       "noTags": "Sin etiquetas",
-      "addTags": "Añadir etiquetas",
-      "availableTags": "Etiquetas disponibles",
-      "noAvailableTags": "Aún no se han creado etiquetas.",
       "removeTag": "Quitar {tag}",
-      "tagUpdateFailed": "No se pudieron actualizar las etiquetas del contacto.",
-      "noDeals": "Sin negocios",
-      "addNotePlaceholder": "Agregar una nota..."
+      "tagUpdateFailed": "No se pudieron actualizar las etiquetas del contacto."
     },
     "aiBanner": {
       "pausedTitle": "El asistente de IA está en pausa aquí",
@@ -806,7 +837,13 @@
       "failed": "No se pudo guardar la llamada",
       "loadFailed": "No se pudo cargar el calendario",
       "remind": "Recordarme que llame",
-      "sendMessage": "Enviar un mensaje de WhatsApp"
+      "sendMessage": "Enviar un mensaje de WhatsApp",
+      "undo": "Deshacer",
+      "againOn": "Recordatorio para volver a llamar: {when}",
+      "noteWrong": "Llamada: número equivocado",
+      "noteNotInterested": "Llamada: sin interés",
+      "closedNow": "Lead movido a {stage}",
+      "nothing": "Nada más"
     },
     "block": {
       "more": "Opciones del chat",
@@ -832,7 +869,58 @@
       "comment": "Comentario en",
       "publicReply": "Respuesta en la publicación",
       "story": "Sobre tu historia",
-      "open": "Abrir en Facebook o Instagram"
+      "open": "Abrir en Facebook o Instagram",
+      "commentOnly": "Comentario"
+    },
+    "oldMessages": {
+      "bring": "Traer los mensajes antiguos de este chat",
+      "oldest": "Estos son los más antiguos que da Meta.",
+      "came": "{count, plural, =0 {Aquí no faltaba nada.} one {Llegó # mensaje, solo en este chat.} other {Llegaron # mensajes, solo en este chat.}}",
+      "failed": "Los mensajes antiguos no llegaron"
+    },
+    "commentMenu": {
+      "options": "Opciones del comentario",
+      "openPost": "Abrir la publicación",
+      "hide": "Ocultar a los demás",
+      "show": "Mostrar de nuevo",
+      "delete": "Eliminar el comentario",
+      "failed": "Meta no lo hizo",
+      "askTitle": "¿Eliminar este comentario?",
+      "askText": "“{comment}” se elimina para todos. No se puede recuperar.",
+      "askHide": "Ocultar se puede deshacer.",
+      "cancel": "Cancelar",
+      "hideInstead": "Mejor ocultar",
+      "deleteYes": "Eliminar"
+    },
+    "join": {
+      "isThis": "¿Es {name}?",
+      "isThisText": "En este chat se escribió {phone}. Ese número ya es un contacto de WhatsApp.",
+      "look": "Ver y unir",
+      "find": "Unir con otro contacto",
+      "nameOrPhone": "Nombre o teléfono",
+      "nobody": "No se encontró a nadie que pueda ser la misma persona",
+      "title": "Unir dos contactos",
+      "sub": "Elige qué conservar",
+      "name": "Nombre",
+      "stage": "Etapa",
+      "givenTo": "Asignado a",
+      "none": "Ninguna",
+      "nobodyYet": "Nadie",
+      "on": {
+        "whatsapp": "WhatsApp",
+        "instagram": "Instagram",
+        "messenger": "Messenger"
+      },
+      "together": "Se juntan los chats, etiquetas, notas, tareas y respuestas de formularios. Los campos vacíos se rellenan con los del otro.",
+      "later": "Puedes separarlos después. Lo escrito tras unirlos se queda con el contacto que tiene el número de teléfono.",
+      "cancel": "Cancelar",
+      "join": "Unir",
+      "samePerson": "La misma persona en",
+      "separate": "Separar de nuevo",
+      "separateAsk": "¿Volver a separar en dos contactos?",
+      "notYours": "Ambos leads deben ser tuyos",
+      "twoPeople": "Cada uno tiene su propio número o cuenta de Instagram, así que siguen siendo dos contactos",
+      "failed": "No funcionó. No se cambió nada."
     }
   },
   "PhoneCountrySelect": {
@@ -862,7 +950,7 @@
         "last": "Último",
         "event": "Evento",
         "owner": "Responsable",
-        "task": "Tarea"
+        "task": "Seguimiento"
       },
       "loading": "Cargando contactos...",
       "noContactsMatch": "Ningún contacto coincide con tus filtros.",
@@ -963,26 +1051,12 @@
       "sourceLabel": "Origen del lead"
     },
     "detailView": {
-      "tabs": {
-        "details": "Detalles",
-        "activity": "Actividad",
-        "notes": "Notas",
-        "custom": "Campos personalizados",
-        "deals": "Negocios",
-        "tags": "Etiquetas",
-        "noTags": "Sin etiquetas",
-        "noDeals": "Sin negocios",
-        "addNotePlaceholder": "Agregar una nota...",
-        "more": "Más"
-      },
       "actions": {
         "edit": "Editar",
         "message": "Mensaje",
         "delete": "Eliminar"
       },
-      "contactInfo": "Información del contacto",
       "unnamed": "Desconocido",
-      "contactDetailsDesc": "Datos del contacto",
       "referral": {
         "cameFrom": "Llegó desde:",
         "ad": "Anuncio",
@@ -997,42 +1071,21 @@
       "createdAt": "Fecha de creación",
       "customFields": "Campos personalizados",
       "noCustomFields": "No hay campos personalizados definidos. Créalos en Configuración.",
-      "manageFields": "Administrar campos",
-      "enterCustomField": "Ingresa {name}...",
-      "activityTab": {
-        "title": "Historial de actividad",
-        "noActivity": "Aún no hay actividad."
-      },
-      "notesTab": {
-        "title": "Notas internas",
-        "placeholder": "Escribe una nota...",
-        "save": "Agregar nota",
-        "noNotes": "Aún no hay notas."
-      },
-      "dealsTab": {
-        "noDeals": "Aún no hay negocios"
-      },
-      "tagsTab": {
-        "clickTagDesc": "Haz clic en una etiqueta para agregarla o quitarla de este contacto.",
-        "noTagsAvailable": "No hay etiquetas disponibles. Crea etiquetas en Configuración."
-      },
-      "sendTemplateBtn": "Enviar plantilla",
-      "saveChangesBtn": "Guardar cambios",
-      "saveCustomFieldsBtn": "Guardar campos personalizados",
       "toastPhoneRequired": "El número de teléfono es obligatorio",
       "toastPhoneNeedsCountryCode": "Incluye el código de país — el número debe empezar con + (p. ej. +5215512345678)",
       "toastUpdateFailed": "Error al actualizar el contacto",
       "toastUpdated": "Contacto actualizado",
       "toastNotAuthenticated": "No autenticado",
       "toastNoteAddFailed": "Error al agregar la nota",
-      "toastNoteAdded": "Nota agregada",
       "toastNoteDeleteFailed": "Error al eliminar la nota",
       "toastNoteDeleted": "Nota eliminada",
-      "toastCustomFieldsSaved": "Campos personalizados guardados",
       "toastCustomFieldsFailed": "Error al guardar los campos personalizados",
       "toastTemplateSent": "Plantilla \"{name}\" enviada",
       "toastTemplateFailed": "Error al enviar la plantilla: {reason}",
-      "networkError": "error de red"
+      "networkError": "error de red",
+      "toastPhoneTwice": "El mismo número está dos veces",
+      "toastPhoneTaken": "Este número ya es de {name}",
+      "toastPhoneTakenHidden": "Este número ya es de otro contacto. Puede estar en la papelera."
     },
     "importModal": {
       "title": "Importar contactos",
@@ -1103,7 +1156,9 @@
       "toastCreated": "\"{name}\" creado.",
       "toastRenameFailed": "No se pudo renombrar el campo.",
       "toastDeleteFailed": "No se pudo eliminar el campo.",
-      "toastDeleted": "\"{name}\" eliminado."
+      "toastDeleted": "\"{name}\" eliminado.",
+      "yes": "Sí",
+      "no": "No"
     },
     "leadFilters": {
       "button": "Filtrar",
@@ -1167,11 +1222,19 @@
         "7d": "Últimos 7 días",
         "30d": "Últimos 30 días",
         "month": "Este mes"
-      }
+      },
+      "form": "Formulario",
+      "formAny": "Cualquier formulario",
+      "campaign": "Campaña",
+      "campaignAny": "Cualquier campaña",
+      "platform": "Facebook o Instagram",
+      "platformAny": "Facebook e Instagram",
+      "field": "Campo personalizado",
+      "fieldAny": "Cualquiera",
+      "fieldValue": "Qué debe contener"
     },
     "care": {
       "optedOut": "No quiere ofertas",
-      "getsOffers": "Recibe ofertas",
       "optOut": "Dejar de enviar ofertas",
       "optIn": "Volver a permitir ofertas",
       "optOutConfirm": "¿Dejar de enviar difusiones y mensajes automáticos a este contacto? Podrás seguir chateando.",
@@ -1216,7 +1279,10 @@
       "title": "Respuestas del formulario",
       "page": "Página de destino",
       "campaign": "Campaña",
-      "consent": "Aceptó"
+      "consent": "Aceptó",
+      "ad": "Anuncio",
+      "from": "Vino de",
+      "aiReads": "El agente de IA también lo lee."
     },
     "board": {
       "loadFailed": "No se pudo cargar el tablero",
@@ -1233,6 +1299,21 @@
       "amount": "Importe en {currency}",
       "payLater": "Más tarde",
       "paySave": "Guardar"
+    },
+    "phones": {
+      "title": "Números de teléfono",
+      "number": "Número de teléfono {number}",
+      "kind": "Tipo de número {number}",
+      "noLabel": "Sin etiqueta",
+      "labels": {
+        "whatsapp": "WhatsApp",
+        "alternate": "Alternativo",
+        "home": "Casa"
+      },
+      "remove": "Quitar el número {number}",
+      "main": "Los mensajes van aquí",
+      "makeMain": "Enviar los mensajes aquí",
+      "add": "Añadir número"
     }
   },
   "Pipelines": {
@@ -2514,28 +2595,517 @@
       "noPages": "El acceso de Meta del CRM aún no tiene ninguna página de Facebook. En la configuración del negocio de Meta, abre Usuarios del sistema, elige el usuario del CRM y añade tu página con control total. Luego vuelve a abrir esta página.",
       "taken": "Otra cuenta ya trabaja con esta página",
       "saveFailed": "No se pudo guardar",
-      "leads": {
-        "title": "Traer los leads de formularios a Contactos",
-        "text": "Los leads nuevos aparecen en 5 minutos, con sus respuestas, en tu primera etapa.",
-        "problem": "Ahora no se pueden leer los leads.",
-        "read": "Última revisión: {when}",
-        "bringOld": "Traer los leads de los últimos 90 días",
-        "brought": "{count, plural, =0 {No hay leads anteriores} =1 {1 lead añadido} other {# leads añadidos}}",
-        "bringFailed": "No se pudieron traer los leads",
-        "message": "Primer mensaje de WhatsApp",
-        "messageText": "Se envía enseguida a cada lead nuevo. Úsalo solo si tu formulario pide permiso para escribir por WhatsApp.",
-        "noMessage": "No enviar nada"
+      "withInstagram": "Con Instagram @{username}",
+      "dot": {
+        "good": "Funciona",
+        "warn": "Requiere atención",
+        "off": "Desactivado"
       },
-      "inbox": {
-        "messages": "Mensajes en la bandeja",
-        "messagesText": "Los mensajes de Messenger e Instagram aparecen junto a WhatsApp. Respondes desde el mismo lugar.",
-        "messagesBoth": "Los mensajes de Messenger e Instagram (@{username}) aparecen junto a WhatsApp. Respondes desde el mismo lugar.",
-        "comments": "Comentarios en la bandeja",
-        "commentsText": "Responde en la publicación o con un mensaje privado. Quien comenta se añade a Contactos.",
+      "tabs": {
+        "leads": "Leads de formularios",
+        "comments": "Comentarios"
+      },
+      "another": {
+        "title": "Otra página",
+        "step1": "Abre la configuración del negocio de Meta y luego Usuarios del sistema.",
+        "step2": "Elige el usuario del CRM y añade la página con control total.",
+        "step3": "Vuelve aquí. La página tendrá su propio recuadro, con sus formularios, mensajes y comentarios.",
+        "look": "Buscar de nuevo",
+        "found": "Nueva página encontrada",
+        "none": "Aún no hay ninguna página nueva"
+      },
+      "connection": {
+        "title": "Conexión",
+        "of": "{page} e Instagram @{username}",
+        "checking": "Consultando a Meta",
+        "checkFailed": "No se pudo consultar a Meta. Inténtalo en un minuto.",
+        "again": "Comprobar de nuevo",
+        "disconnect": "Desconectar",
+        "disconnectFailed": "No se pudo desconectar",
+        "disconnected": "Desconectado",
+        "askTitle": "¿Desconectar {page}?",
+        "askText": "No entrarán nuevos leads, mensajes ni comentarios. Tus contactos, chats y ajustes se quedan y puedes volver a activarlo.",
+        "cancel": "Cancelar",
+        "parts": {
+          "page": "Página de Facebook",
+          "instagram": "Cuenta de Instagram",
+          "leads": "Leads de formularios, al instante",
+          "access": "Acceso a leads en la configuración de Meta",
+          "messages": "Mensajes de Messenger e Instagram",
+          "comments": "Comentarios",
+          "token": "El acceso a Meta no caduca"
+        },
+        "ok": {
+          "page": "Control total",
+          "access": "El CRM puede leer los leads",
+          "token": "Token de usuario del sistema"
+        },
+        "instagramOk": "@{username}, una cuenta de empresa",
+        "instagramNone": "No hay ninguna cuenta de empresa de Instagram vinculada a esta página",
+        "tokenEnds": "Caduca el {when}. Un token de usuario del sistema no caduca.",
+        "missing": "Falta: {names}",
+        "fixTitle": "Cómo arreglarlo",
+        "fixText": "En la configuración del negocio de Meta, abre Usuarios del sistema, elige el usuario del CRM y crea un token nuevo que también tenga estos permisos. Guárdalo en Ajustes > WhatsApp y vuelve a comprobar aquí.",
+        "accessTitle": "Para que el CRM lea los leads",
+        "accessText": "En la configuración del negocio de Meta, abre Integraciones y luego Acceso a leads. Elige la página y añade el usuario del CRM en Personas y la app del CRM en CRM.",
+        "own": "Cada parte funciona por separado. Un permiso que falta solo detiene esa parte."
+      },
+      "giveTo": {
+        "rules": "Reglas de reparto de leads",
+        "turns": "Varias personas por turnos",
+        "nobody": "Nadie todavía",
+        "who": "Quién participa",
+        "whoMissing": "Elige quién participa."
+      },
+      "leads": {
+        "title": "Traer leads de formularios a Contactos",
+        "text": "El lead entra en cuanto se rellena el formulario.",
+        "notInstant": "Los leads solo llegan con la revisión de respaldo",
+        "problem": "No se pueden leer los leads ahora",
+        "backup": "Revisión de respaldo",
+        "backupText": "Busca leads de los que Meta no nos avisó.",
+        "read": "Última revisión {when}.",
+        "check": "Revisar ahora",
+        "checkNone": "Revisado. No faltaba ningún lead.",
+        "checkFound": "{count, plural, one {Entró # lead que faltaba} other {Entraron # leads que faltaban}}",
+        "checkFailed": "No se pudo revisar",
+        "every": "{minutes, plural, =1 {Cada minuto} other {Cada # minutos}}",
+        "tell": "Avisar cuando dejen de llegar leads",
+        "tellText": "En la campana y en el móvil, con el motivo.",
+        "who": "A quién se avisa",
+        "whoIs": {
+          "admins": "Propietario y administradores",
+          "owner": "Solo el propietario",
+          "team": "Todo el equipo"
+        },
+        "quiet": "También si un anuncio está activo sin leads durante",
+        "quietHours": "{hours, plural, =0 {No comprobar esto} other {# horas}}",
+        "old": "Leads antiguos",
+        "forms": "Tus formularios",
+        "search": "Buscar formularios",
+        "loading": "Cargando formularios",
+        "noMatch": "Ningún formulario tiene este nombre.",
+        "noForms": "Esta página aún no tiene formularios en Meta.",
+        "count": "{count, plural, one {# lead} other {# leads}}",
+        "off": "Los leads de este formulario no entran",
+        "to": {
+          "person": "Una persona",
+          "rules": "Repartido por reglas",
+          "turns": "Por turnos",
+          "nobody": "Nadie todavía"
+        },
+        "noMessage": "Sin mensaje",
+        "newForm": "Cuando crees un formulario nuevo en Meta",
+        "newFormText": "Te avisamos para que lo configures.",
+        "newOn": "Activado, con los ajustes habituales",
+        "newOff": "Desactivado, hasta que lo configures",
+        "saveFailed": "No se pudo guardar"
+      },
+      "form": {
+        "on": "Traer los leads de este formulario",
+        "count": "{count, plural, one {# lead} other {# leads}} en 90 días",
+        "copy": "Copiar los ajustes de otro formulario",
+        "copied": "Copiado de {name}. Guarda para conservarlo.",
+        "choose": "Elegir",
+        "who": "Quién recibe el lead",
+        "stage": "Etapa del lead",
+        "give": "Dar el lead a",
+        "tags": "Etiquetas",
+        "noTags": "Aún no hay etiquetas. Créalas en Ajustes > Campos y etiquetas.",
+        "known": "Si la persona ya está en Contactos",
+        "knownHint": "El mismo teléfono, o el mismo correo si no hay teléfono.",
+        "keep": {
+          "keep": "Mantener su etapa y añadir las respuestas",
+          "move": "Moverla a esta etapa",
+          "quiet": "Solo guardar las respuestas, sin avisar"
+        },
+        "message": "Primer mensaje de WhatsApp",
+        "noMessage": "No enviar nada",
+        "template": "Plantilla",
+        "when": "Cuándo",
+        "at": {
+          "now": "Al momento, de día o de noche",
+          "hours": "En horario laboral, si no a la mañana siguiente"
+        },
+        "consent": "Solo a quien marcó la casilla de permiso",
+        "consentText": "Tu formulario tiene esa casilla.",
+        "consentNone": "Tu formulario no tiene esa casilla: si lo activas, nadie recibe el mensaje.",
+        "undelivered": "Crear una tarea de llamada si WhatsApp no puede entregarlo",
+        "next": "Llamada y seguimiento",
+        "call": "{minutes, plural, =0 {Sin tarea de llamada} =60 {Llamar en 1 hora} other {Llamar en # minutos}}",
+        "callSum": "{minutes, plural, =60 {Llamar en 1 hora} other {Llamar en # minutos}}",
+        "callFor": "Tarea de llamada para quien recibe el lead",
+        "callHint": "Fuera del horario laboral, el tiempo cuenta desde la mañana siguiente.",
+        "automation": "Después iniciar esta automatización",
+        "automationHint": "Aquí no importa su propio disparador.",
+        "noAutomations": "Aún no hay ninguna automatización activa.",
+        "automationOff": "{name} (desactivada)",
+        "nothing": "Nada",
+        "answers": "Dónde va cada respuesta",
+        "goesTo": "Dónde va la respuesta a «{question}»",
+        "noQuestions": "Meta aún no nos ha dado las preguntas de este formulario. Aparecerán tras la próxima revisión.",
+        "fields": {
+          "name": "Nombre",
+          "phone": "Teléfono",
+          "email": "Correo",
+          "company": "Empresa",
+          "show": "Solo mostrar en el chat",
+          "add": "+ Campo nuevo"
+        },
+        "twice": "Dos respuestas van al mismo campo ({names}). Solo puede quedar una.",
+        "hasAnswer": "Si el contacto ya tiene una respuesta",
+        "keepOld": "Mantener lo que hay en Contactos",
+        "takeNew": "Reemplazar con la respuesta nueva",
+        "aiReads": "El agente de IA puede leer las respuestas",
+        "alsoSaved": "También se guarda con cada lead: anuncio, conjunto, campaña, formulario y si vino de Facebook o Instagram. Puedes filtrar Contactos por todo esto.",
+        "fill": "{count, plural, one {Rellenar estos campos en el # lead que ya está} other {Rellenar estos campos en los # leads que ya están}}",
+        "filled": "{count, plural, =0 {Guardado. No había nada vacío.} one {Guardado. # lead anterior rellenado.} other {Guardado. # leads anteriores rellenados.}}",
+        "ifs": "Cuando una respuesta dice algo",
+        "ifsCount": "{count, plural, =0 {Sin reglas} one {# regla} other {# reglas}}",
+        "addIf": "Añadir una regla",
+        "removeIf": "Quitar esta regla",
+        "ifAnswer": "Si la respuesta a",
+        "ifIs": "es",
+        "ifStage": "usar la etapa",
+        "ifNoStage": "La etapa de arriba",
+        "ifTag": "y añadir la etiqueta",
+        "noTag": "Sin etiqueta",
+        "testLead": "Enviar un lead de prueba",
+        "testing": "Pedimos a Meta un lead de prueba. Esperando a que llegue…",
+        "testFailed": "No se pudo enviar un lead de prueba",
+        "testTitle": "Lead de prueba",
+        "test": {
+          "arrived": "{count, plural, one {El lead llegó en # segundo} other {El lead llegó en # segundos}}",
+          "late": "Meta no avisó al CRM al instante",
+          "lateText": "La revisión de respaldo trae esos leads. Abre Conexión para ver qué falta.",
+          "formOff": "Este formulario está desactivado.",
+          "stage": "Empezaría en «{stage}»",
+          "noTag": "Sin etiqueta",
+          "nobody": "Nadie lo recibe",
+          "to": "Iría a: {name}",
+          "noMessage": "No hay mensaje de WhatsApp",
+          "message": "«{name}» está aprobada y lista",
+          "messageText": "No se envía en una prueba",
+          "messageBad": "«{name}» no se puede enviar",
+          "out": "Fuera de Contactos e informes",
+          "outText": "Está en Historial, en Prueba."
+        },
+        "save": "Guardar",
+        "saved": "Guardado",
+        "needPeople": "Primero elige quién participa.",
+        "needBlanks": "Primero rellena los huecos del mensaje.",
+        "newField": {
+          "name": "Nombre del campo nuevo",
+          "example": "Por ejemplo, Ingresos",
+          "kind": "Tipo",
+          "kinds": {
+            "text": "Texto",
+            "number": "Número",
+            "date": "Fecha",
+            "choice": "Opciones",
+            "phone": "Teléfono",
+            "yes_no": "Sí o no"
+          },
+          "choices": "Opciones",
+          "choicesHint": "Sepáralas con una coma.",
+          "add": "Añadir campo",
+          "cancel": "Cancelar",
+          "failed": "No se pudo añadir el campo"
+        },
+        "back": "Tus formularios",
+        "copyText": "Copia los ajustes de abajo.",
+        "notSaved": "Aún sin guardar",
+        "cancel": "Cancelar",
+        "whenItComes": "Cuando entra un lead",
+        "whatTheySaid": "Lo que respondieron",
+        "testText": "Mira cómo funciona cada paso",
+        "done": "Listo"
+      },
+      "old": {
+        "title": "Traer leads antiguos",
+        "time": "Desde cuándo",
+        "days": "{count} días",
+        "own": "Elegir fechas",
+        "from": "Desde",
+        "to": "Hasta",
+        "forms": "Formularios",
+        "allForms": "Todos los formularios",
+        "share": "Repartirlos entre tu equipo",
+        "shareText": "Si no, nadie los recibe todavía.",
+        "tag": "Añadir la etiqueta «Old lead»",
+        "counting": "Contando…",
+        "noRange": "Elige un primer y un último día.",
+        "fresh": "{count, plural, one {# lead nuevo} other {# leads nuevos}}",
+        "freshText": "{found} encontrados, {known} ya están en Contactos.",
+        "bad": "{count, plural, one {# no tiene teléfono ni correo válido.} other {# no tienen teléfono ni correo válido.}}",
+        "quiet": "Cuentan la etapa, las etiquetas y los campos de cada formulario. Sin mensajes, avisos ni tareas.",
+        "bring": "{count, plural, =0 {Traer las respuestas} one {Traer # lead} other {Traer # leads}}",
+        "failed": "No se pudieron traer los leads de Meta",
+        "came": "{count, plural, one {Entró # lead} other {Entraron # leads}}",
+        "cameText": "{count, plural, one {# ya estaba en Contactos.} other {# ya estaban en Contactos.}} Nadie recibió un mensaje.",
+        "stopped": "Se detuvo antes de terminar: {reason}",
+        "tagged": "Tienen la etiqueta «Old lead», para que los encuentres.",
+        "undo": "Volver a sacarlos",
+        "undoFailed": "No se pudieron sacar",
+        "out": "{count, plural, one {Se sacó # lead} other {Se sacaron # leads}}",
+        "outText": "{count, plural, one {# se quedó porque alguien ya trabaja con él.} other {# se quedaron porque alguien ya trabaja con ellos.}}",
+        "done": "Listo",
+        "cancel": "Cancelar"
+      },
+      "messages": {
+        "problem": "Los mensajes aún no pueden entrar",
+        "again": "Comprobar de nuevo",
+        "instagram": "Mensajes de Instagram",
+        "instagramText": "Aparecen en la bandeja junto a WhatsApp. También respuestas a historias y menciones.",
+        "messenger": "Mensajes de Messenger",
+        "messengerText": "Mensajes a tu página de Facebook.",
+        "give": "Dar los chats nuevos a",
+        "giveText": "Las mismas reglas que tus leads de WhatsApp, o una persona.",
         "ai": "El agente de IA responde los chats nuevos",
-        "aiText": "Solo mensajes, nunca comentarios. Los chats anteriores siguen con tu equipo.",
-        "problem": "Los mensajes todavía no pueden llegar.",
-        "again": "Comprobar de nuevo"
+        "aiText": "También conoce las respuestas del formulario. Los chats antiguos siguen con tu equipo.",
+        "first": "Primera respuesta",
+        "firstText": "Se envía una vez, cuando alguien escribe por primera vez.",
+        "firstAi": "No hace falta mientras responde el agente de IA.",
+        "firstDefault": "¡Hola! Gracias por tu mensaje. ¿Qué información necesitas?",
+        "nightDefault": "Ahora nuestro equipo no está disponible. Respondemos por la mañana.",
+        "inHours": "En horario laboral",
+        "outHours": "Fuera del horario laboral",
+        "hours": "Horario laboral: {days}, de {from} a {to}.",
+        "stop": "Parar cuando lo pidan",
+        "stopText": "No más mensajes de marketing, en ningún canal. Aún puedes responder. START los activa de nuevo.",
+        "stopWords": "Palabras que paran",
+        "stopWordsHint": "Solo cuando el mensaje entero es una de ellas. Sepáralas con una coma.",
+        "stopReply": "Respuesta que reciben",
+        "offTitle": "Los mensajes están desactivados",
+        "offText": "Funciona cuando los mensajes de Instagram o Messenger entran en la bandeja.",
+        "offOpen": "Activar"
+      },
+      "comments": {
+        "problem": "Los comentarios aún no pueden entrar",
+        "problemText": "Falta algo en Meta. Los leads y mensajes siguen funcionando.",
+        "seeMissing": "Ver qué falta",
+        "title": "Comentarios en la bandeja",
+        "text": "Responde bajo la publicación o con un mensaje privado. También puedes ocultar o eliminar.",
+        "auto": "Respuestas automáticas",
+        "add": "Añadir",
+        "autoText": "Responde la primera que encaja. Las demás callan.",
+        "autoNone": "Cuando un comentario tiene una palabra como «precio», el CRM puede responder solo.",
+        "allPosts": "Todas las publicaciones",
+        "postNoText": "Publicación sin texto",
+        "counts": "{answered} respondidos, {numbers} dieron su número",
+        "saveFailed": "No se pudo guardar",
+        "offTitle": "Los comentarios están desactivados",
+        "offText": "Las respuestas esperan hasta que los comentarios entren en la bandeja.",
+        "offOpen": "Activar"
+      },
+      "rule": {
+        "title": "Respuesta automática",
+        "words": "Palabras del comentario",
+        "wordsHint": "Separa las palabras con una coma.",
+        "wordsExample": "precio, costo",
+        "match": "El comentario",
+        "has": "Contiene la palabra",
+        "is": "Es exactamente la palabra",
+        "on": "En",
+        "posts": "Publicaciones",
+        "postsChosen": "{count, plural, =0 {Todas, también las nuevas} other {# elegidas}}",
+        "postsFailed": "Aún no se pueden leer tus publicaciones. La respuesta funciona en todas.",
+        "postsLoading": "Cargando publicaciones",
+        "postsNone": "Aún no hay publicaciones.",
+        "postNoText": "Publicación",
+        "under": "Respuesta bajo la publicación",
+        "underNumber": "Respuesta {number}",
+        "addReply": "Añadir otra forma de decirlo",
+        "removeReply": "Quitar esta respuesta",
+        "repliesHint": "Cada vez va una distinta, para que no parezca un robot.",
+        "like": "Dar me gusta al comentario",
+        "likeText": "Solo Facebook.",
+        "private": "Mensaje privado",
+        "privateHint": "Meta permite uno por comentario, en 7 días.",
+        "button": "Botón debajo",
+        "noButton": "Sin botón",
+        "link": "Abre el enlace",
+        "when": "Cuándo",
+        "wait": "{minutes, plural, =0 {Al momento} one {# minuto después} other {# minutos después}}",
+        "again": "La misma persona otra vez",
+        "againIs": {
+          "post": "Una vez por publicación",
+          "once": "Solo una vez",
+          "always": "Siempre"
+        },
+        "firstOnly": "Solo comentarios nuevos, no respuestas a otros",
+        "tag": "Ponerles la etiqueta",
+        "noTag": "Sin etiqueta",
+        "delete": "Eliminar",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "failed": "No se pudo guardar",
+        "problem": {
+          "words": "Escribe al menos una palabra.",
+          "where": "Elige Instagram, Facebook o ambos.",
+          "answer": "Escribe una respuesta o un mensaje privado.",
+          "button": "El botón necesita su texto y un mensaje privado encima.",
+          "link": "El enlace debe empezar por https://"
+        }
+      },
+      "history": {
+        "loading": "Cargando historial",
+        "failed": "No se pudo cargar el historial",
+        "numbers": {
+          "today": "hoy",
+          "failed": "no pudieron entrar",
+          "wait": "espera habitual"
+        },
+        "waitIs": {
+          "seconds": "{count} s",
+          "minutes": "{count} min",
+          "hours": "{count} h"
+        },
+        "show": "Mostrar",
+        "kinds": {
+          "all": "Todos",
+          "ok": "En Contactos",
+          "failed": "Fallidos",
+          "test": "Prueba",
+          "old": "Leads antiguos"
+        },
+        "search": "Nombre o teléfono",
+        "form": "Formulario",
+        "allForms": "Todos los formularios",
+        "download": "Descargar",
+        "nothing": "No hay nada aquí.",
+        "more": "Mostrar más",
+        "oldLeads": "{count, plural, one {# lead antiguo} other {# leads antiguos}}",
+        "testLead": "Lead de prueba",
+        "noName": "Sin nombre",
+        "undone": "Sacados de nuevo",
+        "problem": {
+          "bad_phone": "El número de teléfono no está completo",
+          "no_contact": "Sin teléfono ni correo"
+        },
+        "found": "{count} encontrados",
+        "cameIn": "{count} entraron",
+        "wereHere": "{count} ya estaban en Contactos",
+        "phone": "Teléfono",
+        "phoneHint": "Con el código de país, o como se escribe en el país.",
+        "phoneWrong": "Aún no es un número completo.",
+        "fix": "Guardar y traer",
+        "fixed": "El lead ya está en Contactos",
+        "fixFailed": "No se pudo traer",
+        "step": {
+          "filled": "Formulario rellenado",
+          "via": {
+            "hook": "Meta avisó al CRM",
+            "check": "Encontrado por la revisión de respaldo",
+            "import": "Traído con los leads antiguos"
+          },
+          "later": "{time} después",
+          "notIn": "No está en Contactos",
+          "test": "Fuera de Contactos",
+          "testText": "Los leads de prueba no cuentan.",
+          "in": "En Contactos",
+          "stage": "Etapa actual: {stage}",
+          "given": "Con {name}",
+          "nobody": "Nadie lo tiene aún",
+          "message": {
+            "waiting": "El primer mensaje está en espera",
+            "sending": "El primer mensaje se está enviando",
+            "sent": "Primer mensaje enviado",
+            "failed": "Primer mensaje no entregado",
+            "no_consent": "Sin primer mensaje: no marcó la casilla de permiso"
+          },
+          "call": "Tarea de llamada, pendiente",
+          "called": "Llamada hecha",
+          "automation": "Automatización iniciada: {name}"
+        },
+        "answers": "Respuestas",
+        "from": "Vino de",
+        "done": "Listo",
+        "csv": {
+          "time": "Hora",
+          "name": "Nombre",
+          "phone": "Teléfono",
+          "form": "Formulario",
+          "result": "Resultado",
+          "stage": "Etapa",
+          "owner": "Asignado a",
+          "ad": "Anuncio",
+          "adset": "Conjunto de anuncios",
+          "campaign": "Campaña",
+          "platform": "Facebook o Instagram"
+        }
+      },
+      "choosePage": "Página",
+      "box": {
+        "forms": "Tus formularios",
+        "status": "Estado de los mensajes",
+        "history": "Historial de leads",
+        "safe": "No perder ningún lead",
+        "messages": "Mensajes en la bandeja",
+        "who": "Quién responde",
+        "first": "Primera respuesta",
+        "stop": "Cuando piden parar",
+        "comments": "Comentarios en la bandeja",
+        "answers": "Respuestas automáticas"
+      },
+      "boxText": {
+        "forms": "Un lead entra en Contactos en cuanto se rellena el formulario.",
+        "status": "¿Recibió cada lead al menos un mensaje?",
+        "history": "Cada lead de formulario y qué pasó con él.",
+        "safe": "Busca leads que Meta olvidó y avisa cuando dejan de llegar.",
+        "messages": "Aparecen junto a WhatsApp.",
+        "who": "Para chats nuevos de Instagram y Messenger.",
+        "first": "Para Instagram y Messenger.",
+        "stop": "Para Instagram y Messenger.",
+        "comments": "En tus publicaciones y anuncios.",
+        "answers": "Cuando un comentario tiene una palabra que eliges."
+      },
+      "home": {
+        "loading": "Cargando",
+        "leads": "Leads de tus formularios de anuncios de Meta",
+        "chatsTitle": "Chats",
+        "chats": "Mensajes de Instagram y Messenger",
+        "comments": "En tus publicaciones y anuncios",
+        "formsOff": "Desactivado, no entra ningún lead",
+        "forms": "{on} de {all} formularios activos",
+        "history": "{failed, plural, =0 {{today} llegaron hoy} one {{today} llegaron hoy, # no pudo entrar} many {{today} llegaron hoy, # no pudieron entrar} other {{today} llegaron hoy, # no pudieron entrar}}",
+        "status": "{count, plural, =0 {Cada lead tiene un mensaje o una etapa} one {# lead aún sin mensaje} many {# leads aún sin mensaje} other {# leads aún sin mensaje}}",
+        "old": "Traer leads de los últimos 90 días",
+        "alertOn": "aviso activado",
+        "alertOff": "aviso desactivado",
+        "aiFirst": "Primero el agente de IA",
+        "on": "Activado",
+        "answers": "{all, plural, =0 {Ninguna aún} one {{on} de # activa} many {{on} de # activas} other {{on} de # activas}}"
+      },
+      "status": {
+        "loading": "Contando",
+        "loadFailed": "No se pudieron contar los mensajes. Abre la página de nuevo.",
+        "saveFailed": "No se pudo guardar",
+        "numbers": {
+          "got": "recibieron un mensaje",
+          "on_way": "en camino",
+          "todo": "aún sin nada",
+          "handled": "atendidos, o escribieron primero"
+        },
+        "seeAll": "{count, plural, one {Ver el lead} many {Ver los # leads} other {Ver los # leads}}",
+        "outside": "{count, plural, one {# lead de formulario no pudo entrar en Contactos} many {# leads de formulario no pudieron entrar en Contactos} other {# leads de formulario no pudieron entrar en Contactos}}",
+        "outsideText": "El número de teléfono no estaba completo. Corrígelo en Historial de leads y el lead entra.",
+        "outsideOpen": "Abrir historial de leads",
+        "forms": "Formularios",
+        "others": "Otros leads",
+        "line": "{leads, plural, one {# lead} many {# leads} other {# leads}}, {got} con mensaje",
+        "lineWay": "{count} en camino",
+        "lineHandled": "{count} atendidos",
+        "lineWrong": "{count, plural, one {# número equivocado} many {# números equivocados} other {# números equivocados}}",
+        "notSent": "{count} sin mensaje",
+        "nobodyLeft": "No queda nadie",
+        "retry": "Repetir el primer mensaje una vez de forma automática",
+        "retryText": "A los 15 minutos, solo si falló por un motivo pasajero. Si falla otra vez, avisa a quien tiene el lead.",
+        "unmessaged_owner_days": "Recordar a quien tiene el lead",
+        "unmessaged_owner_days_text": "Una vez al día en horario laboral, mientras el lead no tenga mensaje ni etapa.",
+        "unmessaged_admin_days": "Avisar al propietario y a los administradores",
+        "unmessaged_admin_days_text": "También por los leads sin responsable.",
+        "days": "{days, plural, =0 {Nunca} one {Tras # día} many {Tras # días} other {Tras # días}}"
       }
     },
     "sections": {
@@ -2949,7 +3519,15 @@
       "silent": "Los mensajes salen, pero Meta no entrega nada al CRM, así que pueden faltar mensajes de clientes. Revisa el webhook en Meta.",
       "unreachable": "Meta no responde desde hace 15 minutos. Suele arreglarse solo. Te avisaremos cuando vuelva.",
       "back": "Los mensajes entran y salen como antes."
-    }
+    },
+    "leadsStoppedTitle": "Los leads de formularios dejaron de llegar",
+    "leadsQuietTitle": "Un anuncio está activo pero no llegan leads",
+    "leadFailedTitle": "Un lead no pudo entrar",
+    "formNewTitle": "Nuevo formulario en Meta",
+    "formNewOffTitle": "Nuevo formulario en Meta, aún desactivado",
+    "unmessagedTitle": "Leads sin mensaje",
+    "unmessagedBody": "{count, plural, one {# lead sigue sin mensaje. Abre la lista.} many {# leads siguen sin mensaje. Abre la lista.} other {# leads siguen sin mensaje. Abre la lista.}}",
+    "messageFailedTitle": "El primer mensaje no llegó a {contact}"
   },
   "Agents": {
     "title": "Agentes de IA",
@@ -2965,6 +3543,7 @@
       "emptyDesc": "Usa tu base de conocimiento y tus instrucciones, igual que en un chat real.",
       "goToSetup": "¿Aún no está configurado? Ve a Configuración",
       "handoff": "Aquí el chat pasa a tu equipo",
+      "silent": "El agente no envía nada aquí: este mensaje no necesita respuesta",
       "thinking": "Pensando…",
       "placeholder": "Escribe como un cliente",
       "notConfigured": "Aún no hay un agente configurado; completa primero la Configuración.",
@@ -3992,18 +4571,30 @@
       "unsavedHint": "Cambios sin guardar"
     },
     "confirmSend": "Esto envía {event} a la empresa del anuncio de este lead. ¿Continuar?",
-    "historyToggle": "Historial de etapas ({count})",
-    "historyRow": "{from} → {to} · {when}",
     "openStages": "Etapas abiertas",
     "closedStages": "Etapas cerradas",
-    "allEvents": "Todos los eventos de este lead",
-    "hideEvents": "Ocultar eventos",
     "triesAgain": "El CRM lo intenta de nuevo solo {when}.",
     "from": {
       "ctwa": "Viene de un anuncio de clic a WhatsApp",
       "form": "Viene de un formulario de Meta",
       "web": "Viene de un anuncio de Meta, por la web",
       "google": "Viene de un anuncio de Google"
+    },
+    "row": "Etapa",
+    "addAmount": "Añadir importe",
+    "saveValue": "Guardar",
+    "reason": "Motivo: {reason}",
+    "askReason": "¿Por qué? (opcional)",
+    "changeReason": "Cambiar",
+    "sentTo": "Enviado a {to}",
+    "daysLeft": "{days, plural, one {queda # día} other {quedan # días}}",
+    "daysToMark": "{days, plural, one {Queda # día} other {Quedan # días}} para marcar este lead",
+    "reasons": {
+      "not_interested": "Sin interés",
+      "wrong_number": "Número equivocado",
+      "no_whatsapp": "Sin WhatsApp",
+      "too_expensive": "Demasiado caro",
+      "other": "Otro"
     }
   },
   "Admin": {
@@ -4116,7 +4707,66 @@
     "reopen": "Volver a abrir \"{title}\"",
     "edit": "Cambiar \"{title}\"",
     "delete": "Eliminar \"{title}\"",
-    "deleteConfirm": "¿Eliminar la tarea \"{title}\"?"
+    "deleteConfirm": "¿Eliminar la tarea \"{title}\"?",
+    "unmessagedTab": "Sin mensaje ({count})",
+    "unmessaged": {
+      "title": "Sin mensaje",
+      "text": "Ningún mensaje ha llegado aún a estos leads. Un lead sale de la lista cuando llega un mensaje o alguien marca una etapa.",
+      "all": "Todos los leads",
+      "mine": "Mis leads",
+      "done": "Hechos",
+      "search": "Nombre, teléfono o correo",
+      "source": "De dónde vino el lead",
+      "allSources": "Todos los formularios y orígenes",
+      "reason": "Por qué no hay mensaje",
+      "allReasons": "Todos los motivos",
+      "why": {
+        "bad_number": "El número de teléfono no está completo",
+        "no_whatsapp": "Puede que este número no tenga WhatsApp",
+        "limit": "Límite de WhatsApp para esta persona. Prueba de nuevo en 24 horas",
+        "failed": "El mensaje falló",
+        "not_arrived": "Enviado, pero no ha llegado en un día",
+        "no_consent": "No marcó la casilla de permiso",
+        "none": "No se envió ningún mensaje"
+      },
+      "loading": "Cargando leads",
+      "loadFailed": "No se pudieron cargar los leads",
+      "none": "Todo listo. Cada lead tiene un mensaje o una etapa.",
+      "noneDone": "Aún no se ha quitado a nadie de la lista.",
+      "noMatch": "Ningún lead coincide.",
+      "reasons": {
+        "wrong_number": "Número equivocado",
+        "no_whatsapp": "Sin WhatsApp",
+        "not_interested": "Sin interés",
+        "other": "Otra cosa"
+      },
+      "putBack": "Devolver a la lista",
+      "choose": "Elegir a {name}",
+      "chooseAll": "Elegir los {count}",
+      "chosen": "{count} elegidos",
+      "sendMany": "Enviar mensaje",
+      "send": "Enviar mensaje",
+      "fixNumber": "Corregir número",
+      "otherNumber": "Cambiar número",
+      "call": "Llamar a {name}",
+      "setStage": "Marcar etapa",
+      "stageOf": "Etapa de {name}",
+      "stageMany": "Etapa para todos los elegidos",
+      "since": "llegó {when}",
+      "nobody": "Sin responsable",
+      "noName": "Sin nombre",
+      "more": "Mostrar más",
+      "onWay": "{count, plural, one {Hay un mensaje en camino para # lead más.} many {Hay mensajes en camino para # leads más.} other {Hay mensajes en camino para # leads más.}}",
+      "whyTitle": "¿Por qué {stage}?",
+      "whyText": "{count, plural, one {Un toque y el lead sale de la lista.} many {Un toque y # leads salen de la lista.} other {Un toque y # leads salen de la lista.}}",
+      "confirmEvent": "Esto también envía \"{event}\" a la empresa de anuncios. ¿Continuar?",
+      "confirmMany": "¿Marcar la etapa \"{stage}\" en {count} leads? Si la etapa envía un evento de anuncio, sale uno por cada uno.",
+      "stageFailed": "No se pudieron guardar todos los cambios",
+      "marked": "{count, plural, one {El lead está ahora en \"{stage}\"} many {# leads están ahora en \"{stage}\"} other {# leads están ahora en \"{stage}\"}}",
+      "sending": "Enviando",
+      "sent": "Mensaje enviado a {name}",
+      "sendFailed": "No se pudo enviar el mensaje. {reason}"
+    }
   },
   "Drip": {
     "page": {
@@ -4153,7 +4803,8 @@
         "needs_media": "no tiene imagen ni archivo",
         "needs_button_value": "tiene un espacio en un botón",
         "gone": "ya no existe"
-      }
+      },
+      "answer": "Respuesta del formulario: {question}"
     },
     "calendar": {
       "back": "Mes anterior",
@@ -4173,7 +4824,11 @@
       "optedOut": "Este cliente pidió no recibir más mensajes de marketing",
       "closed": "Este lead está cerrado. Ábrelo primero.",
       "past": "Elige una hora futura",
-      "failed": "No se pudo programar el mensaje"
+      "failed": "No se pudo programar el mensaje",
+      "task": "Dar seguimiento",
+      "remind": "Recordármelo",
+      "remindSaved": "Recordatorio para {when}",
+      "remindFailed": "No se pudo guardar el recordatorio"
     },
     "needsYou": {
       "title": "Te necesitan",
@@ -4383,7 +5038,6 @@
       "schedule": "Programar seguimiento",
       "byAi": "Puesto por la IA",
       "byTeam": "Puesto por tu equipo",
-      "byDrip": "Campaña de goteo",
       "needsYou": "Te necesitan",
       "theySaid": "Dijo \"{words}\". El mensaje sale solo.",
       "goesByItself": "Tu mensaje sale solo.",
@@ -4394,7 +5048,11 @@
       "change": "Cambiar",
       "setDate": "Poner fecha",
       "cancel": "Quitar fecha",
-      "late": "Atrasado"
+      "late": "Atrasado",
+      "row": "Seguimiento",
+      "how": "¿Qué debe pasar?",
+      "message": "Enviar un mensaje de WhatsApp",
+      "remind": "Solo recordármelo"
     }
   },
   "Team": {
@@ -4569,7 +5227,6 @@
       }
     },
     "lead": {
-      "handledBy": "A cargo de",
       "nobody": "Nadie todavía",
       "waitsAdmin": "Espera a un administrador. Pasa a {name}.",
       "waitsPerson": "Esperando a que {name} acepte.",
@@ -4603,11 +5260,12 @@
       "spanDays": "{days, plural, one {# día} other {# días}} {hours} h",
       "spanHours": "{hours} h {minutes} min",
       "spanMinutes": "{minutes} min",
-      "until": "Hasta {to}",
-      "beforeHistory": "Desde antes de este historial",
-      "fromTo": "{from} a {to}",
       "since": "Desde {from}",
-      "noReply": "Sin respuesta"
+      "noReply": "Sin respuesta",
+      "owner": "A cargo",
+      "takeShort": "Tomar",
+      "giveShort": "Dar",
+      "transferShort": "Pasar"
     },
     "note": {
       "late": "Sin respuesta en {minutes} min. El lead pasó a {to}",
@@ -4853,7 +5511,9 @@
       "back": "Volvió otro día",
       "not_now": "Dijo que ahora no",
       "not_a_lead": "Número equivocado, busca empleo, spam o pidió parar"
-    }
+    },
+    "customerShort": "Cliente",
+    "noneShort": "Sin puntos"
   },
   "Campaigns": {
     "title": "Campañas",
@@ -5376,7 +6036,9 @@
       "changed": "Origen cambiado",
       "failed": "No se pudo cambiar el origen",
       "changedBy": "Revisado por {who}, {when}",
-      "you": "ti"
+      "you": "ti",
+      "form": "Formulario: {name}",
+      "again": "Volvió desde"
     },
     "delete": {
       "title": "Eliminar lead",
@@ -5407,6 +6069,59 @@
       "name": "Nombre",
       "phone": "Teléfono",
       "landing": "Rellenó una página de destino"
+    }
+  },
+  "LeadPanel": {
+    "title": "Datos del lead",
+    "gone": "Ya no puedes ver este lead.",
+    "more": "Más",
+    "close": "Cerrar",
+    "editDetails": "Editar datos",
+    "trash": "Mover a la papelera",
+    "copy": "Copiar número",
+    "addNumber": "+ Número",
+    "numbers": "{count, plural, one {# número} other {# números}}",
+    "noOffers": "Sin ofertas para este lead.",
+    "chat": "Chat",
+    "call": "Llamar",
+    "template": "Plantilla",
+    "reply": "Responder",
+    "tag": "Etiqueta",
+    "newTag": "Nueva etiqueta",
+    "add": "Añadir",
+    "allTagsOn": "Este lead ya tiene todas las etiquetas.",
+    "noTags": "Aún no hay etiquetas.",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "saveChanges": "Guardar cambios",
+    "notes": "Notas",
+    "writeNote": "Escribe una nota",
+    "saveNote": "Guardar nota",
+    "deleteNote": "Eliminar nota",
+    "allNotes": "Todas ({count})",
+    "less": "Ver menos",
+    "addedOn": "Añadido el {date}",
+    "deal": {
+      "won": "Ganado",
+      "lost": "Perdido"
+    },
+    "sections": {
+      "source": "Detalles del origen",
+      "details": "Datos",
+      "deals": "Negocios",
+      "history": "Historial"
+    },
+    "history": {
+      "loading": "Cargando…",
+      "stage": "Etapa: de {from} a {to}",
+      "had": "lo tuvo {time}",
+      "ai": "Lo atendió el agente de IA",
+      "owner": "Asignado a {name}",
+      "form": "Rellenó el formulario {name}",
+      "aForm": "Rellenó un formulario",
+      "click": "Hizo clic en el anuncio {name}",
+      "aClick": "Hizo clic en un anuncio",
+      "added": "Contacto añadido"
     }
   }
 }
