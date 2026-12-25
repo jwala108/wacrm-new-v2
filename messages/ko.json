@@ -1521,7 +1521,7 @@
         "whenLater": "날짜와 시간 지정",
         "whenHint": "내 시간대 기준입니다. 연락처는 지금 확정되며, 그 전에 수신 거부한 사람은 제외됩니다.",
         "schedule": "브로드캐스트 예약",
-        "optedOut": "수신 거부한 연락처 {count, number}개는 제외됩니다",
+        "optedOut": "{count, plural, other {수신 거부하거나 차단된 연락처 {count, number}개는 받지 않습니다}}",
         "confirmDescLater": "이 브로드캐스트는 <b>{when}</b>에 <b>{template}</b> 템플릿으로 연락처 <b>{count, number}</b>개에 발송됩니다. 그 전에 변경하거나 취소할 수 있습니다.",
         "audienceContacts": "선택한 연락처",
         "checked": "메시지와 받는 사람을 확인했습니다",

@@ -1521,7 +1521,7 @@
         "whenLater": "Na data e hora que eu escolher",
         "whenHint": "No seu fuso horário. Os contactos ficam definidos agora; quem cancelar a subscrição antes disso fica de fora.",
         "schedule": "Agendar transmissão",
-        "optedOut": "{count, plural, =1 {1 contacto cancelou a subscrição e não vai receber} other {{count, number} contactos cancelaram a subscrição e não vão receber}}",
+        "optedOut": "{count, plural, =1 {1 contato cancelou ou está bloqueado e não vai receber} other {{count, number} contatos cancelaram ou estão bloqueados e não vão receber}}",
         "confirmDescLater": "Esta transmissão será enviada a <b>{count, number}</b> {count, plural, =1 {contacto} other {contactos}} com o modelo <b>{template}</b> em <b>{when}</b>. Pode alterá-la ou cancelá-la antes disso.",
         "audienceContacts": "Contatos escolhidos",
         "checked": "Conferi a mensagem e as pessoas",

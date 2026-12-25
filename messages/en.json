@@ -1521,7 +1521,7 @@
         "whenLater": "At a date and time I choose",
         "whenHint": "In your own time zone. The contacts are fixed now; anyone who opts out before then is left out.",
         "schedule": "Schedule Broadcast",
-        "optedOut": "{count, plural, =1 {1 contact opted out and won't get it} other {{count, number} contacts opted out and won't get it}}",
+        "optedOut": "{count, plural, =1 {1 contact opted out or is blocked and won't get it} other {{count, number} contacts opted out or are blocked and won't get it}}",
         "confirmDescLater": "This broadcast will go to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template on <b>{when}</b>. You can change or cancel it before then.",
         "audienceContacts": "Chosen contacts",
         "checked": "I have checked the message and the people",

@@ -1521,7 +1521,7 @@
         "whenLater": "En la fecha y hora que elija",
         "whenHint": "En tu zona horaria. Los contactos quedan fijados ahora; quien se dé de baja antes no lo recibirá.",
         "schedule": "Programar difusión",
-        "optedOut": "{count, plural, =1 {1 contacto se dio de baja y no lo recibirá} other {{count, number} contactos se dieron de baja y no lo recibirán}}",
+        "optedOut": "{count, plural, =1 {1 contacto se dio de baja o está bloqueado y no lo recibirá} other {{count, number} contactos se dieron de baja o están bloqueados y no lo recibirán}}",
         "confirmDescLater": "Esta difusión se enviará a <b>{count, number}</b> {count, plural, =1 {contacto} other {contactos}} con la plantilla <b>{template}</b> el <b>{when}</b>. Puedes cambiarla o cancelarla antes.",
         "audienceContacts": "Contactos elegidos",
         "checked": "He revisado el mensaje y las personas",
