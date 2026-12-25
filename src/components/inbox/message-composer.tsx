@@ -39,7 +39,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
+import { getDraft, saveDraft } from "@/lib/inbox/drafts";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
@@ -155,7 +157,10 @@ export function MessageComposer({
   const t = useTranslations("Inbox.composer");
   const tGate = useTranslations("GatedButton");
 
-  const [text, setText] = useState("");
+  // The thread gives each chat its own composer (key), so this runs per chat.
+  const { user } = useAuth();
+  const [text, setText] = useState(() => getDraft(user?.id, conversationId));
+  useEffect(() => saveDraft(user?.id, conversationId, text), [user?.id, conversationId, text]);
   const [sending, setSending] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -245,6 +250,8 @@ export function MessageComposer({
     // Max 4 lines (~96px)
     el.style.height = `${Math.min(el.scrollHeight, 96)}px`;
   }, []);
+  // A saved text can have several lines.
+  useEffect(adjustHeight, [adjustHeight]);
 
   const handleSend = useCallback(async () => {
     const trimmed = text.trim();
