@@ -15,6 +15,8 @@ export interface ProviderArgs {
   timeoutMs: number
   /** Cap on the generated length. */
   maxTokens: number
+  /** Let the model think before it writes, where that is off by default. */
+  think?: boolean
   /** Custom OpenAI-compatible base URL; omitted for native providers. */
   baseUrl?: string | null
 }

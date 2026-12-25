@@ -3543,6 +3543,7 @@
       "emptyDesc": "Ele usa sua base de conhecimento e suas instruções, como em uma conversa real.",
       "goToSetup": "Ainda não configurou? Vá para Configuração",
       "handoff": "Aqui a conversa passa para sua equipe",
+      "silent": "O agente não envia nada aqui: esta mensagem não precisa de resposta",
       "thinking": "Pensando…",
       "placeholder": "Digite como um cliente",
       "notConfigured": "Nenhum agente configurado ainda — conclua a Configuração primeiro.",

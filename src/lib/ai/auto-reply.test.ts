@@ -155,6 +155,8 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  // The wait for more messages is over at once.
+  vi.stubGlobal('setTimeout', (done: () => void) => queueMicrotask(done))
   h.state.conv = {
     assigned_agent_id: null,
     ai_autoreply_disabled: false,
@@ -603,5 +605,50 @@ describe('dispatchInboundToAiReply — greeting', () => {
     expect(prompt().indexOf('This chat is already running')).toBeGreaterThan(
       prompt().indexOf('HIGHEST PRIORITY'),
     )
+  })
+})
+
+describe('dispatchInboundToAiReply — reading the chat right', () => {
+  it('leaves the answer to the newest of several quick messages', async () => {
+    h.state.latestInbound = [{ message_id: 'wamid.inbound-2' }]
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('ends the chat on the customer, also when our reply was stored after them', async () => {
+    h.buildConversationContext.mockResolvedValue([
+      { role: 'user', content: 'How do I earn?' },
+      { role: 'user', content: 'Who will give me money?' },
+      { role: 'assistant', content: 'You earn per referral.' },
+    ])
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.generateReply.mock.calls[0][0].messages).toEqual([
+      { role: 'user', content: 'How do I earn?' },
+      { role: 'assistant', content: 'You earn per referral.' },
+      { role: 'user', content: 'Who will give me money?' },
+    ])
+  })
+
+  it('sends nothing, and hands nothing over, when no answer is needed', async () => {
+    h.generateReply.mockResolvedValue({ text: '', handoff: false, silent: true, unanswered: [] })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).not.toHaveBeenCalled()
+    expect(h.state.updatePayload).toBeNull()
+    expect(h.markLeadStage).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers silence only in a running chat', async () => {
+    // The limit per account and minute counts across this file.
+    const other = { ...ARGS, accountId: 'acct-2' }
+    await dispatchInboundToAiReply(other)
+    h.buildConversationContext.mockResolvedValue([
+      { role: 'assistant', content: 'Hello!' },
+      { role: 'user', content: 'ok' },
+    ])
+    await dispatchInboundToAiReply(other)
+    const [first, running] = h.generateReply.mock.calls.map((c) => c[0].systemPrompt)
+    expect(first).not.toContain('[[NO_REPLY]]')
+    expect(running).toContain('[[NO_REPLY]]')
   })
 })

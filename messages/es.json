@@ -3543,6 +3543,7 @@
       "emptyDesc": "Usa tu base de conocimiento y tus instrucciones, igual que en un chat real.",
       "goToSetup": "¿Aún no está configurado? Ve a Configuración",
       "handoff": "Aquí el chat pasa a tu equipo",
+      "silent": "El agente no envía nada aquí: este mensaje no necesita respuesta",
       "thinking": "Pensando…",
       "placeholder": "Escribe como un cliente",
       "notConfigured": "Aún no hay un agente configurado; completa primero la Configuración.",

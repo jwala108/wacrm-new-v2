@@ -57,6 +57,17 @@ export function alreadyAskedToWrite(messages: ChatMessage[]): boolean {
 }
 
 /**
+ * The transcript with the customer's newest message at the end. A reply
+ * that was on its way when they wrote is stored after their message, and
+ * some providers refuse a chat that ends with the business.
+ */
+export function newestCustomerLast(messages: ChatMessage[]): ChatMessage[] {
+  const at = messages.findLastIndex((m) => m.role === 'user')
+  if (at < 0 || at === messages.length - 1) return messages
+  return [...messages.slice(0, at), ...messages.slice(at + 1), messages[at]]
+}
+
+/**
  * Fetch the last N messages of a conversation and map them to the
  * provider-neutral chat shape. Customer messages become `user`; agent
  * and bot messages become `assistant`. Button taps and templates count

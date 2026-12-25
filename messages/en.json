@@ -3543,6 +3543,7 @@
       "emptyDesc": "It uses your knowledge base and instructions, exactly like a real chat.",
       "goToSetup": "Not set up yet? Go to Setup",
       "handoff": "The chat goes to your team here",
+      "silent": "The agent sends nothing here: this message needs no answer",
       "thinking": "Thinking…",
       "placeholder": "Type as a customer",
       "notConfigured": "No agent configured yet — finish Setup first.",

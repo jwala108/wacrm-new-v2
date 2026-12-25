@@ -7,7 +7,7 @@ import {
   type ProviderResult,
   type UnansweredQuestion,
 } from './types'
-import { HANDOFF_SENTINEL, MAX_OUTPUT_TOKENS, aiRequestTimeoutMs } from './defaults'
+import { HANDOFF_SENTINEL, SILENT_SENTINEL, MAX_OUTPUT_TOKENS, aiRequestTimeoutMs } from './defaults'
 import { generateOpenAi } from './providers/openai'
 import { generateOpenAiCompatible } from './providers/openai-compatible'
 import { generateAnthropic } from './providers/anthropic'
@@ -22,6 +22,8 @@ export interface GenerateArgs {
   timeoutMs?: number
   /** Overrides the default output cap. */
   maxTokens?: number
+  /** Let the model think first: for replies a customer reads. */
+  think?: boolean
 }
 
 /** One raw call to the account's configured provider. */
@@ -35,6 +37,7 @@ export async function callProvider(args: GenerateArgs): Promise<ProviderResult> 
     timeoutMs: args.timeoutMs ?? aiRequestTimeoutMs(),
     maxTokens: args.maxTokens ?? MAX_OUTPUT_TOKENS,
     baseUrl: config.baseUrl,
+    think: args.think,
   }
 
   switch (config.provider) {
@@ -58,7 +61,7 @@ export async function callProvider(args: GenerateArgs): Promise<ProviderResult> 
  * provider/network failure.
  */
 export async function generateReply(args: GenerateArgs): Promise<GenerateResult> {
-  const result = await callProvider(args)
+  const result = await callProvider({ think: true, ...args })
   return parseGeneration(result.text, result.usage)
 }
 
@@ -132,6 +135,18 @@ const REPEAT_NOTE =
   'Write a different reply that answers the newest customer message and moves the chat on. ' +
   'If the customer asked for that information again, give it again, but only the part they need and in new words.'
 
+const HERE_IS_A_LINK =
+  /(here(?:['’]s| is| are)|\by(?:e|eh|ah) (?:rah[aie]|lo|lijiye)|(?:यह|ये|यहाँ) (?:रह[ाीे]|है))[^.?!।\n]{0,60}(link|लिंक)/iu
+
+/** True when `text` hands over a link that is not in it. */
+export function missesItsLink(text: string): boolean {
+  return HERE_IS_A_LINK.test(text) && !/https?:\/\/|www\./i.test(text)
+}
+
+const LINK_NOTE =
+  'Your draft for this reply said that it contains a link, but no link was in it, so it was not sent. ' +
+  'Write the reply again with the full web address from the knowledge base in it. If there is no such address, do not say that you are sending a link.'
+
 function addUsage(a: AiUsage | null, b: AiUsage | null): AiUsage | null {
   if (!a || !b) return a ?? b
   return {
@@ -143,7 +158,7 @@ function addUsage(a: AiUsage | null, b: AiUsage | null): AiUsage | null {
 
 /**
  * `generateReplyWithRetry` for a customer chat: a reply that repeats an
- * earlier business message is written once more. If that is not possible
+ * earlier business message or forgets its link is written once more. If that is not possible
  * in time, the first reply is used, because an answer beats none.
  */
 export async function generateFreshReply(
@@ -152,19 +167,24 @@ export async function generateFreshReply(
 ): Promise<GenerateResult> {
   const deadline = Date.now() + budgetMs
   const first = await generateReplyWithRetry(args, budgetMs)
-  if (first.handoff || !repeatsEarlierReply(first.text, args.messages)) return first
+  const note = missesItsLink(first.text)
+    ? LINK_NOTE
+    : repeatsEarlierReply(first.text, args.messages)
+      ? REPEAT_NOTE
+      : null
+  if (first.handoff || !note) return first
   const left = deadline - Date.now()
   if (left < MIN_ATTEMPT_MS) return first
   try {
     const second = await generateReply({
       ...args,
-      systemPrompt: `${args.systemPrompt}\n\n${REPEAT_NOTE}`,
+      systemPrompt: `${args.systemPrompt}\n\n${note}`,
       timeoutMs: Math.min(args.timeoutMs ?? aiRequestTimeoutMs(), left),
     })
-    const best = second.handoff || second.text ? second : first
+    const best = second.handoff || second.silent || second.text ? second : first
     return { ...best, usage: addUsage(first.usage, second.usage) }
   } catch (err) {
-    console.warn('[ai] could not rewrite a repeated reply:', err)
+    console.warn('[ai] could not rewrite a reply:', err)
     return first
   }
 }
@@ -194,6 +214,12 @@ export function parseGeneration(
     return ''
   })
   const handoff = withoutQuestions.includes(HANDOFF_SENTINEL)
-  const text = withoutQuestions.split(HANDOFF_SENTINEL).join('').trim()
-  return { text, handoff, unanswered, usage }
+  const text = withoutQuestions
+    .split(HANDOFF_SENTINEL)
+    .join('')
+    .split(SILENT_SENTINEL)
+    .join('')
+    .trim()
+  const silent = !handoff && !text && withoutQuestions.includes(SILENT_SENTINEL)
+  return { text, handoff, silent, unanswered, usage }
 }
