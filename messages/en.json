@@ -304,7 +304,8 @@
           "broadcasts": "Most messages of your last broadcast did not go out.",
           "adReport": "Meta does not tell the CRM what your ads cost.",
           "templates": "Meta stopped your templates, so you cannot write to people first.",
-          "score": "New messages were not scored for over an hour."
+          "score": "New messages were not scored for over an hour.",
+          "pages": "Leads, messages or comments of your Facebook Page may not come into the CRM."
         },
         "late": {
           "title": "{count, plural, =1 {1 person has waited over 1 hour for a reply} other {# people have waited over 1 hour for a reply}}",
@@ -1117,7 +1118,10 @@
       "toastCustomFieldsFailed": "Failed to save custom fields",
       "toastTemplateSent": "Template \"{name}\" sent",
       "toastTemplateFailed": "Failed to send template: {reason}",
-      "networkError": "network error"
+      "networkError": "network error",
+      "toastPhoneTwice": "The same number is there twice",
+      "toastPhoneTaken": "This number belongs to {name} already",
+      "toastPhoneTakenHidden": "This number belongs to another contact already. It may be in the Trash."
     },
     "importModal": {
       "title": "Import Contacts",
@@ -1332,6 +1336,21 @@
       "amount": "Amount in {currency}",
       "payLater": "Later",
       "paySave": "Save"
+    },
+    "phones": {
+      "title": "Phone numbers",
+      "number": "Phone number {number}",
+      "kind": "Kind of number {number}",
+      "noLabel": "No label",
+      "labels": {
+        "whatsapp": "WhatsApp",
+        "alternate": "Alternate",
+        "home": "Home"
+      },
+      "remove": "Remove number {number}",
+      "main": "Messages go here",
+      "makeMain": "Send messages here",
+      "add": "Add number"
     }
   },
   "Pipelines": {
@@ -2621,9 +2640,7 @@
       },
       "tabs": {
         "leads": "Form leads",
-        "messages": "Messages",
-        "comments": "Comments",
-        "history": "History"
+        "comments": "Comments"
       },
       "another": {
         "title": "Another Page",
@@ -2701,8 +2718,6 @@
         "quiet": "Also when an ad runs but no lead comes for",
         "quietHours": "{hours, plural, =0 {Do not check this} other {# hours}}",
         "old": "Old leads",
-        "oldText": "Meta keeps leads for 90 days.",
-        "bringOld": "Bring old leads",
         "forms": "Your forms",
         "search": "Search forms",
         "loading": "Loading forms",
@@ -2833,7 +2848,15 @@
           "add": "Add field",
           "cancel": "Cancel",
           "failed": "Couldn't add the field"
-        }
+        },
+        "back": "Your forms",
+        "copyText": "Takes over the settings below.",
+        "notSaved": "Not saved yet",
+        "cancel": "Cancel",
+        "whenItComes": "When a lead comes in",
+        "whatTheySaid": "What they answered",
+        "testText": "See each step work",
+        "done": "Done"
       },
       "old": {
         "title": "Bring old leads",
@@ -2889,7 +2912,10 @@
         "stopText": "No more marketing messages to them, on any channel. You can still answer. START switches it on again.",
         "stopWords": "Words that stop",
         "stopWordsHint": "Only when the whole message is one of these. Put a comma between them.",
-        "stopReply": "Answer they get"
+        "stopReply": "Answer they get",
+        "offTitle": "Messages are off",
+        "offText": "This starts to work when Instagram or Messenger messages come into the Inbox.",
+        "offOpen": "Switch on"
       },
       "comments": {
         "problem": "Comments can't come in yet",
@@ -2904,7 +2930,10 @@
         "allPosts": "All posts",
         "postNoText": "Post without text",
         "counts": "{answered} answered, {numbers} gave their number",
-        "saveFailed": "Couldn't save"
+        "saveFailed": "Couldn't save",
+        "offTitle": "Comments are off",
+        "offText": "The answers wait until comments come into the Inbox.",
+        "offOpen": "Switch on"
       },
       "rule": {
         "title": "Automatic answer",
@@ -3042,6 +3071,78 @@
           "campaign": "Campaign",
           "platform": "Facebook or Instagram"
         }
+      },
+      "choosePage": "Page",
+      "box": {
+        "forms": "Your forms",
+        "status": "Message status",
+        "history": "Lead history",
+        "safe": "Never miss a lead",
+        "messages": "Messages in the Inbox",
+        "who": "Who answers",
+        "first": "First reply",
+        "stop": "When they ask to stop",
+        "comments": "Comments in the Inbox",
+        "answers": "Automatic answers"
+      },
+      "boxText": {
+        "forms": "A lead comes into Contacts the moment the form is filled.",
+        "status": "Did every lead get at least one message?",
+        "history": "Every form lead and what happened to it.",
+        "safe": "Looks for leads that Meta forgot, and tells you when leads stop.",
+        "messages": "They show up next to WhatsApp.",
+        "who": "For new Instagram and Messenger chats.",
+        "first": "For Instagram and Messenger.",
+        "stop": "For Instagram and Messenger.",
+        "comments": "Under your posts and ads.",
+        "answers": "When a comment has a word you choose."
+      },
+      "home": {
+        "loading": "Loading",
+        "leads": "Leads from your Meta ad forms",
+        "chatsTitle": "Chats",
+        "chats": "Instagram and Messenger messages",
+        "comments": "Under your posts and ads",
+        "formsOff": "Off, no form lead comes in",
+        "forms": "{on} of {all} forms on",
+        "history": "{failed, plural, =0 {{today} came today} other {{today} came today, # could not come in}}",
+        "status": "{count, plural, =0 {Every lead got a message or a stage} one {# lead got no message yet} other {# leads got no message yet}}",
+        "old": "Bring leads of the last 90 days",
+        "alertOn": "alert on",
+        "alertOff": "alert off",
+        "aiFirst": "AI agent first",
+        "on": "On",
+        "answers": "{all, plural, =0 {None yet} other {{on} of # on}}"
+      },
+      "status": {
+        "loading": "Counting",
+        "loadFailed": "Couldn't count the messages. Open this page again.",
+        "saveFailed": "Couldn't save",
+        "numbers": {
+          "got": "got a message",
+          "on_way": "on the way",
+          "todo": "got nothing yet",
+          "handled": "dealt with, or wrote first"
+        },
+        "seeAll": "{count, plural, one {See the lead} other {See all # leads}}",
+        "outside": "{count, plural, one {# form lead could not come into Contacts} other {# form leads could not come into Contacts}}",
+        "outsideText": "The phone number was not complete. Correct it in Lead history and the lead comes in.",
+        "outsideOpen": "Open Lead history",
+        "forms": "Forms",
+        "others": "Other leads",
+        "line": "{leads, plural, one {# lead} other {# leads}}, {got} got a message",
+        "lineWay": "{count} on the way",
+        "lineHandled": "{count} dealt with",
+        "lineWrong": "{count, plural, one {# wrong number} other {# wrong numbers}}",
+        "notSent": "{count} not messaged",
+        "nobodyLeft": "Nobody left",
+        "retry": "Try a first message once more by itself",
+        "retryText": "After 15 minutes, only when it failed for a passing reason. If it fails again, the person with the lead gets an alert.",
+        "unmessaged_owner_days": "Remind the person who has the lead",
+        "unmessaged_owner_days_text": "Once a day in working hours, while the lead has no message and no stage.",
+        "unmessaged_admin_days": "Tell the owner and admins",
+        "unmessaged_admin_days_text": "Also for leads that nobody has.",
+        "days": "{days, plural, =0 {Never} one {After # day} other {After # days}}"
       }
     },
     "sections": {
@@ -3460,7 +3561,10 @@
     "leadsQuietTitle": "An ad runs but no lead comes",
     "leadFailedTitle": "A lead could not come in",
     "formNewTitle": "New form in Meta",
-    "formNewOffTitle": "New form in Meta, still off"
+    "formNewOffTitle": "New form in Meta, still off",
+    "unmessagedTitle": "Leads without a message",
+    "unmessagedBody": "{count, plural, one {# lead still got no message. Open the list.} other {# leads still got no message. Open the list.}}",
+    "messageFailedTitle": "The first message did not reach {contact}"
   },
   "Agents": {
     "title": "AI Agents",
@@ -4627,7 +4731,66 @@
     "reopen": "Open \"{title}\" again",
     "edit": "Change \"{title}\"",
     "delete": "Delete \"{title}\"",
-    "deleteConfirm": "Delete the task \"{title}\"?"
+    "deleteConfirm": "Delete the task \"{title}\"?",
+    "unmessagedTab": "Not messaged ({count})",
+    "unmessaged": {
+      "title": "Not messaged",
+      "text": "No message has reached these leads yet. A lead leaves this list when a message arrives or somebody sets a stage.",
+      "all": "All leads",
+      "mine": "My leads",
+      "done": "Done",
+      "search": "Name, phone or email",
+      "source": "Where the lead came from",
+      "allSources": "All forms and sources",
+      "reason": "Why there is no message",
+      "allReasons": "All reasons",
+      "why": {
+        "bad_number": "The phone number is not complete",
+        "no_whatsapp": "This number may not have WhatsApp",
+        "limit": "WhatsApp's limit for this person. Try again after 24 hours",
+        "failed": "The message failed",
+        "not_arrived": "Sent, but it has not arrived for a day",
+        "no_consent": "The permission box was not ticked",
+        "none": "No message was sent"
+      },
+      "loading": "Loading leads",
+      "loadFailed": "The leads could not be loaded",
+      "none": "All clear. Every lead got a message or a stage.",
+      "noneDone": "Nobody was taken off the list yet.",
+      "noMatch": "No lead fits this.",
+      "reasons": {
+        "wrong_number": "Wrong number",
+        "no_whatsapp": "No WhatsApp",
+        "not_interested": "Not interested",
+        "other": "Something else"
+      },
+      "putBack": "Put back",
+      "choose": "Choose {name}",
+      "chooseAll": "Choose all {count}",
+      "chosen": "{count} chosen",
+      "sendMany": "Send message",
+      "send": "Send message",
+      "fixNumber": "Fix number",
+      "otherNumber": "Change number",
+      "call": "Call {name}",
+      "setStage": "Set stage",
+      "stageOf": "Stage for {name}",
+      "stageMany": "Stage for all chosen",
+      "since": "came {when}",
+      "nobody": "With nobody",
+      "noName": "No name",
+      "more": "Show more",
+      "onWay": "{count, plural, one {A message is on its way to # more lead.} other {Messages are on their way to # more leads.}}",
+      "whyTitle": "Why {stage}?",
+      "whyText": "{count, plural, one {One tap, and the lead leaves the list.} other {One tap, and # leads leave the list.}}",
+      "confirmEvent": "This also sends \"{event}\" to the ad company. Go on?",
+      "confirmMany": "Set the stage \"{stage}\" for {count} leads? If this stage sends an ad event, it goes out for each of them.",
+      "stageFailed": "Not every change could be saved",
+      "marked": "{count, plural, one {The lead is at \"{stage}\" now} other {# leads are at \"{stage}\" now}}",
+      "sending": "Sending",
+      "sent": "Message sent to {name}",
+      "sendFailed": "The message could not be sent. {reason}"
+    }
   },
   "Drip": {
     "page": {

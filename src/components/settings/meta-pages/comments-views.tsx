@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { BUTTON_LIMIT, PRIVATE_LIMIT, REPLY_LIMIT, ruleProblem, type CommentRule, type RuleValues } from '@/lib/channels/comment-rules'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
-import { ask, Field, OpenRow, SectionHead, SettingRow, SideSheet, SwitchLine, SwitchRow, Two, type Page, type SavePage } from './parts'
+import { ask, Card, Field, OpenRow, SectionHead, SettingRow, SideSheet, SwitchLine, SwitchRow, Two, type Page, type SavePage } from './parts'
 import type { Lists } from './use-lists'
 
 const NEW_RULE: RuleValues = {
@@ -21,9 +21,30 @@ const NEW_RULE: RuleValues = {
   private_text: null, button_text: null, button_url: null, wait_minutes: 0, again: 'post', first_only: true, tag_id: null,
 }
 
-export function CommentsTab({ page, busy, lists, onSave, onConnection }: {
-  page: Page; busy: boolean; lists: Lists | null; onSave: SavePage; onConnection: () => void
-}) {
+function CommentsProblem({ page, onConnection }: { page: Page; onConnection: () => void }) {
+  const t = useTranslations('Settings.metaPages.comments')
+  if (!page.comments_problem) return null
+  return (
+    <Card>
+      <SettingRow title={t('problem')} text={t('problemText')} className="bg-amber-500/10">
+        <Button variant="outline" onClick={onConnection}>{t('seeMissing')}</Button>
+      </SettingRow>
+    </Card>
+  )
+}
+
+export function CommentsView({ page, busy, onSave, onConnection }: { page: Page; busy: boolean; onSave: SavePage; onConnection: () => void }) {
+  const t = useTranslations('Settings.metaPages.comments')
+  return (
+    <>
+      <CommentsProblem page={page} onConnection={onConnection} />
+      <Card><SwitchRow title={t('title')} text={t('text')} on={page.comments_on ?? false} busy={busy} onChange={(comments_on) => void onSave({ comments_on })} /></Card>
+    </>
+  )
+}
+
+/** The answers that go by themselves. They wait while comments are off. */
+export function AnswersView({ page, lists, onConnection, onSwitchOn }: { page: Page; lists: Lists | null; onConnection: () => void; onSwitchOn: () => void }) {
   const t = useTranslations('Settings.metaPages.comments')
   const [rules, setRules] = useState<CommentRule[] | null>(null)
   const [counts, setCounts] = useState<Record<string, { answered: number; numbers: number }>>({})
@@ -54,34 +75,28 @@ export function CommentsTab({ page, busy, lists, onSave, onConnection }: {
 
   return (
     <>
-      {page.comments_problem && (
-        <SettingRow title={t('problem')} text={t('problemText')} className="bg-amber-500/10">
-          <Button variant="outline" onClick={onConnection}>{t('seeMissing')}</Button>
-        </SettingRow>
-      )}
-      <SwitchRow title={t('title')} text={t('text')} on={page.comments_on ?? false} busy={busy} onChange={(comments_on) => void onSave({ comments_on })} />
-      {page.comments_on && (
-        <>
-          <SectionHead title={t('auto')}>
-            <Button variant="outline" disabled={!lists} onClick={() => setOpen('new')}><Plus />{t('add')}</Button>
-          </SectionHead>
-          <p className="px-5 pb-4 text-sm text-muted-foreground">{rules?.length ? t('autoText') : t('autoNone')}</p>
-          {rules?.map((rule) => (
-            <OpenRow
-              key={rule.id}
-              title={rule.words.join(', ')}
-              text={[
-                rule.posts.length ? rule.posts.map((post) => post.text || t('postNoText')).join(', ').slice(0, 80) : t('allPosts'),
-                t('counts', counts[rule.id] ?? { answered: 0, numbers: 0 }),
-              ].join(' · ')}
-              off={!rule.is_on}
-              onOpen={() => lists && setOpen(rule)}
-            >
-              <Switch checked={rule.is_on} onCheckedChange={(on) => void switchRule(rule, on)} aria-label={rule.words.join(', ')} />
-            </OpenRow>
-          ))}
-        </>
-      )}
+      <CommentsProblem page={page} onConnection={onConnection} />
+      {!page.comments_on && <Card><SettingRow title={t('offTitle')} text={t('offText')}><Button variant="outline" onClick={onSwitchOn}>{t('offOpen')}</Button></SettingRow></Card>}
+      <Card>
+        <SectionHead title={t('auto')}>
+          <Button variant="outline" disabled={!lists || !page.id} onClick={() => setOpen('new')}><Plus />{t('add')}</Button>
+        </SectionHead>
+        <p className="px-5 pb-4 text-sm text-muted-foreground">{rules?.length ? t('autoText') : t('autoNone')}</p>
+        {rules?.map((rule) => (
+          <OpenRow
+            key={rule.id}
+            title={rule.words.join(', ')}
+            text={[
+              rule.posts.length ? rule.posts.map((post) => post.text || t('postNoText')).join(', ').slice(0, 80) : t('allPosts'),
+              t('counts', counts[rule.id] ?? { answered: 0, numbers: 0 }),
+            ].join(' · ')}
+            off={!rule.is_on}
+            onOpen={() => lists && setOpen(rule)}
+          >
+            <Switch checked={rule.is_on} onCheckedChange={(on) => void switchRule(rule, on)} aria-label={rule.words.join(', ')} />
+          </OpenRow>
+        ))}
+      </Card>
       {open && lists && (
         <RuleSheet page={page} rule={open === 'new' ? null : open} lists={lists} onSaved={() => void load()} onClose={() => setOpen(null)} />
       )}

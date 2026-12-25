@@ -304,7 +304,8 @@
           "broadcasts": "La mayoría de los mensajes de tu última difusión no se enviaron.",
           "adReport": "Meta no le dice al CRM cuánto cuestan tus anuncios.",
           "templates": "Meta detuvo tus plantillas y no puedes escribir primero a la gente.",
-          "score": "Los mensajes nuevos llevan más de una hora sin puntuarse."
+          "score": "Los mensajes nuevos llevan más de una hora sin puntuarse.",
+          "pages": "Es posible que los leads, mensajes o comentarios de tu página de Facebook no lleguen al CRM."
         },
         "late": {
           "title": "{count, plural, =1 {1 persona espera respuesta hace más de 1 hora} other {# personas esperan respuesta hace más de 1 hora}}",
@@ -1117,7 +1118,10 @@
       "toastCustomFieldsFailed": "Error al guardar los campos personalizados",
       "toastTemplateSent": "Plantilla \"{name}\" enviada",
       "toastTemplateFailed": "Error al enviar la plantilla: {reason}",
-      "networkError": "error de red"
+      "networkError": "error de red",
+      "toastPhoneTwice": "El mismo número está dos veces",
+      "toastPhoneTaken": "Este número ya es de {name}",
+      "toastPhoneTakenHidden": "Este número ya es de otro contacto. Puede estar en la papelera."
     },
     "importModal": {
       "title": "Importar contactos",
@@ -1332,6 +1336,21 @@
       "amount": "Importe en {currency}",
       "payLater": "Más tarde",
       "paySave": "Guardar"
+    },
+    "phones": {
+      "title": "Números de teléfono",
+      "number": "Número de teléfono {number}",
+      "kind": "Tipo de número {number}",
+      "noLabel": "Sin etiqueta",
+      "labels": {
+        "whatsapp": "WhatsApp",
+        "alternate": "Alternativo",
+        "home": "Casa"
+      },
+      "remove": "Quitar el número {number}",
+      "main": "Los mensajes van aquí",
+      "makeMain": "Enviar los mensajes aquí",
+      "add": "Añadir número"
     }
   },
   "Pipelines": {
@@ -2621,9 +2640,7 @@
       },
       "tabs": {
         "leads": "Leads de formularios",
-        "messages": "Mensajes",
-        "comments": "Comentarios",
-        "history": "Historial"
+        "comments": "Comentarios"
       },
       "another": {
         "title": "Otra página",
@@ -2701,8 +2718,6 @@
         "quiet": "También si un anuncio está activo sin leads durante",
         "quietHours": "{hours, plural, =0 {No comprobar esto} other {# horas}}",
         "old": "Leads antiguos",
-        "oldText": "Meta guarda los leads 90 días.",
-        "bringOld": "Traer leads antiguos",
         "forms": "Tus formularios",
         "search": "Buscar formularios",
         "loading": "Cargando formularios",
@@ -2833,7 +2848,15 @@
           "add": "Añadir campo",
           "cancel": "Cancelar",
           "failed": "No se pudo añadir el campo"
-        }
+        },
+        "back": "Tus formularios",
+        "copyText": "Copia los ajustes de abajo.",
+        "notSaved": "Aún sin guardar",
+        "cancel": "Cancelar",
+        "whenItComes": "Cuando entra un lead",
+        "whatTheySaid": "Lo que respondieron",
+        "testText": "Mira cómo funciona cada paso",
+        "done": "Listo"
       },
       "old": {
         "title": "Traer leads antiguos",
@@ -2889,7 +2912,10 @@
         "stopText": "No más mensajes de marketing, en ningún canal. Aún puedes responder. START los activa de nuevo.",
         "stopWords": "Palabras que paran",
         "stopWordsHint": "Solo cuando el mensaje entero es una de ellas. Sepáralas con una coma.",
-        "stopReply": "Respuesta que reciben"
+        "stopReply": "Respuesta que reciben",
+        "offTitle": "Los mensajes están desactivados",
+        "offText": "Funciona cuando los mensajes de Instagram o Messenger entran en la bandeja.",
+        "offOpen": "Activar"
       },
       "comments": {
         "problem": "Los comentarios aún no pueden entrar",
@@ -2904,7 +2930,10 @@
         "allPosts": "Todas las publicaciones",
         "postNoText": "Publicación sin texto",
         "counts": "{answered} respondidos, {numbers} dieron su número",
-        "saveFailed": "No se pudo guardar"
+        "saveFailed": "No se pudo guardar",
+        "offTitle": "Los comentarios están desactivados",
+        "offText": "Las respuestas esperan hasta que los comentarios entren en la bandeja.",
+        "offOpen": "Activar"
       },
       "rule": {
         "title": "Respuesta automática",
@@ -3042,6 +3071,78 @@
           "campaign": "Campaña",
           "platform": "Facebook o Instagram"
         }
+      },
+      "choosePage": "Página",
+      "box": {
+        "forms": "Tus formularios",
+        "status": "Estado de los mensajes",
+        "history": "Historial de leads",
+        "safe": "No perder ningún lead",
+        "messages": "Mensajes en la bandeja",
+        "who": "Quién responde",
+        "first": "Primera respuesta",
+        "stop": "Cuando piden parar",
+        "comments": "Comentarios en la bandeja",
+        "answers": "Respuestas automáticas"
+      },
+      "boxText": {
+        "forms": "Un lead entra en Contactos en cuanto se rellena el formulario.",
+        "status": "¿Recibió cada lead al menos un mensaje?",
+        "history": "Cada lead de formulario y qué pasó con él.",
+        "safe": "Busca leads que Meta olvidó y avisa cuando dejan de llegar.",
+        "messages": "Aparecen junto a WhatsApp.",
+        "who": "Para chats nuevos de Instagram y Messenger.",
+        "first": "Para Instagram y Messenger.",
+        "stop": "Para Instagram y Messenger.",
+        "comments": "En tus publicaciones y anuncios.",
+        "answers": "Cuando un comentario tiene una palabra que eliges."
+      },
+      "home": {
+        "loading": "Cargando",
+        "leads": "Leads de tus formularios de anuncios de Meta",
+        "chatsTitle": "Chats",
+        "chats": "Mensajes de Instagram y Messenger",
+        "comments": "En tus publicaciones y anuncios",
+        "formsOff": "Desactivado, no entra ningún lead",
+        "forms": "{on} de {all} formularios activos",
+        "history": "{failed, plural, =0 {{today} llegaron hoy} one {{today} llegaron hoy, # no pudo entrar} many {{today} llegaron hoy, # no pudieron entrar} other {{today} llegaron hoy, # no pudieron entrar}}",
+        "status": "{count, plural, =0 {Cada lead tiene un mensaje o una etapa} one {# lead aún sin mensaje} many {# leads aún sin mensaje} other {# leads aún sin mensaje}}",
+        "old": "Traer leads de los últimos 90 días",
+        "alertOn": "aviso activado",
+        "alertOff": "aviso desactivado",
+        "aiFirst": "Primero el agente de IA",
+        "on": "Activado",
+        "answers": "{all, plural, =0 {Ninguna aún} one {{on} de # activa} many {{on} de # activas} other {{on} de # activas}}"
+      },
+      "status": {
+        "loading": "Contando",
+        "loadFailed": "No se pudieron contar los mensajes. Abre la página de nuevo.",
+        "saveFailed": "No se pudo guardar",
+        "numbers": {
+          "got": "recibieron un mensaje",
+          "on_way": "en camino",
+          "todo": "aún sin nada",
+          "handled": "atendidos, o escribieron primero"
+        },
+        "seeAll": "{count, plural, one {Ver el lead} many {Ver los # leads} other {Ver los # leads}}",
+        "outside": "{count, plural, one {# lead de formulario no pudo entrar en Contactos} many {# leads de formulario no pudieron entrar en Contactos} other {# leads de formulario no pudieron entrar en Contactos}}",
+        "outsideText": "El número de teléfono no estaba completo. Corrígelo en Historial de leads y el lead entra.",
+        "outsideOpen": "Abrir historial de leads",
+        "forms": "Formularios",
+        "others": "Otros leads",
+        "line": "{leads, plural, one {# lead} many {# leads} other {# leads}}, {got} con mensaje",
+        "lineWay": "{count} en camino",
+        "lineHandled": "{count} atendidos",
+        "lineWrong": "{count, plural, one {# número equivocado} many {# números equivocados} other {# números equivocados}}",
+        "notSent": "{count} sin mensaje",
+        "nobodyLeft": "No queda nadie",
+        "retry": "Repetir el primer mensaje una vez de forma automática",
+        "retryText": "A los 15 minutos, solo si falló por un motivo pasajero. Si falla otra vez, avisa a quien tiene el lead.",
+        "unmessaged_owner_days": "Recordar a quien tiene el lead",
+        "unmessaged_owner_days_text": "Una vez al día en horario laboral, mientras el lead no tenga mensaje ni etapa.",
+        "unmessaged_admin_days": "Avisar al propietario y a los administradores",
+        "unmessaged_admin_days_text": "También por los leads sin responsable.",
+        "days": "{days, plural, =0 {Nunca} one {Tras # día} many {Tras # días} other {Tras # días}}"
       }
     },
     "sections": {
@@ -3460,7 +3561,10 @@
     "leadsQuietTitle": "Un anuncio está activo pero no llegan leads",
     "leadFailedTitle": "Un lead no pudo entrar",
     "formNewTitle": "Nuevo formulario en Meta",
-    "formNewOffTitle": "Nuevo formulario en Meta, aún desactivado"
+    "formNewOffTitle": "Nuevo formulario en Meta, aún desactivado",
+    "unmessagedTitle": "Leads sin mensaje",
+    "unmessagedBody": "{count, plural, one {# lead sigue sin mensaje. Abre la lista.} many {# leads siguen sin mensaje. Abre la lista.} other {# leads siguen sin mensaje. Abre la lista.}}",
+    "messageFailedTitle": "El primer mensaje no llegó a {contact}"
   },
   "Agents": {
     "title": "Agentes de IA",
@@ -4627,7 +4731,66 @@
     "reopen": "Volver a abrir \"{title}\"",
     "edit": "Cambiar \"{title}\"",
     "delete": "Eliminar \"{title}\"",
-    "deleteConfirm": "¿Eliminar la tarea \"{title}\"?"
+    "deleteConfirm": "¿Eliminar la tarea \"{title}\"?",
+    "unmessagedTab": "Sin mensaje ({count})",
+    "unmessaged": {
+      "title": "Sin mensaje",
+      "text": "Ningún mensaje ha llegado aún a estos leads. Un lead sale de la lista cuando llega un mensaje o alguien marca una etapa.",
+      "all": "Todos los leads",
+      "mine": "Mis leads",
+      "done": "Hechos",
+      "search": "Nombre, teléfono o correo",
+      "source": "De dónde vino el lead",
+      "allSources": "Todos los formularios y orígenes",
+      "reason": "Por qué no hay mensaje",
+      "allReasons": "Todos los motivos",
+      "why": {
+        "bad_number": "El número de teléfono no está completo",
+        "no_whatsapp": "Puede que este número no tenga WhatsApp",
+        "limit": "Límite de WhatsApp para esta persona. Prueba de nuevo en 24 horas",
+        "failed": "El mensaje falló",
+        "not_arrived": "Enviado, pero no ha llegado en un día",
+        "no_consent": "No marcó la casilla de permiso",
+        "none": "No se envió ningún mensaje"
+      },
+      "loading": "Cargando leads",
+      "loadFailed": "No se pudieron cargar los leads",
+      "none": "Todo listo. Cada lead tiene un mensaje o una etapa.",
+      "noneDone": "Aún no se ha quitado a nadie de la lista.",
+      "noMatch": "Ningún lead coincide.",
+      "reasons": {
+        "wrong_number": "Número equivocado",
+        "no_whatsapp": "Sin WhatsApp",
+        "not_interested": "Sin interés",
+        "other": "Otra cosa"
+      },
+      "putBack": "Devolver a la lista",
+      "choose": "Elegir a {name}",
+      "chooseAll": "Elegir los {count}",
+      "chosen": "{count} elegidos",
+      "sendMany": "Enviar mensaje",
+      "send": "Enviar mensaje",
+      "fixNumber": "Corregir número",
+      "otherNumber": "Cambiar número",
+      "call": "Llamar a {name}",
+      "setStage": "Marcar etapa",
+      "stageOf": "Etapa de {name}",
+      "stageMany": "Etapa para todos los elegidos",
+      "since": "llegó {when}",
+      "nobody": "Sin responsable",
+      "noName": "Sin nombre",
+      "more": "Mostrar más",
+      "onWay": "{count, plural, one {Hay un mensaje en camino para # lead más.} many {Hay mensajes en camino para # leads más.} other {Hay mensajes en camino para # leads más.}}",
+      "whyTitle": "¿Por qué {stage}?",
+      "whyText": "{count, plural, one {Un toque y el lead sale de la lista.} many {Un toque y # leads salen de la lista.} other {Un toque y # leads salen de la lista.}}",
+      "confirmEvent": "Esto también envía \"{event}\" a la empresa de anuncios. ¿Continuar?",
+      "confirmMany": "¿Marcar la etapa \"{stage}\" en {count} leads? Si la etapa envía un evento de anuncio, sale uno por cada uno.",
+      "stageFailed": "No se pudieron guardar todos los cambios",
+      "marked": "{count, plural, one {El lead está ahora en \"{stage}\"} many {# leads están ahora en \"{stage}\"} other {# leads están ahora en \"{stage}\"}}",
+      "sending": "Enviando",
+      "sent": "Mensaje enviado a {name}",
+      "sendFailed": "No se pudo enviar el mensaje. {reason}"
+    }
   },
   "Drip": {
     "page": {

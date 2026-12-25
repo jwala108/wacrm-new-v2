@@ -39,6 +39,12 @@ export function notificationText(
     const off = notification.title === 'New form in Meta, still off';
     return { title: t(off ? 'formNewOffTitle' : PAGE_NEWS[notification.type]), body: notification.body };
   }
+  if (notification.type === 'leads_unmessaged') {
+    return { title: t('unmessagedTitle'), body: t('unmessagedBody', { count: Number(notification.body) || 1 }) };
+  }
+  if (notification.type === 'message_failed') {
+    return { title: t('messageFailedTitle', { contact: names.contact || t('unknownContact') }), body: notification.body };
+  }
   if (notification.whatsapp_alert) {
     return {
       title: t(notification.whatsapp_alert === 'back' ? 'whatsappBackTitle' : 'whatsappStoppedTitle'),

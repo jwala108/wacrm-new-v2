@@ -82,17 +82,20 @@ describe("dedupeByPhone", () => {
 });
 
 describe("findExistingContact", () => {
-  function stubDb(rows: Array<{ id: string; phone: string }>) {
+  function stubDb(rows: Array<{ id: string; phone: string }>, extra: { phone: string; contact: { id: string; phone: string } | null }[] = []) {
     const calls: { column: string; values: string[] }[] = [];
-    const builder = {
-      select: () => builder,
-      eq: () => builder,
-      in: (column: string, values: string[]) => {
-        calls.push({ column, values });
-        return Promise.resolve({ data: rows, error: null });
-      },
+    const from = (table: string) => {
+      const builder = {
+        select: () => builder,
+        eq: () => builder,
+        in: (column: string, values: string[]) => {
+          if (table === "contacts") calls.push({ column, values });
+          return Promise.resolve({ data: table === "contacts" ? rows : extra, error: null });
+        },
+      };
+      return builder;
     };
-    const db = { from: () => builder } as unknown as SupabaseClient;
+    const db = { from } as unknown as SupabaseClient;
     return { db, calls };
   }
 
@@ -128,6 +131,11 @@ describe("findExistingContact", () => {
   it("does not return a +1 contact for a +44 number with the same subscriber digits", async () => {
     const { db } = stubDb([{ id: "us", phone: "12125551234" }]);
     expect(await findExistingContact(db, "acct", "+442125551234")).toBeNull();
+  });
+
+  it("finds the contact by one of its extra numbers", async () => {
+    const { db } = stubDb([], [{ phone: "+91 98765 00002", contact: { id: "c1", phone: "919876500001" } }]);
+    expect((await findExistingContact(db, "acct", "919876500002"))?.id).toBe("c1");
   });
 
   it("returns null when no candidate matches", async () => {

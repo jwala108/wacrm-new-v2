@@ -52,6 +52,7 @@ export async function sendFormMessages(db: SupabaseClient, id?: string): Promise
   for (const due of data as { id: string; account_id: string; contact_id: string; message: DripMessage; answers: Answer[] }[]) {
     let problem: string | null = null
     let wamid: string | null = null
+    let code: number | null = null
     try {
       const sent = await firstMessage(
         db, { account_id: due.account_id, first_message: due.message }, due.contact_id,
@@ -59,11 +60,12 @@ export async function sendFormMessages(db: SupabaseClient, id?: string): Promise
       )
       wamid = sent?.wamid ?? null
       if (sent?.outcome !== 'sent') problem = sent?.error ?? 'not sent'
+      code = sent?.code ?? null
     } catch (err) {
       problem = reasonOf(err)
     }
     if (wamid) await db.from('messages').update({ auto: 'form' }).eq('message_id', wamid)
-    const { error: failed } = await db.rpc('settle_form_message', { p_id: due.id, p_wamid: wamid, p_error: problem })
+    const { error: failed } = await db.rpc('settle_form_message', { p_id: due.id, p_wamid: wamid, p_error: problem, p_code: code })
     if (failed) console.error('[form-leads] settling a message failed:', failed.message)
   }
 }

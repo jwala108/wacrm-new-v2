@@ -65,6 +65,8 @@ interface Sent {
   outcome: SendOutcome
   wamid: string | null
   error: string | null
+  /** Meta's number of the error. */
+  code?: number | null
 }
 
 /** Stored instead of a message; the page has the words for it. */
@@ -128,8 +130,8 @@ export async function sendDripMessage(db: SupabaseClient, due: DueMessage, follo
       console.error('[drip] sent, but not saved to the chat:', text)
       return { outcome: 'sent', wamid, error: null }
     }
-    const details = err instanceof MetaApiError ? err.details : null
-    return { outcome: outcomeOf(err), wamid, error: details ?? text }
+    const meta = err instanceof MetaApiError ? err : null
+    return { outcome: outcomeOf(err), wamid, error: meta?.details ?? text, code: meta?.code }
   }
 }
 

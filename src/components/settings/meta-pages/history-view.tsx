@@ -12,7 +12,7 @@ import { csvLine } from '@/lib/contacts/export-csv'
 import type { Answer } from '@/lib/meta-pages/lead'
 import type { MetaForm } from '@/lib/meta-pages/pages'
 import { createClient } from '@/lib/supabase/client'
-import { ask, Field, OpenRow, SideSheet, Steps, type Page, type StepLine } from './parts'
+import { ask, Card, Field, OpenRow, SideSheet, Steps, type Page, type StepLine } from './parts'
 import { questionLabel } from './use-lists'
 
 /** One line of form_lead_history() (migration 130): a lead, or one "Bring old leads". */
@@ -56,7 +56,7 @@ interface History { today: number; failed: number; wait: number | null; rows: En
 const KINDS = ['all', 'ok', 'failed', 'test', 'old'] as const
 const PAGE_SIZE = 50
 
-export function HistoryTab({ page, forms, onChanged }: { page: Page; forms: MetaForm[]; onChanged: () => void }) {
+export function HistoryView({ page, forms, onChanged }: { page: Page; forms: MetaForm[]; onChanged: () => void }) {
   const t = useTranslations('Settings.metaPages.history')
   const format = useFormatter()
   const [kind, setKind] = useState<(typeof KINDS)[number]>('all')
@@ -123,7 +123,7 @@ export function HistoryTab({ page, forms, onChanged }: { page: Page; forms: Meta
   }
   if (!history) return <Loader2 className="mx-auto my-12 size-6 animate-spin text-muted-foreground" aria-label={t('loading')} />
   return (
-    <>
+    <Card>
       <dl className="grid grid-cols-3 gap-3 p-5">
         {([['today', history.today], ['failed', history.failed], ['wait', history.wait === null ? '–' : waitText(t, history.wait)]] as const).map(([key, value]) => (
           <div key={key} className="flex flex-col-reverse justify-end">
@@ -136,7 +136,7 @@ export function HistoryTab({ page, forms, onChanged }: { page: Page; forms: Meta
         <div role="group" aria-label={t('show')} className="flex flex-wrap gap-2">
           {KINDS.map((k) => <Chip key={k} pressed={kind === k} onClick={() => setKind(k)}>{t(`kinds.${k}`)}</Chip>)}
         </div>
-        <Input className="w-44 flex-1 sm:flex-none" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} aria-label={t('search')} />
+        <Input className="w-full basis-full sm:w-44 sm:basis-auto" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} aria-label={t('search')} />
         <Pick aria-label={t('form')} className="w-44 flex-1 sm:flex-none" value={formId} onChange={(e) => setFormId(e.target.value)}>
           <option value="">{t('allForms')}</option>
           {forms.map((form) => <option key={form.id} value={form.form_id}>{form.name}</option>)}
@@ -161,7 +161,7 @@ export function HistoryTab({ page, forms, onChanged }: { page: Page; forms: Meta
         </div>
       )}
       {open && <EntrySheet page={page} entry={open} when={when} onFixed={() => { setOpen(null); void load(); onChanged() }} onClose={() => setOpen(null)} />}
-    </>
+    </Card>
   )
 }
 

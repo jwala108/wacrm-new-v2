@@ -73,6 +73,8 @@ const tablesWithoutDomainData = new Set([
   // setting; an ad click belongs to a contact, a link click to that setting.
   "ad_events",
   "ad_clicks",
+  // 134: an extra number belongs to a contact, already guarded.
+  "contact_phones",
   "google_ads_config",
   "link_clicks",
   // 130 to 132: settings of a connected page, its imports and answers, and

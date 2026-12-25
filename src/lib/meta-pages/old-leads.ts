@@ -41,6 +41,9 @@ export async function countOldLeads(desk: Desk, read: { form: MetaForm; leads: M
     const { data, error } = await db.from('contacts').select('phone_normalized').eq('account_id', page.account_id).in('phone_normalized', part)
     if (error) throw new Error(error.message)
     data.forEach((contact) => phones.add(contact.phone_normalized))
+    const extra = await db.from('contact_phones').select('phone_normalized').eq('account_id', page.account_id).in('phone_normalized', part)
+    if (extra.error) throw new Error(extra.error.message)
+    extra.data.forEach((row) => phones.add(row.phone_normalized))
   }
   const emails = new Set<string>()
   for (const part of parts([...new Set(all.flatMap(({ who }) => (!who.phone && who.email ? [who.email] : [])))], 100)) {

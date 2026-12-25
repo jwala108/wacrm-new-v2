@@ -61,9 +61,7 @@ function SettingsPageInner() {
   }, [section, router]);
 
   const go = (next: SettingsSection) => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('tab', next);
-    router.replace(`/settings?${params.toString()}`, { scroll: false });
+    router.replace(`/settings?tab=${next}`, { scroll: false });
   };
 
   // Cheap, fetch-free rail hints. The Overview landing carries the

@@ -4,7 +4,7 @@ import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption'
 import { markRegisteredFromInbound } from '@/lib/whatsapp/registration-from-inbound'
 import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api'
 import { mirrorInboundMedia } from '@/lib/whatsapp/mirror-inbound-media'
-import { normalizePhone } from '@/lib/whatsapp/phone-utils'
+import { normalizePhone, phonesMatch, phoneVariants } from '@/lib/whatsapp/phone-utils'
 import {
   hasUsableIdentity,
   identityDisplayName,
@@ -1539,6 +1539,16 @@ async function findOrCreateContact(
   }
 
   if (existingContact) {
+    // Wrote from an extra number: answers go there from now on.
+    if (identity.phone && existingContact.phone && !phonesMatch(existingContact.phone, identity.phone)) {
+      const { error } = await supabaseAdmin().rpc('use_contact_phone', {
+        p_contact_id: existingContact.id,
+        p_phones: phoneVariants(identity.phone),
+      })
+      if (error) console.error('[webhook] changing the main number failed:', error.message)
+      const { data: now } = await supabaseAdmin().from('contacts').select('*').eq('id', existingContact.id).maybeSingle()
+      existingContact = (now as ContactRow | null) ?? existingContact
+    }
     const patch = contactIdentityPatch(existingContact, identity)
     if (patch) {
       const { data: updated, error: updateError } = await supabaseAdmin()

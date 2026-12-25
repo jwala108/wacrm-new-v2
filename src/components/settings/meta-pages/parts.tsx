@@ -2,9 +2,10 @@
 
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { CircleAlert, Check, ChevronRight, Clock } from 'lucide-react'
+import { CircleAlert, Check, ChevronLeft, ChevronRight, Clock, type LucideIcon } from 'lucide-react'
 
 import { Chip, Pick } from '@/components/drip/parts'
+import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { canTakeLeads, memberName, useMembers } from '@/hooks/use-members'
@@ -206,3 +207,54 @@ export function GiveToPick({ label, value, disabled, onChange }: {
 
 /** Chosen in turns, but nobody yet. */
 export const giveToReady = (to: GiveTo) => to.kind !== 'turns' || to.people.length > 0
+
+/** A group of boxes on the first page of these settings. */
+export function Boxes({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="space-y-3">
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        {text && <p className="text-sm text-muted-foreground">{text}</p>}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    </section>
+  )
+}
+
+/** One thing to set: what it is, and how it stands now. Opens its own page. */
+export function OpenBox({ icon: Icon, title, text, tone, wide, disabled, onOpen }: {
+  icon: LucideIcon; title: string; text: ReactNode; tone?: DotTone; wide?: boolean; disabled?: boolean; onOpen: () => void
+}) {
+  return (
+    <button type="button" disabled={disabled} onClick={onOpen}
+      className={cn('flex min-h-20 min-w-0 items-center gap-3.5 rounded-xl border border-border bg-card p-4 text-left transition-colors outline-none hover:border-primary/50 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60', wide && 'sm:col-span-2')}>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon aria-hidden className="size-5" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{title}</span>
+        <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+          {tone && <span aria-hidden className={cn('size-2 shrink-0 rounded-full', DOT[tone])} />}
+          <span className="line-clamp-2 min-w-0 break-words">{text}</span>
+        </span>
+      </span>
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+    </button>
+  )
+}
+
+/** What a box opens: its own page with the way back on top. */
+export function SubPage({ title, text, back, onBack, children }: { title: string; text?: string; back: string; onBack: () => void; children: ReactNode }) {
+  return (
+    <section className="animate-in space-y-5 duration-200 fade-in-50">
+      <div className="space-y-2">
+        <Button variant="ghost" className="-ml-2.5 text-muted-foreground" onClick={onBack}><ChevronLeft />{back}</Button>
+        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+        {text && <p className="max-w-[62ch] text-sm text-muted-foreground">{text}</p>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+export function Card({ children }: { children: ReactNode }) {
+  return <div className="overflow-hidden rounded-xl border border-border bg-card [&>*:first-child]:border-t-0">{children}</div>
+}

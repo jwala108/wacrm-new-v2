@@ -304,7 +304,8 @@
           "broadcasts": "최근 단체 발송의 메시지 대부분이 전송되지 않았습니다.",
           "adReport": "Meta가 광고 비용을 CRM에 알려주지 않습니다.",
           "templates": "Meta가 템플릿을 중지해 먼저 메시지를 보낼 수 없습니다.",
-          "score": "새 메시지의 점수가 한 시간 넘게 계산되지 않았습니다."
+          "score": "새 메시지의 점수가 한 시간 넘게 계산되지 않았습니다.",
+          "pages": "Facebook 페이지의 리드, 메시지 또는 댓글이 CRM에 들어오지 않을 수 있습니다."
         },
         "late": {
           "title": "{count, plural, other {#명이 1시간 넘게 답변을 기다리고 있습니다}}",
@@ -1117,7 +1118,10 @@
       "toastCustomFieldsFailed": "커스텀 필드를 저장하지 못했습니다",
       "toastTemplateSent": "\"{name}\" 템플릿을 보냈습니다",
       "toastTemplateFailed": "템플릿을 보내지 못했습니다: {reason}",
-      "networkError": "네트워크 오류"
+      "networkError": "네트워크 오류",
+      "toastPhoneTwice": "같은 번호가 두 번 있습니다",
+      "toastPhoneTaken": "이미 {name} 님의 번호입니다",
+      "toastPhoneTakenHidden": "이미 다른 연락처의 번호입니다. 휴지통에 있을 수 있습니다."
     },
     "importModal": {
       "title": "연락처 가져오기",
@@ -1332,6 +1336,21 @@
       "amount": "금액({currency})",
       "payLater": "나중에",
       "paySave": "저장"
+    },
+    "phones": {
+      "title": "전화번호",
+      "number": "전화번호 {number}",
+      "kind": "전화번호 {number} 종류",
+      "noLabel": "라벨 없음",
+      "labels": {
+        "whatsapp": "WhatsApp",
+        "alternate": "보조",
+        "home": "집"
+      },
+      "remove": "전화번호 {number} 삭제",
+      "main": "메시지를 이 번호로 보냅니다",
+      "makeMain": "이 번호로 메시지 보내기",
+      "add": "번호 추가"
     }
   },
   "Pipelines": {
@@ -2621,9 +2640,7 @@
       },
       "tabs": {
         "leads": "폼 리드",
-        "messages": "메시지",
-        "comments": "댓글",
-        "history": "기록"
+        "comments": "댓글"
       },
       "another": {
         "title": "다른 페이지",
@@ -2701,8 +2718,6 @@
         "quiet": "광고가 실행 중인데 리드가 없는 시간",
         "quietHours": "{hours, plural, =0 {확인하지 않음} other {#시간}}",
         "old": "이전 리드",
-        "oldText": "Meta는 리드를 90일 동안 보관합니다.",
-        "bringOld": "이전 리드 가져오기",
         "forms": "내 폼",
         "search": "폼 검색",
         "loading": "폼을 불러오는 중",
@@ -2833,7 +2848,15 @@
           "add": "필드 추가",
           "cancel": "취소",
           "failed": "필드를 추가하지 못했습니다"
-        }
+        },
+        "back": "내 폼",
+        "copyText": "아래 설정을 그대로 가져옵니다.",
+        "notSaved": "아직 저장하지 않았습니다",
+        "cancel": "취소",
+        "whenItComes": "리드가 들어오면",
+        "whatTheySaid": "응답한 내용",
+        "testText": "각 단계가 작동하는지 확인하세요",
+        "done": "완료"
       },
       "old": {
         "title": "이전 리드 가져오기",
@@ -2889,7 +2912,10 @@
         "stopText": "모든 채널에서 마케팅 메시지를 보내지 않습니다. 답장은 할 수 있습니다. START를 보내면 다시 켜집니다.",
         "stopWords": "중단 단어",
         "stopWordsHint": "메시지 전체가 이 중 하나일 때만 적용됩니다. 쉼표로 구분하세요.",
-        "stopReply": "받게 될 답장"
+        "stopReply": "받게 될 답장",
+        "offTitle": "메시지가 꺼져 있습니다",
+        "offText": "Instagram 또는 Messenger 메시지가 받은편지함에 들어오면 작동합니다.",
+        "offOpen": "켜기"
       },
       "comments": {
         "problem": "아직 댓글이 들어올 수 없습니다",
@@ -2904,7 +2930,10 @@
         "allPosts": "모든 게시물",
         "postNoText": "텍스트 없는 게시물",
         "counts": "{answered}개 답변, {numbers}명이 번호를 남김",
-        "saveFailed": "저장하지 못했습니다"
+        "saveFailed": "저장하지 못했습니다",
+        "offTitle": "댓글이 꺼져 있습니다",
+        "offText": "댓글이 받은편지함에 들어올 때까지 자동 답변은 대기합니다.",
+        "offOpen": "켜기"
       },
       "rule": {
         "title": "자동 답변",
@@ -3042,6 +3071,78 @@
           "campaign": "캠페인",
           "platform": "Facebook 또는 Instagram"
         }
+      },
+      "choosePage": "페이지",
+      "box": {
+        "forms": "내 폼",
+        "status": "메시지 상태",
+        "history": "리드 기록",
+        "safe": "리드 놓치지 않기",
+        "messages": "받은편지함의 메시지",
+        "who": "누가 답하나요",
+        "first": "첫 답장",
+        "stop": "중단을 요청할 때",
+        "comments": "받은편지함의 댓글",
+        "answers": "자동 답변"
+      },
+      "boxText": {
+        "forms": "폼을 작성하는 즉시 리드가 연락처에 들어옵니다.",
+        "status": "모든 리드가 메시지를 하나 이상 받았나요?",
+        "history": "모든 폼 리드와 처리 과정입니다.",
+        "safe": "Meta가 놓친 리드를 찾고, 리드가 끊기면 알려 줍니다.",
+        "messages": "WhatsApp 옆에 표시됩니다.",
+        "who": "새 Instagram 및 Messenger 채팅용입니다.",
+        "first": "Instagram과 Messenger용입니다.",
+        "stop": "Instagram과 Messenger용입니다.",
+        "comments": "게시물과 광고에 달린 댓글입니다.",
+        "answers": "댓글에 선택한 단어가 있을 때 작동합니다."
+      },
+      "home": {
+        "loading": "불러오는 중",
+        "leads": "Meta 광고 폼의 리드",
+        "chatsTitle": "채팅",
+        "chats": "Instagram 및 Messenger 메시지",
+        "comments": "게시물과 광고 댓글",
+        "formsOff": "꺼짐, 폼 리드가 들어오지 않습니다",
+        "forms": "폼 {all}개 중 {on}개 켜짐",
+        "history": "{failed, plural, =0 {오늘 {today}명 들어옴} other {오늘 {today}명 들어옴, #명은 들어오지 못함}}",
+        "status": "{count, plural, =0 {모든 리드가 메시지를 받았거나 단계가 정해졌습니다} other {리드 #명이 아직 메시지를 받지 못했습니다}}",
+        "old": "최근 90일의 리드 가져오기",
+        "alertOn": "알림 켜짐",
+        "alertOff": "알림 꺼짐",
+        "aiFirst": "AI 에이전트 먼저",
+        "on": "켜짐",
+        "answers": "{all, plural, =0 {아직 없음} other {#개 중 {on}개 켜짐}}"
+      },
+      "status": {
+        "loading": "집계 중",
+        "loadFailed": "메시지를 집계하지 못했습니다. 페이지를 다시 여세요.",
+        "saveFailed": "저장하지 못했습니다",
+        "numbers": {
+          "got": "메시지 받음",
+          "on_way": "가는 중",
+          "todo": "아직 못 받음",
+          "handled": "처리됨 또는 먼저 연락함"
+        },
+        "seeAll": "{count, plural, other {리드 #명 모두 보기}}",
+        "outside": "{count, plural, other {폼 리드 #명이 연락처에 들어오지 못했습니다}}",
+        "outsideText": "전화번호가 완전하지 않습니다. 리드 기록에서 고치면 들어옵니다.",
+        "outsideOpen": "리드 기록 열기",
+        "forms": "폼",
+        "others": "기타 리드",
+        "line": "{leads, plural, other {리드 #명}}, {got}명 메시지 받음",
+        "lineWay": "{count}명 가는 중",
+        "lineHandled": "{count}명 처리됨",
+        "lineWrong": "{count, plural, other {잘못된 번호 #개}}",
+        "notSent": "{count}명 메시지 없음",
+        "nobodyLeft": "남은 리드 없음",
+        "retry": "첫 메시지를 자동으로 한 번 더 보내기",
+        "retryText": "일시적인 이유로 실패한 경우에만 15분 후에 보냅니다. 다시 실패하면 담당자에게 알림이 갑니다.",
+        "unmessaged_owner_days": "담당자에게 알림",
+        "unmessaged_owner_days_text": "리드에게 메시지도 단계도 없는 동안 근무 시간에 하루 한 번 알립니다.",
+        "unmessaged_admin_days": "소유자와 관리자에게 알림",
+        "unmessaged_admin_days_text": "담당자가 없는 리드도 포함합니다.",
+        "days": "{days, plural, =0 {안 함} other {#일 후}}"
       }
     },
     "sections": {
@@ -3460,7 +3561,10 @@
     "leadsQuietTitle": "광고가 실행 중인데 리드가 없습니다",
     "leadFailedTitle": "들어오지 못한 리드가 있습니다",
     "formNewTitle": "Meta에 새 폼이 있습니다",
-    "formNewOffTitle": "Meta에 새 폼이 있습니다(아직 꺼짐)"
+    "formNewOffTitle": "Meta에 새 폼이 있습니다(아직 꺼짐)",
+    "unmessagedTitle": "메시지를 받지 못한 리드",
+    "unmessagedBody": "{count, plural, other {리드 #명이 아직 메시지를 받지 못했습니다. 목록을 여세요.}}",
+    "messageFailedTitle": "{contact}에게 첫 메시지가 도착하지 않았습니다"
   },
   "Agents": {
     "title": "AI 에이전트",
@@ -4627,7 +4731,66 @@
     "reopen": "\"{title}\" 다시 열기",
     "edit": "\"{title}\" 수정",
     "delete": "\"{title}\" 삭제",
-    "deleteConfirm": "할 일 \"{title}\"을(를) 삭제할까요?"
+    "deleteConfirm": "할 일 \"{title}\"을(를) 삭제할까요?",
+    "unmessagedTab": "메시지 없음 ({count})",
+    "unmessaged": {
+      "title": "메시지 없음",
+      "text": "아직 메시지를 받지 못한 리드입니다. 메시지가 도착하거나 누군가 단계를 정하면 목록에서 빠집니다.",
+      "all": "모든 리드",
+      "mine": "내 리드",
+      "done": "완료",
+      "search": "이름, 전화 또는 이메일",
+      "source": "리드 출처",
+      "allSources": "모든 폼과 출처",
+      "reason": "메시지가 없는 이유",
+      "allReasons": "모든 이유",
+      "why": {
+        "bad_number": "전화번호가 완전하지 않습니다",
+        "no_whatsapp": "이 번호에 WhatsApp이 없을 수 있습니다",
+        "limit": "이 사람에 대한 WhatsApp 한도입니다. 24시간 후 다시 시도하세요",
+        "failed": "메시지 전송 실패",
+        "not_arrived": "보냈지만 하루 동안 도착하지 않았습니다",
+        "no_consent": "동의 상자를 선택하지 않았습니다",
+        "none": "보낸 메시지가 없습니다"
+      },
+      "loading": "리드 불러오는 중",
+      "loadFailed": "리드를 불러오지 못했습니다",
+      "none": "모두 처리했습니다. 모든 리드가 메시지를 받았거나 단계가 정해졌습니다.",
+      "noneDone": "아직 목록에서 뺀 리드가 없습니다.",
+      "noMatch": "맞는 리드가 없습니다.",
+      "reasons": {
+        "wrong_number": "잘못된 번호",
+        "no_whatsapp": "WhatsApp 없음",
+        "not_interested": "관심 없음",
+        "other": "기타"
+      },
+      "putBack": "되돌리기",
+      "choose": "{name} 선택",
+      "chooseAll": "{count}명 모두 선택",
+      "chosen": "{count}명 선택됨",
+      "sendMany": "메시지 보내기",
+      "send": "메시지 보내기",
+      "fixNumber": "번호 수정",
+      "otherNumber": "번호 변경",
+      "call": "{name}에게 전화",
+      "setStage": "단계 정하기",
+      "stageOf": "{name}의 단계",
+      "stageMany": "선택한 리드의 단계",
+      "since": "{when} 들어옴",
+      "nobody": "담당자 없음",
+      "noName": "이름 없음",
+      "more": "더 보기",
+      "onWay": "{count, plural, other {리드 #명에게 메시지가 가는 중입니다.}}",
+      "whyTitle": "{stage}: 이유가 무엇인가요?",
+      "whyText": "{count, plural, other {누르면 리드 #명이 목록에서 빠집니다.}}",
+      "confirmEvent": "광고 회사에 \"{event}\"도 전송됩니다. 계속할까요?",
+      "confirmMany": "리드 {count}명을 \"{stage}\" 단계로 바꿀까요? 광고 이벤트를 보내는 단계라면 각각 전송됩니다.",
+      "stageFailed": "일부 변경을 저장하지 못했습니다",
+      "marked": "{count, plural, other {리드 #명이 \"{stage}\" 단계가 되었습니다}}",
+      "sending": "보내는 중",
+      "sent": "{name}에게 메시지를 보냈습니다",
+      "sendFailed": "메시지를 보내지 못했습니다. {reason}"
+    }
   },
   "Drip": {
     "page": {

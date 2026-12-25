@@ -33,6 +33,8 @@ const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   leads_quiet: AlarmClock,
   lead_failed: AlarmClock,
   form_new: ClipboardList,
+  leads_unmessaged: AlarmClock,
+  message_failed: CircleAlert,
 };
 
 export default function NotificationsPage() {
@@ -163,6 +165,8 @@ export default function NotificationsPage() {
         router.push(`/inbox?c=${n.conversation_id}`);
       } else if (n.task_id) {
         router.push("/tasks");
+      } else if (n.type === "leads_unmessaged" || n.type === "message_failed") {
+        router.push("/tasks?tab=unmessaged");
       } else if (isPageNews(n.type)) {
         router.push("/settings?tab=meta-pages");
       } else if (n.whatsapp_alert) {

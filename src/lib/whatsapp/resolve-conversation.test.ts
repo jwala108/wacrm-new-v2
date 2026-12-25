@@ -61,6 +61,7 @@ function makeDb(script: Script): SupabaseClient {
       return Promise.resolve({ data: [], error: null });
     },
     in: () => {
+      if (table === 'contact_phones') return Promise.resolve({ data: [], error: null });
       const data = script.contactCandidatesByCall
         ? (script.contactCandidatesByCall[contactLookupCalls] ?? [])
         : (script.contactCandidates ?? []);
