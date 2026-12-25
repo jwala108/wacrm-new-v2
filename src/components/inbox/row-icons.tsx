@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CheckCheck, CircleAlert, FileText, MessageCircle, Sparkles, User, X } from "lucide-react";
+import { Check, CheckCheck, CircleAlert, Clock, FileText, MessageCircle, Sparkles, User, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { InboxRow } from "@/lib/inbox/row-status";
@@ -45,28 +45,47 @@ export function ChannelIcon({ channel, className }: { channel: Channel; classNam
   );
 }
 
-/** Where the lead came from. On Meta leads, a small mark tells if the event went to Meta. */
-export function SourceIcon({ source, metaEvent }: { source: InboxRow["source"]; metaEvent: InboxRow["meta_event"] }) {
+export function GoogleIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={className}>
+      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" />
+      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+    </svg>
+  );
+}
+
+const MARKS = {
+  sent: { Mark: Check, color: "bg-emerald-600" },
+  failed: { Mark: X, color: "bg-red-600" },
+  waiting: { Mark: Clock, color: "bg-amber-500" },
+  pending: { Mark: Clock, color: "bg-amber-500" },
+};
+
+/** Where the lead came from. On ad leads, a small mark tells if the event went to Meta or Google. */
+export function SourceIcon({ row }: { row: InboxRow }) {
   const t = useTranslations("Inbox.rowIcons");
-  const label = metaEvent ? `${t(`source.${source}`)}. ${t(`event.${metaEvent}`)}` : t(`source.${source}`);
+  const { source, meta_event: event } = row;
+  const label = [
+    t(`source.${source}`),
+    row.check_source && t("maybeAd"),
+    event && t(`event.${event}`, { to: row.event_to === "google" ? "Google" : "Meta" }),
+  ].filter(Boolean).join(". ");
   const Icon = source === "direct" ? MessageCircle : FileText;
-  const Mark = metaEvent === "sent" ? Check : X;
+  const mark = event && MARKS[event];
   return (
     <span role="img" aria-label={label} title={label} className="relative inline-flex">
-      {source === "meta" ? (
-        <MetaIcon className="size-4" />
-      ) : (
-        <Icon className="size-4" />
-      )}
-      {metaEvent && (
-        <Mark
-          strokeWidth={4}
-          className={cn(
-            "absolute -right-1 -bottom-1 size-2.5 rounded-full bg-card",
-            metaEvent === "sent" ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400",
-          )}
-        />
-      )}
+      {source === "meta" ? <MetaIcon className="size-4 text-[#0866ff] dark:text-[#5b9dff]" />
+        : source === "google" ? <GoogleIcon className="size-4" />
+        : <Icon className="size-4" />}
+      {mark ? (
+        <span className={cn("absolute -right-1.5 -bottom-1 grid size-3 place-items-center rounded-full text-white ring-2 ring-card", mark.color)}>
+          <mark.Mark strokeWidth={4} className="size-2" />
+        </span>
+      ) : row.check_source ? (
+        <span className="absolute -right-1.5 -bottom-1 grid size-3 place-items-center rounded-full bg-amber-500 text-[8px] font-bold text-white ring-2 ring-card">?</span>
+      ) : null}
     </span>
   );
 }

@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageBubble } from "./message-bubble";
+import { AdCard, useAdClicks } from "./ad-card";
 import { ChannelIcon } from "./row-icons";
 import { MessageActions } from "./message-actions";
 import { MediaLightbox } from "./media-lightbox";
@@ -1007,6 +1008,7 @@ export function MessageThread({
     [conversation, user?.id, t],
   );
 
+  const adClicks = useAdClicks(contact?.id, conversation?.last_inbound_at);
   const leadNotes = useLeadNotes(contact?.id, conversation?.assigned_agent_id, messages, hasOlderMessages);
 
   const handleAssignChange = useCallback(
@@ -1300,6 +1302,7 @@ export function MessageThread({
                 <div className="space-y-2">
                   {group.messages.map((msg) => {
                     const notesBefore = leadNotes.before.get(msg.id);
+                    const ad = msg.message_id ? adClicks.get(msg.message_id) : undefined;
                     const parent = msg.reply_to_message_id
                       ? messagesById.get(msg.reply_to_message_id)
                       : null;
@@ -1322,6 +1325,7 @@ export function MessageThread({
                     return (
                       <Fragment key={msg.id}>
                       {notesBefore?.map((note) => <LeadNoteBox key={note.id} note={note} />)}
+                      {ad ? <AdCard {...ad} /> : null}
                       <div
                         id={`message-${msg.id}`}
                         className={cn(

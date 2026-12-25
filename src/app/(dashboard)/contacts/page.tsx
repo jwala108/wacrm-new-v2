@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
-import type { Contact, Tag, ContactTag, LeadStage, MessageTemplate } from '@/types';
+import type { CapiEventLog, Contact, Tag, ContactTag, LeadStage, MessageTemplate } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -63,14 +63,13 @@ import { LeadStageCell } from '@/components/contacts/lead-stage-cell';
 import { LeadSourceIcon } from '@/components/contacts/lead-source-icon';
 import {
   AddedCell,
-  EventCell,
   LastCell,
   TaskCell,
-  type ShownEvent,
 } from '@/components/contacts/contact-cells';
 import { ColumnChooser, useColumns } from '@/components/contacts/contact-columns';
 import type { Column } from '@/lib/contacts/columns';
-import { FilterButton, FilterChips, QuickViews } from '@/components/contacts/lead-filters-bar';
+import { EventTick, type TickEvent } from '@/components/contacts/event-tick';
+import { FilterButton, FilterChips, QuickViews, type ViewCounts } from '@/components/contacts/lead-filters-bar';
 import { latestEventByContact } from '@/lib/capi/status-label';
 import { stuckFor, type ContactChat } from '@/lib/contacts/contact-list';
 import { addedRange } from '@/lib/contacts/added-range';
@@ -115,6 +114,8 @@ interface Row {
 const ON_PHONE: readonly Column[] = ['added', 'name', 'source', 'stage', 'last'];
 const wide = (column: Column) => !ON_PHONE.includes(column) && 'hidden md:table-cell';
 
+type ShownEvent = TickEvent & Pick<CapiEventLog, 'contact_id' | 'created_at'>;
+
 // `useSearchParams` needs a Suspense boundary in a production build.
 export default function ContactsPage() {
   return (
@@ -153,7 +154,7 @@ function Contacts() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
-  const [waitingCount, setWaitingCount] = useState(0);
+  const [viewCounts, setViewCounts] = useState<ViewCounts>({});
   const [leadFilters, setLeadFilters] = useState<LeadFilters>(EMPTY_LEAD_FILTERS);
   const [sort, setSort] = useState<Sort>({ by: 'added', desc: true });
   const columns = useColumns();
@@ -210,9 +211,13 @@ function Contacts() {
     setLeadStages((data as LeadStage[] | null) ?? []);
   }, [supabase]);
 
-  const fetchWaiting = useCallback(async () => {
-    const { data } = await supabase.rpc('list_contacts', { p_waiting: true, p_limit: 1 });
-    if (data) setWaitingCount(Number(data[0]?.total_count ?? 0));
+  const fetchCounts = useCallback(async () => {
+    const views = { waiting: { p_waiting: true }, check_source: { p_meta_status: 'check_source' }, meta_failed: { p_meta_status: 'failed' } };
+    const counts = await Promise.all(Object.entries(views).map(async ([view, args]) => {
+      const { data } = await supabase.rpc('list_contacts', { ...args, p_limit: 1 });
+      return [view, Number(data?.[0]?.total_count ?? 0)];
+    }));
+    setViewCounts(Object.fromEntries(counts) as ViewCounts);
   }, [supabase]);
 
   /** `live`: somebody else changed a lead, so the page is not disturbed. */
@@ -257,7 +262,7 @@ function Contacts() {
             supabase.from('contact_tags').select('contact_id, tag_id').in('contact_id', contactIds),
             supabase
               .from('capi_events_log')
-              .select('contact_id, event_name, status, value, currency, error_message, created_at')
+              .select('contact_id, event_name, platform, status, value, currency, error_message, created_at')
               .in('contact_id', contactIds)
               .order('created_at', { ascending: false })
               .limit(PAGE_SIZE * 10),
@@ -280,19 +285,19 @@ function Contacts() {
 
   const refresh = useCallback(() => {
     void fetchContacts();
-    void fetchWaiting();
+    void fetchCounts();
     setBoardVersion((v) => v + 1);
-  }, [fetchContacts, fetchWaiting]);
+  }, [fetchContacts, fetchCounts]);
 
   // A lead that a colleague, the AI or the other view moved shows by itself.
   const onLive = useRef(() => {});
   useEffect(() => {
     onLive.current = () => {
       void fetchContacts(true);
-      void fetchWaiting();
+      void fetchCounts();
       setBoardVersion((v) => v + 1);
     };
-  }, [fetchContacts, fetchWaiting]);
+  }, [fetchContacts, fetchCounts]);
   useEffect(() => {
     if (!accountId) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -321,8 +326,8 @@ function Contacts() {
   useEffect(() => {
     fetchTags();
     fetchLeadStages();
-    fetchWaiting();
-  }, [fetchTags, fetchLeadStages, fetchWaiting]);
+    fetchCounts();
+  }, [fetchTags, fetchLeadStages, fetchCounts]);
 
   useEffect(() => {
     // "My leads" needs to know who is looking.
@@ -648,7 +653,7 @@ function Contacts() {
         ),
       },
       last: { content: <LastCell chat={chat} now={now} /> },
-      event: { content: <EventCell event={events.get(contact.id)} fromAd={Boolean(contact.ctwa_clid)} /> },
+      event: { content: <EventTick event={events.get(contact.id)} lead={contact} /> },
       owner: {
         className: 'whitespace-nowrap',
         content: contact.owner_id && (
@@ -838,7 +843,7 @@ function Contacts() {
           filters={leadFilters}
           stages={leadStages}
           canSave={canEdit}
-          waiting={waitingCount}
+          counts={viewCounts}
           onApply={applyLeadFilters}
         />
         <div className="flex shrink-0 items-center gap-2">

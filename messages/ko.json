@@ -119,7 +119,8 @@
         "added": "직접 추가",
         "comparedWith": "이전 기간 {count}명",
         "chart": "기간별 새 리드: {count}. 이전 기간: {before}.",
-        "hint": "{source}: {count}"
+        "hint": "{source}: {count}",
+        "google": "Google 광고"
       },
       "replies": {
         "title": "누가 답장했나",
@@ -753,11 +754,14 @@
       "source": {
         "meta": "Meta 광고에서 유입",
         "direct": "고객이 직접 연락",
-        "added": "추가하거나 가져옴"
+        "added": "추가하거나 가져옴",
+        "google": "Google 광고에서 유입"
       },
       "event": {
-        "sent": "Meta로 이벤트 전송됨",
-        "failed": "이벤트가 Meta에 전달되지 않음"
+        "sent": "{to}에 이벤트 전송됨",
+        "failed": "이벤트가 {to}에 전달되지 않음",
+        "waiting": "이벤트가 {to} 대기 중",
+        "pending": "{to}에 이벤트 전송 중"
       },
       "ai": "AI가 응답 중",
       "team": "팀이 응답 중",
@@ -767,7 +771,8 @@
         "delivered": "전달됨",
         "read": "읽음",
         "failed": "전달되지 않음"
-      }
+      },
+      "maybeAd": "Meta 광고일 수 있으니 유입 경로를 확인하세요"
     },
     "call": {
       "callName": "{name}에게 전화",
@@ -953,7 +958,8 @@
         "tags": "태그",
         "noTags": "태그 없음",
         "noDeals": "딜 없음",
-        "addNotePlaceholder": "메모 추가..."
+        "addNotePlaceholder": "메모 추가...",
+        "more": "더보기"
       },
       "actions": {
         "edit": "수정",
@@ -1097,7 +1103,8 @@
         "sent": "전송됨",
         "failed": "실패",
         "pending": "전송 중",
-        "not_sent": "광고 리드, 전송 없음"
+        "not_sent": "광고 리드, 전송 없음",
+        "check_source": "광고 리드일 수 있음"
       },
       "clear": "모두 지우기",
       "views": {
@@ -1106,7 +1113,8 @@
         "customers": "고객",
         "my_leads": "내 리드",
         "all": "전체",
-        "waiting": "답변 대기"
+        "waiting": "답변 대기",
+        "check_source": "유입 경로 확인"
       },
       "saveView": "보기 저장",
       "savePrompt": "보기 이름",
@@ -1173,7 +1181,8 @@
       "purgeConfirm": "{name} 및 전체 채팅을 영구 삭제할까요? 되돌릴 수 없습니다.",
       "restored": "{name} 및 채팅을 복원했습니다",
       "purged": "{name}을(를) 영구 삭제했습니다",
-      "more": "더 보기"
+      "more": "더 보기",
+      "daysLeft": "{days}일 남음"
     },
     "sources": {
       "meta": "Meta 광고",
@@ -1191,8 +1200,6 @@
     },
     "formAnswers": {
       "title": "양식 답변",
-      "first": "처음 유입 경로",
-      "latest": "최근 유입 경로",
       "page": "랜딩 페이지",
       "campaign": "캠페인",
       "consent": "동의한 문구"
@@ -2533,7 +2540,8 @@
       "api": "API 키",
       "conversions": "리드 단계 및 Meta",
       "automations": "자동화",
-      "flows": "플로우"
+      "flows": "플로우",
+      "ad-events": "광고 이벤트"
     },
     "groups": {
       "account": "계정",
@@ -2903,7 +2911,8 @@
     "adAlert": {
       "rejected": "Meta가 광고를 거부했습니다",
       "rule": "확인이 필요한 광고가 있습니다",
-      "rule_off": "규칙이 광고를 껐습니다"
+      "rule_off": "규칙이 광고를 껐습니다",
+      "event_failed": "광고 이벤트가 전달되지 않았습니다"
     }
   },
   "Agents": {
@@ -3820,15 +3829,11 @@
     "valueInvalid": "올바른 금액을 입력하세요",
     "valueSaved": "금액이 저장되었습니다",
     "amountMissing": "{count, plural, other {금액이 없어 Purchase #건을 아직 Meta로 보내지 않았습니다.}} 거래 금액을 입력하면 전송됩니다.",
-    "sendsEvent": "이 단계로 이동하면 Meta에 {event}를 보냅니다",
-    "sentToMeta": "{event}를 Meta에 보냈습니다",
-    "failedToMeta": "{event}를 Meta에 전달하지 못했습니다",
-    "retry": "다시 시도",
-    "retryOk": "Meta에 전송했습니다",
+    "sendsEvent": "이 단계는 이 리드에 대해 {to}에 {event}를 보냅니다",
+    "retry": "다시 보내기",
+    "retryOk": "이벤트를 다시 보냈습니다",
     "retryFailed": "재시도에 실패했습니다",
-    "fromAd": "WhatsApp 클릭 광고에서 유입",
-    "noAdClick": "WhatsApp 광고 클릭이 없어 Meta로 전송되지 않습니다",
-    "pending": "Meta로 전송 중…",
+    "noAdClick": "광고 클릭이 없어 Meta나 Google로 전송되지 않습니다",
     "stuck": "전송이 멈췄습니다. 다시 시도해 다시 보내세요.",
     "clickDaysLeft": "Meta가 광고 성과로 인정하도록 이 광고 리드를 표시할 시간이 {days}일 남았습니다",
     "clickExpired": "광고 클릭은 {days}일 전이었습니다. Meta는 이벤트를 계속 받지만 더 이상 광고 성과로 인정하지 않습니다.",
@@ -3877,13 +3882,14 @@
       "eventsEmpty": "아직 전송된 항목이 없습니다.",
       "retry": "다시 시도",
       "lateNote": "광고 클릭 후 7일이 지나 전송됨: 광고 성과로 인정되지 않습니다.",
-      "retryOk": "Meta에 전송했습니다",
+      "retryOk": "이벤트를 다시 보냈습니다",
       "retryFailed": "재시도에 실패했습니다",
       "status": {
         "pending": "대기 중",
         "sent": "전송됨",
         "failed": "실패",
-        "skipped_no_clid": "건너뜀 (광고 유입 아님)"
+        "skipped_no_clid": "건너뜀 (광고 유입 아님)",
+        "waiting": "대기 중"
       },
       "templateLabel": "템플릿으로 시작",
       "templateApply": "적용",
@@ -3949,17 +3955,20 @@
       "lastDelivery": "최근: {event} — {status}",
       "unsavedHint": "저장되지 않은 변경 사항"
     },
-    "column": {
-      "adLead": "광고 리드, 아직 전송 없음",
-      "sent": "Meta로 전송됨",
-      "failed": "Meta로 전달되지 않음",
-      "pending": "Meta로 전송 중"
-    },
-    "confirmSend": "이 광고 리드에 대해 {event} 이벤트를 Meta로 보냅니다. 계속할까요?",
+    "confirmSend": "이 리드가 온 광고의 회사로 {event} 이벤트를 보냅니다. 계속할까요?",
     "historyToggle": "단계 기록 ({count})",
     "historyRow": "{from} → {to} · {when}",
     "openStages": "진행 중 단계",
-    "closedStages": "종료 단계"
+    "closedStages": "종료 단계",
+    "allEvents": "이 리드의 모든 이벤트",
+    "hideEvents": "이벤트 숨기기",
+    "triesAgain": "CRM이 {when} 자동으로 다시 시도합니다.",
+    "from": {
+      "ctwa": "WhatsApp 클릭 광고에서 유입",
+      "form": "Meta 리드 양식에서 유입",
+      "web": "Meta 광고에서 웹사이트를 거쳐 유입",
+      "google": "Google 광고에서 유입"
+    }
   },
   "Admin": {
     "title": "관리자",
@@ -4618,7 +4627,8 @@
         "marketing_off": "<b>{who}</b>님이 Meta 마케팅 경로를 껐습니다",
         "audience_made": "<b>{who}</b>님이 광고 목록 “{name}”을(를) 만들었습니다",
         "audience_similar": "<b>{who}</b>님이 Meta에 “{name}”과(와) 비슷한 사람을 요청했습니다",
-        "audience_gone": "<b>{who}</b>님이 광고 목록 “{name}”을(를) 삭제했습니다"
+        "audience_gone": "<b>{who}</b>님이 광고 목록 “{name}”을(를) 삭제했습니다",
+        "google_ads": "<b>{who}</b>님이 Google Ads를 연결했습니다"
       }
     },
     "sharing": {
@@ -5126,6 +5136,235 @@
         "chatText": "안녕하세요, 방금 양식을 제출했습니다.",
         "chatButton": "WhatsApp으로 채팅"
       }
+    }
+  },
+  "AdEvents": {
+    "title": "광고 이벤트",
+    "description": "Meta와 Google에 광고 리드에 대해 무엇을 알릴지 정하고, 보낸 내용을 확인하세요.",
+    "tabs": {
+      "events": "이벤트",
+      "stages": "단계",
+      "list": "이벤트 목록",
+      "connect": "연결"
+    },
+    "kinds": {
+      "ctwa": "WhatsApp 클릭",
+      "form": "Meta 리드 양식",
+      "web": "웹사이트 광고(Meta)",
+      "google": "Google 광고"
+    },
+    "tick": {
+      "sent": "{event} 이벤트를 {to}에 보냈습니다",
+      "failed": "{event} 이벤트가 {to}에 전달되지 않았습니다",
+      "pending": "{event} 이벤트를 {to}에 보내는 중입니다",
+      "waiting": "{event} 이벤트가 {to}을(를) 기다립니다",
+      "none": "{to} 광고 리드. 이 단계의 이벤트가 아직 없습니다",
+      "skipped_no_clid": "클릭 ID가 없는 {to} 리드라 보낼 수 없습니다"
+    },
+    "events": {
+      "loadFailed": "불러오지 못했습니다",
+      "notReached": "{count, plural, other {이벤트 #개가}} {to}에 전달되지 않았습니다",
+      "sendAgain": "다시 보내기",
+      "resent": "{count, plural, other {이벤트 #개를 다시 보냈습니다}}",
+      "resendFailed": "{count, plural, other {이벤트 #개가}} 아직 전달되지 않았습니다",
+      "sent": "전송됨, 최근 7일",
+      "waiting": "단계 대기 중",
+      "notSent": "전송 실패, 최근 7일",
+      "noClick": "클릭 ID가 없는 광고 리드",
+      "empty": "아직 이벤트가 없습니다. 광고 리드가 이벤트가 있는 단계에 도달하면 여기에 표시됩니다.",
+      "more": "더 보기"
+    },
+    "stages": {
+      "when": "단계가 바뀔 때",
+      "goesTo": "{to}(으)로 전송",
+      "startsHere": "새 리드가 여기서 시작",
+      "editStage": "{name} 단계 편집",
+      "add": "단계 추가",
+      "none": "보내지 않음",
+      "addEvent": "이벤트 추가",
+      "editEvent": "{name} 편집",
+      "editList": "이벤트 목록 편집",
+      "save": "저장",
+      "saved": "저장했습니다",
+      "failed": "저장하지 못했습니다",
+      "note": "WhatsApp 직접 문의, Instagram, 수동 및 가져온 리드는 광고 클릭이 없어 아무것도 보내지 않습니다. Purchase는 광고 클릭마다 금액과 함께 한 번 전송됩니다. Meta 리드 양식은 단계마다 다른 이벤트가 필요합니다. 같으면 Meta가 두 단계를 하나로 봅니다."
+    },
+    "stage": {
+      "add": "단계 추가",
+      "edit": "단계 편집",
+      "name": "단계 이름",
+      "namePlaceholder": "후속 연락",
+      "color": "색상",
+      "kind": "이 단계의 리드는",
+      "open": "진행 중",
+      "closed": "종료됨",
+      "up": "위로",
+      "down": "아래로",
+      "save": "저장",
+      "cancel": "취소",
+      "delete": "삭제",
+      "deleteSure": "네, 삭제",
+      "deleteAsk": "이 단계의 리드는 {name}(으)로 이동합니다. 삭제하려면 다시 누르세요.",
+      "deleteFirst": "새 리드가 여기서 시작합니다. 다른 단계를 맨 위로 옮긴 뒤 삭제하세요.",
+      "nameEmpty": "단계 이름을 입력하세요",
+      "nameTaken": "같은 이름의 단계가 이미 있습니다",
+      "failed": "저장하지 못했습니다"
+    },
+    "form": {
+      "add": "이벤트 추가",
+      "edit": "이벤트 편집",
+      "goesTo": "보낼 곳",
+      "name": "Meta에 보내는 이벤트 이름",
+      "label": "전환 이름",
+      "id": "Google Ads 전환 ID",
+      "metaHint": "직접 만든 Meta 이벤트는 리드 양식과 웹사이트 광고에 쓸 수 있습니다. WhatsApp 클릭은 Meta의 고정 이름만 받으므로 거기에는 표시되지 않습니다.",
+      "fixedHint": "WhatsApp 클릭은 이 Meta 이름만 받습니다.",
+      "allShown": "WhatsApp 클릭은 Meta의 고정 이름만 받으며, 모두 이미 목록에 있습니다.",
+      "googleHint": "먼저 Google Ads의 목표에서 전환을 만든 다음 여기에 ID를 붙여넣으세요.",
+      "save": "이벤트 저장",
+      "cancel": "취소",
+      "empty": "이름을 입력하세요",
+      "badName": "영문자, 숫자, 공백, -, _만 50자까지 쓸 수 있습니다",
+      "badId": "ID는 숫자만 가능합니다",
+      "exists": "이미 목록에 있는 이벤트입니다",
+      "failed": "저장하지 못했습니다"
+    },
+    "list": {
+      "text": "이 이벤트가 단계 드롭다운에 표시됩니다.",
+      "add": "이벤트 추가",
+      "used": "{event}은(는) {stages}에서 사용 중입니다. 먼저 다른 이벤트를 선택하세요.",
+      "metas": "Meta 기본 이름",
+      "own": "직접 만든 이벤트",
+      "conversionId": "전환 ID {id}",
+      "noId": "전환 ID가 없어 보낼 수 없습니다",
+      "inUse": "사용",
+      "inUseOf": "{event} 사용",
+      "edit": "편집",
+      "delete": "삭제",
+      "deleteOf": "{event} 삭제",
+      "deleteAsk": "{event}을(를) 목록에서 삭제할까요?",
+      "failed": "실패했습니다"
+    },
+    "connect": {
+      "metaTitle": "Meta 리드",
+      "googleTitle": "Google 리드",
+      "goTo": "이벤트는 {to}(으)로 전송됩니다",
+      "connected": "연결됨",
+      "connectMeta": "Meta 연결",
+      "connectGoogle": "Google Ads 연결",
+      "customer": "Google Ads 계정 {id}",
+      "disconnect": "연결 해제",
+      "disconnectAsk": "Google Ads 연결을 해제할까요? 다시 연결할 때까지 Google에 이벤트를 보내지 않습니다.",
+      "copy": "복사",
+      "copyOf": "복사: {what}",
+      "copied": "복사했습니다",
+      "failed": "실패했습니다. 다시 시도하세요.",
+      "rows": {
+        "ctwa": {
+          "name": "WhatsApp 클릭 광고",
+          "how": "클릭 ID가 메시지와 함께 옵니다"
+        },
+        "form": {
+          "name": "Meta 양식",
+          "how": "Meta 리드 ID"
+        },
+        "page": {
+          "name": "랜딩 페이지",
+          "how": "링크의 Meta 클릭"
+        },
+        "gpage": {
+          "name": "랜딩 페이지",
+          "how": "링크의 Google 클릭"
+        },
+        "glink": {
+          "name": "Google 광고용 WhatsApp 링크",
+          "how": "클릭을 저장한 뒤 WhatsApp을 엽니다"
+        },
+        "gform": {
+          "name": "Google 리드 양식",
+          "how": "클릭 ID가 양식과 함께 옵니다"
+        }
+      },
+      "leadForm": {
+        "title": "Google 리드 양식",
+        "text": "Google Ads에서 리드 양식의 리드 전송 옵션과 “웹훅”을 열고 이 주소와 키를 붙여넣으세요. 리드가 CRM에 자동으로 들어옵니다.",
+        "url": "웹훅 URL",
+        "key": "키"
+      },
+      "link": {
+        "title": "Google 광고용 WhatsApp 링크",
+        "text": "일반 WhatsApp 링크 대신 광고의 최종 URL로 사용하세요. Google은 다른 사이트로 바로 이동하는 링크를 거부하므로 WhatsApp 버튼이 있는 짧은 페이지가 열립니다.",
+        "slug": "링크 끝부분",
+        "phone": "국가 번호 포함 WhatsApp 번호",
+        "message": "준비된 메시지",
+        "messageExample": "더 알고 싶어요",
+        "save": "링크 저장",
+        "saved": "링크를 저장했습니다"
+      },
+      "steps": {
+        "key": "Google Cloud에서 Data Manager API를 켜고 서비스 계정을 만든 뒤 키를 JSON 파일로 받으세요. 그 파일을 여기서 선택하세요.",
+        "keyHelp": "Google 안내 보기",
+        "keyFile": "키 파일(JSON)",
+        "email": "Google Ads의 관리 > 액세스 및 보안에서 이 이메일을 표준 액세스로 추가하세요.",
+        "emailLabel": "서비스 계정 이메일",
+        "emailLater": "키 파일을 선택하면 이메일이 여기에 표시됩니다.",
+        "conversion": "이벤트 목록 탭에서 Google 전환 하나 이상에 전환 ID를 입력하세요.",
+        "customer": "Google Ads 고객 ID",
+        "manager": "관리자 계정 ID(사용하는 경우)",
+        "test": "테스트 보내고 연결"
+      },
+      "errors": {
+        "bad_key_file": "서비스 계정 키 파일이 아닙니다",
+        "bad_customer_id": "고객 ID는 123-456-7890처럼 10자리입니다",
+        "no_key_file": "먼저 키 파일을 선택하세요",
+        "no_conversion_id": "먼저 이벤트 목록에서 Google 전환의 ID를 입력하세요",
+        "google_refused": "Google이 테스트를 거부했습니다",
+        "bad_slug": "소문자, 숫자, -를 2~60자로 쓰세요",
+        "bad_phone": "국가 번호를 포함해 입력하세요",
+        "bad_text": "메시지는 200자까지 가능합니다",
+        "slug_taken": "이미 사용 중인 링크입니다. 다른 끝부분을 쓰세요."
+      }
+    },
+    "origin": {
+      "title": "이 리드의 유입 경로",
+      "maybe": "Meta 광고에서 왔을 수 있습니다",
+      "maybeText": "첫 메시지가 광고의 준비된 질문과 같지만 Meta가 광고 정보를 보내지 않았습니다.",
+      "maybeTextAd": "첫 메시지가 광고 “{ad}”의 준비된 질문과 같지만 Meta가 광고 정보를 보내지 않았습니다.",
+      "yesMeta": "네, Meta 광고",
+      "noWhatsApp": "아니요, WhatsApp",
+      "first": "첫 유입",
+      "latest": "최근 유입",
+      "campaign": "캠페인",
+      "ad": "광고",
+      "noClick": "이 리드에는 클릭 ID가 없어 Meta나 Google에 이벤트를 보낼 수 없습니다.",
+      "change": "유입 경로가 잘못됐나요? 변경하세요",
+      "changed": "유입 경로를 바꿨습니다",
+      "failed": "유입 경로를 바꾸지 못했습니다",
+      "changedBy": "{who} 확인, {when}",
+      "you": "나"
+    },
+    "delete": {
+      "title": "리드 삭제",
+      "text": "리드와 채팅을 휴지통으로 옮깁니다. 30일 안에 되돌릴 수 있습니다. 소유자와 관리자만 볼 수 있습니다.",
+      "ask": "{name}을(를) 삭제할까요?",
+      "askText": "리드, 채팅, 메모, 할 일이 휴지통으로 이동합니다. 30일 안에 되돌릴 수 있습니다.",
+      "stops": "예약된 메시지와 후속 연락이 멈춥니다.",
+      "eventsStay": "이미 보낸 이벤트는 Meta나 Google에 남습니다.",
+      "comesBack": "이 사람이 다시 메시지를 보내면 리드가 돌아옵니다.",
+      "keep": "유지",
+      "done": "리드를 휴지통으로 옮겼습니다",
+      "undo": "실행 취소",
+      "restored": "{name}이(가) 돌아왔습니다",
+      "undoFailed": "되돌리지 못했습니다. 휴지통을 확인하세요.",
+      "failed": "리드를 삭제하지 못했습니다"
+    },
+    "card": {
+      "from": "Meta 광고에서 유입",
+      "again": "다른 광고 클릭으로 다시 유입",
+      "welcome": "광고의 환영 메시지",
+      "open": "광고 보기",
+      "picture": "광고 이미지",
+      "video": "동영상 광고"
     }
   }
 }

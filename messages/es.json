@@ -119,7 +119,8 @@
         "added": "Añadidos por ti",
         "comparedWith": "{count} en el periodo anterior",
         "chart": "Leads nuevos en el tiempo: {count}. Periodo anterior: {before}.",
-        "hint": "{source}: {count}"
+        "hint": "{source}: {count}",
+        "google": "Anuncios de Google"
       },
       "replies": {
         "title": "Quién respondió",
@@ -753,11 +754,14 @@
       "source": {
         "meta": "De un anuncio de Meta",
         "direct": "Te escribió directamente",
-        "added": "Añadido o importado"
+        "added": "Añadido o importado",
+        "google": "De un anuncio de Google"
       },
       "event": {
-        "sent": "Evento enviado a Meta",
-        "failed": "El evento no llegó a Meta"
+        "sent": "Evento enviado a {to}",
+        "failed": "El evento no llegó a {to}",
+        "waiting": "El evento espera a {to}",
+        "pending": "El evento va camino a {to}"
       },
       "ai": "Responde la IA",
       "team": "Responde tu equipo",
@@ -767,7 +771,8 @@
         "delivered": "Entregado",
         "read": "Leído",
         "failed": "No entregado"
-      }
+      },
+      "maybeAd": "Quizá de un anuncio de Meta, revisa el origen"
     },
     "call": {
       "callName": "Llamar a {name}",
@@ -953,7 +958,8 @@
         "tags": "Etiquetas",
         "noTags": "Sin etiquetas",
         "noDeals": "Sin negocios",
-        "addNotePlaceholder": "Agregar una nota..."
+        "addNotePlaceholder": "Agregar una nota...",
+        "more": "Más"
       },
       "actions": {
         "edit": "Editar",
@@ -1097,7 +1103,8 @@
         "sent": "Enviado",
         "failed": "Fallido",
         "pending": "Enviando",
-        "not_sent": "Lead de anuncio, sin envíos"
+        "not_sent": "Lead de anuncio, sin envíos",
+        "check_source": "Quizá de un anuncio"
       },
       "clear": "Limpiar todo",
       "views": {
@@ -1106,7 +1113,8 @@
         "customers": "Clientes",
         "my_leads": "Mis leads",
         "all": "Todos",
-        "waiting": "Respuesta pendiente"
+        "waiting": "Respuesta pendiente",
+        "check_source": "Revisar origen"
       },
       "saveView": "Guardar vista",
       "savePrompt": "Nombre de la vista",
@@ -1173,7 +1181,8 @@
       "purgeConfirm": "¿Eliminar a {name} y todo el chat para siempre? No se puede deshacer.",
       "restored": "{name} ha vuelto, con su chat",
       "purged": "{name} se eliminó para siempre",
-      "more": "Mostrar más"
+      "more": "Mostrar más",
+      "daysLeft": "{days, plural, one {queda # día} other {quedan # días}}"
     },
     "sources": {
       "meta": "Anuncio de Meta",
@@ -1191,8 +1200,6 @@
     },
     "formAnswers": {
       "title": "Respuestas del formulario",
-      "first": "Llegó primero por",
-      "latest": "Lo más reciente",
       "page": "Página de destino",
       "campaign": "Campaña",
       "consent": "Aceptó"
@@ -2533,7 +2540,8 @@
       "api": "Claves de API",
       "conversions": "Etapas de lead y Meta",
       "automations": "Automatizaciones",
-      "flows": "Flujos"
+      "flows": "Flujos",
+      "ad-events": "Eventos de anuncios"
     },
     "groups": {
       "account": "Cuenta",
@@ -2903,7 +2911,8 @@
     "adAlert": {
       "rejected": "Meta rechazó un anuncio",
       "rule": "Un anuncio necesita atención",
-      "rule_off": "Una regla apagó un anuncio"
+      "rule_off": "Una regla apagó un anuncio",
+      "event_failed": "Un evento de anuncio no llegó"
     }
   },
   "Agents": {
@@ -3820,15 +3829,11 @@
     "valueInvalid": "Introduce un importe válido",
     "valueSaved": "Valor guardado",
     "amountMissing": "{count, plural, one {Purchase aún no enviado a Meta: falta el importe.} other {# Purchase aún no enviados a Meta: falta el importe.}} Añade el valor del negocio para enviarlo.",
-    "sendsEvent": "Al mover aquí se envía {event} a Meta",
-    "sentToMeta": "{event} enviado a Meta",
-    "failedToMeta": "{event} no se entregó a Meta",
-    "retry": "Reintentar",
-    "retryOk": "Enviado a Meta",
+    "sendsEvent": "Esta etapa envía {event} a {to} para este lead",
+    "retry": "Enviar de nuevo",
+    "retryOk": "Evento enviado de nuevo",
     "retryFailed": "Falló el reintento",
-    "fromAd": "Viene de un anuncio de clic a WhatsApp",
-    "noAdClick": "Sin clic en un anuncio de WhatsApp: no se envía nada a Meta",
-    "pending": "Enviando a Meta…",
+    "noAdClick": "Sin clic en un anuncio: no se envía nada a Meta ni a Google",
     "stuck": "El envío se quedó atascado. Reinténtalo para enviarlo de nuevo.",
     "clickDaysLeft": "{days, plural, one {Queda # día} other {Quedan # días}} para marcar este lead del anuncio y que Meta lo atribuya al anuncio",
     "clickExpired": "El clic en el anuncio fue hace {days} días. Meta aún acepta eventos, pero ya no los atribuye al anuncio.",
@@ -3877,13 +3882,14 @@
       "eventsEmpty": "Aún no se ha enviado nada.",
       "retry": "Reintentar",
       "lateNote": "Enviado más de 7 días después del clic en el anuncio: Meta no lo atribuye a ningún anuncio.",
-      "retryOk": "Enviado a Meta",
+      "retryOk": "Evento enviado de nuevo",
       "retryFailed": "Falló el reintento",
       "status": {
         "pending": "Pendiente",
         "sent": "Enviado",
         "failed": "Fallido",
-        "skipped_no_clid": "Omitido (no viene de un anuncio)"
+        "skipped_no_clid": "Omitido (no viene de un anuncio)",
+        "waiting": "En espera"
       },
       "templateLabel": "Empezar con una plantilla",
       "templateApply": "Aplicar",
@@ -3949,17 +3955,20 @@
       "lastDelivery": "Último: {event} — {status}",
       "unsavedHint": "Cambios sin guardar"
     },
-    "column": {
-      "adLead": "Lead de anuncio, aún sin envíos",
-      "sent": "Enviado a Meta",
-      "failed": "No entregado a Meta",
-      "pending": "Enviando a Meta"
-    },
-    "confirmSend": "Esto envía {event} a Meta para este lead de anuncio. ¿Continuar?",
+    "confirmSend": "Esto envía {event} a la empresa del anuncio de este lead. ¿Continuar?",
     "historyToggle": "Historial de etapas ({count})",
     "historyRow": "{from} → {to} · {when}",
     "openStages": "Etapas abiertas",
-    "closedStages": "Etapas cerradas"
+    "closedStages": "Etapas cerradas",
+    "allEvents": "Todos los eventos de este lead",
+    "hideEvents": "Ocultar eventos",
+    "triesAgain": "El CRM lo intenta de nuevo solo {when}.",
+    "from": {
+      "ctwa": "Viene de un anuncio de clic a WhatsApp",
+      "form": "Viene de un formulario de Meta",
+      "web": "Viene de un anuncio de Meta, por la web",
+      "google": "Viene de un anuncio de Google"
+    }
   },
   "Admin": {
     "title": "Admin",
@@ -4618,7 +4627,8 @@
         "marketing_off": "<b>{who}</b> desactivó la ruta de marketing de Meta",
         "audience_made": "<b>{who}</b> creó la lista de anuncios “{name}”",
         "audience_similar": "<b>{who}</b> pidió a Meta personas similares a “{name}”",
-        "audience_gone": "<b>{who}</b> eliminó la lista de anuncios “{name}”"
+        "audience_gone": "<b>{who}</b> eliminó la lista de anuncios “{name}”",
+        "google_ads": "<b>{who}</b> conectó Google Ads"
       }
     },
     "sharing": {
@@ -5126,6 +5136,235 @@
         "chatText": "Hola, acabo de rellenar el formulario.",
         "chatButton": "Chatear por WhatsApp"
       }
+    }
+  },
+  "AdEvents": {
+    "title": "Eventos de anuncios",
+    "description": "Elige qué saben Meta y Google de los leads de sus anuncios y mira qué se envió.",
+    "tabs": {
+      "events": "Eventos",
+      "stages": "Etapas",
+      "list": "Lista de eventos",
+      "connect": "Conexiones"
+    },
+    "kinds": {
+      "ctwa": "Clic a WhatsApp",
+      "form": "Formulario de Meta",
+      "web": "Anuncio web (Meta)",
+      "google": "Anuncio de Google"
+    },
+    "tick": {
+      "sent": "{event} enviado a {to}",
+      "failed": "{event} no llegó a {to}",
+      "pending": "{event} va camino a {to}",
+      "waiting": "{event} espera a {to}",
+      "none": "De un anuncio de {to}. Aún sin evento para esta etapa",
+      "skipped_no_clid": "Lead de {to} sin ID de clic: no se puede enviar nada"
+    },
+    "events": {
+      "loadFailed": "No se pudo cargar",
+      "notReached": "{count, plural, one {# evento no llegó} other {# eventos no llegaron}} a {to}",
+      "sendAgain": "Enviar de nuevo",
+      "resent": "{count, plural, one {Enviado de nuevo} other {# eventos enviados de nuevo}}",
+      "resendFailed": "{count, plural, one {# evento sigue} other {# eventos siguen}} sin llegar",
+      "sent": "Enviados, últimos 7 días",
+      "waiting": "Esperan una etapa",
+      "notSent": "No enviados, últimos 7 días",
+      "noClick": "Leads de anuncios sin ID de clic",
+      "empty": "Aún no hay eventos. Aparecen cuando un lead de anuncio llega a una etapa con evento.",
+      "more": "Mostrar más"
+    },
+    "stages": {
+      "when": "Cuando la etapa pasa a",
+      "goesTo": "Va a {to}",
+      "startsHere": "Los leads nuevos empiezan aquí",
+      "editStage": "Editar etapa {name}",
+      "add": "Añadir etapa",
+      "none": "No enviar",
+      "addEvent": "Añadir evento",
+      "editEvent": "Editar {name}",
+      "editList": "Editar lista de eventos",
+      "save": "Guardar",
+      "saved": "Guardado",
+      "failed": "No se pudo guardar",
+      "note": "Los leads directos de WhatsApp, Instagram, manuales e importados no tienen clic en un anuncio, así que no se envía nada. Purchase va una vez por clic, con el importe. Un formulario de Meta necesita un evento distinto en cada etapa; si no, Meta ve dos etapas como una."
+    },
+    "stage": {
+      "add": "Añadir etapa",
+      "edit": "Editar etapa",
+      "name": "Nombre de la etapa",
+      "namePlaceholder": "Seguimiento",
+      "color": "Color",
+      "kind": "Un lead en esta etapa está",
+      "open": "Aún abierto",
+      "closed": "Cerrado",
+      "up": "Subir",
+      "down": "Bajar",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "delete": "Eliminar",
+      "deleteSure": "Sí, eliminar",
+      "deleteAsk": "Los leads de esta etapa pasan a {name}. Pulsa otra vez para eliminar.",
+      "deleteFirst": "Los leads nuevos empiezan aquí. Sube otra etapa al primer lugar y luego elimina esta.",
+      "nameEmpty": "Escribe un nombre para la etapa",
+      "nameTaken": "Ya existe una etapa con este nombre",
+      "failed": "No se pudo guardar"
+    },
+    "form": {
+      "add": "Añadir evento",
+      "edit": "Editar evento",
+      "goesTo": "Va a",
+      "name": "Nombre del evento enviado a Meta",
+      "label": "Nombre de la conversión",
+      "id": "ID de conversión de Google Ads",
+      "metaHint": "Tus propios eventos sirven para formularios y anuncios web. Clic a WhatsApp solo acepta los nombres fijos de Meta, así que este evento no aparecerá ahí.",
+      "fixedHint": "Clic a WhatsApp solo acepta estos nombres de Meta.",
+      "allShown": "Clic a WhatsApp solo acepta los nombres fijos de Meta, y ya están todos en la lista.",
+      "googleHint": "Primero crea la conversión en Google Ads, en Objetivos. Luego pega su ID aquí.",
+      "save": "Guardar evento",
+      "cancel": "Cancelar",
+      "empty": "Escribe el nombre",
+      "badName": "Usa solo letras sin acentos, números, espacios, - y _, hasta 50 caracteres",
+      "badId": "El ID solo tiene dígitos",
+      "exists": "Este evento ya está en la lista",
+      "failed": "No se pudo guardar"
+    },
+    "list": {
+      "text": "Estos eventos aparecen en las listas de Etapas.",
+      "add": "Añadir evento",
+      "used": "{event} se usa en {stages}. Elige antes otro evento ahí.",
+      "metas": "Nombre propio de Meta",
+      "own": "Evento tuyo",
+      "conversionId": "ID de conversión {id}",
+      "noId": "Aún sin ID de conversión: no se puede enviar",
+      "inUse": "En uso",
+      "inUseOf": "{event} en uso",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "deleteOf": "Eliminar {event}",
+      "deleteAsk": "¿Eliminar {event} de la lista?",
+      "failed": "No funcionó"
+    },
+    "connect": {
+      "metaTitle": "Leads de Meta",
+      "googleTitle": "Leads de Google",
+      "goTo": "Los eventos van a {to}",
+      "connected": "Conectado",
+      "connectMeta": "Conectar Meta",
+      "connectGoogle": "Conectar Google Ads",
+      "customer": "Cuenta de Google Ads {id}",
+      "disconnect": "Desconectar",
+      "disconnectAsk": "¿Desconectar Google Ads? No irá ningún evento a Google hasta que lo conectes de nuevo.",
+      "copy": "Copiar",
+      "copyOf": "Copiar: {what}",
+      "copied": "Copiado",
+      "failed": "No funcionó. Inténtalo de nuevo.",
+      "rows": {
+        "ctwa": {
+          "name": "Anuncio de clic a WhatsApp",
+          "how": "El ID de clic llega con el mensaje"
+        },
+        "form": {
+          "name": "Formulario de Meta",
+          "how": "ID de lead de Meta"
+        },
+        "page": {
+          "name": "Página de destino",
+          "how": "Clic de Meta en el enlace"
+        },
+        "gpage": {
+          "name": "Página de destino",
+          "how": "Clic de Google en el enlace"
+        },
+        "glink": {
+          "name": "Enlace de WhatsApp para anuncios de Google",
+          "how": "Guarda el clic y abre WhatsApp"
+        },
+        "gform": {
+          "name": "Formulario de Google",
+          "how": "El ID de clic llega con el formulario"
+        }
+      },
+      "leadForm": {
+        "title": "Formulario de Google",
+        "text": "En Google Ads abre tu formulario, luego la entrega de leads y “Webhook”. Pega ahí esta dirección y clave. Los leads llegarán solos al CRM.",
+        "url": "URL del webhook",
+        "key": "Clave"
+      },
+      "link": {
+        "title": "Tu enlace de WhatsApp para anuncios de Google",
+        "text": "Úsalo como URL final del anuncio, en lugar de un enlace normal de WhatsApp. Abre una página corta con un botón de WhatsApp, porque Google rechaza anuncios cuyo enlace salta a otro sitio.",
+        "slug": "Última parte del enlace",
+        "phone": "Número de WhatsApp con código de país",
+        "message": "Mensaje listo",
+        "messageExample": "Quiero saber más",
+        "save": "Guardar enlace",
+        "saved": "Enlace guardado"
+      },
+      "steps": {
+        "key": "En Google Cloud, activa la Data Manager API, crea una cuenta de servicio y descarga su clave en JSON. Elige ese archivo aquí.",
+        "keyHelp": "Los pasos de Google",
+        "keyFile": "Archivo de clave (JSON)",
+        "email": "Añade este correo en Google Ads, en Administrar, Acceso y seguridad, con acceso estándar.",
+        "emailLabel": "Correo de la cuenta de servicio",
+        "emailLater": "El correo aparece aquí al elegir el archivo de clave.",
+        "conversion": "En la lista de eventos, pon el ID de conversión al menos a una conversión de Google.",
+        "customer": "ID de cliente de Google Ads",
+        "manager": "ID de cuenta de administrador (si la usas)",
+        "test": "Enviar prueba y conectar"
+      },
+      "errors": {
+        "bad_key_file": "No es un archivo de clave de cuenta de servicio",
+        "bad_customer_id": "Un ID de cliente tiene 10 dígitos, como 123-456-7890",
+        "no_key_file": "Elige antes el archivo de clave",
+        "no_conversion_id": "Pon antes el ID de una conversión de Google en la lista de eventos",
+        "google_refused": "Google rechazó la prueba",
+        "bad_slug": "Usa de 2 a 60 letras minúsculas, números o -",
+        "bad_phone": "Escribe el número con el código de país",
+        "bad_text": "El mensaje puede tener hasta 200 caracteres",
+        "slug_taken": "Este enlace ya está en uso. Elige otro final."
+      }
+    },
+    "origin": {
+      "title": "De dónde vino este lead",
+      "maybe": "Quizá de un anuncio de Meta",
+      "maybeText": "El primer mensaje es igual a la pregunta lista de tu anuncio, pero Meta no envió datos del anuncio.",
+      "maybeTextAd": "El primer mensaje es igual a la pregunta lista de tu anuncio “{ad}”, pero Meta no envió datos del anuncio.",
+      "yesMeta": "Sí, anuncio de Meta",
+      "noWhatsApp": "No, WhatsApp",
+      "first": "Primer origen",
+      "latest": "Último",
+      "campaign": "Campaña",
+      "ad": "Anuncio",
+      "noClick": "Este lead no tiene ID de clic, así que no puede ir ningún evento a Meta ni a Google.",
+      "change": "¿Origen equivocado? Cámbialo",
+      "changed": "Origen cambiado",
+      "failed": "No se pudo cambiar el origen",
+      "changedBy": "Revisado por {who}, {when}",
+      "you": "ti"
+    },
+    "delete": {
+      "title": "Eliminar lead",
+      "text": "Mueve el lead y su chat a la papelera. Puedes recuperarlos durante 30 días. Solo lo ven el propietario y los administradores.",
+      "ask": "¿Eliminar a {name}?",
+      "askText": "El lead, el chat, las notas y las tareas van a la papelera. Puedes recuperarlos durante 30 días.",
+      "stops": "Se detienen los mensajes y seguimientos programados.",
+      "eventsStay": "Los eventos ya enviados se quedan en Meta o Google.",
+      "comesBack": "Si esta persona vuelve a escribir, el lead regresa.",
+      "keep": "Conservar",
+      "done": "Lead movido a la papelera",
+      "undo": "Deshacer",
+      "restored": "{name} está de vuelta",
+      "undoFailed": "No se pudo recuperar. Mira en la papelera.",
+      "failed": "No se pudo eliminar el lead"
+    },
+    "card": {
+      "from": "De un anuncio de Meta",
+      "again": "Volvió con otro clic en un anuncio",
+      "welcome": "Mensaje de bienvenida del anuncio",
+      "open": "Ver el anuncio",
+      "picture": "Imagen del anuncio",
+      "video": "Anuncio de video"
     }
   }
 }

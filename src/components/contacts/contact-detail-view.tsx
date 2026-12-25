@@ -47,7 +47,9 @@ import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { ContactReferralSourceLine } from '@/components/contacts/contact-referral-source';
 import { ContactCare } from '@/components/contacts/contact-care';
+import { DeleteLead } from '@/components/contacts/delete-lead';
 import { FormAnswers } from '@/components/contacts/form-answers';
+import { LeadOrigin } from '@/components/contacts/lead-origin';
 import { LeadStageControl } from '@/components/contacts/lead-stage-control';
 
 interface ContactDetailViewProps {
@@ -66,7 +68,7 @@ export function ContactDetailView({
   const t = useTranslations('Contacts.detailView');
   const locale = useLocale();
   const supabase = createClient();
-  const { accountId, defaultCurrency } = useAuth();
+  const { accountId, defaultCurrency, canEditSettings } = useAuth();
 
   const [contact, setContact] = useState<Contact | null>(null);
   const [loading, setLoading] = useState(false);
@@ -488,11 +490,20 @@ export function ContactDetailView({
                 >
                   {t('tabs.deals')}
                 </TabsTrigger>
+                {canEditSettings ? (
+                  <TabsTrigger
+                    value="more"
+                    className="data-active:bg-muted data-active:text-primary text-muted-foreground"
+                  >
+                    {t('tabs.more')}
+                  </TabsTrigger>
+                ) : null}
               </TabsList>
 
               {/* Details Tab */}
               <TabsContent value="details" className="flex-1 overflow-y-auto px-4 py-3">
                 <div className="space-y-3">
+                  <LeadOrigin contactId={contact.id} onUpdated={onUpdated} className="border-b border-border pb-3" />
                   <FormAnswers contactId={contact.id} className="border-b border-border pb-3" />
                   <ContactCare contactId={contact.id} onUpdated={onUpdated} />
                   <div className="border-t border-border" />
@@ -763,6 +774,19 @@ export function ContactDetailView({
                   </div>
                 )}
               </TabsContent>
+              {canEditSettings ? (
+                <TabsContent value="more" className="flex-1 overflow-y-auto px-4 py-3">
+                  <DeleteLead
+                    contactId={contact.id}
+                    name={contact.name || contactHandle(contact)}
+                    onDeleted={() => {
+                      onOpenChange(false);
+                      onUpdated();
+                    }}
+                    onRestored={onUpdated}
+                  />
+                </TabsContent>
+              ) : null}
             </Tabs>
           </div>
         )}

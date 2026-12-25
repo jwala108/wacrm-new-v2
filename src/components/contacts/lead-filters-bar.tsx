@@ -26,6 +26,7 @@ import {
   OWNER_ME,
   OWNER_NONE,
   STAGE_KIND_FILTERS,
+  type BuiltInViewId,
   type LeadFilters,
   type MetaStatusFilter,
   type QuickView,
@@ -332,18 +333,20 @@ export function FilterChips(props: FilterProps) {
 }
 
 /** Built-in and saved views as tabs, plus "Save view". */
+/** How many leads are in the views that ask for work. */
+export type ViewCounts = Partial<Record<BuiltInViewId, number>>;
+
 export function QuickViews({
   filters,
   stages,
   canSave,
-  waiting,
+  counts,
   onApply,
 }: {
   filters: LeadFilters;
   stages: LeadStage[];
   canSave: boolean;
-  /** How many customers wait for an answer. */
-  waiting: number;
+  counts: ViewCounts;
   onApply: (next: LeadFilters) => void;
 }) {
   const t = useTranslations('Contacts.leadFilters');
@@ -430,8 +433,8 @@ export function QuickViews({
               className="h-full rounded-lg px-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {v.builtIn ? t(`views.${v.builtIn}`) : v.name}
-              {v.builtIn === 'waiting' && waiting > 0 ? (
-                <b className="ml-1.5 font-semibold text-orange-400 tabular-nums">{waiting}</b>
+              {v.builtIn && counts[v.builtIn] ? (
+                <b className="ml-1.5 font-semibold text-orange-400 tabular-nums">{counts[v.builtIn]}</b>
               ) : null}
             </button>
             {canDelete ? (

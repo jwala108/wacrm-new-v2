@@ -57,7 +57,7 @@ export interface Board extends Days {
     before: number
     now: number[]
     prev: number[]
-    sources: { meta: number; direct: number; added: number }
+    sources: { meta: number; google: number; direct: number; added: number }
   }
   needs: Partial<Record<Need, { count: number; names: string[] }>>
   replies: { bot: number[]; you: number[]; botMinutes: number | null; youMinutes: number | null }
