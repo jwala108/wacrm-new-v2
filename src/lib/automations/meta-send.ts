@@ -155,6 +155,7 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
         language: input.language,
         template: templateRow ?? undefined,
         params: input.params,
+        marketingRoute: config.marketing_route,
       })
       return r.messageId
     }

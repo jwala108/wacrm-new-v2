@@ -157,6 +157,8 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
     body,
     url: notification.conversation_id
       ? `/inbox?c=${notification.conversation_id}`
+      : notification.ad_alert
+        ? '/ads'
       : notification.type === 'needs_you' || notification.type === 'drip_problem'
         ? '/drip-campaigns'
         : notification.type.startsWith('lead_') || notification.type === 'hot_lead'

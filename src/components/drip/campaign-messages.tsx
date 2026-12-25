@@ -145,7 +145,7 @@ export function CampaignMessages({ campaign, setup, canEdit, onChange }: TabProp
         )}
         <p className="text-sm text-muted-foreground">
           {t("whereTemplates")}{" "}
-          <Link href="/settings?tab=templates" className="text-primary hover:underline">
+          <Link href="/broadcasts/templates" className="text-primary hover:underline">
             {t("openTemplates")}
           </Link>
         </p>

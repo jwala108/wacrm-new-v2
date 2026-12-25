@@ -21,8 +21,63 @@ learns which ad leads were qualified or bought.
 > after 092, before deploying this version. The app and the migration belong
 > together: `set_contact_owner()` is replaced by `transfer_leads()`.
 
+> **Migration required:** apply `supabase/migrations/096_report_period.sql`
+> after 095, before deploying this version.
+
+> **Migration required:** apply `supabase/migrations/097_dashboard_today.sql`
+> after 096, before deploying this version.
+
+> **Migration required:** apply `supabase/migrations/098_contacts_board.sql`
+> after 097, before deploying this version.
+
+> **Migration required:** apply `099_ad_report_numbers.sql`, `100_ad_control.sql`,
+> `101_whatsapp_tools.sql` and `102_ad_audiences_rules.sql` from
+> `supabase/migrations/` after 098, in that order, before deploying this version.
+
 ### Added
 
+- **Rules for ads.** "If one Qualified lead costs over ₹600 after ₹1,000 spent,
+  tell me", or turn the ad off. Checked every hour, with what each rule would
+  have caught in the last 7 days. For its first two weeks a rule only tells,
+  and it never raises a budget.
+- **Audiences.** A list in the Meta ad account that follows lead stages, sent
+  every night with scrambled phone numbers, never people who asked to stop.
+  From 100 people Meta can look for similar ones.
+- **Block a number.** From the menu above a chat. The bot, drips, follow-ups
+  and broadcasts stop for that person. Meta allows it only within 24 hours of
+  their last message; owners and admins unblock.
+- **WhatsApp profile and QR codes** in Settings > WhatsApp: photo, about,
+  address and the rest with a preview, and codes that open a chat with a ready
+  message, each with the leads it brought.
+- **Meta's marketing route** for broadcasts and drips with a marketing
+  template, before Meta closes the old one on 13 October 2027. Off until an
+  admin switches it on; Meta's own changes to messages are switched off with it.
+- **A calmer dashboard.** The connected number and a tick on every feature,
+  red with the reason when one stops; what to do today, three things at most;
+  the stages in their own colours with sales and a monthly goal; the people
+  behind a number on a click. The charts are behind "More details".
+- **Contacts as a board.** List and Board show the same leads and change the
+  same stage, live for everyone. Dragging a lead into a sale asks for the
+  amount, a move can be undone, and a card goes back when saving fails. The
+  pipelines are in the board's dropdown, and a won deal makes its contact a
+  customer.
+- **A shorter menu.** Notifications are the bell on top. Broadcasts, drip and
+  templates are tabs of Campaigns, the ad report is under Ads, and Pipelines
+  is part of Contacts. Automations and Flows are reached from Settings. Old
+  links keep working.
+- **Ads page.** Every campaign, ad set and ad with its state in Meta (running,
+  off, in review, rejected and why). The owner and admins can switch them on
+  and off and change the daily budget, up to a daily limit for all ads
+  together. Off until somebody allows it in the ad settings; needs the
+  `ads_management` right in Meta. A rejected ad is told about at once.
+- **Broadcast to a lead stage**, one or more at once.
+- **Ad report in your own columns.** Tick any lead stage (also Lost and Junk)
+  and Meta's own numbers: impressions, reach, CTR, cost per chat, video,
+  likes, Meta's ratings. Drag to move or widen. Click an ad for all its
+  numbers. New: People and time (age, gender, device, time of day).
+- **Any dates on the dashboard and the ad report.** One date button with
+  Today, Yesterday, last 7, 14, 30 or 90 days, this and last week or month,
+  and a calendar for a period of your own. Both pages keep the same dates.
 - **Settings, Team members, rebuilt.** Switches per member (all leads,
   transfer, campaigns, automations, delete deals, export), block and unblock
   with a handover of leads, password reset, a 30-day report, invites for one
@@ -35,6 +90,8 @@ learns which ad leads were qualified or bought.
 
 ### Changed
 
+- **Lead stage templates are for the owner only**, folded away below the
+  stages. Admins still edit the stages but can no longer replace them all.
 - **The app opens in light mode.** Dark stays available by hand.
 
 ### Changed

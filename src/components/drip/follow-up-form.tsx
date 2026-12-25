@@ -6,7 +6,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { DayCalendar, dayInZone } from "@/components/drip/day-calendar";
+import { DayCalendar } from "@/components/drip/day-calendar";
+import { dayInZone } from "@/lib/days";
 import { Pick } from "@/components/drip/parts";
 import { BlankFields, MessagePreview, TemplatePick } from "@/components/drip/template-message";
 import type { FollowUpSetup } from "@/components/drip/use-follow-up-setup";
@@ -69,7 +70,7 @@ export function MessageFields({
       {!templates.some((o) => !templateProblem(o)) && (
         <p className="text-sm text-muted-foreground">
           {t("noTemplates")}{" "}
-          <Link href="/settings?tab=templates" className="text-primary hover:underline">
+          <Link href="/broadcasts/templates" className="text-primary hover:underline">
             {t("makeOne")}
           </Link>
         </p>

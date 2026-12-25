@@ -69,6 +69,7 @@ export interface BroadcastPlan {
   templateLanguage: string;
   phoneNumberId: string;
   accessToken: string;
+  marketingRoute?: boolean;
   templateRow: MessageTemplate | null;
   /** Media for an image / video / document header. */
   headerMediaUrl?: string | null;
@@ -248,6 +249,7 @@ export async function createBroadcast(
     templateLanguage: resolvedTemplate.language,
     phoneNumberId: config.phone_number_id,
     accessToken,
+    marketingRoute: config.marketing_route,
     templateRow,
     planned,
     rejected,
@@ -293,7 +295,7 @@ export async function withoutUnreachable(
   if (recipients.length === 0) return [];
   const { data, error } = await db
     .from('broadcast_recipients')
-    .select('id, contact:contacts(opted_out_at, deleted_at)')
+    .select('id, contact:contacts(opted_out_at, deleted_at, blocked_at)')
     .in(
       'id',
       recipients.map((r) => r.recipientRowId)
@@ -305,14 +307,17 @@ export async function withoutUnreachable(
 
   const optedOut: string[] = [];
   const deleted: string[] = [];
+  const blocked: string[] = [];
   for (const row of (data ?? []) as unknown as ReachabilityRow[]) {
     const contact = Array.isArray(row.contact) ? row.contact[0] : row.contact;
     if (contact?.deleted_at) deleted.push(row.id);
+    else if (contact?.blocked_at) blocked.push(row.id);
     else if (contact?.opted_out_at) optedOut.push(row.id);
   }
   for (const [ids, reason] of [
     [optedOut, 'Opted out'],
     [deleted, 'Contact deleted'],
+    [blocked, 'Blocked'],
   ] as const) {
     if (ids.length === 0) continue;
     await db
@@ -320,7 +325,7 @@ export async function withoutUnreachable(
       .update({ status: 'skipped', error_message: reason })
       .in('id', ids);
   }
-  const skipped = new Set([...optedOut, ...deleted]);
+  const skipped = new Set([...optedOut, ...deleted, ...blocked]);
   return recipients.filter((r) => !skipped.has(r.recipientRowId));
 }
 
@@ -331,6 +336,7 @@ interface ReachabilityRow {
 interface Reachability {
   opted_out_at: string | null;
   deleted_at: string | null;
+  blocked_at: string | null;
 }
 
 /** Send one recipient's template and stamp the row with the outcome. */
@@ -353,6 +359,7 @@ export async function deliverToRecipient(
         language: plan.templateLanguage,
         template: plan.templateRow ?? undefined,
         params: recipient.params,
+        marketingRoute: plan.marketingRoute,
         ...(plan.headerMediaUrl
           ? { messageParams: { headerMediaUrl: plan.headerMediaUrl } }
           : {}),

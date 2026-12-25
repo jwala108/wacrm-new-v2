@@ -74,6 +74,8 @@ export function Step4ScheduleSend({
   const audienceLabel =
     audience.type === 'all'
       ? t('scheduleSend.audienceAll')
+      : audience.type === 'stages'
+        ? t('scheduleSend.audienceStages')
       : audience.type === 'tags'
         ? t('scheduleSend.audienceTags')
         : audience.type === 'csv'

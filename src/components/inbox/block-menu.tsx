@@ -1,0 +1,101 @@
+"use client";
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { Ban, MoreVertical } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+
+/** True when it worked. Says why when it did not. */
+function useSetBlocked(contactId: string, onDone: (blocked: boolean) => void) {
+  const t = useTranslations("Inbox.block");
+  const [busy, setBusy] = useState(false);
+  async function change(blocked: boolean) {
+    setBusy(true);
+    const response = await fetch("/api/whatsapp/block", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contact_id: contactId, blocked }),
+    }).catch(() => null);
+    setBusy(false);
+    if (!response?.ok) {
+      const { message } = (await response?.json().catch(() => null)) ?? {};
+      toast.error(t(blocked ? "blockFailed" : "unblockFailed"), { description: message ?? undefined });
+      return false;
+    }
+    onDone(blocked);
+    return true;
+  }
+  return { busy, change };
+}
+
+/** Meta blocks only people who wrote in the last 24 hours, so `late` says why it is off. */
+export function BlockMenu({ contactId, late, onDone }: { contactId: string; late: boolean; onDone: (blocked: boolean) => void }) {
+  const t = useTranslations("Inbox.block");
+  const [asking, setAsking] = useState(false);
+  const { busy, change } = useSetBlocked(contactId, onDone);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={t("more")}
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <MoreVertical className="size-4" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-60 border-border bg-popover">
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={late}
+            onClick={() => setAsking(true)}
+            className="items-start text-sm"
+          >
+            <Ban className="mt-0.5 mr-1 size-3.5" />
+            <span>
+              {t("block")}
+              {late && <span className="block text-xs text-muted-foreground">{t("late")}</span>}
+            </span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog open={asking} onOpenChange={setAsking}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("askTitle")}</DialogTitle>
+            <DialogDescription>{t("askText")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAsking(false)}>{t("cancel")}</Button>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={async () => (await change(true)) && setAsking(false)}
+            >
+              {t("block")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** Stands where the message box was. */
+export function BlockedBar({ contactId, canUnblock, onDone }: { contactId: string; canUnblock: boolean; onDone: (blocked: boolean) => void }) {
+  const t = useTranslations("Inbox.block");
+  const { busy, change } = useSetBlocked(contactId, onDone);
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-border bg-card px-5 py-3.5 text-sm">
+      <span>
+        <strong className="font-semibold text-red-700 dark:text-red-400">{t("blocked")}.</strong> {t("blockedText")}
+        {!canUnblock && <span className="block text-xs text-muted-foreground">{t("askAdmin")}</span>}
+      </span>
+      {canUnblock && (
+        <Button variant="outline" disabled={busy} onClick={() => void change(false)}>{t("unblock")}</Button>
+      )}
+    </div>
+  );
+}

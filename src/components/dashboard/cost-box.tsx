@@ -15,8 +15,6 @@ export function CostBox({
   symbol,
   target,
   canEdit,
-  picked,
-  onPick,
   onTarget,
 }: {
   stage: string
@@ -26,8 +24,6 @@ export function CostBox({
   symbol: string
   target: number | null
   canEdit: boolean
-  picked: boolean
-  onPick: () => void
   /** Resolves to false when it could not be saved. */
   onTarget: (target: number | null) => Promise<boolean>
 }) {
@@ -44,17 +40,9 @@ export function CostBox({
 
   return (
     <div
-      className={cn(
-        'flex min-w-0 flex-col gap-2.5 rounded-xl bg-card px-4 py-3.5 ring-1 ring-foreground/10',
-        picked && 'ring-2 ring-primary',
-      )}
+      className="flex min-w-0 flex-col gap-2.5 rounded-xl bg-card px-4 py-3.5 ring-1 ring-foreground/10"
     >
-      <button
-        type="button"
-        onClick={onPick}
-        aria-pressed={picked}
-        className="flex flex-col items-start gap-2 rounded text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
+      <div className="flex flex-col items-start gap-2">
         <span className="w-full truncate text-[13px] text-muted-foreground">{t('costPerStage', { stage })}</span>
         <strong
           data-over={over}
@@ -66,7 +54,7 @@ export function CostBox({
           {cost}
         </strong>
         <span className="text-xs text-muted-foreground">{note}</span>
-      </button>
+      </div>
       <label className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs text-muted-foreground">
         {t('target', { symbol })}
         <Input

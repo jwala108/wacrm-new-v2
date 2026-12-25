@@ -250,6 +250,7 @@ export async function planBroadcastResume(
     templateLanguage: resolvedTemplate.language,
     phoneNumberId: config.phone_number_id,
     accessToken: decrypt(config.access_token),
+    marketingRoute: config.marketing_route,
     templateRow: resolvedTemplate.row,
     headerMediaUrl: broadcast.header_media_url,
     planned: slice.map((row) => ({

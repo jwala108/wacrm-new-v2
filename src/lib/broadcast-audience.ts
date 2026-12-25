@@ -17,7 +17,7 @@ export interface CustomFieldFilter {
   value: string;
 }
 
-export type AudienceType = 'all' | 'tags' | 'custom_field' | 'csv' | 'contacts';
+export type AudienceType = 'stages' | 'all' | 'tags' | 'custom_field' | 'csv' | 'contacts';
 
 export interface CsvAudienceRow {
   phone: string;
@@ -26,6 +26,7 @@ export interface CsvAudienceRow {
 
 export interface AudienceConfig {
   type: AudienceType;
+  stageIds?: string[];
   tagIds?: string[];
   customField?: CustomFieldFilter;
   csvContacts?: CsvAudienceRow[];
@@ -60,6 +61,15 @@ export function fetchTaggedContactIds(
           .range(from, to),
     );
     return new Set(rows.map((row) => row.contact_id));
+  });
+}
+
+function fetchStageContactIds(db: SupabaseClient, stageIds: readonly string[]): Promise<Set<string>> {
+  return withContext('lead stages', async () => {
+    const rows = await fetchAllPages<{ id: string }>((from, to) =>
+      db.from('contacts').select('id').in('lead_stage_id', stageIds).order('id').range(from, to),
+    );
+    return new Set(rows.map((row) => row.id));
   });
 }
 
@@ -145,14 +155,14 @@ async function fetchCountryFilter(
   return pattern ? fetchCountryContactIds(db, pattern) : null;
 }
 
-/** Contacts who opted out of marketing, id to normalized phone. */
+/** Contacts who opted out of marketing or are blocked, id to normalized phone. */
 function fetchOptedOut(db: SupabaseClient): Promise<Map<string, string>> {
   return withContext('opted-out contacts', async () => {
     const rows = await fetchAllPages<{ id: string; phone_normalized: string }>((from, to) =>
       db
         .from('contacts')
         .select('id, phone_normalized')
-        .not('opted_out_at', 'is', null)
+        .or('opted_out_at.not.is.null,blocked_at.not.is.null')
         .order('id')
         .range(from, to),
     );
@@ -180,6 +190,9 @@ async function fetchAudienceContactIds(
   db: SupabaseClient,
   audience: AudienceConfig,
 ): Promise<Set<string> | null> {
+  if (audience.type === 'stages' && audience.stageIds?.length) {
+    return fetchStageContactIds(db, audience.stageIds);
+  }
   if (audience.type === 'tags' && audience.tagIds && audience.tagIds.length > 0) {
     return fetchTaggedContactIds(db, audience.tagIds);
   }
@@ -199,7 +212,7 @@ export async function resolveAudienceContacts(
 ): Promise<Contact[]> {
   if (hasUnknownCountry(audience)) return [];
   const excluded = await fetchExcludedIds(db, audience);
-  const keep = (contact: Contact) => !excluded.has(contact.id) && !contact.opted_out_at;
+  const keep = (contact: Contact) => !excluded.has(contact.id) && !contact.opted_out_at && !contact.blocked_at;
 
   if (audience.type === 'all') {
     const pattern = phoneCountryLikePattern(audience.countryCode);

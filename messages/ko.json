@@ -23,17 +23,10 @@
     "primaryNav": "기본 메뉴",
     "dashboard": "대시보드",
     "inbox": "인박스",
-    "notifications": "알림",
     "contacts": "연락처",
-    "pipelines": "파이프라인",
-    "broadcasts": "브로드캐스트",
-    "automations": "자동화",
-    "flows": "플로우",
     "aiAgents": "AI 에이전트",
     "settings": "설정",
-    "beta": "베타",
     "unreadConversations": "읽지 않은 대화 {count}건",
-    "unreadNotifications": "읽지 않은 알림 {count}건",
     "roleOwner": "소유자",
     "roleAdmin": "관리자",
     "roleAgent": "상담원",
@@ -46,15 +39,14 @@
     "menuSignOut": "로그아웃",
     "admin": "관리자",
     "tasks": "할 일",
-    "dripCampaigns": "드립 캠페인"
+    "ads": "광고",
+    "campaigns": "캠페인"
   },
   "Header": {
     "dashboard": "대시보드",
     "inbox": "인박스",
     "notifications": "알림",
     "contacts": "연락처",
-    "pipelines": "파이프라인",
-    "broadcasts": "브로드캐스트",
     "automations": "자동화",
     "settings": "설정",
     "openMenu": "메뉴 열기",
@@ -65,7 +57,11 @@
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
     "tasks": "할 일",
-    "dripCampaigns": "드립 캠페인"
+    "ads": "광고",
+    "campaigns": "캠페인",
+    "agents": "AI 에이전트",
+    "flows": "플로우",
+    "unreadNotifications": "읽지 않은 알림 {count}개"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -86,75 +82,31 @@
     "board": {
       "loadFailed": "대시보드를 불러오지 못했습니다.",
       "retry": "다시 시도",
-      "allGood": "모두 정상 작동 중",
-      "problems": "{count, plural, =1 {문제 1건} other {문제 #건}}",
       "range": {
-        "label": "기간",
-        "1": "오늘",
-        "7": "7일",
-        "30": "30일",
-        "90": "90일"
-      },
-      "status": {
-        "label": "모두 작동하고 있나요",
-        "seeWhy": "이유 보기",
-        "whatsapp": {
-          "name": "WhatsApp",
-          "good": "연결됨",
-          "bad": "연결 안 됨",
-          "unreachable": "Meta에서 확인할 수 없음",
-          "fix": "다시 연결",
-          "firstOf": "먼저 보낸 사람 {count}/{limit}명",
-          "first": "먼저 보낸 사람 {count}명",
-          "quality": {
-            "GREEN": "상태: 좋음",
-            "YELLOW": "상태: 보통",
-            "RED": "상태: 낮음"
-          }
-        },
-        "bot": {
-          "name": "AI 봇",
-          "good": "응답 중",
-          "bad": "응답 안 함",
-          "off": "꺼짐",
-          "turnOn": "켜기",
-          "period": "최근 24시간",
-          "failed": "{count, plural, =1 {답장 1건 실패} other {답장 #건 실패}}"
-        },
-        "meta": {
-          "name": "Meta 광고",
-          "good": "이벤트 전송 중",
-          "ready": "준비됨",
-          "bad": "이벤트 실패 중",
-          "off": "꺼짐",
-          "turnOn": "Meta 연결",
-          "period": "최근 14일",
-          "none": "아직 보낸 이벤트 없음",
-          "failed": "{count, plural, =1 {마지막 이벤트 실패} other {최근 #건 실패}}"
-        },
-        "followUps": {
-          "name": "후속 연락",
-          "good": "작동 중",
-          "bad": "멈춤",
-          "off": "꺼짐",
-          "turnOn": "캠페인 켜기",
-          "sent": "오늘 {total}건 중 {sent}건 전송",
-          "waits": "WhatsApp 대기 중",
-          "next": "다음: {when}"
-        }
+        "label": "날짜",
+        "today": "오늘",
+        "yesterday": "어제",
+        "last7": "최근 7일",
+        "last14": "최근 14일",
+        "last30": "최근 30일",
+        "last90": "최근 90일",
+        "thisWeek": "이번 주",
+        "lastWeek": "지난주",
+        "thisMonth": "이번 달",
+        "lastMonth": "지난달",
+        "custom": "직접 선택",
+        "apply": "적용"
       },
       "funnel": {
         "title": "리드 단계",
         "sales": "매출",
         "movedOn": "{percent}% 다음 단계로",
-        "allNew": "모든 새 리드",
-        "sends": "Meta에 {event} 전송",
-        "hint": "{stage}: {count, plural, =1 {리드 1명} other {리드 #명}}"
+        "open": "{stage}: 리드 {count, plural, other {#명}}. 목록 보기",
+        "customers": "{count, plural, other {고객 #명}}"
       },
       "needs": {
         "title": "지금 확인이 필요해요",
         "openInbox": "받은편지함 열기",
-        "people": "{count, plural, =1 {명} other {명}}",
         "reply": "답장 대기",
         "help": "봇이 도움 필요",
         "late": "후속 연락 지연",
@@ -248,12 +200,162 @@
       "scores": {
         "title": "점수가 높은 리드가 더 많이 구매하나요?",
         "none": "이 기간에 점수가 있는 리드가 없습니다"
+      },
+      "details": "자세히 보기",
+      "hideDetails": "접기",
+      "goal": {
+        "label": "{month} 목표",
+        "of": "{goal} 중 {sold}",
+        "set": "매출 목표 정하기",
+        "change": "목표 바꾸기",
+        "failed": "목표를 저장하지 못했습니다"
+      },
+      "works": {
+        "label": "모두 정상인지",
+        "number": "WhatsApp 번호",
+        "noNumber": "번호 없음",
+        "connected": "연결됨",
+        "notConnected": "연결 안 됨",
+        "unreachable": "Meta가 연결할 수 없음",
+        "quality": {
+          "GREEN": "품질 좋음",
+          "YELLOW": "품질 보통",
+          "RED": "품질 낮음"
+        },
+        "used": "오늘 {limit} 중 {count} 사용",
+        "off": "꺼짐",
+        "bot": {
+          "name": "AI 봇",
+          "on": "답변 준비됨",
+          "share": "답변의 {percent}%",
+          "failed": "{count, plural, other {답변 #개 실패}}"
+        },
+        "meta": {
+          "name": "전환 API",
+          "ready": "준비됨",
+          "sent": "{ago} 전송",
+          "failed": "{count, plural, other {이벤트 #개 실패}}"
+        },
+        "followUps": {
+          "name": "후속 연락",
+          "on": "작동 중",
+          "stopped": "멈춤",
+          "waits": "WhatsApp 대기 중",
+          "next": "다음: {when}"
+        },
+        "broadcasts": {
+          "name": "단체 발송",
+          "none": "아직 발송 없음",
+          "scheduled": "예약됨",
+          "sending": "발송 중",
+          "sent": "최근 발송 완료",
+          "failed": "최근 발송 실패"
+        },
+        "adReport": {
+          "name": "광고 보고서",
+          "good": "Meta 지출 읽는 중",
+          "bad": "Meta 지출을 읽을 수 없음",
+          "asking": "Meta에 확인 중",
+          "none": "광고 리드 없음"
+        },
+        "templates": {
+          "name": "템플릿",
+          "approved": "{count}개 승인됨",
+          "stopped": "승인된 것 없음",
+          "none": "아직 없음"
+        },
+        "score": {
+          "name": "리드 점수",
+          "on": "켜짐",
+          "updated": "{ago} 업데이트",
+          "behind": "업데이트 안 됨"
+        },
+        "phones": {
+          "name": "휴대폰 알림",
+          "on": "{count, plural, other {기기 #대}}",
+          "none": "아직 기기 없음"
+        }
+      },
+      "today": {
+        "title": "오늘 할 일",
+        "more": "{count}개 더",
+        "top": "상위 3개만 보기",
+        "later": "나중에",
+        "laterLabel": "나중에: {title}",
+        "fine": "모두 잘 되고 있습니다",
+        "fineNote": "지금 필요한 일이 없습니다.",
+        "putOff": "나머지는 내일로 미뤘습니다",
+        "putOffNote": "내일도 해당되면 다시 나타납니다.",
+        "back": "지금 보기",
+        "someone": "누군가",
+        "stop": {
+          "title": "{name} 작동이 멈췄습니다",
+          "act": "해결하기",
+          "whatsapp": "번호를 다시 연결할 때까지 메시지를 주고받을 수 없습니다.",
+          "bot": "고객이 보낸 메시지에 봇이 답하지 못했습니다. 대화를 열어 이유를 확인하세요.",
+          "meta": "최근 이벤트가 Meta에 도달하지 않아 광고가 학습하지 못합니다.",
+          "followUps": "드립 캠페인에 문제가 있어 해결될 때까지 발송되지 않습니다.",
+          "broadcasts": "최근 단체 발송의 메시지 대부분이 전송되지 않았습니다.",
+          "adReport": "Meta가 광고 비용을 CRM에 알려주지 않습니다.",
+          "templates": "Meta가 템플릿을 중지해 먼저 메시지를 보낼 수 없습니다.",
+          "score": "새 메시지의 점수가 한 시간 넘게 계산되지 않았습니다."
+        },
+        "late": {
+          "title": "{count, plural, other {#명이 1시간 넘게 답변을 기다리고 있습니다}}",
+          "why": "{name} 님이 가장 오래 기다렸습니다({time}).",
+          "usual": "보통 {time} 안에 답합니다.",
+          "act": "받은함 열기"
+        },
+        "hot": {
+          "title": "{count, plural, other {뜨거운 리드 #명이 기다립니다}}",
+          "why": "{name} 님은 {score}점이고 {time} 동안 기다렸습니다.",
+          "act": "목록 보기"
+        },
+        "few": {
+          "title": "{stage} 단계로 간 리드가 줄었습니다",
+          "why": "지금 {of}명 중 {now}명입니다. 이전 기간 같은 시점에는 {ofBefore}명 중 {before}명이었습니다.",
+          "act": "리드 보기"
+        },
+        "cost": {
+          "title": "{ad} 비용이 너무 높습니다",
+          "why": "{stage} 리드 한 명에 {cost}, 목표는 {target}입니다.",
+          "none": "{cost}를 썼지만 {stage} 리드가 없습니다. 목표는 {target}입니다.",
+          "act": "광고 보기"
+        },
+        "well": {
+          "title": "{ad} 성과가 좋습니다",
+          "why": "{stage} 리드 한 명에 {cost}, 목표는 {target}입니다. 예산을 늘려도 좋습니다.",
+          "act": "광고 보기"
+        }
+      },
+      "hotLeads": {
+        "title": "전화할 뜨거운 리드",
+        "all": "모두 보기",
+        "none": "기다리는 뜨거운 리드가 없습니다",
+        "noName": "이름 없음",
+        "waiting": "{time} 대기"
+      },
+      "places": {
+        "title": "리드 출처",
+        "leads": "리드",
+        "customers": "고객",
+        "metaAd": "Meta 광고",
+        "unknownAd": "알 수 없는 광고",
+        "none": "이 기간에 새 리드가 없습니다",
+        "rest": "{places, plural, other {다른 #곳}}에서 {count}명 더",
+        "adReport": "광고 보고서"
+      },
+      "people": {
+        "hot": "뜨거운 리드",
+        "hotNote": "{count, plural, other {#명이 기다립니다}}",
+        "stageNote": "이 단계 이상 도달한 사람, 최신순",
+        "none": "이 기간에는 아무도 없습니다",
+        "failed": "목록을 불러오지 못했습니다"
       }
     },
     "ads": {
       "cardTitle": "어떤 광고가 매출을 만드나",
       "title": "광고 보고서",
-      "back": "대시보드",
       "loadFailed": "광고 보고서를 불러오지 못했습니다.",
       "retry": "다시 시도",
       "empty": "이 기간에 광고로 온 리드가 없습니다",
@@ -268,8 +370,6 @@
       "totals": "합계",
       "spent": "광고 지출",
       "spentShort": "지출",
-      "costPer": "단계별 비용",
-      "allStages": "전체",
       "costPerStage": "{stage}당 비용",
       "perStage": "{stage}당",
       "target": "목표 {symbol}",
@@ -287,7 +387,8 @@
         "all": "전체 보고서",
         "campaigns": "캠페인",
         "adsets": "광고 세트",
-        "ads": "광고"
+        "ads": "광고",
+        "people": "사람과 시간"
       },
       "first": {
         "all": "캠페인, 광고 세트, 광고",
@@ -312,7 +413,77 @@
         "access": "Meta가 CRM에 이 광고 계정을 보여주지 않아 이름과 지출이 없습니다. 액세스 토큰의 시스템 사용자에게 광고 계정 보기 권한을 주세요.",
         "mixed": "광고가 두 가지 이상의 통화로 결제되어 비용을 계산하지 않습니다.",
         "failed": "Meta가 응답하지 않아 이름과 지출이 없습니다. 몇 분 후 다시 시도하세요."
-      }
+      },
+      "columns": "열",
+      "columnsHint": "표에서 이름을 끌어 열을 옮기고, 앞의 선을 끌어 너비를 바꿉니다.",
+      "usualColumns": "기본값으로",
+      "done": "완료",
+      "resizeColumn": "{name} 너비",
+      "group": {
+        "stages": "리드 단계",
+        "numbers": "광고 수치",
+        "video": "동영상",
+        "post": "게시물",
+        "ranks": "Meta의 광고 평가"
+      },
+      "section": {
+        "seen": "본 사람",
+        "clicked": "클릭한 사람",
+        "wrote": "WhatsApp으로 연락한 사람",
+        "video": "동영상",
+        "post": "게시물 반응",
+        "ranks": "Meta의 광고 평가",
+        "ages": "클릭한 사람의 나이"
+      },
+      "number": {
+        "impressions": "노출",
+        "reach": "도달",
+        "frequency": "빈도",
+        "cpm": "1,000회 노출당",
+        "clicks": "클릭",
+        "ctr": "CTR",
+        "cpc": "클릭당",
+        "chats": "시작된 채팅",
+        "costPerChat": "채팅당",
+        "watched25": "25% 시청",
+        "watched50": "50% 시청",
+        "watched75": "75% 시청",
+        "watched100": "끝까지 시청",
+        "watchTime": "평균 시간",
+        "likes": "좋아요",
+        "comments": "댓글",
+        "shares": "공유",
+        "saves": "저장",
+        "quality": "품질",
+        "engagement": "참여",
+        "conversion": "전환"
+      },
+      "rank": {
+        "ABOVE_AVERAGE": "평균 이상",
+        "AVERAGE": "평균",
+        "BELOW_AVERAGE_10": "평균 미만 (하위 10%)",
+        "BELOW_AVERAGE_20": "평균 미만 (하위 20%)",
+        "BELOW_AVERAGE_35": "평균 미만 (하위 35%)"
+      },
+      "seconds": "{count}초",
+      "spentAmount": "이 기간에 {amount} 지출",
+      "peopleBy": {
+        "age": "나이",
+        "gender": "성별",
+        "device": "기기",
+        "time": "시간대"
+      },
+      "people": {
+        "female": "여성",
+        "male": "남성",
+        "unknown": "알 수 없음",
+        "mobile_app": "휴대전화 앱",
+        "mobile_web": "휴대전화 브라우저",
+        "desktop": "컴퓨터"
+      },
+      "peopleNote": "Meta는 클릭과 채팅에 대해서만 이 정보를 제공하며, 개별 리드의 나이나 성별은 알려주지 않습니다.",
+      "peopleFailed": "Meta가 응답하지 않았습니다. 몇 분 후 다시 시도하세요.",
+      "noClicks": "이 기간에 클릭이 없습니다"
     }
   },
   "Inbox": {
@@ -347,7 +518,8 @@
       "filterReply": "답장 대기",
       "filterHelp": "봇이 도움 필요",
       "filterLate": "후속 연락 지연",
-      "filterFailed": "메시지 실패"
+      "filterFailed": "메시지 실패",
+      "blocked": "차단됨"
     },
     "messageThread": {
       "backToConversations": "대화 목록으로 돌아가기",
@@ -605,6 +777,20 @@
       "loadFailed": "달력을 불러오지 못했습니다",
       "remind": "전화 알림 만들기",
       "sendMessage": "WhatsApp 메시지 보내기"
+    },
+    "block": {
+      "more": "채팅 옵션",
+      "block": "차단",
+      "late": "마지막 메시지 후 24시간 이내에만 가능합니다",
+      "askTitle": "이 번호를 차단할까요?",
+      "askText": "이 사람은 메시지를 보낼 수 없습니다. 봇, 후속 메시지, 단체 메시지도 중단됩니다.",
+      "cancel": "취소",
+      "blocked": "차단됨",
+      "blockedText": "메시지를 보낼 수 없으며 봇과 후속 메시지가 중단되었습니다.",
+      "askAdmin": "소유자나 관리자가 차단을 해제할 수 있습니다.",
+      "unblock": "차단 해제",
+      "blockFailed": "이 번호를 차단하지 못했습니다",
+      "unblockFailed": "차단을 해제하지 못했습니다"
     }
   },
   "PhoneCountrySelect": {
@@ -691,7 +877,10 @@
       "moveColumn": "끌어서 {name} 이동",
       "columnsHint": "선택하면 표시되고 끌면 순서가 바뀝니다. 순서는 팀 전체에 적용됩니다.",
       "usualOrder": "기본 순서",
-      "orderFailed": "순서를 저장하지 못했습니다"
+      "orderFailed": "순서를 저장하지 못했습니다",
+      "showAs": "보기 방식",
+      "list": "목록",
+      "board": "보드"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -973,17 +1162,29 @@
       "import": "가져오기",
       "api": "API",
       "other": "기타"
+    },
+    "board": {
+      "loadFailed": "보드를 불러오지 못했습니다",
+      "moved": "{name} 님을 {stage}(으)로 옮겼습니다",
+      "undo": "되돌리기",
+      "wentBack": "{name} 님을 옮기지 못했습니다",
+      "drop": "여기에 리드를 놓으세요",
+      "none": "리드 없음",
+      "more": "{count}개 더",
+      "rest": "{count}개 더 있습니다. 검색이나 필터로 찾아보세요",
+      "neverTalked": "아직 대화 없음",
+      "payTitle": "{name} 님이 얼마를 결제했나요?",
+      "payNote": "{stage}은(는) 판매로 집계됩니다. 금액을 저장해야 Meta에 전송됩니다.",
+      "amount": "금액({currency})",
+      "payLater": "나중에",
+      "paySave": "저장"
     }
   },
   "Pipelines": {
     "page": {
-      "selectPipeline": "파이프라인 선택",
-      "noPipelinesYet": "아직 파이프라인이 없습니다",
       "managePipelines": "파이프라인 관리",
       "addPipeline": "파이프라인 추가",
       "addDeal": "딜 추가",
-      "createToStartTracking": "파이프라인을 만들어 딜 추적을 시작하세요",
-      "createPipeline": "파이프라인 만들기",
       "newPipeline": "새 파이프라인",
       "pipelineName": "파이프라인 이름",
       "pipelineNamePlaceholder": "예: 기업 영업",
@@ -991,19 +1192,19 @@
       "cancel": "취소",
       "creating": "만드는 중...",
       "createPipelineBtn": "파이프라인 만들기",
-      "toastFailedLoadPipelines": "파이프라인을 불러오지 못했습니다",
       "toastFailedMoveDeal": "딜을 이동하지 못했습니다",
       "toastFailedCreatePipeline": "파이프라인을 만들지 못했습니다",
       "toastPipelineCreated": "파이프라인이 생성되었습니다",
       "toastNotLinkedToAccount": "프로필이 계정에 연결되어 있지 않습니다.",
-      "defaultPipelineName": "영업 파이프라인",
       "defaultStages": {
         "newLead": "신규 리드",
         "qualified": "검증됨",
         "proposalSent": "제안서 발송",
         "negotiation": "협상",
         "won": "성사"
-      }
+      },
+      "leadStages": "리드 단계",
+      "leadWon": "{name} 님을 {stage}(으)로 옮겼습니다"
     },
     "board": {
       "dropDealHere": "여기에 딜을 놓으세요",
@@ -1100,8 +1301,6 @@
   },
   "Broadcasts": {
     "page": {
-      "title": "브로드캐스트",
-      "subtitle": "승인된 템플릿을 사용해 연락처에 대량 메시지를 보내세요.",
       "newBroadcast": "새 브로드캐스트",
       "noBroadcastsYet": "아직 브로드캐스트가 없습니다",
       "createFirst": "첫 브로드캐스트를 만들어 연락처에 대규모로 도달해보세요.",
@@ -1219,7 +1418,8 @@
           "tags": "태그로 필터링",
           "customField": "커스텀 필드",
           "csv": "CSV 업로드",
-          "contacts": "선택한 연락처 ({count})"
+          "contacts": "선택한 연락처 ({count})",
+          "stages": "리드 단계"
         },
         "allDesc": "데이터베이스의 전체 연락처 {count}명에게 보냅니다.",
         "allDescLoading": "데이터베이스의 전체 연락처에게 보냅니다.",
@@ -1253,7 +1453,8 @@
         "calculating": "계산 중…",
         "estimatedRecipients": "예상 수신자",
         "selectTypeForEstimate": "예상치를 보려면 대상 유형을 선택하세요.",
-        "contactsDesc": "연락처 페이지에서 선택한 사람들입니다."
+        "contactsDesc": "연락처 페이지에서 선택한 사람들입니다.",
+        "stagesDesc": "하나 이상의 단계에 있는 모두에게 보냅니다."
       },
       "personalize": {
         "title": "변수 개인화",
@@ -1320,10 +1521,11 @@
         "whenLater": "날짜와 시간 지정",
         "whenHint": "내 시간대 기준입니다. 연락처는 지금 확정되며, 그 전에 수신 거부한 사람은 제외됩니다.",
         "schedule": "브로드캐스트 예약",
-        "optedOut": "수신 거부한 연락처 {count, number}개는 제외됩니다",
+        "optedOut": "{count, plural, other {수신 거부하거나 차단된 연락처 {count, number}개는 받지 않습니다}}",
         "confirmDescLater": "이 브로드캐스트는 <b>{when}</b>에 <b>{template}</b> 템플릿으로 연락처 <b>{count, number}</b>개에 발송됩니다. 그 전에 변경하거나 취소할 수 있습니다.",
         "audienceContacts": "선택한 연락처",
-        "checked": "메시지와 받는 사람을 확인했습니다"
+        "checked": "메시지와 받는 사람을 확인했습니다",
+        "audienceStages": "리드 단계"
       }
     },
     "sending": {
@@ -2061,8 +2263,6 @@
       "ownerHint": "계정과 결제에 대한 전체 권한"
     },
     "whatsapp": {
-      "title": "WhatsApp 연결",
-      "description": "Meta WhatsApp 비즈니스 API를 연결하세요. 자격 증명, 웹훅, 설정 단계가 모두 여기 있습니다.",
       "tokenCorrupted": "저장된 토큰을 복호화할 수 없습니다",
       "resetting": "초기화 중...",
       "resetConfig": "설정 초기화",
@@ -2181,7 +2381,73 @@
       "callbackUrl": "콜백 URL",
       "valueCopied": "클립보드에 복사되었습니다",
       "copyCallbackUrl": "콜백 URL 복사",
-      "copyVerifyToken": "인증 토큰 복사"
+      "copyVerifyToken": "인증 토큰 복사",
+      "views": {
+        "connection": "연결",
+        "profile": "프로필",
+        "qr": "QR 코드"
+      },
+      "marketing": {
+        "title": "Meta 마케팅 경로",
+        "note": "마케팅 템플릿을 쓰는 단체 메시지와 자동 메시지가 이 경로로 전송됩니다. Meta는 2027년 10월 13일에 기존 경로를 닫습니다. 메시지는 작성한 그대로 전송됩니다.",
+        "terms": "먼저 Meta 약관에 동의하세요: 내 앱 > WhatsApp > Quickstart > Improve ROI with Marketing Messages API > Get started. 그런 다음 다시 켜세요. 그때까지는 기존 방식으로 전송됩니다.",
+        "openMeta": "Meta 열기",
+        "failed": "경로를 변경하지 못했습니다"
+      },
+      "profile": {
+        "loading": "불러오는 중",
+        "notConnected": "먼저 연결 탭에서 WhatsApp을 연결하세요.",
+        "loadFailed": "Meta에서 프로필을 읽지 못했습니다. 잠시 후 다시 시도하세요.",
+        "changePhoto": "사진 변경",
+        "fields": {
+          "about": "소개",
+          "description": "설명",
+          "address": "주소",
+          "email": "이메일",
+          "website": "웹사이트"
+        },
+        "save": "저장",
+        "saving": "저장 중…",
+        "saved": "저장되었습니다. 몇 분 후 고객에게 표시됩니다.",
+        "saveFailed": "프로필을 저장하지 못했습니다",
+        "preview": "고객에게 보이는 모습",
+        "problem": {
+          "about": "소개는 비워 둘 수 없습니다",
+          "website": "웹사이트는 https:// 또는 http://로 시작해야 합니다",
+          "photo": "5MB 이하의 JPG 또는 PNG 사진을 사용하세요",
+          "app_id": "사진을 변경하려면 연결 탭에 Meta 앱 ID를 추가하세요"
+        }
+      },
+      "qr": {
+        "loading": "불러오는 중",
+        "notConnected": "먼저 연결 탭에서 WhatsApp을 연결하세요.",
+        "loadFailed": "코드를 불러오지 못했습니다. 페이지를 새로고침하세요.",
+        "intro": "각 코드는 보낼 메시지가 준비된 상태로 WhatsApp을 엽니다. 그 메시지가 첫 메시지일 때 리드로 집계됩니다.",
+        "new": "새 코드",
+        "empty": "아직 코드가 없습니다. 포스터, 명함, 인스타그램 소개용으로 만들어 보세요.",
+        "codeOf": "{name} QR 코드",
+        "leads": "{count, plural, other {리드}}",
+        "copyLink": "링크 복사",
+        "copied": "링크가 복사되었습니다",
+        "download": "다운로드",
+        "downloadFailed": "이미지를 만들지 못했습니다",
+        "newTitle": "새 QR 코드",
+        "newText": "코드마다 다른 메시지를 사용하면 어떤 코드가 리드를 가져오는지 알 수 있습니다.",
+        "name": "이름 (나만 보임)",
+        "nameHint": "사무실 포스터",
+        "message": "고객이 보낼 메시지",
+        "messageHint": "안녕하세요, 포스터를 보고 문의드려요",
+        "sameMessage": "다른 코드에서 이미 이 메시지를 사용 중입니다",
+        "make": "코드 만들기",
+        "making": "만드는 중…",
+        "makeFailed": "코드를 만들지 못했습니다",
+        "cancel": "취소",
+        "remove": "{name} 삭제",
+        "removeTitle": "“{name}”을(를) 삭제할까요?",
+        "removeText": "이미 인쇄한 코드는 작동하지 않게 됩니다. 되돌릴 수 없습니다.",
+        "removeYes": "삭제",
+        "removeFailed": "코드를 삭제하지 못했습니다"
+      }
     },
     "sections": {
       "overview": "개요",
@@ -2196,11 +2462,14 @@
       "inbox": "인박스",
       "members": "팀원",
       "api": "API 키",
-      "conversions": "리드 단계 및 Meta"
+      "conversions": "리드 단계 및 Meta",
+      "automations": "자동화",
+      "flows": "플로우"
     },
     "groups": {
       "account": "계정",
-      "workspace": "워크스페이스"
+      "workspace": "워크스페이스",
+      "hidden": "메뉴에 없음"
     },
     "profile": {
       "title": "내 프로필",
@@ -2560,7 +2829,12 @@
     "transferAskTitle": "리드 넘기기에 답이 필요합니다",
     "transferNoTitle": "리드 넘기기가 거절됐습니다",
     "hotLeadTitle": "점수가 높은 리드가 기다립니다",
-    "hotLeadBody": "{contact} (점수 {score}) 님이 15분째 기다립니다"
+    "hotLeadBody": "{contact} (점수 {score}) 님이 15분째 기다립니다",
+    "adAlert": {
+      "rejected": "Meta가 광고를 거부했습니다",
+      "rule": "확인이 필요한 광고가 있습니다",
+      "rule_off": "규칙이 광고를 껐습니다"
+    }
   },
   "Agents": {
     "title": "AI 에이전트",
@@ -3037,7 +3311,8 @@
       "notConfigured": "이 계정에 WhatsApp이 설정되어 있지 않습니다",
       "dbInsertFailed": "Meta로 전송되었지만 DB 저장에 실패했습니다: {message}",
       "conversationLookupFailed": "대화 조회에 실패했습니다: {message}",
-      "conversationNotFound": "이 계정에서 대화를 찾을 수 없습니다"
+      "conversationNotFound": "이 계정에서 대화를 찾을 수 없습니다",
+      "blocked": "차단된 연락처입니다"
     },
     "engine": {
       "needsContact": "{step}에는 연락처가 필요합니다",
@@ -3730,7 +4005,6 @@
   },
   "Drip": {
     "page": {
-      "title": "드립 캠페인",
       "text": "답장이 끊긴 고객에게 자동으로 다시 연락합니다.",
       "new": "새 캠페인",
       "newName": "답장 없는 리드에게 다시 연락",
@@ -4261,7 +4535,19 @@
         "handoverShared": "<b>{who}</b>님이 {member}님의 리드 {count}개를 팀에 나눴습니다",
         "shared_free": "<b>{who}</b>님이 담당자 없는 리드 {count}개를 배분했습니다",
         "rulesOn": "<b>{who}</b>님이 리드 배분 규칙을 저장했습니다 (켜짐)",
-        "rulesOff": "<b>{who}</b>님이 리드 배분 규칙을 저장했습니다 (꺼짐)"
+        "rulesOff": "<b>{who}</b>님이 리드 배분 규칙을 저장했습니다 (꺼짐)",
+        "ad_on": "<b>{who}</b>님이 광고 “{name}”을(를) 켰습니다",
+        "ad_off": "<b>{who}</b>님이 광고 “{name}”을(를) 껐습니다",
+        "ad_budget": "<b>{who}</b>님이 “{name}”의 하루 예산을 {from}에서 {to}(으)로 바꿨습니다",
+        "ad_settings": "<b>{who}</b>님이 광고 설정을 바꿨습니다",
+        "lead_blocked": "<b>{who}</b>님이 WhatsApp에서 {lead}을(를) 차단했습니다",
+        "lead_unblocked": "<b>{who}</b>님이 WhatsApp에서 {lead}의 차단을 해제했습니다",
+        "wa_profile": "<b>{who}</b>님이 WhatsApp 프로필을 변경했습니다",
+        "marketing_on": "<b>{who}</b>님이 Meta 마케팅 경로를 켰습니다",
+        "marketing_off": "<b>{who}</b>님이 Meta 마케팅 경로를 껐습니다",
+        "audience_made": "<b>{who}</b>님이 광고 목록 “{name}”을(를) 만들었습니다",
+        "audience_similar": "<b>{who}</b>님이 Meta에 “{name}”과(와) 비슷한 사람을 요청했습니다",
+        "audience_gone": "<b>{who}</b>님이 광고 목록 “{name}”을(를) 삭제했습니다"
       }
     },
     "sharing": {
@@ -4450,6 +4736,172 @@
       "back": "다른 날 다시 연락함",
       "not_now": "지금은 아니라고 함",
       "not_a_lead": "잘못된 번호, 구직자, 스팸 또는 중단 요청"
+    }
+  },
+  "Campaigns": {
+    "title": "캠페인",
+    "broadcasts": "단체 발송",
+    "drip": "드립",
+    "templates": "템플릿"
+  },
+  "Ads": {
+    "title": "광고",
+    "reports": "보고서",
+    "events": "Meta 이벤트",
+    "retry": "다시 시도",
+    "cancel": "취소",
+    "save": "저장",
+    "figures": "합계",
+    "spent": "지출",
+    "inPeriod": "이 기간",
+    "leads": "리드",
+    "fromAds": "광고에서",
+    "perStage": "{stage} 리드당",
+    "per": "{stage}당",
+    "target": "목표는 {amount}",
+    "noTarget": "목표 없음",
+    "noneYet": "아직 없음",
+    "show": "표시",
+    "levels": {
+      "campaign": "캠페인",
+      "adset": "광고 세트",
+      "ad": "광고"
+    },
+    "level": {
+      "campaign": "캠페인",
+      "adset": "광고 세트",
+      "ad": "광고"
+    },
+    "newAd": "Meta에서 새 광고",
+    "perDay": "하루 예산",
+    "wholeLife": "총 {amount}",
+    "onOff": "켜기/끄기",
+    "switch": "{name} 켜기 또는 끄기",
+    "changeBudget": "{name}의 하루 예산 변경",
+    "state": {
+      "running": "게재 중",
+      "off": "꺼짐",
+      "parentOff": "캠페인 또는 세트와 함께 꺼짐",
+      "review": "검토 중",
+      "rejected": "거부됨, 이유 보기",
+      "problem": "문제 있음, 이유 보기"
+    },
+    "empty": "아직 없습니다",
+    "accountStopped": "Meta가 이 광고 계정을 중지했습니다.",
+    "rejectedOne": "Meta가 {name} 광고를 거부했습니다.",
+    "rejectedMany": "Meta가 광고 {count}개를 거부했습니다.",
+    "othersRun": "다른 광고는 게재 중입니다.",
+    "seeWhy": "이유 보기",
+    "why": "Meta의 설명",
+    "whyUnknown": "Meta가 이유를 제공하지 않았습니다. Meta에서 광고를 열어 확인하세요.",
+    "fixInMeta": "Meta에서 수정",
+    "openMeta": "Meta 열기",
+    "openWhatsapp": "WhatsApp 설정 열기",
+    "changesOff": "여기서는 광고를 볼 수만 있고 변경할 수 없습니다.",
+    "allow": "변경 허용",
+    "notReady": {
+      "not_connected": "먼저 WhatsApp을 연결하세요. 광고에도 같은 Meta 액세스가 사용됩니다.",
+      "choose": "어떤 광고 계정을 사용하시나요?",
+      "token": "Meta가 액세스 토큰을 더 이상 허용하지 않습니다. WhatsApp을 다시 연결하세요.",
+      "access": "Meta가 아직 CRM에 광고 계정 접근을 허용하지 않습니다. Meta에서 토큰의 시스템 사용자에게 캠페인 관리 권한과 함께 광고 계정을 할당하세요.",
+      "failed": "Meta가 응답하지 않았습니다. 몇 분 후 다시 시도하세요."
+    },
+    "turnOn": "{name}을(를) 켤까요?",
+    "turnOff": "{name}을(를) 끌까요?",
+    "on": "켜기",
+    "off": "끄기",
+    "turnOnNote": "하루 최대 {day}, 한 달에 약 {month}를 지출합니다.",
+    "turnOnUnknown": "하루 예산이 설정되어 있지 않으니 Meta에서 지출 한도를 확인하세요.",
+    "waitsForParent": "캠페인 또는 광고 세트가 꺼져 있어 함께 켜져야 시작됩니다.",
+    "turnOffNote": "지출이 멈춥니다. 언제든 다시 켤 수 있습니다.",
+    "budget": "하루 예산",
+    "budgetNow": "{name}, 현재 {amount}",
+    "newBudget": "새 예산 ({symbol})",
+    "aMonth": "한 달에 약 {amount}.",
+    "budgetEmpty": "하루에 지출할 금액을 입력하세요.",
+    "done": {
+      "on": "{name} 켜짐",
+      "off": "{name} 꺼짐",
+      "budget": "{name}의 하루 예산은 이제 {amount}입니다"
+    },
+    "refused": {
+      "limit": "변경되지 않았습니다. 모든 광고의 하루 지출이 {total}이 되어 한도 {limit}를 넘습니다.",
+      "changed": "그 사이 Meta에서 변경되었습니다. 최신 상태를 확인하고 다시 시도하세요.",
+      "off": "CRM에서 광고 변경이 꺼져 있습니다. 광고 설정에서 허용하세요.",
+      "access": "Meta가 CRM에 광고 보기만 허용합니다. 토큰의 시스템 사용자에게 캠페인 관리 권한을 부여하세요.",
+      "meta": "Meta가 거절했습니다: {message}",
+      "failed": "변경되지 않았습니다. Meta가 응답하지 않았습니다."
+    },
+    "settings": {
+      "title": "광고 설정",
+      "note": "소유자와 관리자용입니다.",
+      "allow": "CRM에서 광고 변경",
+      "allowNote": "켜고 끄며 하루 예산을 바꿉니다.",
+      "limit": "모든 광고의 하루 최대 금액 ({symbol})",
+      "limitNote": "CRM은 이 금액을 넘지 않습니다. 현재 켜진 광고는 하루 {total}까지 지출할 수 있습니다.",
+      "failed": "저장되지 않았습니다. 다시 시도하세요."
+    },
+    "rules": {
+      "title": "규칙",
+      "intro": "게재 중인 광고의 최근 7일 실적을 매시간 확인합니다. 규칙은 알림을 보내거나 광고를 끌 수 있지만 예산을 올리지는 않습니다.",
+      "new": "새 규칙",
+      "empty": "아직 규칙이 없습니다.",
+      "adminsOnly": "소유자와 관리자만 규칙을 설정할 수 있습니다.",
+      "loadFailed": "규칙을 불러오지 못했습니다. 페이지를 새로고침하세요.",
+      "failed": "규칙을 저장하지 못했습니다",
+      "costSentence": "<spent></spent> 지출 후 <stage></stage> 리드 한 명의 비용이 <cost></cost>을 넘으면 <action></action>",
+      "noneSentence": "<spent></spent> 지출 후에도 리드가 없으면 <action></action>",
+      "stage": "리드 단계",
+      "cost": "리드 한 명의 최대 비용",
+      "spent": "판단하기 전 지출액",
+      "action": "동작",
+      "tell": "알려 주기",
+      "off": "광고 끄기",
+      "would": "최근 7일 동안 {names}이(가) 해당되었을 것입니다.",
+      "wouldNone": "최근 7일 동안 해당되는 광고가 없었습니다.",
+      "noAnswer": "Meta가 응답하지 않아 최근 7일을 표시할 수 없습니다.",
+      "firstTells": "처음 2주 동안은 알리기만 합니다. {day}부터 광고를 끕니다.",
+      "changesOff": "광고 설정에서 CRM의 광고 변경이 꺼져 있어 알리기만 합니다.",
+      "remove": "이 규칙 삭제",
+      "onOff": "규칙 켜기/끄기",
+      "about": "감시 대상",
+      "kindCost": "리드 비용",
+      "kindNone": "리드가 없는 광고",
+      "cancel": "취소",
+      "add": "규칙 추가"
+    },
+    "audiences": {
+      "title": "타겟",
+      "intro": "리드 단계를 따라가는 광고 계정의 사용자 목록입니다. Meta에서 이들에게 혜택을 보여 주거나 신규 고객 광고에서 제외할 수 있습니다.",
+      "new": "새 목록",
+      "empty": "아직 목록이 없습니다. 기존 고객부터 시작해 보세요.",
+      "adminsOnly": "소유자와 관리자만 목록을 만들 수 있습니다.",
+      "noAccount": "광고 계정이 아직 연결되지 않았습니다. 광고 탭에서 필요한 내용을 확인하세요.",
+      "openAds": "광고 열기",
+      "stages": "리드 단계: {names}",
+      "noStage": "삭제됨",
+      "people": "{count, plural, other {명}}",
+      "similar": "비슷한 사람 찾기",
+      "similarNeeds": "비슷한 사람 찾기: {count}명 더 필요",
+      "similarReady": "비슷한 사람 목록이 Meta에 있습니다",
+      "sent": "마지막 전송: {at}. 매일 밤 2시에 다시 전송됩니다.",
+      "never": "수신 거부, 차단, 삭제된 연락처는 전송되지 않습니다.",
+      "sendFailed": "전송 실패: {why}",
+      "failed": "Meta가 수락하지 않았습니다",
+      "terms": "먼저 Meta의 고객 목록 약관에 동의한 후 다시 시도하세요.",
+      "openTerms": "약관 열기",
+      "newText": "목록은 단계를 따라갑니다. 단계에 들어온 사람은 다음 날 밤에 추가되고, 나간 사람은 제외됩니다.",
+      "name": "이름",
+      "nameHint": "기존 고객",
+      "whichStages": "이 단계에 있는 사람",
+      "scrambled": "전화번호는 계정을 찾는 용도로만 암호화되어 Meta로 전송됩니다.",
+      "make": "만들고 전송",
+      "making": "전송 중…",
+      "cancel": "취소",
+      "remove": "{name} 삭제",
+      "removeTitle": "“{name}”을(를) 삭제할까요?",
+      "removeText": "Meta에서도 삭제됩니다. 이 목록을 쓰는 광고가 중단될 수 있습니다. 연락처는 그대로 유지됩니다.",
+      "removeYes": "삭제"
     }
   }
 }

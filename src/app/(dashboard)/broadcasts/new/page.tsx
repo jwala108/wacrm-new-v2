@@ -38,7 +38,7 @@ function NewBroadcast() {
 
   const [currentStep, setCurrentStep] = useState(0);
   const [template, setTemplate] = useState<MessageTemplate | null>(null);
-  const [audience, setAudience] = useState<AudienceConfig>({ type: 'all' });
+  const [audience, setAudience] = useState<AudienceConfig>({ type: 'stages' });
   // The browser keeps the ticked people, so the server cannot start with them.
   const toChosen = useSearchParams().get('to') === 'chosen';
   useEffect(() => {
@@ -61,6 +61,7 @@ function NewBroadcast() {
         template,
         audience: {
           type: audience.type,
+          stageIds: audience.stageIds,
           tagIds: audience.tagIds,
           customField: audience.customField,
           csvContacts: audience.csvContacts,
@@ -120,6 +121,7 @@ function NewBroadcast() {
       template_variables: variables,
       audience_filter: {
         type: audience.type,
+        stageIds: audience.stageIds,
         tagIds: audience.tagIds,
         countryCode: audience.countryCode,
       },

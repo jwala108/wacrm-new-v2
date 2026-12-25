@@ -2,10 +2,7 @@ import type { Heat } from '@/lib/ai/lead-score'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import type { LeadSource } from '@/lib/contacts/lead-source'
-
-export const BOARD_RANGES = [1, 7, 30, 90] as const
-export type BoardRange = (typeof BOARD_RANGES)[number]
-const DEFAULT_RANGE: BoardRange = 7
+import type { Days } from './period'
 
 /** What a chat needs from us, one thing per chat. Also inbox filters. */
 export const NEEDS = ['reply', 'help', 'late', 'failed'] as const
@@ -40,13 +37,13 @@ export interface ScoreResult {
   lost: number
 }
 
-/** From `dashboard_board()` (migration 092). */
-export interface Board {
-  /** From `lead_source_results()` (migration 094). */
+/** From `dashboard_board()` (migration 096). */
+export interface Board extends Days {
+  /** From `lead_source_results()` (migration 096). */
   sourceResults: SourceResult[]
-  /** From `lead_score_results()` (migration 095). */
+  /** From `lead_score_results()` (migration 096). */
   scoreResults: ScoreResult[]
-  days: BoardRange
+  days: number
   /** When each bar of the period starts, in the viewer's time. */
   bars: string[]
   status: BoardStatus
@@ -69,10 +66,6 @@ export interface Board {
   setup: BoardSetup
 }
 
-export function parseRange(raw: string | null | undefined): BoardRange {
-  return BOARD_RANGES.find((r) => String(r) === raw) ?? DEFAULT_RANGE
-}
-
 export function browserTimeZone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -81,8 +74,8 @@ export function browserTimeZone(): string {
   }
 }
 
-export async function loadBoard(db: SupabaseClient, days: BoardRange, timeZone: string): Promise<Board> {
-  const args = { p_days: days, p_tz: timeZone }
+export async function loadBoard(db: SupabaseClient, { from, to }: Days, timeZone: string): Promise<Board> {
+  const args = { p_from: from, p_to: to, p_tz: timeZone }
   const [board, sources, scores] = await Promise.all([
     db.rpc('dashboard_board', args),
     db.rpc('lead_source_results', args),
@@ -154,7 +147,7 @@ export function setupSteps(setup: BoardSetup): SetupStep[] {
   return [
     { id: 'whatsapp', done: setup.whatsappConnected, href: '/settings?tab=whatsapp' },
     { id: 'contacts', done: setup.hasContacts, href: '/contacts' },
-    { id: 'template', done: setup.hasApprovedTemplate, href: '/settings?tab=templates' },
+    { id: 'template', done: setup.hasApprovedTemplate, href: '/broadcasts/templates' },
     { id: 'teammate', done: setup.memberCount > 1, href: '/settings?tab=members' },
   ]
 }

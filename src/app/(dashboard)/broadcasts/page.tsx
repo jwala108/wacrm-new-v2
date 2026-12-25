@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Broadcast } from '@/types';
+import { CampaignTabs } from '@/components/broadcasts/campaign-tabs';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -152,7 +153,7 @@ export default function BroadcastsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div>
       {/* Top indeterminate progress bar: only visible while a broadcast
           is mid-send. Pure CSS animation so no extra deps. */}
       {anySending && (
@@ -181,13 +182,7 @@ export default function BroadcastsPage() {
         </div>
       )}
 
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t('subtitle')}
-          </p>
-        </div>
+      <CampaignTabs>
         <GatedButton
           canAct={canCreate}
           gateReason={tGate('reasons.createBroadcasts')}
@@ -197,7 +192,7 @@ export default function BroadcastsPage() {
           <Plus className="h-4 w-4" />
           {t('newBroadcast')}
         </GatedButton>
-      </div>
+      </CampaignTabs>
 
       {broadcasts.length === 0 ? (
         <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-border bg-card">

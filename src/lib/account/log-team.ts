@@ -3,7 +3,8 @@ import { supabaseAdmin } from "@/lib/flows/admin-client";
 /** A line in Team members → Activity, for what the database does not see. */
 export async function logTeam(
   accountId: string,
-  actorId: string,
+  /** Null: the CRM did it by itself. */
+  actorId: string | null,
   kind: "Team" | "Access" | "Leads" | "Data",
   action: string,
   detail: Record<string, unknown> = {},

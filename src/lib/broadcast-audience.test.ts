@@ -46,6 +46,12 @@ function cappedPostgrest(tables: Record<string, Row[]>) {
           filters.push((row) => (row[col] ?? null) !== value);
           return builder;
         },
+        /** Only "column.not.is.null" parts, which is all the code asks for. */
+        or(parts: string) {
+          const cols = parts.split(',').map((part) => part.replace(/\.not\.is\.null$/, ''));
+          filters.push((row) => cols.some((col) => (row[col] ?? null) !== null));
+          return builder;
+        },
         neq(col: string, value: unknown) {
           filters.push((row) => row[col] !== value);
           return builder;
@@ -402,6 +408,20 @@ describe('resolveAudienceContacts', () => {
     expect(result.map((c) => c.id)).toEqual([all[1].id, all[2].id]);
   });
 
+  it('sends to everyone in the ticked stages who has not opted out', async () => {
+    const rows: Row[] = contacts(5).map((c, i) => ({
+      ...c,
+      lead_stage_id: i < 3 ? 'qualified' : 'lost',
+      opted_out_at: i === 0 ? '2026-01-01' : null,
+    }));
+    const { db } = cappedPostgrest({ contacts: rows });
+    const audience: AudienceConfig = { type: 'stages', stageIds: ['qualified'] };
+    const found = await resolveAudienceContacts(db, audience, async () => []);
+    expect(found.map((c) => c.id)).toEqual([rows[1].id, rows[2].id]);
+    expect(await measureAudience(db, audience)).toEqual({ reach: 2, optedOut: 1 });
+    expect(await measureAudience(db, { type: 'stages', stageIds: [] })).toBeNull();
+  });
+
   it('returns nothing for an empty tag selection', async () => {
     const { db, requests } = cappedPostgrest({ contacts: contacts(5) });
     expect(
@@ -508,9 +528,10 @@ describe('measureAudience', () => {
     expect(await reachOf(db, { type: 'csv' })).toBeNull();
   });
 
-  it('leaves out contacts who opted out, and says how many', async () => {
+  it('leaves out contacts who opted out or are blocked, and says how many', async () => {
     const people = contactsWithPhones(['+919000000001', '+919000000002', '+919000000003']);
     people[1].opted_out_at = '2026-12-23T10:00:00Z';
+    people[2].blocked_at = '2026-12-24T10:00:00Z';
     const { db } = cappedPostgrest({
       contacts: people,
       contact_tags: tagRows(people, 'tag-1', 't'),
@@ -523,9 +544,9 @@ describe('measureAudience', () => {
       { type: 'csv', csvContacts },
     ];
     for (const audience of audiences) {
-      expect(await measureAudience(db, audience)).toEqual({ reach: 2, optedOut: 1 });
+      expect(await measureAudience(db, audience)).toEqual({ reach: 1, optedOut: 2 });
       const resolved = await resolveAudienceContacts(db, audience, async () => people as unknown as Contact[]);
-      expect(resolved.map((c) => c.id)).toEqual([people[0].id, people[2].id]);
+      expect(resolved.map((c) => c.id)).toEqual([people[0].id]);
     }
   });
 });

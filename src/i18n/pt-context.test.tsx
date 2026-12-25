@@ -35,10 +35,10 @@ function translator(namespace: string): Translate {
 
 describe('Portuguese messages in their UI context', () => {
   it.each([
-    [1, '1 problema'],
-    [3, '3 problemas'],
-  ])('counts %i dashboard problems without leaking ICU syntax', (count, expected) => {
-    expect(translator('Dashboard.board')('problems', { count })).toBe(expected);
+    [1, '1 evento falhou'],
+    [3, '3 eventos falharam'],
+  ])('counts %i failed events without leaking ICU syntax', (count, expected) => {
+    expect(translator('Dashboard.board.works.meta')('failed', { count })).toBe(expected);
   });
 
   it.each([

@@ -23,17 +23,10 @@
     "primaryNav": "Principal",
     "dashboard": "Painel",
     "inbox": "Caixa de entrada",
-    "notifications": "Notificações",
     "contacts": "Contatos",
-    "pipelines": "Pipelines",
-    "broadcasts": "Disparos",
-    "automations": "Automações",
-    "flows": "Fluxos",
-    "aiAgents": "Agentes de IA",
+    "aiAgents": "Agente de IA",
     "settings": "Configurações",
-    "beta": "Beta",
     "unreadConversations": "{count} {count, plural, =1 {conversa não lida} other {conversas não lidas}}",
-    "unreadNotifications": "{count} {count, plural, =1 {notificação não lida} other {notificações não lidas}}",
     "roleOwner": "Proprietário",
     "roleAdmin": "Administrador",
     "roleAgent": "Agente",
@@ -46,15 +39,14 @@
     "menuSignOut": "Sair",
     "admin": "Admin",
     "tasks": "Tarefas",
-    "dripCampaigns": "Campanhas de gotejamento"
+    "ads": "Anúncios",
+    "campaigns": "Campanhas"
   },
   "Header": {
     "dashboard": "Painel",
     "inbox": "Caixa de entrada",
     "notifications": "Notificações",
     "contacts": "Contatos",
-    "pipelines": "Pipelines",
-    "broadcasts": "Disparos",
     "automations": "Automações",
     "settings": "Configurações",
     "openMenu": "Abrir menu",
@@ -65,7 +57,11 @@
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
     "tasks": "Tarefas",
-    "dripCampaigns": "Campanhas de gotejamento"
+    "ads": "Anúncios",
+    "campaigns": "Campanhas",
+    "agents": "Agente de IA",
+    "flows": "Fluxos",
+    "unreadNotifications": "{count, plural, =1 {1 notificação não lida} other {# notificações não lidas}}"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -86,75 +82,31 @@
     "board": {
       "loadFailed": "Não foi possível carregar o painel.",
       "retry": "Tentar de novo",
-      "allGood": "Tudo funcionando",
-      "problems": "{count, plural, =1 {1 problema} other {# problemas}}",
       "range": {
-        "label": "Período",
-        "1": "Hoje",
-        "7": "7 dias",
-        "30": "30 dias",
-        "90": "90 dias"
-      },
-      "status": {
-        "label": "Está tudo funcionando?",
-        "seeWhy": "Ver por quê",
-        "whatsapp": {
-          "name": "WhatsApp",
-          "good": "Conectado",
-          "bad": "Não conectado",
-          "unreachable": "A Meta não consegue acessar",
-          "fix": "Conectar de novo",
-          "firstOf": "{count} de {limit} contatados primeiro",
-          "first": "{count} contatados primeiro",
-          "quality": {
-            "GREEN": "Saúde: boa",
-            "YELLOW": "Saúde: média",
-            "RED": "Saúde: baixa"
-          }
-        },
-        "bot": {
-          "name": "Bot de IA",
-          "good": "Respondendo",
-          "bad": "Não responde",
-          "off": "Desligado",
-          "turnOn": "Ligue o bot",
-          "period": "Últimas 24 horas",
-          "failed": "{count, plural, =1 {1 resposta falhou} other {# respostas falharam}}"
-        },
-        "meta": {
-          "name": "Anúncios da Meta",
-          "good": "Enviando eventos",
-          "ready": "Pronto",
-          "bad": "Eventos falhando",
-          "off": "Desligado",
-          "turnOn": "Conectar a Meta",
-          "period": "Últimos 14 dias",
-          "none": "Nenhum evento enviado ainda",
-          "failed": "{count, plural, =1 {O último evento falhou} other {Os últimos # falharam}}"
-        },
-        "followUps": {
-          "name": "Acompanhamentos",
-          "good": "Em andamento",
-          "bad": "Parados",
-          "off": "Desligados",
-          "turnOn": "Ligue uma campanha",
-          "sent": "{sent} de {total} enviados hoje",
-          "waits": "Aguarda o WhatsApp",
-          "next": "Próximo: {when}"
-        }
+        "label": "Datas",
+        "today": "Hoje",
+        "yesterday": "Ontem",
+        "last7": "Últimos 7 dias",
+        "last14": "Últimos 14 dias",
+        "last30": "Últimos 30 dias",
+        "last90": "Últimos 90 dias",
+        "thisWeek": "Esta semana",
+        "lastWeek": "Semana passada",
+        "thisMonth": "Este mês",
+        "lastMonth": "Mês passado",
+        "custom": "Personalizado",
+        "apply": "Aplicar"
       },
       "funnel": {
         "title": "Etapas dos leads",
         "sales": "Vendas",
         "movedOn": "{percent}% avançaram",
-        "allNew": "Todos os novos leads",
-        "sends": "Envia {event} para a Meta",
-        "hint": "{stage}: {count, plural, =1 {1 lead} other {# leads}}"
+        "open": "{stage}: {count, plural, =1 {1 lead} other {# leads}}. Ver quem",
+        "customers": "{count, plural, =1 {de 1 cliente} other {de # clientes}}"
       },
       "needs": {
         "title": "Precisam de você agora",
         "openInbox": "Abrir caixa de entrada",
-        "people": "{count, plural, =1 {pessoa} other {pessoas}}",
         "reply": "Resposta pendente",
         "help": "O bot precisa de ajuda",
         "late": "Acompanhamento atrasado",
@@ -248,12 +200,162 @@
       "scores": {
         "title": "Leads quentes compram mais?",
         "none": "Sem leads pontuados neste período"
+      },
+      "details": "Mais detalhes",
+      "hideDetails": "Ocultar detalhes",
+      "goal": {
+        "label": "Meta de {month}",
+        "of": "{sold} de {goal}",
+        "set": "Definir uma meta de vendas",
+        "change": "Mudar a meta",
+        "failed": "A meta não foi salva"
+      },
+      "works": {
+        "label": "Está tudo funcionando",
+        "number": "Número do WhatsApp",
+        "noNumber": "Sem número",
+        "connected": "Conectado",
+        "notConnected": "Não conectado",
+        "unreachable": "A Meta não consegue acessá-lo",
+        "quality": {
+          "GREEN": "Qualidade boa",
+          "YELLOW": "Qualidade média",
+          "RED": "Qualidade baixa"
+        },
+        "used": "{count} de {limit} usados hoje",
+        "off": "Desligado",
+        "bot": {
+          "name": "Bot de IA",
+          "on": "Pronto para responder",
+          "share": "{percent}% das respostas",
+          "failed": "{count, plural, =1 {1 resposta falhou} other {# respostas falharam}}"
+        },
+        "meta": {
+          "name": "API de conversões",
+          "ready": "Pronto",
+          "sent": "Enviado {ago}",
+          "failed": "{count, plural, =1 {1 evento falhou} other {# eventos falharam}}"
+        },
+        "followUps": {
+          "name": "Acompanhamentos",
+          "on": "Em andamento",
+          "stopped": "Parados",
+          "waits": "Aguardando o WhatsApp",
+          "next": "Próximo: {when}"
+        },
+        "broadcasts": {
+          "name": "Transmissões",
+          "none": "Nenhuma enviada ainda",
+          "scheduled": "Uma está agendada",
+          "sending": "Enviando agora",
+          "sent": "A última foi enviada",
+          "failed": "A última falhou"
+        },
+        "adReport": {
+          "name": "Relatório de anúncios",
+          "good": "Lendo o gasto da Meta",
+          "bad": "Não lê o gasto da Meta",
+          "asking": "Consultando a Meta",
+          "none": "Nenhum lead de anúncio"
+        },
+        "templates": {
+          "name": "Modelos",
+          "approved": "{count} aprovados",
+          "stopped": "Nenhum aprovado",
+          "none": "Nenhum ainda"
+        },
+        "score": {
+          "name": "Pontuação de leads",
+          "on": "Ligada",
+          "updated": "Atualizada {ago}",
+          "behind": "Não atualiza"
+        },
+        "phones": {
+          "name": "Alertas no celular",
+          "on": "{count, plural, =1 {Em 1 celular} other {Em # celulares}}",
+          "none": "Nenhum celular ainda"
+        }
+      },
+      "today": {
+        "title": "O que fazer hoje",
+        "more": "mais {count}",
+        "top": "Mostrar as 3 principais",
+        "later": "Depois",
+        "laterLabel": "Depois: {title}",
+        "fine": "Está tudo indo bem",
+        "fineNote": "Nada precisa de você agora.",
+        "putOff": "Você deixou o resto para amanhã",
+        "putOffNote": "Elas voltam amanhã se ainda valerem.",
+        "back": "Mostrar agora",
+        "someone": "Alguém",
+        "stop": {
+          "title": "{name} parou de funcionar",
+          "act": "Resolver",
+          "whatsapp": "As mensagens não saem nem chegam até o número ser conectado de novo.",
+          "bot": "Clientes escreveram e o bot não conseguiu responder. Abra as conversas para ver o motivo.",
+          "meta": "Os últimos eventos não chegaram à Meta, então seus anúncios não aprendem com eles.",
+          "followUps": "Uma campanha de gotejamento tem um problema e não envia nada até ser corrigida.",
+          "broadcasts": "A maioria das mensagens da sua última transmissão não saiu.",
+          "adReport": "A Meta não informa ao CRM quanto seus anúncios custam.",
+          "templates": "A Meta parou seus modelos, então você não pode escrever primeiro às pessoas.",
+          "score": "Mensagens novas estão sem pontuação há mais de uma hora."
+        },
+        "late": {
+          "title": "{count, plural, =1 {1 pessoa espera resposta há mais de 1 hora} other {# pessoas esperam resposta há mais de 1 hora}}",
+          "why": "{name} é quem mais esperou, {time}.",
+          "usual": "Você costuma responder em {time}.",
+          "act": "Abrir caixa de entrada"
+        },
+        "hot": {
+          "title": "{count, plural, =1 {1 lead quente está esperando} other {# leads quentes estão esperando}}",
+          "why": "{name} tem pontuação {score} e esperou {time}.",
+          "act": "Ver a lista"
+        },
+        "few": {
+          "title": "Menos leads chegaram a {stage}",
+          "why": "{now} de {of} agora. No período anterior eram {before} de {ofBefore} nesta altura.",
+          "act": "Ver os leads"
+        },
+        "cost": {
+          "title": "{ad} custa demais",
+          "why": "Um lead {stage} custa {cost} e sua meta é {target}.",
+          "none": "{cost} gastos e nenhum lead {stage} ainda. Sua meta é {target}.",
+          "act": "Ver o anúncio"
+        },
+        "well": {
+          "title": "{ad} está indo bem",
+          "why": "Um lead {stage} custa {cost} e sua meta é {target}. Você poderia aumentar o orçamento.",
+          "act": "Ver o anúncio"
+        }
+      },
+      "hotLeads": {
+        "title": "Leads quentes para ligar",
+        "all": "Ver todos",
+        "none": "Nenhum lead quente esperando",
+        "noName": "Sem nome",
+        "waiting": "espera {time}"
+      },
+      "places": {
+        "title": "De onde vêm os leads",
+        "leads": "Leads",
+        "customers": "Clientes",
+        "metaAd": "Anúncio da Meta",
+        "unknownAd": "Anúncio desconhecido",
+        "none": "Nenhum lead novo neste período",
+        "rest": "mais {count} de {places, plural, =1 {1 origem} other {# origens}}",
+        "adReport": "Relatório de anúncios"
+      },
+      "people": {
+        "hot": "Leads quentes",
+        "hotNote": "{count, plural, =1 {1 espera por você} other {# esperam por você}}",
+        "stageNote": "Todos que chegaram pelo menos até aqui, os mais novos primeiro",
+        "none": "Ninguém neste período",
+        "failed": "Não foi possível carregar a lista"
       }
     },
     "ads": {
       "cardTitle": "Qual anúncio traz vendas",
       "title": "Relatório de anúncios",
-      "back": "Painel",
       "loadFailed": "Não foi possível carregar o relatório.",
       "retry": "Tentar de novo",
       "empty": "Nenhum lead de anúncios neste período",
@@ -268,8 +370,6 @@
       "totals": "Totais",
       "spent": "Gasto em anúncios",
       "spentShort": "Gasto",
-      "costPer": "Custo por",
-      "allStages": "Todas",
       "costPerStage": "Custo por {stage}",
       "perStage": "Por {stage}",
       "target": "Meta {symbol}",
@@ -287,7 +387,8 @@
         "all": "Relatório completo",
         "campaigns": "Campanhas",
         "adsets": "Conjuntos",
-        "ads": "Anúncios"
+        "ads": "Anúncios",
+        "people": "Pessoas e horário"
       },
       "first": {
         "all": "Campanha, conjunto, anúncio",
@@ -312,7 +413,77 @@
         "access": "A Meta não deixa o CRM ver esta conta de anúncios, por isso faltam nomes e gastos. Dê ao usuário do sistema do seu token permissão para ver a conta de anúncios.",
         "mixed": "Seus anúncios são pagos em mais de uma moeda, por isso os custos não são calculados.",
         "failed": "A Meta não respondeu, por isso faltam nomes e gastos. Tente de novo em alguns minutos."
-      }
+      },
+      "columns": "Colunas",
+      "columnsHint": "Na tabela, arraste um nome para mover a coluna e a linha antes dele para mudar a largura.",
+      "usualColumns": "Voltar ao padrão",
+      "done": "Concluir",
+      "resizeColumn": "Largura de {name}",
+      "group": {
+        "stages": "Suas etapas do lead",
+        "numbers": "Números do anúncio",
+        "video": "Vídeo",
+        "post": "Publicação",
+        "ranks": "Como a Meta avalia o anúncio"
+      },
+      "section": {
+        "seen": "Quem viu",
+        "clicked": "Quem clicou",
+        "wrote": "Quem escreveu no WhatsApp",
+        "video": "Vídeo",
+        "post": "O que fizeram na publicação",
+        "ranks": "Como a Meta avalia o anúncio",
+        "ages": "Idade de quem clicou"
+      },
+      "number": {
+        "impressions": "Impressões",
+        "reach": "Alcance",
+        "frequency": "Frequência",
+        "cpm": "Por 1.000 impressões",
+        "clicks": "Cliques",
+        "ctr": "CTR",
+        "cpc": "Por clique",
+        "chats": "Conversas iniciadas",
+        "costPerChat": "Por conversa",
+        "watched25": "Viu 25%",
+        "watched50": "Viu 50%",
+        "watched75": "Viu 75%",
+        "watched100": "Viu tudo",
+        "watchTime": "Tempo médio",
+        "likes": "Curtidas",
+        "comments": "Comentários",
+        "shares": "Compartilhamentos",
+        "saves": "Salvos",
+        "quality": "Qualidade",
+        "engagement": "Engajamento",
+        "conversion": "Conversão"
+      },
+      "rank": {
+        "ABOVE_AVERAGE": "Acima da média",
+        "AVERAGE": "Média",
+        "BELOW_AVERAGE_10": "Abaixo da média (10% mais baixos)",
+        "BELOW_AVERAGE_20": "Abaixo da média (20% mais baixos)",
+        "BELOW_AVERAGE_35": "Abaixo da média (35% mais baixos)"
+      },
+      "seconds": "{count} s",
+      "spentAmount": "{amount} gastos neste período",
+      "peopleBy": {
+        "age": "Idade",
+        "gender": "Gênero",
+        "device": "Dispositivo",
+        "time": "Hora do dia"
+      },
+      "people": {
+        "female": "Mulheres",
+        "male": "Homens",
+        "unknown": "Desconhecido",
+        "mobile_app": "Celular, app",
+        "mobile_web": "Celular, navegador",
+        "desktop": "Computador"
+      },
+      "peopleNote": "A Meta informa isso só para cliques e conversas. Não diz a idade nem o gênero de um lead.",
+      "peopleFailed": "A Meta não respondeu. Tente de novo em alguns minutos.",
+      "noClicks": "Nenhum clique neste período"
     }
   },
   "Inbox": {
@@ -347,7 +518,8 @@
       "filterReply": "Resposta pendente",
       "filterHelp": "O bot precisa de ajuda",
       "filterLate": "Acompanhamento atrasado",
-      "filterFailed": "Mensagem falhou"
+      "filterFailed": "Mensagem falhou",
+      "blocked": "Bloqueado"
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -605,6 +777,20 @@
       "loadFailed": "Não foi possível carregar o calendário",
       "remind": "Lembrar-me de ligar",
       "sendMessage": "Enviar uma mensagem do WhatsApp"
+    },
+    "block": {
+      "more": "Opções da conversa",
+      "block": "Bloquear",
+      "late": "Só é possível até 24 horas após a última mensagem",
+      "askTitle": "Bloquear este número?",
+      "askText": "A pessoa não poderá escrever para você. O bot, os acompanhamentos e as transmissões param para ela.",
+      "cancel": "Cancelar",
+      "blocked": "Bloqueado",
+      "blockedText": "A pessoa não pode escrever para você, e o bot e os acompanhamentos pararam.",
+      "askAdmin": "O proprietário ou um administrador pode desbloquear.",
+      "unblock": "Desbloquear",
+      "blockFailed": "Não foi possível bloquear este número",
+      "unblockFailed": "Não foi possível desbloquear este número"
     }
   },
   "PhoneCountrySelect": {
@@ -691,7 +877,10 @@
       "moveColumn": "Arraste para mover {name}",
       "columnsHint": "Marque para mostrar, arraste para mudar a ordem. A ordem vale para toda a equipe.",
       "usualOrder": "Ordem padrão",
-      "orderFailed": "Não foi possível salvar a ordem"
+      "orderFailed": "Não foi possível salvar a ordem",
+      "showAs": "Mostrar como",
+      "list": "Lista",
+      "board": "Quadro"
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -973,17 +1162,29 @@
       "import": "Importação",
       "api": "API",
       "other": "Outro"
+    },
+    "board": {
+      "loadFailed": "Não foi possível carregar o quadro",
+      "moved": "{name} foi para {stage}",
+      "undo": "Desfazer",
+      "wentBack": "{name} não foi movido",
+      "drop": "Solte um lead aqui",
+      "none": "Nenhum lead",
+      "more": "mais {count}",
+      "rest": "mais {count}. Busque ou filtre para ver",
+      "neverTalked": "Ninguém falou ainda",
+      "payTitle": "Quanto {name} pagou?",
+      "payNote": "{stage} conta como venda. A Meta só recebe depois que você salvar um valor.",
+      "amount": "Valor em {currency}",
+      "payLater": "Depois",
+      "paySave": "Salvar"
     }
   },
   "Pipelines": {
     "page": {
-      "selectPipeline": "Selecionar pipeline",
-      "noPipelinesYet": "Nenhum pipeline ainda",
       "managePipelines": "Gerenciar pipelines",
       "addPipeline": "Adicionar pipeline",
       "addDeal": "Adicionar negócio",
-      "createToStartTracking": "Crie um pipeline para começar a acompanhar negócios",
-      "createPipeline": "Criar pipeline",
       "newPipeline": "Novo pipeline",
       "pipelineName": "Nome do pipeline",
       "pipelineNamePlaceholder": "ex.: Vendas corporativas",
@@ -991,19 +1192,19 @@
       "cancel": "Cancelar",
       "creating": "Criando...",
       "createPipelineBtn": "Criar pipeline",
-      "toastFailedLoadPipelines": "Falha ao carregar os pipelines",
       "toastFailedMoveDeal": "Falha ao mover o negócio",
       "toastFailedCreatePipeline": "Falha ao criar o pipeline",
       "toastPipelineCreated": "Pipeline criado",
       "toastNotLinkedToAccount": "Seu perfil não está vinculado a uma conta.",
-      "defaultPipelineName": "Pipeline de vendas",
       "defaultStages": {
         "newLead": "Novo lead",
         "qualified": "Qualificado",
         "proposalSent": "Proposta enviada",
         "negotiation": "Negociação",
         "won": "Ganho"
-      }
+      },
+      "leadStages": "Etapas do lead",
+      "leadWon": "{name} foi para {stage}"
     },
     "board": {
       "dropDealHere": "Solte um negócio aqui",
@@ -1100,8 +1301,6 @@
   },
   "Broadcasts": {
     "page": {
-      "title": "Disparos",
-      "subtitle": "Envie mensagens em massa para seus contatos usando modelos aprovados.",
       "newBroadcast": "Novo disparo",
       "noBroadcastsYet": "Nenhum disparo ainda",
       "createFirst": "Crie seu primeiro disparo para alcançar seus contatos em escala.",
@@ -1219,7 +1418,8 @@
           "tags": "Filtrar por tags",
           "customField": "Campo personalizado",
           "csv": "Enviar CSV",
-          "contacts": "Contatos escolhidos ({count})"
+          "contacts": "Contatos escolhidos ({count})",
+          "stages": "Etapa do lead"
         },
         "allDesc": "Enviar para todos os {count} contatos do seu banco de dados.",
         "allDescLoading": "Enviar para todos os contatos do seu banco de dados.",
@@ -1253,7 +1453,8 @@
         "calculating": "Calculando…",
         "estimatedRecipients": "destinatários estimados",
         "selectTypeForEstimate": "Selecione um tipo de público para ver a estimativa.",
-        "contactsDesc": "As pessoas que você marcou em Contatos."
+        "contactsDesc": "As pessoas que você marcou em Contatos.",
+        "stagesDesc": "Envie para todos de uma ou mais etapas."
       },
       "personalize": {
         "title": "Personalizar variáveis",
@@ -1320,10 +1521,11 @@
         "whenLater": "Na data e hora que eu escolher",
         "whenHint": "No seu fuso horário. Os contactos ficam definidos agora; quem cancelar a subscrição antes disso fica de fora.",
         "schedule": "Agendar transmissão",
-        "optedOut": "{count, plural, =1 {1 contacto cancelou a subscrição e não vai receber} other {{count, number} contactos cancelaram a subscrição e não vão receber}}",
+        "optedOut": "{count, plural, =1 {1 contato cancelou ou está bloqueado e não vai receber} other {{count, number} contatos cancelaram ou estão bloqueados e não vão receber}}",
         "confirmDescLater": "Esta transmissão será enviada a <b>{count, number}</b> {count, plural, =1 {contacto} other {contactos}} com o modelo <b>{template}</b> em <b>{when}</b>. Pode alterá-la ou cancelá-la antes disso.",
         "audienceContacts": "Contatos escolhidos",
-        "checked": "Conferi a mensagem e as pessoas"
+        "checked": "Conferi a mensagem e as pessoas",
+        "audienceStages": "Etapas do lead"
       }
     },
     "sending": {
@@ -2061,8 +2263,6 @@
       "ownerHint": "Controle total da conta e do faturamento"
     },
     "whatsapp": {
-      "title": "Conexão com o WhatsApp",
-      "description": "Conecte sua API do WhatsApp Business da Meta. Credenciais, webhook e etapas de configuração ficam todos aqui.",
       "tokenCorrupted": "Não foi possível descriptografar o token armazenado",
       "resetting": "Redefinindo...",
       "resetConfig": "Redefinir configuração",
@@ -2181,7 +2381,73 @@
       "callbackUrl": "URL de retorno de chamada",
       "valueCopied": "Copiado para a área de transferência",
       "copyCallbackUrl": "Copiar URL de retorno de chamada",
-      "copyVerifyToken": "Copiar token de verificação"
+      "copyVerifyToken": "Copiar token de verificação",
+      "views": {
+        "connection": "Conexão",
+        "profile": "Perfil",
+        "qr": "Códigos QR"
+      },
+      "marketing": {
+        "title": "Rota de marketing da Meta",
+        "note": "Transmissões e sequências com modelo de marketing passam por ela. A Meta fecha a rota antiga para elas em 13 de outubro de 2027. Suas mensagens são enviadas exatamente como você escreveu.",
+        "terms": "Aceite primeiro os termos da Meta: seu app > WhatsApp > Quickstart > Improve ROI with Marketing Messages API > Get started. Depois ative de novo. Até lá as mensagens seguem pela rota antiga.",
+        "openMeta": "Abrir a Meta",
+        "failed": "Não foi possível mudar a rota"
+      },
+      "profile": {
+        "loading": "Carregando",
+        "notConnected": "Conecte o WhatsApp primeiro, em Conexão.",
+        "loadFailed": "Não foi possível ler o perfil da Meta. Tente de novo em um minuto.",
+        "changePhoto": "Mudar foto",
+        "fields": {
+          "about": "Recado",
+          "description": "Descrição",
+          "address": "Endereço",
+          "email": "E-mail",
+          "website": "Site"
+        },
+        "save": "Salvar",
+        "saving": "Salvando…",
+        "saved": "Salvo. Os clientes verão em alguns minutos.",
+        "saveFailed": "Não foi possível salvar o perfil",
+        "preview": "O que os clientes veem",
+        "problem": {
+          "about": "O recado não pode ficar vazio",
+          "website": "O site deve começar com https:// ou http://",
+          "photo": "Use uma foto JPG ou PNG de até 5 MB",
+          "app_id": "Adicione seu Meta App ID em Conexão para mudar a foto"
+        }
+      },
+      "qr": {
+        "loading": "Carregando",
+        "notConnected": "Conecte o WhatsApp primeiro, em Conexão.",
+        "loadFailed": "Não foi possível carregar os códigos. Atualize a página.",
+        "intro": "Cada código abre seu WhatsApp com uma mensagem pronta para enviar. Um lead é contado quando essa mensagem é a primeira que ele escreve.",
+        "new": "Novo código",
+        "empty": "Ainda não há códigos. Crie um para seu cartaz, cartão ou bio do Instagram.",
+        "codeOf": "Código QR de {name}",
+        "leads": "{count, plural, one {lead} other {leads}}",
+        "copyLink": "Copiar link",
+        "copied": "Link copiado",
+        "download": "Baixar",
+        "downloadFailed": "Não foi possível criar a imagem",
+        "newTitle": "Novo código QR",
+        "newText": "Use uma mensagem diferente em cada código para ver qual traz leads.",
+        "name": "Nome, só para você",
+        "nameHint": "Cartaz do escritório",
+        "message": "Mensagem que o cliente envia",
+        "messageHint": "Oi, vi seu cartaz e quero saber mais",
+        "sameMessage": "Outro código já usa esta mensagem",
+        "make": "Criar código",
+        "making": "Criando…",
+        "makeFailed": "Não foi possível criar o código",
+        "cancel": "Cancelar",
+        "remove": "Excluir {name}",
+        "removeTitle": "Excluir “{name}”?",
+        "removeText": "As cópias já impressas deixarão de funcionar. Não é possível desfazer.",
+        "removeYes": "Excluir",
+        "removeFailed": "Não foi possível excluir o código"
+      }
     },
     "sections": {
       "overview": "Visão geral",
@@ -2196,11 +2462,14 @@
       "inbox": "Caixa de entrada",
       "members": "Membros da equipe",
       "api": "Chaves de API",
-      "conversions": "Etapas de lead e Meta"
+      "conversions": "Etapas de lead e Meta",
+      "automations": "Automações",
+      "flows": "Fluxos"
     },
     "groups": {
       "account": "Conta",
-      "workspace": "Espaço de trabalho"
+      "workspace": "Espaço de trabalho",
+      "hidden": "Fora do menu"
     },
     "profile": {
       "title": "Seu perfil",
@@ -2560,7 +2829,12 @@
     "transferAskTitle": "Uma transferência precisa da sua resposta",
     "transferNoTitle": "Transferência de lead recusada",
     "hotLeadTitle": "Um lead quente está esperando",
-    "hotLeadBody": "{contact} (nota {score}) espera há 15 minutos"
+    "hotLeadBody": "{contact} (nota {score}) espera há 15 minutos",
+    "adAlert": {
+      "rejected": "A Meta rejeitou um anúncio",
+      "rule": "Um anúncio precisa de atenção",
+      "rule_off": "Uma regra desligou um anúncio"
+    }
   },
   "Agents": {
     "title": "Agentes de IA",
@@ -3037,7 +3311,8 @@
       "notConfigured": "WhatsApp não configurado para esta conta",
       "dbInsertFailed": "enviado à Meta, mas a gravação no banco de dados falhou: {message}",
       "conversationLookupFailed": "falha ao buscar a conversa: {message}",
-      "conversationNotFound": "conversa não encontrada nesta conta"
+      "conversationNotFound": "conversa não encontrada nesta conta",
+      "blocked": "este contato está bloqueado"
     },
     "engine": {
       "needsContact": "{step} precisa de um contato",
@@ -3730,7 +4005,6 @@
   },
   "Drip": {
     "page": {
-      "title": "Campanhas de gotejamento",
       "text": "Acompanham sozinhas quem parou de responder.",
       "new": "Nova campanha",
       "newName": "Acompanhar leads sem resposta",
@@ -4261,7 +4535,19 @@
         "handoverShared": "<b>{who}</b> dividiu {count, plural, one {# lead} other {# leads}} de {member} entre a equipe",
         "shared_free": "<b>{who}</b> dividiu {count, plural, one {# lead} other {# leads}} sem responsável",
         "rulesOn": "<b>{who}</b> salvou as regras de divisão (ativas)",
-        "rulesOff": "<b>{who}</b> salvou as regras de divisão (inativas)"
+        "rulesOff": "<b>{who}</b> salvou as regras de divisão (inativas)",
+        "ad_on": "<b>{who}</b> ligou o anúncio “{name}”",
+        "ad_off": "<b>{who}</b> desligou o anúncio “{name}”",
+        "ad_budget": "<b>{who}</b> mudou o orçamento diário de “{name}” de {from} para {to}",
+        "ad_settings": "<b>{who}</b> mudou as configurações de anúncios",
+        "lead_blocked": "<b>{who}</b> bloqueou {lead} no WhatsApp",
+        "lead_unblocked": "<b>{who}</b> desbloqueou {lead} no WhatsApp",
+        "wa_profile": "<b>{who}</b> mudou o perfil do WhatsApp",
+        "marketing_on": "<b>{who}</b> ativou a rota de marketing da Meta",
+        "marketing_off": "<b>{who}</b> desativou a rota de marketing da Meta",
+        "audience_made": "<b>{who}</b> criou a lista de anúncios “{name}”",
+        "audience_similar": "<b>{who}</b> pediu à Meta pessoas parecidas com “{name}”",
+        "audience_gone": "<b>{who}</b> excluiu a lista de anúncios “{name}”"
       }
     },
     "sharing": {
@@ -4450,6 +4736,172 @@
       "back": "Voltou outro dia",
       "not_now": "Disse que agora não",
       "not_a_lead": "Número errado, procura emprego, spam ou pediu para parar"
+    }
+  },
+  "Campaigns": {
+    "title": "Campanhas",
+    "broadcasts": "Transmissões",
+    "drip": "Gotejamento",
+    "templates": "Modelos"
+  },
+  "Ads": {
+    "title": "Anúncios",
+    "reports": "Relatórios",
+    "events": "Eventos da Meta",
+    "retry": "Tentar de novo",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "figures": "Totais",
+    "spent": "Gasto",
+    "inPeriod": "neste período",
+    "leads": "Leads",
+    "fromAds": "de anúncios",
+    "perStage": "Por lead {stage}",
+    "per": "Por {stage}",
+    "target": "sua meta é {amount}",
+    "noTarget": "sem meta",
+    "noneYet": "Nenhum ainda",
+    "show": "Mostrar",
+    "levels": {
+      "campaign": "Campanhas",
+      "adset": "Conjuntos",
+      "ad": "Anúncios"
+    },
+    "level": {
+      "campaign": "Campanha",
+      "adset": "Conjunto",
+      "ad": "Anúncio"
+    },
+    "newAd": "Novo anúncio na Meta",
+    "perDay": "Orçamento por dia",
+    "wholeLife": "{amount} no total",
+    "onOff": "Ligado ou desligado",
+    "switch": "Ligar ou desligar {name}",
+    "changeBudget": "Mudar o orçamento diário de {name}",
+    "state": {
+      "running": "Em exibição",
+      "off": "Desligado",
+      "parentOff": "Desligado com a campanha ou conjunto",
+      "review": "Em análise",
+      "rejected": "Rejeitado, ver motivo",
+      "problem": "Tem um problema, ver motivo"
+    },
+    "empty": "Nada aqui ainda",
+    "accountStopped": "A Meta parou esta conta de anúncios.",
+    "rejectedOne": "A Meta rejeitou {name}.",
+    "rejectedMany": "A Meta rejeitou {count} anúncios.",
+    "othersRun": "Os outros anúncios estão em exibição.",
+    "seeWhy": "Ver motivo",
+    "why": "O que a Meta diz",
+    "whyUnknown": "A Meta não deu motivo aqui. Abra o anúncio na Meta para ver.",
+    "fixInMeta": "Corrigir na Meta",
+    "openMeta": "Abrir a Meta",
+    "openWhatsapp": "Abrir configurações do WhatsApp",
+    "changesOff": "Aqui os anúncios podem ser vistos, não alterados.",
+    "allow": "Permitir mudanças",
+    "notReady": {
+      "not_connected": "Conecte o WhatsApp primeiro. Seus anúncios usam o mesmo acesso da Meta.",
+      "choose": "Qual é a sua conta de anúncios?",
+      "token": "A Meta não aceita mais o token de acesso. Conecte o WhatsApp de novo.",
+      "access": "A Meta ainda não deixa o CRM ver uma conta de anúncios. Na Meta, dê a conta ao usuário do sistema do seu token, com direito de gerenciar campanhas.",
+      "failed": "A Meta não respondeu. Tente de novo em alguns minutos."
+    },
+    "turnOn": "Ligar {name}?",
+    "turnOff": "Desligar {name}?",
+    "on": "Ligar",
+    "off": "Desligar",
+    "turnOnNote": "Vai gastar até {day} por dia, cerca de {month} por mês.",
+    "turnOnUnknown": "O orçamento não é por dia; veja na Meta quanto pode gastar.",
+    "waitsForParent": "A campanha ou conjunto está desligado; só começa quando ele também for ligado.",
+    "turnOffNote": "Para de gastar. Você pode ligar de novo quando quiser.",
+    "budget": "Orçamento diário",
+    "budgetNow": "{name}, agora {amount}",
+    "newBudget": "Novo orçamento em {symbol}",
+    "aMonth": "Cerca de {amount} por mês.",
+    "budgetEmpty": "Escreva quanto pode gastar por dia.",
+    "done": {
+      "on": "{name} está ligado",
+      "off": "{name} está desligado",
+      "budget": "{name} agora pode gastar {amount} por dia"
+    },
+    "refused": {
+      "limit": "Nada mudou. Todos os anúncios juntos poderiam gastar {total} por dia, e seu limite é {limit}.",
+      "changed": "Alguém mudou isso na Meta nesse meio tempo. Agora você vê o mais recente, confira de novo.",
+      "off": "Mudar anúncios pelo CRM está desligado. Permita nas configurações.",
+      "access": "A Meta deixa o CRM ver os anúncios, mas não mudar. Dê ao usuário do sistema do token o direito de gerenciar campanhas.",
+      "meta": "A Meta recusou: {message}",
+      "failed": "Nada mudou. A Meta não respondeu, tente de novo."
+    },
+    "settings": {
+      "title": "Configurações de anúncios",
+      "note": "Para o proprietário e os administradores.",
+      "allow": "Mudar anúncios pelo CRM",
+      "allowNote": "Ligar, desligar e mudar o orçamento diário.",
+      "limit": "Máximo por dia para todos os anúncios, em {symbol}",
+      "limitNote": "O CRM nunca passa disso. Os anúncios ligados podem gastar {total} por dia agora.",
+      "failed": "Não foi salvo. Tente de novo."
+    },
+    "rules": {
+      "title": "Regras",
+      "intro": "Verificadas a cada hora, pelo que cada anúncio ativo fez nos últimos 7 dias. Uma regra pode avisar você ou desligar um anúncio, nunca aumentar um orçamento.",
+      "new": "Nova regra",
+      "empty": "Ainda não há regras.",
+      "adminsOnly": "Só o proprietário e os administradores podem definir regras.",
+      "loadFailed": "Não foi possível carregar as regras. Atualize a página.",
+      "failed": "Não foi possível salvar a regra",
+      "costSentence": "Se um lead <stage></stage> custar mais de <cost></cost> após gastar <spent></spent>, <action></action>",
+      "noneSentence": "Se um anúncio não trouxer nenhum lead após gastar <spent></spent>, <action></action>",
+      "stage": "Etapa do lead",
+      "cost": "Custo máximo de um lead",
+      "spent": "Gasto antes de avaliar",
+      "action": "O que acontece",
+      "tell": "me avise",
+      "off": "desligue o anúncio",
+      "would": "Nos últimos 7 dias teria detectado {names}.",
+      "wouldNone": "Não teria detectado nenhum anúncio nos últimos 7 dias.",
+      "noAnswer": "A Meta não respondeu, então os últimos 7 dias não podem ser mostrados.",
+      "firstTells": "Nas duas primeiras semanas só avisa você. A partir de {day} desliga anúncios.",
+      "changesOff": "Só avisa você, porque mudar anúncios pelo CRM está desligado nas configurações de anúncios.",
+      "remove": "Excluir esta regra",
+      "onOff": "Regra ligada ou desligada",
+      "about": "Observar",
+      "kindCost": "o custo de um lead",
+      "kindNone": "anúncios sem leads",
+      "cancel": "Cancelar",
+      "add": "Adicionar regra"
+    },
+    "audiences": {
+      "title": "Públicos",
+      "intro": "Listas de pessoas na sua conta de anúncios que seguem suas etapas de leads. Na Meta você pode mostrar uma oferta a elas ou deixá-las fora dos anúncios para novos clientes.",
+      "new": "Nova lista",
+      "empty": "Ainda não há listas. Comece pelos seus clientes antigos.",
+      "adminsOnly": "Só o proprietário e os administradores podem criar listas.",
+      "noAccount": "A conta de anúncios ainda não está conectada. A aba Anúncios mostra o que falta.",
+      "openAds": "Abrir Anúncios",
+      "stages": "Etapa: {names}",
+      "noStage": "excluída",
+      "people": "{count, plural, one {pessoa} other {pessoas}}",
+      "similar": "Encontrar pessoas parecidas",
+      "similarNeeds": "Encontrar pessoas parecidas: faltam {count}",
+      "similarReady": "As pessoas parecidas estão na Meta",
+      "sent": "Último envio: {at}, e de novo toda noite às 2:00.",
+      "never": "Quem pediu para parar, pessoas bloqueadas e contatos excluídos nunca são enviados.",
+      "sendFailed": "Não enviado: {why}",
+      "failed": "A Meta não aceitou",
+      "terms": "Aceite primeiro os termos da Meta para listas de clientes e tente de novo.",
+      "openTerms": "Abrir os termos",
+      "newText": "A lista segue as etapas: quem entra é adicionado na noite seguinte, quem sai é retirado.",
+      "name": "Nome",
+      "nameHint": "Clientes antigos",
+      "whichStages": "Pessoas nestas etapas",
+      "scrambled": "Os telefones vão para a Meta embaralhados, só para encontrar as contas.",
+      "make": "Criar e enviar",
+      "making": "Enviando…",
+      "cancel": "Cancelar",
+      "remove": "Excluir {name}",
+      "removeTitle": "Excluir “{name}”?",
+      "removeText": "Também sai da Meta. Anúncios que a usam podem parar. Seus contatos continuam iguais.",
+      "removeYes": "Excluir"
     }
   }
 }

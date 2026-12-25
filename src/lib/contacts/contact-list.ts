@@ -2,7 +2,7 @@ import type { LeadScore } from '@/lib/ai/lead-score';
 import { shortAge } from '@/lib/inbox/row-status';
 import type { Contact, LeadStage } from '@/types';
 
-/** What `list_contacts()` (migration 095) says about a contact's chat. */
+/** What `list_contacts()` (migration 098) says about a contact's chat. */
 export interface ContactChat {
   /** Null while there is no chat. */
   id: string | null;
@@ -14,6 +14,9 @@ export interface ContactChat {
   window_ends_at: string | null;
   /** Null: the chat does not say anything yet. */
   score: LeadScore | null;
+  last_text: string | null;
+  /** What all leads that were found are worth together, not only this one. */
+  total_value: number;
 }
 
 const STUCK_AFTER_DAYS = 14;

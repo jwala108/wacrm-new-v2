@@ -144,6 +144,8 @@ export interface Contact {
   /** Set while the contact wants no marketing messages (migration 081). */
   opted_out_at?: string | null;
   opted_out_source?: 'keyword' | 'whatsapp' | 'manual' | null;
+  /** Set while Meta keeps this person from writing to us (migration 101). */
+  blocked_at?: string | null;
   /** The member this lead belongs to (migration 086). */
   owner_id?: string | null;
   /** Where the lead came from (migration 094). */
@@ -257,6 +259,8 @@ export interface Notification {
   conversation_id?: string;
   contact_id?: string;
   task_id?: string;
+  /** News about an ad: a `needs_you` row without a contact. `body` names the ads. */
+  ad_alert?: 'rejected' | 'rule' | 'rule_off' | null;
   /** Who triggered it. Null when an automation/system assigned it. */
   actor_user_id?: string;
   title: string;

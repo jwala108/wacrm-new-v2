@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react';
+import { Suspense, useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import type { Contact, Tag, ContactTag, LeadStage, MessageTemplate } from '@/types';
@@ -36,6 +36,8 @@ import {
   ArrowDown,
   ArrowLeftRight,
   ArrowUp,
+  Columns3,
+  List,
   Search,
   Plus,
   Upload,
@@ -56,6 +58,7 @@ import {
 import { ContactForm } from '@/components/contacts/contact-form';
 import { ContactDetailView } from '@/components/contacts/contact-detail-view';
 import { ImportModal } from '@/components/contacts/import-modal';
+import { LeadBoard } from '@/components/contacts/lead-board';
 import { LeadStageCell } from '@/components/contacts/lead-stage-cell';
 import { LeadSourceIcon } from '@/components/contacts/lead-source-icon';
 import {
@@ -87,6 +90,7 @@ import { TransferDialog } from '@/components/leads/transfer-dialog';
 import { TaskDialog } from '@/components/tasks/task-dialog';
 import { AfterCallDialog } from '@/components/inbox/after-call-dialog';
 import { CallButton } from '@/components/inbox/call-button';
+import { PipelinesView } from '@/components/pipelines/pipelines-view';
 import { TemplatePicker, type TemplateSendValues } from '@/components/inbox/template-picker';
 import { sendContactTemplate } from '@/lib/inbox/contact-template-send';
 import { memberName, shortNames, useMembers } from '@/hooks/use-members';
@@ -111,10 +115,22 @@ interface Row {
 const ON_PHONE: readonly Column[] = ['added', 'name', 'source', 'stage', 'last'];
 const wide = (column: Column) => !ON_PHONE.includes(column) && 'hidden md:table-cell';
 
+// `useSearchParams` needs a Suspense boundary in a production build.
 export default function ContactsPage() {
+  return (
+    <Suspense fallback={null}>
+      <Contacts />
+    </Suspense>
+  );
+}
+
+function Contacts() {
   const t = useTranslations('Contacts.page');
   const locale = useLocale();
   const router = useRouter();
+  const params = useSearchParams();
+  const view = params.get('view') === 'board' ? 'board' : 'list';
+  const deals = view === 'board' && params.get('pipeline') !== null;
   const tGate = useTranslations('GatedButton');
   const tLead = useTranslations('LeadStages');
   const supabase = createClient();
@@ -124,7 +140,7 @@ export default function ContactsPage() {
   const canExport = useCan('export');
   const canTransfer = useCan('transfer');
   const canBroadcast = useCan('campaigns');
-  const { user } = useAuth();
+  const { user, accountId } = useAuth();
   const userId = user?.id ?? '';
   const members = useMembers();
   const ownerNames = useMemo(() => shortNames(members), [members]);
@@ -174,6 +190,7 @@ export default function ContactsPage() {
   // results. Without this, rapidly toggling filters could let a slower
   // earlier request resolve last and render stale rows.
   const fetchSeq = useRef(0);
+  const [boardVersion, setBoardVersion] = useState(0);
 
   const fetchTags = useCallback(async () => {
     const { data } = await supabase.from('tags').select('*').order('name');
@@ -198,13 +215,16 @@ export default function ContactsPage() {
     if (data) setWaitingCount(Number(data[0]?.total_count ?? 0));
   }, [supabase]);
 
-  const fetchContacts = useCallback(async () => {
+  /** `live`: somebody else changed a lead, so the page is not disturbed. */
+  const fetchContacts = useCallback(async (live = false) => {
     const seq = ++fetchSeq.current;
-    setLoading(true);
-    // The visible rows are about to change — drop any selection that
-    // referred to the old page/search results so the bulk bar can't
-    // act on rows the user can no longer see.
-    setSelected(new Set());
+    if (!live) {
+      setLoading(true);
+      // The visible rows are about to change — drop any selection that
+      // referred to the old page/search results so the bulk bar can't
+      // act on rows the user can no longer see.
+      setSelected(new Set());
+    }
 
     const { data, error } = await supabase.rpc('list_contacts', {
       ...filterRpcArgs(leadFilters, search, userId),
@@ -253,6 +273,7 @@ export default function ContactsPage() {
     setTagIds(byContact);
     setEvents(new Map([...latestEventByContact(log)].map(([id, i]) => [id, log[i]])));
     setRows(found);
+    if (live) setSelected((prev) => new Set(contactIds.filter((id) => prev.has(id))));
     setNow(Date.now());
     setLoading(false);
   }, [supabase, page, search, leadFilters, sort, userId, t]);
@@ -260,7 +281,38 @@ export default function ContactsPage() {
   const refresh = useCallback(() => {
     void fetchContacts();
     void fetchWaiting();
+    setBoardVersion((v) => v + 1);
   }, [fetchContacts, fetchWaiting]);
+
+  // A lead that a colleague, the AI or the other view moved shows by itself.
+  const onLive = useRef(() => {});
+  useEffect(() => {
+    onLive.current = () => {
+      void fetchContacts(true);
+      void fetchWaiting();
+      setBoardVersion((v) => v + 1);
+    };
+  }, [fetchContacts, fetchWaiting]);
+  useEffect(() => {
+    if (!accountId) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const channel = supabase
+      .channel('contacts-page')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'contacts', filter: `account_id=eq.${accountId}` },
+        () => {
+          // An import changes hundreds at once.
+          clearTimeout(timer);
+          timer = setTimeout(() => onLive.current(), 800);
+        },
+      )
+      .subscribe();
+    return () => {
+      clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [supabase, accountId]);
 
   // Load-once-on-mount-ish data fetches. Each setter inside runs
   // inside an async promise completion (Supabase await), not
@@ -295,6 +347,13 @@ export default function ContactsPage() {
       ),
     );
     setTimeout(refresh, 2500);
+  }
+
+  function show(next: 'list' | 'board', pipeline: string | null = null) {
+    const query = new URLSearchParams();
+    if (next === 'board') query.set('view', next);
+    if (pipeline) query.set('pipeline', pipeline);
+    router.replace(`/contacts${query.size ? `?${query}` : ''}`, { scroll: false });
   }
 
   function openAddForm() {
@@ -689,7 +748,7 @@ export default function ContactsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="flex items-baseline gap-2.5 text-2xl font-bold text-foreground">
           {t('title')}
           <span className="text-base font-normal text-muted-foreground tabular-nums">
@@ -697,6 +756,24 @@ export default function ContactsPage() {
           </span>
         </h1>
         <div className="flex items-center gap-2">
+          <div role="group" aria-label={t('showAs')} className="flex rounded-lg bg-muted p-0.5">
+            {([['list', List], ['board', Columns3]] as const).map(([key, Icon]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={view === key}
+                onClick={() => show(key)}
+                className={cn(
+                  'inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  view === key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <Icon className="size-4" aria-hidden />
+                <span className="hidden sm:inline">{t(key)}</span>
+                <span className="sr-only sm:hidden">{t(key)}</span>
+              </button>
+            ))}
+          </div>
           {(canEdit || canExport || canEditSettings) && (
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -755,7 +832,8 @@ export default function ContactsPage() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
+      {/* A pipeline shows deals, which these filters do not know. */}
+      {!deals && <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
         <QuickViews
           filters={leadFilters}
           stages={leadStages}
@@ -778,14 +856,35 @@ export default function ContactsPage() {
             />
           </div>
           <FilterButton {...filterProps} />
-          <ColumnChooser {...columns} canMove={canEditSettings} />
+          {view === 'list' && <ColumnChooser {...columns} canMove={canEditSettings} />}
         </div>
-      </div>
+      </div>}
 
-      <FilterChips {...filterProps} />
+      {!deals && <FilterChips {...filterProps} />}
+
+      {view === 'board' && (
+        <PipelinesView
+          pipeline={params.get('pipeline')}
+          onPipeline={(id) => show('board', id)}
+          leadBoard={
+            userId ? (
+              <LeadBoard
+                stages={leadStages}
+                args={filterRpcArgs(leadFilters, search, userId)}
+                sort={sort}
+                version={boardVersion}
+                canEdit={canEdit}
+                ownerNames={ownerNames}
+                onOpen={openDetail}
+                onChanged={refresh}
+              />
+            ) : null
+          }
+        />
+      )}
 
       {/* Bulk action bar */}
-      {selected.size > 0 && (
+      {view === 'list' && selected.size > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-border bg-muted/40 px-4 py-2">
           <p className="text-sm text-foreground">
             {t('selectedCount', { count: selected.size })}
@@ -838,7 +937,7 @@ export default function ContactsPage() {
       )}
 
       {/* Table */}
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
+      {view === 'list' && <div className="overflow-hidden rounded-lg border border-border bg-card">
         <Table aria-busy={loading}>
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
@@ -894,10 +993,10 @@ export default function ContactsPage() {
             )}
           </TableBody>
         </Table>
-      </div>
+      </div>}
 
       {/* Pagination */}
-      {totalPages > 1 && (
+      {view === 'list' && totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-xs text-muted-foreground">
             {t('showingPagination', {

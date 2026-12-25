@@ -5,7 +5,7 @@ import { supabaseAdmin } from '@/lib/capi/admin-client';
 import { LEAD_STAGE_TEMPLATES, isLeadStageTemplateId } from '@/lib/capi/templates';
 
 /**
- * Replace the account's lead stages with a ready-made set (admin only).
+ * Replace the account's lead stages with a ready-made set (owner only).
  * Body: { template: 'general' | 'real_estate' | ... }
  *
  * apply_lead_stage_template is service-role only, so the role check here
@@ -14,7 +14,7 @@ import { LEAD_STAGE_TEMPLATES, isLeadStageTemplateId } from '@/lib/capi/template
  */
 export async function POST(request: Request) {
   try {
-    const ctx = await requireRole('admin');
+    const ctx = await requireRole('owner');
     const body = (await request.json().catch(() => null)) as { template?: unknown } | null;
     if (!body || !isLeadStageTemplateId(body.template)) {
       return NextResponse.json({ error: 'Unknown template' }, { status: 400 });

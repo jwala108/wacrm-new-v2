@@ -23,17 +23,10 @@
     "primaryNav": "Primary",
     "dashboard": "Dashboard",
     "inbox": "Inbox",
-    "notifications": "Notifications",
     "contacts": "Contacts",
-    "pipelines": "Pipelines",
-    "broadcasts": "Broadcasts",
-    "automations": "Automations",
-    "flows": "Flows",
-    "aiAgents": "AI Agents",
+    "aiAgents": "AI Agent",
     "settings": "Settings",
-    "beta": "Beta",
     "unreadConversations": "{count} unread {count, plural, =1 {conversation} other {conversations}}",
-    "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}",
     "roleOwner": "Owner",
     "roleAdmin": "Admin",
     "roleAgent": "Agent",
@@ -46,15 +39,14 @@
     "menuSignOut": "Sign out",
     "admin": "Admin",
     "tasks": "Tasks",
-    "dripCampaigns": "Drip campaigns"
+    "ads": "Ads",
+    "campaigns": "Campaigns"
   },
   "Header": {
     "dashboard": "Dashboard",
     "inbox": "Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
-    "pipelines": "Pipelines",
-    "broadcasts": "Broadcasts",
     "automations": "Automations",
     "settings": "Settings",
     "openMenu": "Open menu",
@@ -65,7 +57,11 @@
     "menuSettings": "Settings",
     "menuSignOut": "Sign out",
     "tasks": "Tasks",
-    "dripCampaigns": "Drip campaigns"
+    "ads": "Ads",
+    "campaigns": "Campaigns",
+    "agents": "AI Agent",
+    "flows": "Flows",
+    "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -86,75 +82,31 @@
     "board": {
       "loadFailed": "Couldn't load the dashboard.",
       "retry": "Try again",
-      "allGood": "Everything is working",
-      "problems": "{count, plural, =1 {1 problem} other {# problems}}",
       "range": {
-        "label": "Date range",
-        "1": "Today",
-        "7": "7 days",
-        "30": "30 days",
-        "90": "90 days"
-      },
-      "status": {
-        "label": "Is everything working",
-        "seeWhy": "See why",
-        "whatsapp": {
-          "name": "WhatsApp",
-          "good": "Connected",
-          "bad": "Not connected",
-          "unreachable": "Meta can't reach it",
-          "fix": "Connect again",
-          "firstOf": "{count} of {limit} messaged first",
-          "first": "{count} messaged first",
-          "quality": {
-            "GREEN": "Health: good",
-            "YELLOW": "Health: medium",
-            "RED": "Health: low"
-          }
-        },
-        "bot": {
-          "name": "AI bot",
-          "good": "Answering",
-          "bad": "Not answering",
-          "off": "Off",
-          "turnOn": "Turn it on",
-          "period": "Last 24 hours",
-          "failed": "{count, plural, =1 {1 reply failed} other {# replies failed}}"
-        },
-        "meta": {
-          "name": "Meta ads",
-          "good": "Sending events",
-          "ready": "Ready",
-          "bad": "Events failing",
-          "off": "Off",
-          "turnOn": "Connect Meta",
-          "period": "Last 14 days",
-          "none": "No event sent yet",
-          "failed": "{count, plural, =1 {Last event failed} other {Last # failed}}"
-        },
-        "followUps": {
-          "name": "Follow-ups",
-          "good": "Running",
-          "bad": "Stopped",
-          "off": "Off",
-          "turnOn": "Turn on a campaign",
-          "sent": "{sent} of {total} sent today",
-          "waits": "Waits for WhatsApp",
-          "next": "Next: {when}"
-        }
+        "label": "Dates",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "last7": "Last 7 days",
+        "last14": "Last 14 days",
+        "last30": "Last 30 days",
+        "last90": "Last 90 days",
+        "thisWeek": "This week",
+        "lastWeek": "Last week",
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "custom": "Custom",
+        "apply": "Apply"
       },
       "funnel": {
         "title": "Lead stages",
         "sales": "Sales",
         "movedOn": "{percent}% moved on",
-        "allNew": "All new leads",
-        "sends": "Sends {event} to Meta",
-        "hint": "{stage}: {count, plural, =1 {1 lead} other {# leads}}"
+        "open": "{stage}: {count, plural, =1 {1 lead} other {# leads}}. Show who",
+        "customers": "{count, plural, =1 {from 1 customer} other {from # customers}}"
       },
       "needs": {
         "title": "Needs you now",
         "openInbox": "Open inbox",
-        "people": "{count, plural, =1 {person} other {people}}",
         "reply": "Reply pending",
         "help": "Bot needs help",
         "late": "Follow-up late",
@@ -248,12 +200,162 @@
       "scores": {
         "title": "Do hot leads buy more",
         "none": "No scored leads in this period"
+      },
+      "details": "More details",
+      "hideDetails": "Hide details",
+      "goal": {
+        "label": "{month} goal",
+        "of": "{sold} of {goal}",
+        "set": "Set a sales goal",
+        "change": "Change the goal",
+        "failed": "The goal was not saved"
+      },
+      "works": {
+        "label": "Is everything working",
+        "number": "WhatsApp number",
+        "noNumber": "No number",
+        "connected": "Connected",
+        "notConnected": "Not connected",
+        "unreachable": "Meta can't reach it",
+        "quality": {
+          "GREEN": "Quality good",
+          "YELLOW": "Quality medium",
+          "RED": "Quality low"
+        },
+        "used": "{count} of {limit} used today",
+        "off": "Off",
+        "bot": {
+          "name": "AI bot",
+          "on": "Ready to answer",
+          "share": "{percent}% of replies",
+          "failed": "{count, plural, =1 {1 reply failed} other {# replies failed}}"
+        },
+        "meta": {
+          "name": "Conversions API",
+          "ready": "Ready",
+          "sent": "Sent {ago}",
+          "failed": "{count, plural, =1 {1 event failed} other {# events failed}}"
+        },
+        "followUps": {
+          "name": "Follow-ups",
+          "on": "Running",
+          "stopped": "Stopped",
+          "waits": "Waits for WhatsApp",
+          "next": "Next at {when}"
+        },
+        "broadcasts": {
+          "name": "Broadcasts",
+          "none": "None sent yet",
+          "scheduled": "One is planned",
+          "sending": "Sending now",
+          "sent": "Last one sent",
+          "failed": "Last one failed"
+        },
+        "adReport": {
+          "name": "Ad report",
+          "good": "Reading Meta spend",
+          "bad": "Can't read Meta spend",
+          "asking": "Asking Meta",
+          "none": "No ad leads yet"
+        },
+        "templates": {
+          "name": "Templates",
+          "approved": "{count} approved",
+          "stopped": "None approved",
+          "none": "None yet"
+        },
+        "score": {
+          "name": "Lead score",
+          "on": "On",
+          "updated": "Updated {ago}",
+          "behind": "Not updating"
+        },
+        "phones": {
+          "name": "Phone alerts",
+          "on": "{count, plural, =1 {On 1 phone} other {On # phones}}",
+          "none": "No phone yet"
+        }
+      },
+      "today": {
+        "title": "What to do today",
+        "more": "{count} more",
+        "top": "Show the top 3",
+        "later": "Later",
+        "laterLabel": "Later: {title}",
+        "fine": "Everything is going well",
+        "fineNote": "Nothing needs you now.",
+        "putOff": "You put the rest off until tomorrow",
+        "putOffNote": "They come back tomorrow if they are still true.",
+        "back": "Show them now",
+        "someone": "Someone",
+        "stop": {
+          "title": "{name} stopped working",
+          "act": "Fix it",
+          "whatsapp": "Messages cannot go out or come in until the number is connected again.",
+          "bot": "Customers wrote and the bot could not answer. Open the chats to see why.",
+          "meta": "The last events did not reach Meta, so your ads learn nothing from them.",
+          "followUps": "A drip campaign has a problem and sends nothing until it is fixed.",
+          "broadcasts": "Most messages of your last broadcast did not go out.",
+          "adReport": "Meta does not tell the CRM what your ads cost.",
+          "templates": "Meta stopped your templates, so you cannot write to people first.",
+          "score": "New messages were not scored for over an hour."
+        },
+        "late": {
+          "title": "{count, plural, =1 {1 person has waited over 1 hour for a reply} other {# people have waited over 1 hour for a reply}}",
+          "why": "{name} has waited longest, {time}.",
+          "usual": "You usually reply in {time}.",
+          "act": "Open inbox"
+        },
+        "hot": {
+          "title": "{count, plural, =1 {1 hot lead is waiting} other {# hot leads are waiting}}",
+          "why": "{name} has a score of {score} and has waited {time}.",
+          "act": "See the list"
+        },
+        "few": {
+          "title": "Fewer leads became {stage}",
+          "why": "{now} of {of} now. The period before it was {before} of {ofBefore} by this time.",
+          "act": "See the leads"
+        },
+        "cost": {
+          "title": "{ad} costs too much",
+          "why": "One {stage} lead costs {cost} and your target is {target}.",
+          "none": "{cost} spent and no {stage} lead yet. Your target is {target}.",
+          "act": "See the ad"
+        },
+        "well": {
+          "title": "{ad} is doing well",
+          "why": "One {stage} lead costs {cost} and your target is {target}. You could raise the budget.",
+          "act": "See the ad"
+        }
+      },
+      "hotLeads": {
+        "title": "Hot leads to call",
+        "all": "See all",
+        "none": "No hot lead is waiting",
+        "noName": "No name",
+        "waiting": "waiting {time}"
+      },
+      "places": {
+        "title": "Where leads come from",
+        "leads": "Leads",
+        "customers": "Customers",
+        "metaAd": "Meta ad",
+        "unknownAd": "Ad not known",
+        "none": "No new leads in this period",
+        "rest": "{count} more from {places, plural, =1 {1 place} other {# places}}",
+        "adReport": "Ad report"
+      },
+      "people": {
+        "hot": "Hot leads",
+        "hotNote": "{count, plural, =1 {1 is waiting for you} other {# are waiting for you}}",
+        "stageNote": "Everyone who came at least this far, the newest first",
+        "none": "Nobody in this period",
+        "failed": "Couldn't load the list"
       }
     },
     "ads": {
       "cardTitle": "Which ad brings sales",
       "title": "Ad report",
-      "back": "Dashboard",
       "loadFailed": "Couldn't load the ad report.",
       "retry": "Try again",
       "empty": "No leads from ads in this period",
@@ -268,8 +370,6 @@
       "totals": "Totals",
       "spent": "Spent on ads",
       "spentShort": "Spent",
-      "costPer": "Cost per",
-      "allStages": "All",
       "costPerStage": "Cost per {stage}",
       "perStage": "Per {stage}",
       "target": "Target {symbol}",
@@ -287,7 +387,8 @@
         "all": "Full report",
         "campaigns": "Campaigns",
         "adsets": "Ad sets",
-        "ads": "Ad copies"
+        "ads": "Ad copies",
+        "people": "People and time"
       },
       "first": {
         "all": "Campaign, ad set, ad",
@@ -312,7 +413,77 @@
         "access": "Meta does not let the CRM see this ad account, so names and spend are missing. Give the system user of your access token the right to view the ad account.",
         "mixed": "Your ads are paid in more than one currency, so no costs are worked out.",
         "failed": "Meta did not answer, so names and spend are missing. Try again in a few minutes."
-      }
+      },
+      "columns": "Columns",
+      "columnsHint": "In the table, drag a name to move the column and drag the line before it to change its width.",
+      "usualColumns": "Back to default",
+      "done": "Done",
+      "resizeColumn": "Width of {name}",
+      "group": {
+        "stages": "Your lead stages",
+        "numbers": "Ad numbers",
+        "video": "Video",
+        "post": "Post",
+        "ranks": "How Meta rates the ad"
+      },
+      "section": {
+        "seen": "Who saw it",
+        "clicked": "Who clicked",
+        "wrote": "Who wrote on WhatsApp",
+        "video": "Video",
+        "post": "What people did on the post",
+        "ranks": "How Meta rates the ad",
+        "ages": "Age of people who clicked"
+      },
+      "number": {
+        "impressions": "Impressions",
+        "reach": "Reach",
+        "frequency": "Frequency",
+        "cpm": "Per 1,000 impressions",
+        "clicks": "Clicks",
+        "ctr": "CTR",
+        "cpc": "Per click",
+        "chats": "Chats started",
+        "costPerChat": "Per chat",
+        "watched25": "Watched 25%",
+        "watched50": "Watched 50%",
+        "watched75": "Watched 75%",
+        "watched100": "Watched all",
+        "watchTime": "Average time",
+        "likes": "Likes",
+        "comments": "Comments",
+        "shares": "Shares",
+        "saves": "Saves",
+        "quality": "Quality",
+        "engagement": "Engagement",
+        "conversion": "Conversion"
+      },
+      "rank": {
+        "ABOVE_AVERAGE": "Above average",
+        "AVERAGE": "Average",
+        "BELOW_AVERAGE_10": "Below average (lowest 10%)",
+        "BELOW_AVERAGE_20": "Below average (lowest 20%)",
+        "BELOW_AVERAGE_35": "Below average (lowest 35%)"
+      },
+      "seconds": "{count} sec",
+      "spentAmount": "{amount} spent in this period",
+      "peopleBy": {
+        "age": "Age",
+        "gender": "Gender",
+        "device": "Device",
+        "time": "Time of day"
+      },
+      "people": {
+        "female": "Women",
+        "male": "Men",
+        "unknown": "Not known",
+        "mobile_app": "Phone, app",
+        "mobile_web": "Phone, browser",
+        "desktop": "Computer"
+      },
+      "peopleNote": "Meta gives this for clicks and chats only. It does not tell the age or gender of one lead.",
+      "peopleFailed": "Meta did not tell. Try again in a few minutes.",
+      "noClicks": "No clicks in this period"
     }
   },
   "Inbox": {
@@ -347,7 +518,8 @@
       "filterReply": "Reply pending",
       "filterHelp": "Bot needs help",
       "filterLate": "Follow-up late",
-      "filterFailed": "Message failed"
+      "filterFailed": "Message failed",
+      "blocked": "Blocked"
     },
     "messageThread": {
       "backToConversations": "Back to conversations",
@@ -605,6 +777,20 @@
       "loadFailed": "The calendar could not be loaded",
       "remind": "Remind me to call",
       "sendMessage": "Send a WhatsApp message"
+    },
+    "block": {
+      "more": "Chat options",
+      "block": "Block",
+      "late": "Only possible within 24 hours of their last message",
+      "askTitle": "Block this number?",
+      "askText": "They will not be able to message you. The bot, follow-ups and broadcasts stop for them.",
+      "cancel": "Cancel",
+      "blocked": "Blocked",
+      "blockedText": "They cannot message you, and the bot and follow-ups have stopped.",
+      "askAdmin": "The owner or an admin can unblock them.",
+      "unblock": "Unblock",
+      "blockFailed": "Could not block this number",
+      "unblockFailed": "Could not unblock this number"
     }
   },
   "PhoneCountrySelect": {
@@ -691,7 +877,10 @@
       "moveColumn": "Drag to move {name}",
       "columnsHint": "Tick to show, drag to change the order. The order is the same for the whole team.",
       "usualOrder": "Usual order",
-      "orderFailed": "Couldn't save the order"
+      "orderFailed": "Couldn't save the order",
+      "showAs": "Show as",
+      "list": "List",
+      "board": "Board"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -973,17 +1162,29 @@
       "import": "Import",
       "api": "API",
       "other": "Other"
+    },
+    "board": {
+      "loadFailed": "Couldn't load the board",
+      "moved": "{name} moved to {stage}",
+      "undo": "Undo",
+      "wentBack": "{name} was not moved",
+      "drop": "Drop a lead here",
+      "none": "No leads",
+      "more": "{count} more",
+      "rest": "{count} more. Search or filter to see them",
+      "neverTalked": "Nobody has talked yet",
+      "payTitle": "How much did {name} pay?",
+      "payNote": "{stage} counts as a sale. Meta gets it only after you save an amount.",
+      "amount": "Amount in {currency}",
+      "payLater": "Later",
+      "paySave": "Save"
     }
   },
   "Pipelines": {
     "page": {
-      "selectPipeline": "Select Pipeline",
-      "noPipelinesYet": "No pipelines yet",
       "managePipelines": "Manage Pipelines",
       "addPipeline": "Add Pipeline",
       "addDeal": "Add Deal",
-      "createToStartTracking": "Create a pipeline to start tracking deals",
-      "createPipeline": "Create Pipeline",
       "newPipeline": "New Pipeline",
       "pipelineName": "Pipeline Name",
       "pipelineNamePlaceholder": "e.g., Enterprise Sales",
@@ -991,19 +1192,19 @@
       "cancel": "Cancel",
       "creating": "Creating...",
       "createPipelineBtn": "Create Pipeline",
-      "toastFailedLoadPipelines": "Failed to load pipelines",
       "toastFailedMoveDeal": "Failed to move deal",
       "toastFailedCreatePipeline": "Failed to create pipeline",
       "toastPipelineCreated": "Pipeline created",
       "toastNotLinkedToAccount": "Your profile is not linked to an account.",
-      "defaultPipelineName": "Sales Pipeline",
       "defaultStages": {
         "newLead": "New Lead",
         "qualified": "Qualified",
         "proposalSent": "Proposal Sent",
         "negotiation": "Negotiation",
         "won": "Won"
-      }
+      },
+      "leadStages": "Lead stages",
+      "leadWon": "{name} moved to {stage}"
     },
     "board": {
       "dropDealHere": "Drop a deal here",
@@ -1100,8 +1301,6 @@
   },
   "Broadcasts": {
     "page": {
-      "title": "Broadcasts",
-      "subtitle": "Send bulk messages to your contacts using approved templates.",
       "newBroadcast": "New Broadcast",
       "noBroadcastsYet": "No broadcasts yet",
       "createFirst": "Create your first broadcast to reach your contacts at scale.",
@@ -1219,7 +1418,8 @@
           "tags": "Filter by Tags",
           "customField": "Custom Field",
           "csv": "Upload CSV",
-          "contacts": "Chosen contacts ({count})"
+          "contacts": "Chosen contacts ({count})",
+          "stages": "Lead stage"
         },
         "allDesc": "Send to all {count} contacts in your database.",
         "allDescLoading": "Send to all contacts in your database.",
@@ -1253,7 +1453,8 @@
         "calculating": "Calculating…",
         "estimatedRecipients": "estimated recipients",
         "selectTypeForEstimate": "Select an audience type to see the estimate.",
-        "contactsDesc": "The people you ticked on the Contacts page."
+        "contactsDesc": "The people you ticked on the Contacts page.",
+        "stagesDesc": "Send to everyone in one or more stages."
       },
       "personalize": {
         "title": "Personalize Variables",
@@ -1320,10 +1521,11 @@
         "whenLater": "At a date and time I choose",
         "whenHint": "In your own time zone. The contacts are fixed now; anyone who opts out before then is left out.",
         "schedule": "Schedule Broadcast",
-        "optedOut": "{count, plural, =1 {1 contact opted out and won't get it} other {{count, number} contacts opted out and won't get it}}",
+        "optedOut": "{count, plural, =1 {1 contact opted out or is blocked and won't get it} other {{count, number} contacts opted out or are blocked and won't get it}}",
         "confirmDescLater": "This broadcast will go to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template on <b>{when}</b>. You can change or cancel it before then.",
         "audienceContacts": "Chosen contacts",
-        "checked": "I have checked the message and the people"
+        "checked": "I have checked the message and the people",
+        "audienceStages": "Lead stages"
       }
     },
     "sending": {
@@ -2061,8 +2263,6 @@
       "ownerHint": "Full control over account and billing"
     },
     "whatsapp": {
-      "title": "WhatsApp connection",
-      "description": "Connect your Meta WhatsApp Business API. Credentials, webhook, and setup steps all live here.",
       "tokenCorrupted": "Stored token can't be decrypted",
       "resetting": "Resetting...",
       "resetConfig": "Reset Configuration",
@@ -2181,7 +2381,73 @@
       "callbackUrl": "Callback URL",
       "valueCopied": "Copied to clipboard",
       "copyCallbackUrl": "Copy callback URL",
-      "copyVerifyToken": "Copy verify token"
+      "copyVerifyToken": "Copy verify token",
+      "views": {
+        "connection": "Connection",
+        "profile": "Profile",
+        "qr": "QR codes"
+      },
+      "marketing": {
+        "title": "Meta's marketing route",
+        "note": "Broadcasts and drips with a marketing template go through it. Meta closes the old route for them on 13 October 2027. Your messages are sent exactly as you wrote them.",
+        "terms": "Accept Meta's terms first: your app > WhatsApp > Quickstart > Improve ROI with Marketing Messages API > Get started. Then switch this on again. Until then messages go the old way.",
+        "openMeta": "Open Meta",
+        "failed": "Could not change the route"
+      },
+      "profile": {
+        "loading": "Loading",
+        "notConnected": "Connect WhatsApp first, under Connection.",
+        "loadFailed": "Could not read the profile from Meta. Try again in a minute.",
+        "changePhoto": "Change photo",
+        "fields": {
+          "about": "About",
+          "description": "Description",
+          "address": "Address",
+          "email": "Email",
+          "website": "Website"
+        },
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved. Customers see it in a few minutes.",
+        "saveFailed": "Could not save the profile",
+        "preview": "What customers see",
+        "problem": {
+          "about": "About cannot be empty",
+          "website": "The website must start with https:// or http://",
+          "photo": "Use a JPG or PNG photo of up to 5 MB",
+          "app_id": "Add your Meta App ID under Connection to change the photo"
+        }
+      },
+      "qr": {
+        "loading": "Loading",
+        "notConnected": "Connect WhatsApp first, under Connection.",
+        "loadFailed": "Could not load the codes. Refresh the page.",
+        "intro": "Each code opens your WhatsApp with a message ready to send. A lead is counted when that message is the first thing they write.",
+        "new": "New code",
+        "empty": "No codes yet. Make one for your poster, visiting card or Instagram bio.",
+        "codeOf": "QR code of {name}",
+        "leads": "{count, plural, one {lead} other {leads}}",
+        "copyLink": "Copy link",
+        "copied": "Link copied",
+        "download": "Download",
+        "downloadFailed": "Could not make the picture",
+        "newTitle": "New QR code",
+        "newText": "Use a different message for each code, so you can see which one brings leads.",
+        "name": "Name, only for you",
+        "nameHint": "Office poster",
+        "message": "Message the customer sends",
+        "messageHint": "Hi, I saw your poster and want to know more",
+        "sameMessage": "Another code already uses this message",
+        "make": "Make code",
+        "making": "Making…",
+        "makeFailed": "Could not make the code",
+        "cancel": "Cancel",
+        "remove": "Delete {name}",
+        "removeTitle": "Delete “{name}”?",
+        "removeText": "Copies you already printed will stop working. This cannot be undone.",
+        "removeYes": "Delete",
+        "removeFailed": "Could not delete the code"
+      }
     },
     "sections": {
       "overview": "Overview",
@@ -2196,11 +2462,14 @@
       "inbox": "Inbox",
       "members": "Team members",
       "api": "API keys",
-      "conversions": "Lead stages & Meta"
+      "conversions": "Lead stages & Meta",
+      "automations": "Automations",
+      "flows": "Flows"
     },
     "groups": {
       "account": "Account",
-      "workspace": "Workspace"
+      "workspace": "Workspace",
+      "hidden": "Not in the menu"
     },
     "profile": {
       "title": "Your profile",
@@ -2560,7 +2829,12 @@
     "transferAskTitle": "A lead transfer needs your answer",
     "transferNoTitle": "Lead transfer declined",
     "hotLeadTitle": "A hot lead is waiting",
-    "hotLeadBody": "{contact} (score {score}) has waited 15 minutes"
+    "hotLeadBody": "{contact} (score {score}) has waited 15 minutes",
+    "adAlert": {
+      "rejected": "Meta rejected an ad",
+      "rule": "An ad needs a look",
+      "rule_off": "A rule turned an ad off"
+    }
   },
   "Agents": {
     "title": "AI Agents",
@@ -3037,7 +3311,8 @@
       "notConfigured": "WhatsApp not configured for this account",
       "dbInsertFailed": "sent to Meta but DB insert failed: {message}",
       "conversationLookupFailed": "conversation lookup failed: {message}",
-      "conversationNotFound": "conversation not found for this account"
+      "conversationNotFound": "conversation not found for this account",
+      "blocked": "this contact is blocked"
     },
     "engine": {
       "needsContact": "{step} needs a contact",
@@ -3730,7 +4005,6 @@
   },
   "Drip": {
     "page": {
-      "title": "Drip campaigns",
       "text": "Follow up by itself with people who stopped replying.",
       "new": "New campaign",
       "newName": "Follow up with quiet leads",
@@ -4261,7 +4535,19 @@
         "handoverShared": "<b>{who}</b> shared {count, plural, one {# lead} other {# leads}} of {member} between the team",
         "shared_free": "<b>{who}</b> shared {count, plural, one {# lead} other {# leads}} that had nobody",
         "rulesOn": "<b>{who}</b> saved the lead sharing rules (on)",
-        "rulesOff": "<b>{who}</b> saved the lead sharing rules (off)"
+        "rulesOff": "<b>{who}</b> saved the lead sharing rules (off)",
+        "ad_on": "<b>{who}</b> turned on the ad “{name}”",
+        "ad_off": "<b>{who}</b> turned off the ad “{name}”",
+        "ad_budget": "<b>{who}</b> changed the daily budget of “{name}” from {from} to {to}",
+        "ad_settings": "<b>{who}</b> changed the ad settings",
+        "lead_blocked": "<b>{who}</b> blocked {lead} on WhatsApp",
+        "lead_unblocked": "<b>{who}</b> unblocked {lead} on WhatsApp",
+        "wa_profile": "<b>{who}</b> changed the WhatsApp profile",
+        "marketing_on": "<b>{who}</b> switched on Meta's marketing route",
+        "marketing_off": "<b>{who}</b> switched off Meta's marketing route",
+        "audience_made": "<b>{who}</b> made the ad list “{name}”",
+        "audience_similar": "<b>{who}</b> asked Meta for people similar to “{name}”",
+        "audience_gone": "<b>{who}</b> deleted the ad list “{name}”"
       }
     },
     "sharing": {
@@ -4450,6 +4736,172 @@
       "back": "Came back another day",
       "not_now": "Said not now",
       "not_a_lead": "Wrong number, job seeker, spam or asked to stop"
+    }
+  },
+  "Campaigns": {
+    "title": "Campaigns",
+    "broadcasts": "Broadcasts",
+    "drip": "Drip",
+    "templates": "Templates"
+  },
+  "Ads": {
+    "title": "Ads",
+    "reports": "Reports",
+    "events": "Meta events",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "figures": "Totals",
+    "spent": "Spent",
+    "inPeriod": "in this period",
+    "leads": "Leads",
+    "fromAds": "from ads",
+    "perStage": "Per {stage} lead",
+    "per": "Per {stage}",
+    "target": "your target is {amount}",
+    "noTarget": "no target set",
+    "noneYet": "None yet",
+    "show": "Show",
+    "levels": {
+      "campaign": "Campaigns",
+      "adset": "Ad sets",
+      "ad": "Ad copies"
+    },
+    "level": {
+      "campaign": "Campaign",
+      "adset": "Ad set",
+      "ad": "Ad copy"
+    },
+    "newAd": "New ad in Meta",
+    "perDay": "Budget a day",
+    "wholeLife": "{amount} in all",
+    "onOff": "On or off",
+    "switch": "Switch {name} on or off",
+    "changeBudget": "Change the daily budget of {name}",
+    "state": {
+      "running": "Running",
+      "off": "Off",
+      "parentOff": "Off with its campaign or ad set",
+      "review": "In review",
+      "rejected": "Rejected, see why",
+      "problem": "Has a problem, see why"
+    },
+    "empty": "Nothing here yet",
+    "accountStopped": "Meta has stopped this ad account.",
+    "rejectedOne": "Meta rejected {name}.",
+    "rejectedMany": "Meta rejected {count} ads.",
+    "othersRun": "The other ads are running.",
+    "seeWhy": "See why",
+    "why": "What Meta says",
+    "whyUnknown": "Meta gave no reason here. Open the ad in Meta to see it.",
+    "fixInMeta": "Fix it in Meta",
+    "openMeta": "Open Meta",
+    "openWhatsapp": "Open WhatsApp settings",
+    "changesOff": "Ads can be seen here, not changed.",
+    "allow": "Allow changes",
+    "notReady": {
+      "not_connected": "Connect WhatsApp first. The same Meta access is used for your ads.",
+      "choose": "Which ad account is yours?",
+      "token": "Meta no longer accepts the access token. Connect WhatsApp again.",
+      "access": "Meta does not let the CRM see an ad account yet. In Meta, give the system user of your access token the ad account, with the right to manage campaigns.",
+      "failed": "Meta did not answer. Try again in a few minutes."
+    },
+    "turnOn": "Turn on {name}?",
+    "turnOff": "Turn off {name}?",
+    "on": "Turn on",
+    "off": "Turn off",
+    "turnOnNote": "It will spend up to {day} a day, about {month} a month.",
+    "turnOnUnknown": "Its budget is not set per day, so check in Meta what it may spend.",
+    "waitsForParent": "Its campaign or ad set is off, so it starts only when that is on too.",
+    "turnOffNote": "It stops spending. You can turn it on again any time.",
+    "budget": "Daily budget",
+    "budgetNow": "{name}, now {amount}",
+    "newBudget": "New budget in {symbol}",
+    "aMonth": "About {amount} a month.",
+    "budgetEmpty": "Write how much it may spend a day.",
+    "done": {
+      "on": "{name} is on",
+      "off": "{name} is off",
+      "budget": "{name} may now spend {amount} a day"
+    },
+    "refused": {
+      "limit": "Not changed. All ads together could then spend {total} a day, and your limit is {limit}.",
+      "changed": "Somebody changed this in Meta meanwhile. You now see the latest, please look again.",
+      "off": "Changing ads from the CRM is off. Allow it in the ad settings.",
+      "access": "Meta lets the CRM see the ads, but not change them. Give the system user of your access token the right to manage campaigns.",
+      "meta": "Meta said no: {message}",
+      "failed": "Not changed. Meta did not answer, try again."
+    },
+    "settings": {
+      "title": "Ad settings",
+      "note": "For the owner and admins.",
+      "allow": "Change ads from the CRM",
+      "allowNote": "Switch them on and off, and change the daily budget.",
+      "limit": "Most a day for all ads, in {symbol}",
+      "limitNote": "The CRM never goes over this. The ads that are on may spend {total} a day now.",
+      "failed": "Not saved. Try again."
+    },
+    "rules": {
+      "title": "Rules",
+      "intro": "Checked every hour, on what each running ad did in the last 7 days. A rule can tell you or turn an ad off, never raise a budget.",
+      "new": "New rule",
+      "empty": "No rules yet.",
+      "adminsOnly": "Only the owner and admins can set rules.",
+      "loadFailed": "Could not load the rules. Refresh the page.",
+      "failed": "Could not save the rule",
+      "costSentence": "If one <stage></stage> lead costs over <cost></cost> after <spent></spent> spent, <action></action>",
+      "noneSentence": "If an ad brings no lead after <spent></spent> spent, <action></action>",
+      "stage": "Lead stage",
+      "cost": "Highest cost of one lead",
+      "spent": "Spent before it is judged",
+      "action": "What happens",
+      "tell": "tell me",
+      "off": "turn the ad off",
+      "would": "In the last 7 days it would have caught {names}.",
+      "wouldNone": "It would have caught no ad in the last 7 days.",
+      "noAnswer": "Meta did not answer, so the last 7 days cannot be shown.",
+      "firstTells": "For its first two weeks it only tells you. From {day} it turns ads off.",
+      "changesOff": "It only tells you, because changing ads from the CRM is off in the ad settings.",
+      "remove": "Delete this rule",
+      "onOff": "Rule on or off",
+      "about": "Watch",
+      "kindCost": "the cost of a lead",
+      "kindNone": "ads that bring no lead",
+      "cancel": "Cancel",
+      "add": "Add rule"
+    },
+    "audiences": {
+      "title": "Audiences",
+      "intro": "Lists of people in your ad account that follow your lead stages. In Meta you can show them an offer, or leave them out of ads for new customers.",
+      "new": "New list",
+      "empty": "No lists yet. Start with your old customers.",
+      "adminsOnly": "Only the owner and admins can make lists.",
+      "noAccount": "The ad account is not connected yet. The Ads tab says what is missing.",
+      "openAds": "Open Ads",
+      "stages": "Lead stage: {names}",
+      "noStage": "deleted",
+      "people": "{count, plural, one {person} other {people}}",
+      "similar": "Find similar people",
+      "similarNeeds": "Find similar people: {count} more needed",
+      "similarReady": "Similar people are in Meta",
+      "sent": "Last sent {at}, and again every night at 2:00.",
+      "never": "People who asked you to stop, blocked people and deleted contacts are never sent.",
+      "sendFailed": "Not sent: {why}",
+      "failed": "Meta did not take it",
+      "terms": "Accept Meta's terms for customer lists first, then try again.",
+      "openTerms": "Open the terms",
+      "newText": "The list follows the stages: who enters one is added the next night, who leaves is taken out.",
+      "name": "Name",
+      "nameHint": "Old customers",
+      "whichStages": "People in these stages",
+      "scrambled": "Their phone numbers go to Meta scrambled, only to find their accounts.",
+      "make": "Make and send",
+      "making": "Sending…",
+      "cancel": "Cancel",
+      "remove": "Delete {name}",
+      "removeTitle": "Delete “{name}”?",
+      "removeText": "It is taken out of Meta too. Ads that use it can stop running. Your contacts stay as they are.",
+      "removeYes": "Delete"
     }
   }
 }
