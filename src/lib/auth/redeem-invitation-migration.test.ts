@@ -75,6 +75,8 @@ const tablesWithoutDomainData = new Set([
   "ad_clicks",
   "google_ads_config",
   "link_clicks",
+  // 120: an address, claimed by an admin.
+  "landing_domains",
 ]);
 
 function accountScopedTables(): Set<string> {

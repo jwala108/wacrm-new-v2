@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildWebEvent } from '@/lib/capi/events'
-import { clickTime, landingLead } from './lead'
-import { landingHtml, type LandingPage } from './page'
+import { betterVersion, cameFrom, clickTime, landingLead } from './lead'
+import { isInTime, landingHtml, pickVariant, versionOf, type LandingPage } from './page'
 
 const page = {
   id: 'p1', name: 'Diwali offer', calling_code: '91',
@@ -82,5 +82,65 @@ describe('buildWebEvent', () => {
       action_source: 'system_generated',
       custom_data: { event_source: 'crm', lead_event_source: 'WACRM', value: 500, currency: 'INR' },
     })
+  })
+})
+
+describe('questions of the page', () => {
+  const asks = {
+    ...page,
+    content: { ...page.content, questions: [
+      { id: 'q1', label: 'City', type: 'text', options: [], required: true, field: 'f1' },
+      { id: 'q2', label: 'Budget', type: 'choice', options: ['Low', 'High'], required: false, field: null },
+      { id: 'q3', label: 'Mail', type: 'text', options: [], required: false, field: 'email' },
+    ] },
+  } as unknown as LandingPage
+
+  it('keeps answers with their field, and only choices that were offered', () => {
+    expect(landingLead(asks, { ...body, answers: { q1: ' Delhi ', q2: 'Free', q3: 'a@b.in', q9: 'x' } }, visitor)).toMatchObject({
+      answers: [{ name: 'City', value: 'Delhi', field: 'f1' }, { name: 'Mail', value: 'a@b.in', field: 'email' }], email: 'a@b.in',
+    })
+  })
+  it('takes the lead although a needed answer is missing, or is no mail address', () => {
+    expect(landingLead(asks, { ...body, answers: 'x' }, visitor)?.answers).toEqual([])
+    expect(landingLead(asks, { ...body, answers: { q3: 'nope' } }, visitor)?.email).toBeNull()
+  })
+})
+
+it('knows a Google ad without a click by our own link', () => {
+  expect(cameFrom('https://crm.test/p/x?utm_source=google&utm_medium=cpc', {}).source).toBe('google')
+  expect(cameFrom('https://crm.test/p/x?utm_source=google&utm_medium=organic', {}).source).toBe('website')
+})
+
+it('puts only web addresses in links', () => {
+  const html = landingHtml({ ...page.content, privacy: 'javascript:alert(1)', after: { to: 'link', url: 'javascript:alert(2)' } })
+  expect(html).not.toContain('javascript:')
+  expect(landingHtml({ ...page.content, after: { to: 'whatsapp', number: '+91 98-1', text: 'Hi & "you"', button: 'Chat' } }))
+    .toContain('href="https://wa.me/91981?text=Hi%20%26%20%22you%22"')
+})
+
+it('is open between start and end', () => {
+  const at = Date.parse('2026-12-25T10:00:00Z')
+  expect(isInTime({ starts_at: null, ends_at: null }, at)).toBe(true)
+  expect(isInTime({ starts_at: '2026-12-25T10:00:01Z', ends_at: null }, at)).toBe(false)
+  expect(isInTime({ starts_at: null, ends_at: '2026-12-25T10:00:00Z' }, at)).toBe(false)
+})
+
+describe('two versions', () => {
+  const test = { ...page, test_id: 't1', content: { ...page.content, b: { headline: 'Other', text: '', points: [], button: 'Go' } } }
+  it('shows one of them, and the same one again', () => {
+    expect(pickVariant(test, undefined, 0.4)).toBe('t1:a')
+    expect(pickVariant(test, undefined, 0.6)).toBe('t1:b')
+    expect(pickVariant(test, 't1:a', 0.6)).toBe('t1:a')
+    expect(pickVariant(test, 't0:a', 0.6)).toBe('t1:b')
+    expect(pickVariant(page, 't1:a')).toBe('')
+    expect(versionOf(test.content, 't1:b')).toMatchObject({ headline: 'Other', nameLabel: 'Name' })
+    expect(landingLead(test, { ...body, variant: 't1:b' }, visitor)?.web.variant).toBe('t1:b')
+    expect(landingLead(test, { ...body, variant: 't9:b' }, visitor)?.web.variant).toBeNull()
+  })
+  it('names the better one only when chance is unlikely', () => {
+    expect(betterVersion({ visitors: 20, leads: 0 }, { visitors: 20, leads: 20 })).toBeNull()
+    expect(betterVersion({ visitors: 500, leads: 25 }, { visitors: 500, leads: 28 })).toBeNull()
+    expect(betterVersion({ visitors: 500, leads: 25 }, { visitors: 500, leads: 50 })).toBe('b')
+    expect(betterVersion({ visitors: 500, leads: 50 }, { visitors: 500, leads: 25 })).toBe('a')
   })
 })

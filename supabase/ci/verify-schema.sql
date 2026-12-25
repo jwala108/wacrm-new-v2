@@ -350,6 +350,14 @@ BEGIN
     RAISE EXCEPTION 'landing pages are missing or open to anon — migration 105 did not apply';
   END IF;
 
+  IF to_regclass('public.landing_views') IS NULL
+     OR has_table_privilege('authenticated', 'public.landing_views', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.landing_domains', 'UPDATE')
+     OR has_function_privilege('anon', 'public.count_landing_view(uuid,text,text,boolean)', 'EXECUTE')
+     OR pg_get_functiondef('public.add_form_lead(uuid,uuid,jsonb,boolean)'::regprocedure) NOT LIKE '%SELECT * INTO c FROM contacts WHERE id = c.id;%' THEN
+    RAISE EXCEPTION 'landing page numbers or settings are missing or open — migration 120 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;
