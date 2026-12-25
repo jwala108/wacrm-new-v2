@@ -16,7 +16,7 @@ export const maxDuration = 300
 const isDue = (page: MetaPage) =>
   page.leads_on && (!page.leads_tried_at || Date.now() - Date.parse(page.leads_tried_at) >= page.check_minutes * 60_000 - 30_000)
 
-/** Reads missed form leads and sends what was put off. Called by the timer (migration 111). */
+/** Reads missed form leads and sends what was put off. Called by the timer (migration 131). */
 export async function GET(request: Request) {
   const db = supabaseAdmin()
   const refused = await refuseUnlessCron(request, db)

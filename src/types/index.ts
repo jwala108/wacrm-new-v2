@@ -2,6 +2,7 @@ import type { AccountRole } from "@/lib/auth/roles";
 import type { InteractiveMessagePayload } from "@/lib/whatsapp/interactive";
 import type { ContactReferralSource } from "@/lib/contacts/referral-source";
 import type { LeadSource } from "@/lib/contacts/lead-source";
+import type { StopReason } from "@/lib/whatsapp/health-watch";
 
 export type {
   InteractiveMessagePayload,
@@ -124,7 +125,7 @@ export interface Contact {
   /** Who the person is on Instagram or Messenger (migration 104). */
   instagram_id?: string | null;
   instagram_username?: string | null;
-  /** A phone number written in an Instagram or Messenger chat (migration 111). */
+  /** A phone number written in an Instagram or Messenger chat (migration 131). */
   said_phone?: string | null;
   messenger_id?: string | null;
   meta_page_id?: string | null;
@@ -223,7 +224,7 @@ export interface Conversation {
   last_reply_at?: string | null;
   last_call_at?: string | null;
   closed_at?: string | null;
-  /** Somebody brought the old Instagram or Messenger messages (migration 111). */
+  /** Somebody brought the old Instagram or Messenger messages (migration 131). */
   old_read_at?: string | null;
   created_at: string;
   updated_at: string;
@@ -279,6 +280,8 @@ export interface Notification {
   task_id?: string;
   /** News about an ad: a `needs_you` row without a contact. `body` names the ads. */
   ad_alert?: 'rejected' | 'rule' | 'rule_off' | 'event_failed' | null;
+  /** WhatsApp stopped, and why, or is back: a `needs_you` row without a contact. */
+  whatsapp_alert?: StopReason | 'back' | null;
   /** Who triggered it. Null when an automation/system assigned it. */
   actor_user_id?: string;
   title: string;
@@ -324,7 +327,7 @@ export interface Message {
   template_name?: string;
   message_id?: string;
   about?: MessageAbout | null;
-  /** The part of the CRM that wrote it by itself (migration 111). */
+  /** The part of the CRM that wrote it by itself (migration 131). */
   auto?: 'form' | 'comment' | 'private' | 'first_reply' | 'stop' | null;
   status: MessageStatus;
   created_at: string;

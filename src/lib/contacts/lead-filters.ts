@@ -34,7 +34,7 @@ export interface LeadFilters {
   owner: string | null;
   /** true = opted out of offers, false = not. */
   optedOut: boolean | null;
-  /** The lead form somebody filled in, and what brought them there (migration 113). */
+  /** The lead form somebody filled in, and what brought them there (migration 133). */
   formId: string | null;
   campaignId: string | null;
   /** Meta's words: fb, ig. */

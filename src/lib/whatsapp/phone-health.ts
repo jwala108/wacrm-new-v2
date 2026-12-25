@@ -5,7 +5,8 @@ export type MessagingLimit =
   | { kind: 'unlimited' }
 
 export interface PhoneHealth {
-  state: 'connected' | 'disconnected' | 'unavailable'
+  /** `stopped`: the owner was told so, see health-watch.ts. */
+  state: 'connected' | 'disconnected' | 'unavailable' | 'stopped'
   displayPhoneNumber: string | null
   quality: QualityRating
   limit: MessagingLimit | null

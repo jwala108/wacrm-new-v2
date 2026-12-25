@@ -1,5 +1,5 @@
 -- ============================================================
--- Behaviour checks for migrations 110 to 113 (form rules, imports, comment
+-- Behaviour checks for migrations 130 to 133 (form rules, imports, comment
 -- answers, joining contacts, the report and filters by form). Runs inside one transaction and rolls back.
 -- ============================================================
 BEGIN;

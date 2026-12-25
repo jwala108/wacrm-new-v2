@@ -13,7 +13,7 @@ export const isPageNews = (type: Notification['type']): type is keyof typeof PAG
 
 /** Localize system notifications without rewriting stored text or personal names. */
 export function notificationText(
-  notification: Pick<Notification, 'type' | 'title' | 'body' | 'ad_alert'>,
+  notification: Pick<Notification, 'type' | 'title' | 'body' | 'ad_alert' | 'whatsapp_alert'>,
   names: { actor?: string | null; contact?: string | null },
   t: Translate
 ): { title: string; body: string | undefined } {
@@ -38,6 +38,12 @@ export function notificationText(
     // Set by the server, see refreshForms().
     const off = notification.title === 'New form in Meta, still off';
     return { title: t(off ? 'formNewOffTitle' : PAGE_NEWS[notification.type]), body: notification.body };
+  }
+  if (notification.whatsapp_alert) {
+    return {
+      title: t(notification.whatsapp_alert === 'back' ? 'whatsappBackTitle' : 'whatsappStoppedTitle'),
+      body: t(`whatsappAlert.${notification.whatsapp_alert}`),
+    };
   }
   if (notification.ad_alert) {
     return { title: t(`adAlert.${notification.ad_alert}`), body: notification.body };

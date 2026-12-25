@@ -314,6 +314,8 @@ BEGIN
           p_lead->>'campaign_id', p_lead->>'campaign_name', p_lead->>'platform', v_consent)
   RETURNING id INTO v_id;
 
+  -- A landing page can have given the lead to somebody, or another stage (migration 120).
+  SELECT * INTO c FROM contacts WHERE id = c.id;
   -- An import shares its leads only when asked to; close_form_import tells each person once.
   IF v_act OR coalesce((p_lead->>'share')::boolean, FALSE) THEN
     IF c.owner_id IS NULL THEN

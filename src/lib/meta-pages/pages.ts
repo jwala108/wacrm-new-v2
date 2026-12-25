@@ -5,7 +5,7 @@ import { MetaApiError } from '@/lib/whatsapp/meta-api'
 import { metaCall } from '@/lib/whatsapp/phone-tools'
 import { readRules, type FormRules, type GiveTo } from './rules'
 
-/** A Facebook Page the CRM works with (migrations 103, 104 and 110). */
+/** A Facebook Page the CRM works with (migrations 103, 104 and 130). */
 export interface MetaPage {
   id: string
   account_id: string
@@ -22,7 +22,7 @@ export interface MetaPage {
   comments_on: boolean
   ai_on: boolean
   messages_problem: string | null
-  // Migration 110
+  // Migration 130
   check_minutes: number
   leads_tried_at: string | null
   leads_failing_since: string | null

@@ -15,7 +15,7 @@ import { createClient } from '@/lib/supabase/client'
 import { ask, Field, OpenRow, SideSheet, Steps, type Page, type StepLine } from './parts'
 import { questionLabel } from './use-lists'
 
-/** One line of form_lead_history() (migration 110): a lead, or one "Bring old leads". */
+/** One line of form_lead_history() (migration 130): a lead, or one "Bring old leads". */
 interface Entry {
   id: string
   at: string

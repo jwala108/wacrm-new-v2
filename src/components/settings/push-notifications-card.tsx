@@ -5,6 +5,7 @@ import { CircleAlert, Loader2, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/use-auth';
@@ -17,19 +18,20 @@ import {
 } from '@/lib/push/client';
 import { createClient } from '@/lib/supabase/client';
 
-const KINDS = ['handover', 'assigned', 'task_due', 'every_message'] as const;
+const KINDS = ['handover', 'assigned', 'task_due', 'every_message', 'whatsapp'] as const;
 type Preferences = Record<(typeof KINDS)[number], boolean>;
 const DEFAULTS: Preferences = {
   handover: true,
   assigned: true,
   task_due: true,
   every_message: false,
+  whatsapp: true,
 };
 
 /** Alerts that arrive while the CRM is closed. The switch is for this device, the kinds for the person. */
 export function PushNotificationsCard({ className }: { className?: string }) {
   const t = useTranslations('Settings.pushNotifications');
-  const { user } = useAuth();
+  const { user, canEditSettings } = useAuth();
   const userId = user?.id;
   const [support, setSupport] = useState<PushSupport | null>(null);
   const [on, setOn] = useState(false);
@@ -44,7 +46,7 @@ export function PushNotificationsCard({ className }: { className?: string }) {
         currentPushSubscription(),
         createClient()
           .from('push_preferences')
-          .select('handover, assigned, task_due, every_message')
+          .select('handover, assigned, task_due, every_message, whatsapp')
           .eq('user_id', userId)
           .maybeSingle(),
       ]);
@@ -72,6 +74,20 @@ export function PushNotificationsCard({ className }: { className?: string }) {
     } catch (err) {
       console.error('[push] switch failed:', err);
       toast.error(t('failed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function test() {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/push/test', { method: 'POST' });
+      const { sent } = (await res.json()) as { sent?: number };
+      if (sent) toast.success(t('testSent'));
+      else toast.error(t('testFailed'));
+    } catch {
+      toast.error(t('testFailed'));
     } finally {
       setBusy(false);
     }
@@ -123,8 +139,14 @@ export function PushNotificationsCard({ className }: { className?: string }) {
             </div>
           </div>
         )}
+        {on && (
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => void test()}>
+            {t('test')}
+          </Button>
+        )}
         <p className="pt-1 text-xs font-medium text-muted-foreground">{t('tellMe')}</p>
-        {KINDS.map((kind) => (
+        {/* Only the owner and admins are told that WhatsApp stopped. */}
+        {KINDS.filter((kind) => kind !== 'whatsapp' || canEditSettings).map((kind) => (
           <label key={kind} className="flex items-center justify-between gap-4 text-sm text-foreground">
             {t(`kinds.${kind}`)}
             <Switch

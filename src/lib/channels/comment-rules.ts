@@ -1,6 +1,6 @@
 import type { PageChannel } from './events'
 
-/** Words in a comment, and what goes out by itself (migration 111). */
+/** Words in a comment, and what goes out by itself (migration 131). */
 export interface CommentRule {
   id: string
   page_id: string

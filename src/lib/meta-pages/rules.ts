@@ -1,7 +1,7 @@
 import type { DripMessage } from '@/lib/drip/message'
 import { answerFor, type Answer } from './lead'
 
-/** What happens to the leads of one form. Kept in meta_forms.rules (migration 110). */
+/** What happens to the leads of one form. Kept in meta_forms.rules (migration 130). */
 export interface FormRules {
   /** Null: the first lead stage. */
   stage_id: string | null

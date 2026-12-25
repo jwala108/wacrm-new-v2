@@ -2,7 +2,7 @@ import type { SpendState } from './report'
 
 interface Counts { leads: number; qualified: number; customers: number }
 
-/** What `form_results()` (migration 113) answers. */
+/** What `form_results()` (migration 133) answers. */
 export interface FormResults {
   only_own: boolean
   /** Null when no lead stage means "qualified". */
