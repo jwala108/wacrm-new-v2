@@ -5039,7 +5039,6 @@
       "visitors": "Visitantes",
       "leadsTitle": "Leads",
       "rate": "Tasa",
-      "none": "Ninguno",
       "bySource": "Por origen",
       "leadsOf": "{leads, plural, one {# lead} other {# leads}} de {visitors, plural, one {# visitante} other {# visitantes}}",
       "waiting": "Sin empezar",

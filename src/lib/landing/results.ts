@@ -11,6 +11,6 @@ export interface Result {
 export const sum = (rows: Result[]) => rows.reduce(
   (all, r) => ({ visitors: all.visitors + r.visitors, leads: all.leads + r.leads }), { visitors: 0, leads: 0 })
 
-/** Of the visitors, how many became leads. Null without visitors. */
+/** Of the visitors, how many became leads. */
 export const percent = ({ visitors, leads }: { visitors: number; leads: number }) =>
-  visitors ? `${Math.min(100, Math.round((leads / visitors) * 1000) / 10)}%` : null
+  `${visitors ? Math.min(100, Math.round((leads / visitors) * 1000) / 10) : 0}%`

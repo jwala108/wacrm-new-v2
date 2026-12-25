@@ -27,7 +27,7 @@ export function TestResults({ page, results, busy, onChange }: {
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
         {([['a', a, ofA], ['b', { ...a, ...b }, ofB]] as const).map(([key, content, numbers]) => (
           <li key={key} className="flex items-center gap-4 rounded-lg bg-card p-3">
-            <span className="text-2xl font-semibold tabular-nums">{percent(numbers) ?? t('none')}</span>
+            <span className="text-2xl font-semibold tabular-nums">{percent(numbers)}</span>
             <div className="min-w-0 flex-1 text-sm">
               <p className="truncate font-medium">{key.toUpperCase()}: {content.headline}</p>
               <p className="text-muted-foreground">{t('leadsOf', { leads: numbers.leads, visitors: numbers.visitors })}</p>

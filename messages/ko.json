@@ -5039,7 +5039,6 @@
       "visitors": "방문자",
       "leadsTitle": "리드",
       "rate": "전환율",
-      "none": "없음",
       "bySource": "출처별",
       "leadsOf": "방문자 {visitors}명 중 리드 {leads}명",
       "waiting": "시작 전",

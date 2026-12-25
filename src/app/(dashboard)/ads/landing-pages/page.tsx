@@ -99,10 +99,12 @@ export default function LandingPagesPage() {
       <AdTabs />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-[70ch] flex-1 basis-72 text-sm text-muted-foreground">{t('intro')}</p>
-        <Pick aria-label={t('period')} value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>
-          {PERIODS.map((p) => <option key={p} value={p}>{t(`periods.${p}`)}</option>)}
-        </Pick>
-        <Button size="lg" onClick={() => setEditing(blank())}>{t('new')}</Button>
+        <div className="flex gap-3">
+          <Pick aria-label={t('period')} value={period} onChange={(e) => setPeriod(e.target.value as typeof period)}>
+            {PERIODS.map((p) => <option key={p} value={p}>{t(`periods.${p}`)}</option>)}
+          </Pick>
+          <Button size="lg" onClick={() => setEditing(blank())}>{t('new')}</Button>
+        </div>
       </div>
       {pages === null ? (
         <Skeleton className="h-56" />
@@ -130,7 +132,7 @@ export default function LandingPagesPage() {
                     {([['visitors', all.visitors], ['leadsTitle', all.leads], ['rate', percent(all)]] as const).map(([key, value]) => (
                       <div key={key} className="min-w-16">
                         <dt className="text-muted-foreground">{t(key)}</dt>
-                        <dd className="text-xl font-semibold tabular-nums">{value ?? t('none')}</dd>
+                        <dd className="text-xl font-semibold tabular-nums">{value}</dd>
                       </div>
                     ))}
                   </dl>

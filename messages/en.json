@@ -5039,7 +5039,6 @@
       "visitors": "Visitors",
       "leadsTitle": "Leads",
       "rate": "Rate",
-      "none": "None",
       "bySource": "By source",
       "leadsOf": "{leads, plural, one {# lead} other {# leads}} of {visitors, plural, one {# visitor} other {# visitors}}",
       "waiting": "Not started",
