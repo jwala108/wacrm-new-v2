@@ -1,4 +1,9 @@
 {
+  "SetupSkip": {
+    "skip": "지금은 건너뛰기",
+    "finish": "설정 마치기",
+    "failed": "저장하지 못했습니다. 다시 시도하세요."
+  },
   "LoginPage": {
     "titleAccept": "로그인하여 수락하기",
     "titleWelcome": "{brand}에 오신 것을 환영합니다",
@@ -3682,6 +3687,7 @@
         "toMember": "지정한 담당자에게 전달",
         "toQueue": "미배정 대기열로 전달",
         "connected": "{provider}, 연결됨",
+        "notConnected": "아직 연결 안 됨",
         "testChat": "테스트 채팅",
         "usage": "사용량",
         "answers": "답변 방식",

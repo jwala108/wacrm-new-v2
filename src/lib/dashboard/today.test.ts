@@ -50,6 +50,18 @@ describe('featureHealth', () => {
   })
 })
 
+describe('a number that is not connected', () => {
+  const lost = (hasConversations: boolean) => {
+    const b = board(0, 0)
+    return { ...b, status: { ...b.status, whatsapp: { connected: false }, followUps: { on: false, problem: null } }, setup: { hasConversations } } as unknown as Board
+  }
+
+  it('is off in a new account and broken where customers already write', () => {
+    expect(ids(lost(false), today(), null, featureHealth(lost(false), today(), 'disconnected', null))).toEqual([])
+    expect(ids(lost(true), today(), null, featureHealth(lost(true), today(), 'disconnected', null))).toEqual(['stop:whatsapp'])
+  })
+})
+
 describe('todayItems', () => {
   it('shows the leads that need a person and the late tasks', () => {
     expect(ids(board(0, 0), today({ needs: 2, overdue: { count: 1, since: '' } }))).toEqual(['needs', 'overdue'])

@@ -15,11 +15,13 @@ import { StageRow } from '@/components/dashboard/stage-row'
 import { TodayList } from '@/components/dashboard/today-list'
 import { EventsCard, NewLeadsCard, PlanCard, RepliesCard } from '@/components/dashboard/trend-cards'
 import { WorksRow } from '@/components/dashboard/works-row'
+import { SetupSkipButton } from '@/components/setup-skip-button'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAdReport } from '@/hooks/use-ad-report'
 import { useAuth } from '@/hooks/use-auth'
 import { useRealtime } from '@/hooks/use-realtime'
+import { useSetupSkip } from '@/hooks/use-setup-skip'
 import { formatCurrency } from '@/lib/currency'
 import { browserTimeZone, loadBoard, type Board } from '@/lib/dashboard/board'
 import { featureHealth, loadToday, todayItems, type Today } from '@/lib/dashboard/today'
@@ -44,6 +46,7 @@ function Dashboard() {
   const period = usePeriod()
   const { from, to } = period
   const { defaultCurrency } = useAuth()
+  const { skipped } = useSetupSkip('dashboard')
 
   const [loaded, setLoaded] = useState<{ board: Board; today: Today } | null>(null)
   const [failed, setFailed] = useState(false)
@@ -113,7 +116,7 @@ function Dashboard() {
       </div>
     )
   }
-  if (board && !board.setup.hasConversations) return <SetupChecklist setup={board.setup} />
+  if (board && !board.setup.hasConversations && !skipped) return <SetupChecklist setup={board.setup} />
 
   if (!current || !board) {
     return (
@@ -133,6 +136,7 @@ function Dashboard() {
   return (
     <div className="mx-auto max-w-[1160px] space-y-10 pb-6">
       <div className="flex flex-wrap items-center justify-end gap-3">
+        {board.setup.hasConversations ? null : <SetupSkipButton page="dashboard" className="mr-auto px-0" />}
         {failed ? <p role="alert" className="mr-auto text-sm text-status-critical">{t('loadFailed')}</p> : null}
         <PeriodPicker />
       </div>

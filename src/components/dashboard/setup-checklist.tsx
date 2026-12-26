@@ -4,8 +4,9 @@ import Link from 'next/link'
 import { Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+import { SetupSkipButton } from '@/components/setup-skip-button'
 import { buttonVariants } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { setupSteps, type BoardSetup } from '@/lib/dashboard/board'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +22,9 @@ export function SetupChecklist({ setup }: { setup: BoardSetup }) {
         <CardHeader>
           <CardTitle>{t('title')}</CardTitle>
           <CardDescription>{t('progress', { done, total: steps.length })}</CardDescription>
+          <CardAction>
+            <SetupSkipButton page="dashboard" />
+          </CardAction>
         </CardHeader>
         <CardContent className="space-y-1">
           <div

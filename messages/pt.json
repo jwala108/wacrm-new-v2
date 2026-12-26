@@ -1,4 +1,9 @@
 {
+  "SetupSkip": {
+    "skip": "Pular por enquanto",
+    "finish": "Concluir configuração",
+    "failed": "Não foi possível salvar. Tente de novo."
+  },
   "LoginPage": {
     "titleAccept": "Entre para aceitar",
     "titleWelcome": "Boas-vindas a {brand}",
@@ -3682,6 +3687,7 @@
         "toMember": "Vai para uma pessoa",
         "toQueue": "Vai para a fila sem responsável",
         "connected": "{provider}, conectado",
+        "notConnected": "Ainda não conectado",
         "testChat": "Chat de teste",
         "usage": "Uso",
         "answers": "Como responde",
