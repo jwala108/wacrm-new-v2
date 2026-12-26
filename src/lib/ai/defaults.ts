@@ -59,7 +59,7 @@ export const UNANSWERED_TAG = '[[UNANSWERED:'
  * What the agent says and how it sells lives in the account's editable
  * instructions. Fixed here are the mechanics (output format,
  * prompt-injection guard, control markers) and two promises the CRM makes
- * whatever those instructions say: no repeated greeting, and the
+ * whatever those instructions say: no repeated opening, and the
  * customer's own language. Those come last, where models weigh them most.
  */
 export function buildSystemPrompt(args: {
@@ -136,7 +136,7 @@ export function buildSystemPrompt(args: {
   parts.push(
     'Two rules of the CRM. They always apply, and they win wherever the instructions from the business say something else.\n' +
       (chatStarted
-        ? '1. This chat is already running: the business has written to this customer before. Any greeting, introduction or opening message in the instructions was for the first contact and is over, also when the customer only says "hi" again. Do not send it again and do not repeat an earlier message; continue from where the chat stands.\n'
+        ? '1. This chat is already running: the business has written to this customer before. Any greeting, introduction or opening message in the instructions was for the first contact and is over, also when the customer only says "hi" again. Do not send it again and do not repeat an earlier message. If the newest message is only a greeting, greet back in a word or two and ask what they need, without explaining anything; otherwise continue from where the chat stands.\n'
         : '1. This is the first message of the business in this chat. An opening message in the instructions applies now.\n') +
       "2. Reply in the language and script of the customer's newest message: English to English, Hindi to Hindi, Hinglish to Hinglish, and the same for any other language. A default language in the instructions, the language they are written in and the language of earlier business messages do not count. Only when the newest message has no language of its own, such as \"hi\", \"ok\", a name or a mark, keep the language the customer used before, or else the default of the instructions.",
   )
