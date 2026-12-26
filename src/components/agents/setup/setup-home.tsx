@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { SetupSkipButton } from '@/components/setup-skip-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -54,7 +55,8 @@ export function SetupHome({
   onOpen,
   onTest,
   onUsage,
-}: HomeProps) {
+  isNew,
+}: HomeProps & { isNew: boolean }) {
   const t = useTranslations('Agents.setup');
   const providerLabel = useProviderLabel();
   const [saving, setSaving] = useState(false);
@@ -82,6 +84,7 @@ export function SetupHome({
 
   return (
     <div className="space-y-4">
+      {isNew ? <SetupSkipButton page="agents" className="px-0" /> : null}
       {on ? <Silenced onFound={setSilent} /> : null}
       <Box className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
@@ -175,11 +178,18 @@ export function SetupHome({
         <HomeCard
           icon={Plug}
           title={t('connection.title')}
-          status={t('home.connected', {
-            provider: providerLabel(
-              choiceFromConfig(config.provider ?? 'openai', config.base_url)
-            ),
-          })}
+          status={
+            config.configured
+              ? t('home.connected', {
+                  provider: providerLabel(
+                    choiceFromConfig(
+                      config.provider ?? 'openai',
+                      config.base_url
+                    )
+                  ),
+                })
+              : t('home.notConnected')
+          }
           onClick={() => onOpen('connection')}
         />
       </Group>

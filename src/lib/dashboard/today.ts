@@ -74,8 +74,11 @@ export function featureHealth(
       : ['ok', 'partial', 'mixed'].includes(report.spend)
         ? 'good'
         : 'bad'
+  const health = boardHealth(board.status, phone)
+  // A number that was never there has not stopped working.
+  if (!board.status.whatsapp.connected && !board.setup.hasConversations) health.whatsapp = 'off'
   return {
-    ...boardHealth(board.status, phone),
+    ...health,
     broadcasts: !broadcasts ? 'off' : broadcasts.status === 'failed' || broadcasts.failed > broadcasts.sent ? 'bad' : 'good',
     adReport,
     templates: templates.approved ? 'good' : templates.stopped ? 'bad' : 'off',

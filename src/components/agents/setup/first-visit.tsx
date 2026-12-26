@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check } from 'lucide-react';
 
+import { SetupSkipButton } from '@/components/setup-skip-button';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -19,20 +20,23 @@ export function FirstVisit({
   reload,
   onOpen,
   onTest,
-}: HomeProps) {
+  onSkip,
+}: HomeProps & { onSkip: () => void }) {
   const t = useTranslations('Agents.setup');
   const connected = data.config.configured;
-  const [skipped, setSkipped] = useState(false);
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-foreground text-xl font-semibold tracking-tight">
-          {t('first.title')}
-        </h2>
-        <p className="text-muted-foreground mt-0.5 text-sm">
-          {canEdit ? t('first.description') : t('adminOnly')}
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-foreground text-xl font-semibold tracking-tight">
+            {t('first.title')}
+          </h2>
+          <p className="text-muted-foreground mt-0.5 text-sm">
+            {canEdit ? t('first.description') : t('adminOnly')}
+          </p>
+        </div>
+        <SetupSkipButton page="agents" className="shrink-0" />
       </div>
 
       <Step
@@ -54,14 +58,14 @@ export function FirstVisit({
         number={2}
         title={t('first.service')}
         hint={t('first.serviceHint')}
-        open={connected && canEdit && !skipped}
+        open={connected && canEdit}
       >
         <NewServiceForm
           onDone={async () => {
             await reload();
             onOpen('knowledge');
           }}
-          onCancel={() => setSkipped(true)}
+          onCancel={onSkip}
           cancelLabel={t('first.later')}
         />
       </Step>

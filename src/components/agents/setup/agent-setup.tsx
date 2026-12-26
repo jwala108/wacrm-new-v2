@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
+import { useSetupSkip } from '@/hooks/use-setup-skip';
 import { canEditSettings } from '@/lib/auth/roles';
 import { invalidateAiAccountStatus } from '@/lib/ai/account-status-cache';
 import type { ScoreSettings } from '@/lib/ai/lead-score';
@@ -50,6 +51,7 @@ export function AgentSetup({
   const t = useTranslations('Agents.setup');
   const { accountId, accountRole, profileLoading } = useAuth();
   const canEdit = accountRole ? canEditSettings(accountRole) : false;
+  const { skipped, setSkipped } = useSetupSkip('agents');
   const [data, setData] = useState<AgentSetupData | null>(null);
   const [failed, setFailed] = useState(false);
   const loadedAccount = useRef<string | null>(null);
@@ -119,8 +121,9 @@ export function AgentSetup({
     (!data.sections.some((s) => s.kind === 'service') &&
       !data.config.system_prompt &&
       !isAgentOn(data.config));
-  return isNew ? (
+  return isNew && !skipped ? (
     <FirstVisit
+      onSkip={() => void setSkipped(true)}
       data={data}
       canEdit={canEdit}
       reload={reload}
@@ -130,6 +133,7 @@ export function AgentSetup({
     />
   ) : (
     <SetupHome
+      isNew={isNew}
       data={data}
       canEdit={canEdit}
       reload={reload}

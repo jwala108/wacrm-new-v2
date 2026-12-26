@@ -1,4 +1,9 @@
 {
+  "SetupSkip": {
+    "skip": "Skip for now",
+    "finish": "Finish setup",
+    "failed": "Could not save. Please try again."
+  },
   "LoginPage": {
     "titleAccept": "Sign in to accept",
     "titleWelcome": "Welcome to {brand}",
@@ -3682,6 +3687,7 @@
         "toMember": "Goes to one person",
         "toQueue": "Goes to the unassigned queue",
         "connected": "{provider}, connected",
+        "notConnected": "Not connected yet",
         "testChat": "Test chat",
         "usage": "Usage",
         "answers": "How it answers",
