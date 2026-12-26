@@ -31,6 +31,23 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
     }
   }, [user, loading, router]);
 
+  // For the Admin link in both profile menus.
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    fetch("/api/admin/me")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setIsPlatformAdmin(data?.isPlatformAdmin === true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
@@ -75,9 +92,9 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       {/* Desktop alerts for new customer messages (opt-in via Settings →
           Your profile). Headless — renders nothing. */}
       <BrowserNotificationsListener />
-      <Sidebar open={sidebarOpen} onOpen={() => setSidebarOpen(true)} onClose={closeSidebar} />
+      <Sidebar open={sidebarOpen} onOpen={() => setSidebarOpen(true)} onClose={closeSidebar} isPlatformAdmin={isPlatformAdmin} />
       <div className="flex flex-1 flex-col overflow-hidden">
-        <Header onOpenSidebar={() => setSidebarOpen(true)} />
+        <Header onOpenSidebar={() => setSidebarOpen(true)} isPlatformAdmin={isPlatformAdmin} />
         {/* Thinner horizontal padding on mobile so cards have room to breathe. */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6">
           {/* Above every page: writes are being rejected and here's why.

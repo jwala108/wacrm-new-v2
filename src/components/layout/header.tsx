@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
-import { Bell, LogOut, Menu, Settings as SettingsIcon, User } from "lucide-react";
+import { Bell, LogOut, Menu, Settings as SettingsIcon, Shield, User } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
@@ -32,6 +32,7 @@ const pageTitles: Record<string, string> = {
   "/flows": "flows",
   "/agents": "agents",
   "/settings": "settings",
+  "/admin": "admin",
 };
 
 function getPageTitleKey(pathname: string): string {
@@ -46,11 +47,13 @@ interface HeaderProps {
   /** Wired to the shell's drawer state. Used only on mobile — the
    *  hamburger button is hidden on lg+. */
   onOpenSidebar?: () => void;
+  /** Adds the Admin page to the profile menu. */
+  isPlatformAdmin: boolean;
 }
 
 import { useTranslations } from "next-intl";
 
-export function Header({ onOpenSidebar }: HeaderProps) {
+export function Header({ onOpenSidebar, isPlatformAdmin }: HeaderProps) {
   const t = useTranslations("Header");
   const pathname = usePathname();
   const { profile, signOut } = useAuth();
@@ -154,6 +157,19 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             <SettingsIcon className="size-4" />
             {t("menuSettings")}
           </DropdownMenuItem>
+          {isPlatformAdmin && (
+            <DropdownMenuItem
+              render={
+                <Link
+                  href="/admin"
+                  className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
+                />
+              }
+            >
+              <Shield className="size-4" />
+              {t("admin")}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator className="bg-border" />
           <DropdownMenuItem
             onClick={signOut}

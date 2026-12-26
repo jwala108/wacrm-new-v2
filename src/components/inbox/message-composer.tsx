@@ -260,8 +260,20 @@ export function MessageComposer({
     // Max 4 lines (~96px)
     el.style.height = `${Math.min(el.scrollHeight, 96)}px`;
   }, []);
-  // A saved text can have several lines.
-  useEffect(adjustHeight, [adjustHeight]);
+  // A saved text can have several lines, and another width wraps it differently.
+  useEffect(() => {
+    adjustHeight();
+    const el = textareaRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = el.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.offsetWidth === width) return;
+      width = el.offsetWidth;
+      adjustHeight();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [adjustHeight]);
 
   const handleSend = useCallback(async () => {
     const trimmed = text.trim();

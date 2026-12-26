@@ -17,6 +17,7 @@ import { ConversationList } from "@/components/inbox/conversation-list";
 import { parseInboxFilter } from "@/lib/inbox/inbox-filters";
 import { rowStatus } from "@/lib/inbox/row-status";
 import { MessageThread } from "@/components/inbox/message-thread";
+import { PanelResizer } from "@/components/inbox/panel-resizer";
 import { LeadPanel } from "@/components/leads/lead-panel";
 import { NewConversationDialog } from "@/components/inbox/new-conversation-dialog";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -33,6 +34,10 @@ import {
 // Remembers the agent's show/hide choice for the desktop contact panel
 // across reloads and sessions (device-scoped, like the theme prefs).
 const CONTACT_PANEL_STORAGE_KEY = "wacrm:inbox:contact-panel-open";
+
+// The widths the agent dragged the two side panels to, on this device.
+const PANEL_WIDTHS_STORAGE_KEY = "wacrm:inbox:panel-widths";
+type PanelWidths = { list?: number; lead?: number };
 
 // The width at which the contact panel fits beside the thread, matching the
 // `lg:` prefix on its wrapper below (Tailwind's `lg` is 64rem). Kept next to
@@ -102,6 +107,25 @@ function InboxPageInner() {
       // localStorage can throw in private-browsing / sandboxed contexts.
     }
   }, []);
+
+  const [panelWidths, setPanelWidths] = useState<PanelWidths>({});
+  useEffect(() => {
+    try {
+      const { list, lead } = JSON.parse(localStorage.getItem(PANEL_WIDTHS_STORAGE_KEY) ?? "{}") as PanelWidths;
+      setPanelWidths({ list, lead });
+    } catch {
+      // No storage, or not our JSON: the standard widths stay.
+    }
+  }, []);
+  const resizePanel = (panel: keyof PanelWidths, width: number | undefined) => {
+    const next = { ...panelWidths, [panel]: width };
+    setPanelWidths(next);
+    try {
+      localStorage.setItem(PANEL_WIDTHS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Persistence is best-effort; ignore storage failures.
+    }
+  };
 
   /**
    * Whether the viewport is wide enough to show the panel at all. The
@@ -694,9 +718,13 @@ function InboxPageInner() {
             thread can occupy the full width. Always visible on lg+. */}
         <div
           className={cn(
-            "flex h-full min-w-0 flex-1 lg:flex-none",
+            // On lg+ it may shrink, so a width saved on a big screen
+            // doesn't crush the chat on a small one.
+            "flex h-full min-w-0 flex-1 lg:w-80 lg:min-w-70 lg:flex-initial xl:w-96",
             hasActiveConv ? "hidden lg:flex" : "flex",
           )}
+          // No effect below lg, where flex-1 decides.
+          style={{ width: panelWidths.list }}
         >
           <ConversationList
             activeConversationId={activeConversation?.id ?? null}
@@ -714,19 +742,28 @@ function InboxPageInner() {
           />
         </div>
 
+        <PanelResizer
+          panel="before"
+          min={280}
+          max={640}
+          label={t("resizeList")}
+          hint={t("resizeHint")}
+          onResize={(width) => resizePanel("list", width)}
+        />
+
         {/* Center panel: Message thread.
             Hidden on mobile when no conversation is selected so the
             list can occupy the full width. Always visible on lg+
             (shows its own empty-state if no thread is picked yet).
 
-            `min-w-0` is load-bearing: without it, a single wide piece
+            The explicit min width is load-bearing: without it, a single wide piece
             of content inside the thread (long quote preview, very
             long URL in a message body) forces the flex child past
             its share and pushes the lead panel off-screen
             on the right. Issue #165. */}
         <div
           className={cn(
-            "flex h-full min-w-0 flex-1 lg:flex",
+            "flex h-full min-w-0 flex-1 lg:flex lg:min-w-90 xl:min-w-120",
             hasActiveConv ? "flex" : "hidden lg:flex",
           )}
         >
@@ -766,7 +803,20 @@ function InboxPageInner() {
             Below `lg` it isn't rendered at all (`panelFits`), so the
             toggle — which is itself desktop-only — never affects it. */}
         {contactPanelOpen && panelFits && (
-          <div className="hidden w-70 shrink-0 border-l border-border bg-card lg:block xl:w-[350px]">
+          <PanelResizer
+            panel="after"
+            min={260}
+            max={640}
+            label={t("resizeLead")}
+            hint={t("resizeHint")}
+            onResize={(width) => resizePanel("lead", width)}
+          />
+        )}
+        {contactPanelOpen && panelFits && (
+          <div
+            className="hidden w-70 min-w-65 border-l border-border bg-card lg:block xl:w-[350px]"
+            style={{ width: panelWidths.lead }}
+          >
             {activeContact ? (
               <LeadPanel key={activeContact.id} contactId={activeContact.id} inChat resyncToken={callsSaved} onUpdated={handleLeadUpdated} />
             ) : (

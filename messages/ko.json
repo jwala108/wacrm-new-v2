@@ -67,7 +67,8 @@
     "campaigns": "캠페인",
     "agents": "AI 에이전트",
     "flows": "플로우",
-    "unreadNotifications": "읽지 않은 알림 {count}개"
+    "unreadNotifications": "읽지 않은 알림 {count}개",
+    "admin": "관리자"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -535,7 +536,10 @@
       "whatsappNotConnected": "WhatsApp®이 연결되어 있지 않습니다. 설정으로 이동해 계정을 연결하세요.",
       "openConversationFailed": "대화를 열 수 없습니다. 받은편지함을 새로고침한 후 다시 시도하세요.",
       "leadDetails": "리드 정보",
-      "markUnreadFailed": "읽지 않음 표시를 저장하지 못했습니다"
+      "markUnreadFailed": "읽지 않음 표시를 저장하지 못했습니다",
+      "resizeList": "대화 목록 너비 조절",
+      "resizeLead": "리드 정보 너비 조절",
+      "resizeHint": "드래그하여 너비 조절, 두 번 클릭하여 초기화"
     },
     "conversationList": {
       "searchPlaceholder": "대화 검색...",
