@@ -18,7 +18,10 @@ export function SettingsTabs<T extends string>({
 }) {
   // On a phone the open tab may lie outside the line.
   const open = useRef<HTMLButtonElement>(null);
-  useEffect(() => open.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' }), [value]);
+  // Braces matter: Chrome 150+ returns a promise here, and React would call it as the cleanup.
+  useEffect(() => {
+    open.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [value]);
 
   return (
     <div role="tablist" aria-label={label} className="mb-6 flex gap-6 overflow-x-auto border-b border-border [scrollbar-width:none]">
