@@ -619,6 +619,7 @@ describe('dispatchInboundToAiReply — greeting', () => {
     ])
     await dispatchInboundToAiReply(ARGS)
     expect(prompt()).toContain('This chat is already running')
+    expect(prompt()).toContain('greet back in a word or two')
     // After the account's instructions, so it has the last word.
     expect(prompt().indexOf('This chat is already running')).toBeGreaterThan(
       prompt().indexOf('HIGHEST PRIORITY'),
