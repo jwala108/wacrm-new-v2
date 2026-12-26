@@ -133,12 +133,14 @@ export async function fetchCompatible(
 const THINKING_MAX_TOKENS = 8192
 
 /** Gemini's small models hardly think unless asked. Only sent to Google and
- *  to models that can: other providers refuse fields they do not know. */
+ *  OpenRouter, for models that can: other providers refuse fields they do
+ *  not know. */
 function canThink(endpoint: string, model: string): boolean {
-  return (
-    new URL(endpoint).hostname === 'generativelanguage.googleapis.com' &&
-    /^(models\/)?gemini-(2\.5|[3-9])/.test(model)
-  )
+  const { hostname } = new URL(endpoint)
+  if (hostname === 'generativelanguage.googleapis.com') {
+    return /^(models\/)?gemini-(2\.5|[3-9])/.test(model)
+  }
+  return hostname === 'openrouter.ai' && /^google\/gemini-(2\.5|[3-9])/.test(model)
 }
 
 export async function generateOpenAiCompatible(

@@ -505,8 +505,42 @@ describe('thinking', () => {
       'gemini-3.5-flash-lite',
     )
     expect(gemini).toMatchObject({ reasoning_effort: 'medium', max_tokens: 8192 })
+    const viaRouter = await bodyFor(
+      'https://openrouter.ai/api/v1',
+      'google/gemini-3.5-flash-lite',
+    )
+    expect(viaRouter).toMatchObject({ reasoning_effort: 'medium', max_tokens: 8192 })
     const other = await bodyFor('https://openrouter.ai/api/v1', 'some/model')
     expect(other).not.toHaveProperty('reasoning_effort')
     expect(other.max_tokens).toBe(1024)
+  })
+})
+
+describe('closing messages', () => {
+  const run = (said: string, reply: string) => {
+    vi.mocked(fetch).mockClear()
+    vi.mocked(fetch).mockResolvedValue(okResponse({ choices: [{ message: { content: reply } }] }))
+    return generateFreshReply({
+      config: config(),
+      systemPrompt: 's',
+      messages: [
+        { role: 'assistant', content: 'Open the refer section in the app.' },
+        { role: 'user', content: said },
+      ],
+    })
+  }
+
+  it('does not even ask the model about an emoji', async () => {
+    expect(await run('🫩', 'Not sure?')).toMatchObject({ silent: true, text: '' })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('sends a short answer to "ok" and drops a long one', async () => {
+    expect(await run('ok', 'Theek hai')).toMatchObject({ silent: false, text: 'Theek hai' })
+    expect(await run('ok', 'Write anytime if you need help with anything else.')).toMatchObject({
+      silent: true,
+      text: '',
+    })
+    expect(await run('ok', '[[HANDOFF]]')).toMatchObject({ handoff: true })
   })
 })

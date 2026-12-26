@@ -8,6 +8,7 @@ import {
   type UnansweredQuestion,
 } from './types'
 import { HANDOFF_SENTINEL, SILENT_SENTINEL, MAX_OUTPUT_TOKENS, aiRequestTimeoutMs } from './defaults'
+import { CLOSING_NOTE, closingKind, isClosingLength } from './closing'
 import { generateOpenAi } from './providers/openai'
 import { generateOpenAiCompatible } from './providers/openai-compatible'
 import { generateAnthropic } from './providers/anthropic'
@@ -160,11 +161,28 @@ function addUsage(a: AiUsage | null, b: AiUsage | null): AiUsage | null {
  * `generateReplyWithRetry` for a customer chat: a reply that repeats an
  * earlier business message or forgets its link is written once more. If that is not possible
  * in time, the first reply is used, because an answer beats none.
+ *
+ * Emojis get no reply, and an "ok" or "not interested" one or two words. A
+ * model that writes more there is not sent: silence is better than chatter.
  */
 export async function generateFreshReply(
   args: GenerateArgs,
   budgetMs = 42_000,
 ): Promise<GenerateResult> {
+  const closing = closingKind(args.messages)
+  if (closing === 'silent') {
+    return { text: '', handoff: false, silent: true, unanswered: [], usage: null }
+  }
+  if (closing === 'short') {
+    const reply = await generateReplyWithRetry(
+      { ...args, systemPrompt: `${args.systemPrompt}\n\n${CLOSING_NOTE}` },
+      budgetMs,
+    )
+    return reply.handoff || isClosingLength(reply.text)
+      ? reply
+      : { ...reply, text: '', silent: true }
+  }
+
   const deadline = Date.now() + budgetMs
   const first = await generateReplyWithRetry(args, budgetMs)
   const note = missesItsLink(first.text)

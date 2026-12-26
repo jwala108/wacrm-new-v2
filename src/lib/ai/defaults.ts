@@ -119,7 +119,7 @@ export function buildSystemPrompt(args: {
         `1. To pass the chat to the team, reply with exactly ${HANDOFF_SENTINEL} and nothing else. Do this when the instructions tell you to, and whenever the customer asks for a human or you cannot safely help. The customer is told automatically that the team will reply.\n` +
         `2. When the customer asks for a fact about the business that is in neither the instructions nor the knowledge base, do not guess. Tell them you will check with the team, and add on a new last line ${UNANSWERED_TAG} their question in a few general words | the section name it belongs to]]. Leave personal details such as names, numbers and addresses out of the question. If the same question is already listed under "Waiting for an answer", copy that wording. Use this only for missing facts, never for small talk.` +
         (chatStarted
-          ? `\n3. When the newest message needs no answer, reply with exactly ${SILENT_SENTINEL} and nothing else, and the customer gets no message. Do this for insults or rude emojis, and for an "ok", "thanks" or emoji when the last message of the business already closed the chat. Never do it when they ask something, want something, or answer a question or offer of the business.`
+          ? `\n3. When the newest message needs no answer, reply with exactly ${SILENT_SENTINEL} and nothing else, and the customer gets no message. Do this for emojis, insults, and an "ok" or "thanks" when the last message of the business already closed the chat. Never do it when they ask something, want something, or answer a question or offer of the business.`
           : ''),
     )
   } else {
