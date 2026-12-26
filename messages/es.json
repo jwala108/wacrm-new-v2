@@ -67,7 +67,8 @@
     "campaigns": "Campañas",
     "agents": "Agente de IA",
     "flows": "Flujos",
-    "unreadNotifications": "{count, plural, =1 {1 notificación sin leer} other {# notificaciones sin leer}}"
+    "unreadNotifications": "{count, plural, =1 {1 notificación sin leer} other {# notificaciones sin leer}}",
+    "admin": "Admin"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -535,7 +536,10 @@
       "whatsappNotConnected": "WhatsApp® no está conectado. Ve a Configuración para conectar tu cuenta.",
       "openConversationFailed": "No se pudo abrir la conversación. Actualiza la bandeja de entrada e inténtalo de nuevo.",
       "leadDetails": "Datos del lead",
-      "markUnreadFailed": "No se pudo guardar la marca de no leída"
+      "markUnreadFailed": "No se pudo guardar la marca de no leída",
+      "resizeList": "Cambiar el ancho de la lista de chats",
+      "resizeLead": "Cambiar el ancho de los datos del lead",
+      "resizeHint": "Arrastra para cambiar el ancho, doble clic para restablecer"
     },
     "conversationList": {
       "searchPlaceholder": "Buscar conversaciones...",

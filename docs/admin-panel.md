@@ -48,7 +48,7 @@ skipped Step 1 (run 077). Go back and run Step 1 now.
 **Step 4. Test with a pretend client.**
 
 1. Sign in to your CRM and refresh the page. You should see a new
-   **Admin** link in the sidebar, under **Settings**.
+   **Admin** link in your profile menu, under **Settings**.
 2. Click **Admin** → **+ New client**. Use a name like "Test" and an
    email address you own.
 3. Copy the message it shows you.

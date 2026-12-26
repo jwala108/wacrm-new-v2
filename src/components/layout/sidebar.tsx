@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
@@ -100,19 +100,18 @@ const bottomNavItems = [
   { href: "/settings", labelKey: "settings", icon: Settings },
 ];
 
-/** Shown under Settings to platform admins only (see /api/admin/me). */
-const adminNavItem = { href: "/admin", labelKey: "admin", icon: Shield };
-
 interface SidebarProps {
   /** A drawer on a phone; on a computer the names beside the icons. */
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
+  /** Adds the Admin page to the profile menu. */
+  isPlatformAdmin: boolean;
 }
 
 import { useTranslations } from "next-intl";
 
-export function Sidebar({ open, onOpen, onClose }: SidebarProps) {
+export function Sidebar({ open, onOpen, onClose, isPlatformAdmin }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
@@ -134,23 +133,6 @@ export function Sidebar({ open, onOpen, onClose }: SidebarProps) {
     !profileLoading &&
     !!account?.name &&
     account.name !== profile?.full_name;
-
-  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/admin/me")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled) setIsPlatformAdmin(data?.isPlatformAdmin === true);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  const bottomItems = isPlatformAdmin
-    ? [...bottomNavItems, adminNavItem]
-    : bottomNavItems;
 
   // Close the drawer when route changes — users opened it to navigate,
   // so once they pick a destination the drawer should get out of the way.
@@ -286,7 +268,7 @@ export function Sidebar({ open, onOpen, onClose }: SidebarProps) {
           <div className="my-4 border-t border-border" />
 
           <ul className="flex flex-col gap-1">
-            {bottomItems.map((item) => {
+            {bottomNavItems.map((item) => {
               const isActive = pathname.startsWith(item.href);
               return (
                 <li key={item.href}>
@@ -401,6 +383,20 @@ export function Sidebar({ open, onOpen, onClose }: SidebarProps) {
                 <Settings className="size-4" />
                 {t("menuSettings")}
               </DropdownMenuItem>
+              {isPlatformAdmin && (
+                <DropdownMenuItem
+                  render={
+                    <Link
+                      href="/admin"
+                      onClick={onClose}
+                      className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
+                    />
+                  }
+                >
+                  <Shield className="size-4" />
+                  {t("admin")}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator className="bg-border" />
               <DropdownMenuItem
                 onClick={signOut}

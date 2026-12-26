@@ -67,7 +67,8 @@
     "campaigns": "Campaigns",
     "agents": "AI Agent",
     "flows": "Flows",
-    "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}"
+    "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}",
+    "admin": "Admin"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -535,7 +536,10 @@
       "whatsappNotConnected": "WhatsApp® is not connected. Go to Settings to connect your account.",
       "openConversationFailed": "Couldn't open the conversation. Refresh the inbox and try again.",
       "leadDetails": "Lead details",
-      "markUnreadFailed": "The unread mark could not be saved"
+      "markUnreadFailed": "The unread mark could not be saved",
+      "resizeList": "Resize the chat list",
+      "resizeLead": "Resize the lead details",
+      "resizeHint": "Drag to resize, double-click to reset"
     },
     "conversationList": {
       "searchPlaceholder": "Search conversations...",
