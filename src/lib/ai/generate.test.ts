@@ -515,3 +515,32 @@ describe('thinking', () => {
     expect(other.max_tokens).toBe(1024)
   })
 })
+
+describe('closing messages', () => {
+  const run = (said: string, reply: string) => {
+    vi.mocked(fetch).mockClear()
+    vi.mocked(fetch).mockResolvedValue(okResponse({ choices: [{ message: { content: reply } }] }))
+    return generateFreshReply({
+      config: config(),
+      systemPrompt: 's',
+      messages: [
+        { role: 'assistant', content: 'Open the refer section in the app.' },
+        { role: 'user', content: said },
+      ],
+    })
+  }
+
+  it('does not even ask the model about an emoji', async () => {
+    expect(await run('🫩', 'Not sure?')).toMatchObject({ silent: true, text: '' })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('sends a short answer to "ok" and drops a long one', async () => {
+    expect(await run('ok', 'Theek hai')).toMatchObject({ silent: false, text: 'Theek hai' })
+    expect(await run('ok', 'Write anytime if you need help with anything else.')).toMatchObject({
+      silent: true,
+      text: '',
+    })
+    expect(await run('ok', '[[HANDOFF]]')).toMatchObject({ handoff: true })
+  })
+})
