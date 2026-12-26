@@ -272,6 +272,24 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(h.engineSendText).toHaveBeenCalledTimes(1)
   })
 
+  it('sends a reply of two parts as two messages for one slot', async () => {
+    h.generateReply.mockResolvedValue({ text: 'Hi\n\nYour name?', handoff: false, unanswered: [] })
+    await dispatchInboundToAiReply({ ...ARGS, accountId: 'acct-parts' })
+    expect(h.engineSendText.mock.calls.map(([sent]) => sent.text)).toEqual(['Hi', 'Your name?'])
+    expect(h.state.rpcCalls).toHaveLength(1)
+  })
+
+  it('drops the second part when the customer wrote in between', async () => {
+    h.generateReply.mockResolvedValue({ text: 'Hi\n\nYour name?', handoff: false, unanswered: [] })
+    h.engineSendText.mockImplementation(async () => {
+      h.state.latestInbound = [{ message_id: 'wamid.inbound-2' }]
+      return { whatsapp_message_id: 'm1' }
+    })
+    await dispatchInboundToAiReply({ ...ARGS, accountId: 'acct-parts' })
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.markLeadStage).toHaveBeenCalledTimes(1)
+  })
+
   it('skips when AI is off / not configured', async () => {
     h.loadAiConfig.mockResolvedValue(null)
     await dispatchInboundToAiReply(ARGS)

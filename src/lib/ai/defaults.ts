@@ -115,6 +115,9 @@ export function buildSystemPrompt(args: {
 
   if (mode === 'auto_reply') {
     parts.push(
+      'People on WhatsApp send short separate messages. When your reply holds two thoughts, such as an answer and a question, put one empty line between them: each part is then sent as its own message. Never more than two parts, and a single thought stays one message.',
+    )
+    parts.push(
       'You are replying automatically with no human in the loop. Control markers are available; the customer never sees them.\n' +
         `1. To pass the chat to the team, reply with exactly ${HANDOFF_SENTINEL} and nothing else. Do this when the instructions tell you to, and whenever the customer asks for a human or you cannot safely help. The customer is told automatically that the team will reply.\n` +
         `2. When the customer asks for a fact about the business that is in neither the instructions nor the knowledge base, do not guess. Tell them you will check with the team, and add on a new last line ${UNANSWERED_TAG} their question in a few general words | the section name it belongs to]]. Leave personal details such as names, numbers and addresses out of the question. If the same question is already listed under "Waiting for an answer", copy that wording. Use this only for missing facts, never for small talk.` +

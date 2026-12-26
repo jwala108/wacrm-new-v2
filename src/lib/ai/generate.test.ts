@@ -428,6 +428,14 @@ describe('repeated replies', () => {
     expect(
       repeatsEarlierReply('Good to hear from you. Is the roof for a home or a shop?', chat),
     ).toBe(false)
+    // Sent in two messages.
+    const cut = OPENING.indexOf(' ', OPENING.length / 2)
+    expect(
+      repeatsEarlierReply(OPENING, [
+        { role: 'assistant', content: OPENING.slice(0, cut) },
+        { role: 'assistant', content: OPENING.slice(cut + 1) },
+      ]),
+    ).toBe(true)
     // The customer's own words are no earlier reply.
     expect(repeatsEarlierReply(OPENING, [{ role: 'user', content: OPENING }])).toBe(false)
   })

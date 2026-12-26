@@ -20,6 +20,9 @@ const FIRM = new RegExp(
   `^(?:(?:ok(?:ay)? )?(?:thanks|thank you|thankyou|thnx|thx|dhanyavaa?d|shukriya|bye(?: bye)?)|no,? thanks|no thank you|(?:i am |i'm |im )?not int(?:e)?rest(?:e)?d|(?:mujhe )?(?:nahi|nhi|nahin) (?:chahiye|chaiye|chahie|karna|krna|karna mujhe|krna mujhe)|no need|नहीं चाहिए|धन्यवाद|शुक्रिया)${TAIL}$`,
 )
 
+/** After a link this is news ("I registered"), not the end of the chat. */
+const DONE = /^(?:done|ho ga?ya|हो गया)/
+
 const isEmojiOnly = (text: string) => text.replace(EMOJI_PARTS, '') === ''
 
 const plain = (text: string) =>
@@ -43,7 +46,9 @@ export function closingKind(messages: ChatMessage[]): 'silent' | 'short' | null 
   const newest = messages.slice(at + 1).map((m) => m.content)
   if (at < 0 || newest.length === 0) return null
 
-  const before = messages[at].content
+  // One reply may have been sent in two messages.
+  const from = messages.slice(0, at).findLastIndex((m) => m.role === 'user') + 1
+  const before = messages.slice(from, at + 1).map((m) => m.content).join('\n')
   const asked = /[?？]/.test(before)
   if (newest.every(isEmojiOnly)) {
     return asked && newest.some((t) => YES_NO_EMOJI.test(t)) ? null : 'silent'
@@ -52,6 +57,7 @@ export function closingKind(messages: ChatMessage[]): 'silent' | 'short' | null 
   const said = newest.map(plain).filter(Boolean)
   const firm = said.some((t) => FIRM.test(t))
   if (!said.every((t) => SOFT.test(t) || FIRM.test(t)) || (asked && !firm)) return null
+  if (/https?:\/\//.test(before) && said.some((t) => DONE.test(t))) return null
   return !asked && wordCount(before) <= MAX_CLOSING_WORDS ? 'silent' : 'short'
 }
 

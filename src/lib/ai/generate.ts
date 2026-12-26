@@ -12,6 +12,7 @@ import { CLOSING_NOTE, closingKind, isClosingLength } from './closing'
 import { generateOpenAi } from './providers/openai'
 import { generateOpenAiCompatible } from './providers/openai-compatible'
 import { generateAnthropic } from './providers/anthropic'
+import { mergeConsecutive } from './providers/shared'
 
 export interface GenerateArgs {
   config: ProviderConfig
@@ -117,14 +118,14 @@ const triples = (list: string[]): string[] =>
   list.slice(2).map((_, i) => `${list[i]} ${list[i + 1]} ${list[i + 2]}`)
 
 /**
- * True when most of `text` already stood in one earlier message of the
- * business. Short replies ("Yes, sure!") may come back, so they never count.
+ * True when most of `text` already stood in one earlier reply of the
+ * business, which may have been sent in two messages. Short replies ("Yes, sure!") may come back, so they never count.
  */
 export function repeatsEarlierReply(text: string, messages: ChatMessage[]): boolean {
   const list = words(text)
   if (list.length < REPEAT_MIN_WORDS) return false
   const wanted = triples(list)
-  return messages.some((m) => {
+  return mergeConsecutive(messages).some((m) => {
     if (m.role !== 'assistant') return false
     const earlier = new Set(triples(words(m.content)))
     return wanted.filter((t) => earlier.has(t)).length / wanted.length >= REPEAT_SHARE

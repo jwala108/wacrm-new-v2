@@ -41,6 +41,25 @@ describe('closingKind', () => {
     expect(after('Register ho gaya?', 'done')).toBeNull()
   })
 
+  it('takes "done" after a link as news', () => {
+    const link = 'Register from this: https://example.com/join'
+    expect(after(link, 'Ho gaya')).toBeNull()
+    expect(after(link, 'Done')).toBeNull()
+    expect(after(link, 'Ok')).toBe('short')
+  })
+
+  it('reads a reply sent in two messages as one', () => {
+    const chat = (word: string) =>
+      closingKind([
+        { role: 'user', content: 'Hi' },
+        { role: 'assistant', content: 'https://example.com/join' },
+        { role: 'assistant', content: 'Register from this' },
+        { role: 'user', content: word },
+      ])
+    expect(chat('done')).toBeNull()
+    expect(chat('ok')).toBe('short')
+  })
+
   it('says nothing after our own short answer', () => {
     expect(after('Theek hai', 'Ok')).toBe('silent')
   })

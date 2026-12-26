@@ -13,6 +13,7 @@ import { logAiUsage } from './usage'
 import { notifyTeam } from './notify-team'
 import { currentReplyCount, isPast, lastAiMessageAt, takeBackIfQuiet } from './pause'
 import { recentCustomerText } from './query'
+import { splitReply, typingMs } from './split-reply'
 import type { AiConfig, ChatMessage, GenerateResult } from './types'
 import {
   engineSendText,
@@ -272,14 +273,26 @@ export async function dispatchInboundToAiReply(
     }
     if (claimed !== true) return
 
-    await engineSendText({
-      accountId,
-      userId: configOwnerUserId,
-      conversationId,
-      contactId,
-      text,
-      aiGenerated: true,
-    })
+    for (const [i, part] of splitReply(text).entries()) {
+      if (i > 0) {
+        if (inboundMessageId?.startsWith('wamid.')) {
+          await showTypingIndicator(db, accountId, inboundMessageId)
+        }
+        const pause = Math.min(typingMs(part), Math.max(0, deadline - Date.now()))
+        await new Promise((resolve) => setTimeout(resolve, pause))
+        // They wrote in between: that message has its own run, which
+        // knows what was sent so far.
+        if (inboundMessageId && (await hasNewerInbound(db, conversationId, inboundMessageId))) break
+      }
+      await engineSendText({
+        accountId,
+        userId: configOwnerUserId,
+        conversationId,
+        contactId,
+        text: part,
+        aiGenerated: true,
+      })
+    }
 
     // After the send, so the customer never waits for either of these.
     await recordUnanswered(db, accountId, knowledge.sections, unanswered)

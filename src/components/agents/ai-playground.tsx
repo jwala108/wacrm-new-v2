@@ -12,6 +12,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { splitReply } from '@/lib/ai/split-reply';
 import { Button } from '@/components/ui/button';
 
 import { UnderstoodPanel, type Understanding } from './understood-panel';
@@ -187,36 +188,57 @@ export function AiPlayground({ onGoToSetup }: { onGoToSetup?: () => void }) {
               {turn.role === 'assistant' && (
                 <Bot className="text-primary mt-1 h-5 w-5 shrink-0" />
               )}
-              <div
-                className={cn(
-                  'max-w-[80%] rounded-2xl px-3.5 py-2 text-sm',
-                  turn.role === 'user'
-                    ? 'bg-primary text-primary-foreground rounded-br-sm'
-                    : 'bg-muted text-foreground rounded-bl-sm'
-                )}
-              >
-                {turn.content && (
-                  <p className="whitespace-pre-wrap">{turn.content}</p>
-                )}
-                {turn.silent && (
-                  <p className="text-muted-foreground text-xs">{t('silent')}</p>
-                )}
-                {turn.role === 'assistant' && turn.handoff && (
-                  <p
-                    className={cn(
-                      'flex items-center gap-1 text-xs text-amber-500',
-                      turn.content && 'border-border/50 mt-1.5 border-t pt-1.5'
-                    )}
-                  >
-                    <UserCircle2 className="h-3.5 w-3.5" />
-                    {t('handoff')}
-                  </p>
-                )}
-                {turn.unanswered && (
-                  <p className="border-border/50 text-muted-foreground mt-1.5 border-t pt-1.5 text-xs">
-                    {t('unanswered', { question: turn.unanswered })}
-                  </p>
-                )}
+              <div className="flex max-w-[80%] flex-col items-start gap-1">
+                {/* A reply can go out as two messages; notes stay on the last. */}
+                {turn.role === 'assistant' &&
+                  splitReply(turn.content)
+                    .slice(0, -1)
+                    .map((part) => (
+                      <p
+                        key={part}
+                        className="bg-muted text-foreground rounded-2xl rounded-bl-sm px-3.5 py-2 text-sm whitespace-pre-wrap"
+                      >
+                        {part}
+                      </p>
+                    ))}
+                <div
+                  className={cn(
+                    'rounded-2xl px-3.5 py-2 text-sm',
+                    turn.role === 'user'
+                      ? 'bg-primary text-primary-foreground rounded-br-sm'
+                      : 'bg-muted text-foreground rounded-bl-sm'
+                  )}
+                >
+                  {turn.content && (
+                    <p className="whitespace-pre-wrap">
+                      {turn.role === 'user'
+                        ? turn.content
+                        : splitReply(turn.content).at(-1)}
+                    </p>
+                  )}
+                  {turn.silent && (
+                    <p className="text-muted-foreground text-xs">
+                      {t('silent')}
+                    </p>
+                  )}
+                  {turn.role === 'assistant' && turn.handoff && (
+                    <p
+                      className={cn(
+                        'flex items-center gap-1 text-xs text-amber-500',
+                        turn.content &&
+                          'border-border/50 mt-1.5 border-t pt-1.5'
+                      )}
+                    >
+                      <UserCircle2 className="h-3.5 w-3.5" />
+                      {t('handoff')}
+                    </p>
+                  )}
+                  {turn.unanswered && (
+                    <p className="border-border/50 text-muted-foreground mt-1.5 border-t pt-1.5 text-xs">
+                      {t('unanswered', { question: turn.unanswered })}
+                    </p>
+                  )}
+                </div>
               </div>
               {turn.role === 'user' && (
                 <UserCircle2 className="text-muted-foreground mt-1 h-5 w-5 shrink-0" />
