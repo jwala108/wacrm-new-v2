@@ -100,7 +100,7 @@ BEGIN
   d := pg_temp.lead('waits'); PERFORM pg_temp.say(d, 'customer', '1 hour');
   PERFORM pg_temp.eq('reply', pg_temp.r(d)->>'need', 'reply');
   UPDATE conversations SET ai_autoreply_disabled = TRUE, ai_handoff_summary = 'asks for a person' WHERE contact_id = d;
-  UPDATE conversations SET ai_paused_at = now() - INTERVAL '30 minutes' WHERE contact_id = d;
+  UPDATE conversations SET ai_paused_at = now() - INTERVAL '30 minutes', team_promised_at = now() - INTERVAL '30 minutes' WHERE contact_id = d;
   PERFORM pg_temp.eq('the bot gave up', pg_temp.r(d)->>'need', 'help');
   PERFORM pg_temp.eq('counted', pg_temp.need('help'), '1');
   PERFORM pg_temp.eq('by name', pg_temp.b()->'needs'->'help'->'names'->>0, 'waits');

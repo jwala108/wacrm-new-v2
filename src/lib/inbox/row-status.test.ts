@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  byUrgency,
+  byNewest,
   dialLink,
   handledByAi,
   pinnedFirst,
@@ -41,23 +41,13 @@ describe("rowStatus", () => {
   });
 });
 
-it("sorts the longest wait first, then what is late, then the newest", () => {
-  const rows = {
-    newWait: row({ waiting_since: ago(5) }),
-    oldWait: row({ waiting_since: ago(500) }),
-    late: row({ next: { kind: "late", at: ago(900) } }),
-    needs: row({ next: { kind: "needs_you", at: ago(100), reason: "no_contact", detail: null } }),
-    planned: row({ next: { kind: "date", at: ago(-100) } }),
-  };
+it("sorts the newest message first, whoever waits", () => {
   const chats = [
-    chat("planned", { last_message_at: ago(90) }),
-    chat("needs"),
-    chat("quiet", { last_message_at: ago(20) }),
-    chat("newWait"),
-    chat("late"),
-    chat("oldWait"),
+    chat("yesterday", { last_message_at: ago(1500), last_inbound_at: ago(1500) }),
+    chat("now", { last_message_at: ago(1) }),
+    chat("empty", { last_message_at: undefined, created_at: ago(30) }),
   ];
-  expect(chats.sort(byUrgency(rows)).map((c) => c.id)).toEqual(["oldWait", "newWait", "late", "needs", "quiet", "planned"]);
+  expect(chats.sort(byNewest).map((c) => c.id)).toEqual(["now", "empty", "yesterday"]);
 });
 
 it("shortens ages", () => {

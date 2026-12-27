@@ -625,6 +625,34 @@ function InboxPageInner() {
     [activeConversation?.id, handleCloseConversation, t],
   );
 
+  // Up to the newest message this member can see: one that arrives in the
+  // meantime still waits.
+  const handleNoReplyNeeded = useCallback(
+    async (conv: Conversation) => {
+      const save = async (values: Pick<Conversation, "nothing_to_answer_at" | "team_promised_at">) => {
+        const { data, error } = await createClient().from("conversations").update(values).eq("id", conv.id).select("id");
+        // No row back: this member may not change the chat.
+        const saved = !error && data.length > 0;
+        if (!saved) toast.error(t("noReplyNeededFailed"));
+        refreshRows();
+        setCallsSaved((n) => n + 1);
+        return saved;
+      };
+      if (!(await save({ nothing_to_answer_at: conv.last_inbound_at, team_promised_at: null }))) return;
+      toast.success(t("noReplyNeededDone"), {
+        duration: 8000,
+        action: {
+          label: t("undo"),
+          onClick: () => void save({
+            nothing_to_answer_at: conv.nothing_to_answer_at ?? null,
+            team_promised_at: conv.team_promised_at ?? null,
+          }),
+        },
+      });
+    },
+    [refreshRows, t],
+  );
+
   // A lead went to someone else: the list may have one chat less.
   useEffect(() => onLeadChanged(() => setResyncToken((n) => n + 1)), []);
 
@@ -698,6 +726,10 @@ function InboxPageInner() {
   // it back to the list. On lg+ both panes render side-by-side as
   // before, unchanged.
   const hasActiveConv = !!activeConversation;
+  const openChat = conversations.find((c) => c.id === activeConversation?.id) ?? activeConversation;
+  const noReplyNeeded = () => {
+    if (openChat) void handleNoReplyNeeded(openChat);
+  };
 
   return (
     <div className="-m-4 flex h-[calc(100dvh-3.5rem-var(--visit-bar,0rem))] flex-col overflow-hidden sm:-m-6">
@@ -739,6 +771,7 @@ function InboxPageInner() {
             now={now}
             onCall={setCalling}
             onMarkUnread={handleMarkUnread}
+            onNoReplyNeeded={handleNoReplyNeeded}
           />
         </div>
 
@@ -786,15 +819,13 @@ function InboxPageInner() {
             onOpenLead={panelFits ? undefined : () => setLeadOpen(true)}
             // The panel already has the next follow-up in full.
             status={
-              activeConversation && rows && !(contactPanelOpen && panelFits)
-                ? rowStatus(
-                    conversations.find((c) => c.id === activeConversation.id) ?? activeConversation,
-                    rows[activeConversation.id],
-                  )
+              openChat && rows && !(contactPanelOpen && panelFits)
+                ? rowStatus(openChat, rows[openChat.id])
                 : null
             }
             now={now}
             onCall={setCalling}
+            onNoReplyNeeded={noReplyNeeded}
           />
         </div>
 
@@ -818,7 +849,7 @@ function InboxPageInner() {
             style={{ width: panelWidths.lead }}
           >
             {activeContact ? (
-              <LeadPanel key={activeContact.id} contactId={activeContact.id} inChat resyncToken={callsSaved} onUpdated={handleLeadUpdated} />
+              <LeadPanel key={activeContact.id} contactId={activeContact.id} inChat resyncToken={callsSaved} onUpdated={handleLeadUpdated} onNoReplyNeeded={noReplyNeeded} />
             ) : (
               <p className="flex h-full items-center justify-center text-sm text-muted-foreground">{tThread("selectConversation")}</p>
             )}
@@ -837,6 +868,7 @@ function InboxPageInner() {
                 inChat
                 resyncToken={callsSaved}
                 onUpdated={handleLeadUpdated}
+                onNoReplyNeeded={noReplyNeeded}
                 onClose={() => setLeadOpen(false)}
                 className="min-h-0 flex-1"
               />

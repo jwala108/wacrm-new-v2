@@ -493,6 +493,7 @@ async function handToTeam(
       status: "pending",
       ai_autoreply_disabled: true,
       ai_handoff_summary: note || null,
+      team_promised_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       ...(person ? { assigned_agent_id: person } : {}),
     })

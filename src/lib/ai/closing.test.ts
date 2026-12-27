@@ -25,7 +25,7 @@ describe('closingKind', () => {
   })
 
   it('is short on a closing word', () => {
-    for (const w of ['Okay', 'ok sir', 'Kk', 'thik', 'Thik h', 'theek hai', 'Done', 'Ho gaya', 'ok 👍', 'No', 'ठीक है']) {
+    for (const w of ['Okay', 'ok sir', 'Kk', 'thik', 'Thik h', 'theek hai', 'Done', 'Ho gaya', 'ok 👍', 'No', 'ठीक है', 'Okok', 'Thik ha', 'Thanku', 'Thank u', 'Byy']) {
       expect(after(TOLD, w), w).toBe('short')
     }
     for (const w of ['nahi chahiye', 'Nhi chahiye', 'Not interested', 'not intrested', "I'm not interested.", 'No thanks', 'Bye', 'Nahi krna mujhe']) {
