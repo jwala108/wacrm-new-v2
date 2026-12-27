@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 
+import { requireFeature } from '@/lib/features/server'
 import { stateOf } from '@/lib/ads/access'
 import { adSettings, connectAds, type Connection } from '@/lib/ads/connection'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
@@ -28,6 +29,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
 export async function GET(request: Request) {
   try {
     const { supabase, accountId, userId } = await getCurrentAccount()
+    await requireFeature({ supabase, accountId }, 'ads')
     const limit = await checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
     if (!limit.success) return rateLimitResponse(limit)
     const params = new URL(request.url).searchParams
@@ -87,6 +89,7 @@ function readChange(body: Record<string, unknown>): Change | null {
 export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
+    await requireFeature({ supabase, accountId }, 'ads')
     const limit = await checkRateLimit(`ad-change:${userId}`, RATE_LIMITS.adReport)
     if (!limit.success) return rateLimitResponse(limit)
 

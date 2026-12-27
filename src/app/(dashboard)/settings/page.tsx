@@ -5,23 +5,24 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { ClosedNotice } from '@/components/layout/page-gate';
 import { useAuth } from '@/hooks/use-auth';
-import { AccountPanel } from '@/components/settings/account-panel';
+import { useView } from '@/hooks/use-view';
+import { settingsClosed } from '@/lib/features/view';
+import { AccountPanel, useAccountViews } from '@/components/settings/account-panel';
 import { AdEventsPanel } from '@/components/settings/ad-events/ad-events-panel';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
 import { MembersTab } from '@/components/settings/members-tab';
 import { MetaPagesPanel } from '@/components/settings/meta-pages-panel';
 import { SettingsOverview } from '@/components/settings/settings-overview';
 import { SettingsRail } from '@/components/settings/settings-rail';
-import { StagesAndTagsPanel } from '@/components/settings/stages-and-tags-panel';
+import { StagesAndTagsPanel, useStageViews } from '@/components/settings/stages-and-tags-panel';
 import { WhatsAppPanel } from '@/components/settings/whatsapp-panel';
 import {
-  ACCOUNT_VIEWS,
   AD_EVENT_VIEWS,
   LEFT_SETTINGS,
   pickView,
   resolveSection,
-  STAGE_VIEWS,
   type SettingsSection,
 } from '@/components/settings/settings-sections';
 
@@ -42,6 +43,10 @@ function SettingsPageInner() {
   // Not useCan: it says no while the profile is read again, which would close the Business page.
   const { canEditSettings: canEdit, accountRole } = useAuth();
 
+  const { closed } = useView();
+  const accountViews = useAccountViews();
+  const stageViews = useStageViews();
+
   // The address is the only record of what is open.
   const tab = params.get('tab');
   const elsewhere = tab ? LEFT_SETTINGS[tab] : undefined;
@@ -58,11 +63,11 @@ function SettingsPageInner() {
   const panel: Record<SettingsSection, ReactNode> = {
     overview: <SettingsOverview onSelect={go} />,
     account: (
-      <AccountPanel view={pickView(ACCOUNT_VIEWS.filter((v) => canEdit || v !== 'business'), view)} onPick={(v) => go('account', v)} />
+      <AccountPanel view={pickView(accountViews, view)} onPick={(v) => go('account', v)} />
     ),
     members: <MembersTab />,
     stages: (
-      <StagesAndTagsPanel view={pickView(STAGE_VIEWS.filter((v) => canEdit || v !== 'fields'), view)} onPick={(v) => go('stages', v)} />
+      <StagesAndTagsPanel view={pickView(stageViews, view)} onPick={(v) => go('stages', v)} />
     ),
     whatsapp: <WhatsAppPanel />,
     'meta-pages': <MetaPagesPanel />,
@@ -72,13 +77,14 @@ function SettingsPageInner() {
     api: <ApiKeysSettings />,
   };
 
+  const why = settingsClosed(closed, section);
   if (elsewhere) return null;
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('pageTitle')}</h1>
       <div className="mt-6 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
-        <SettingsRail active={section} onSelect={(next) => go(next)} connections={canEdit} />
-        <div className="min-w-0">{accountRole ? panel[section] : <Loader2 className="size-5 animate-spin text-muted-foreground" />}</div>
+        <SettingsRail active={section} onSelect={(next) => go(next)} connections={canEdit} open={(s) => !settingsClosed(closed, s)} />
+        <div className="min-w-0">{accountRole ? (why ? <ClosedNotice why={why} /> : panel[section]) : <Loader2 className="size-5 animate-spin text-muted-foreground" />}</div>
       </div>
     </div>
   );

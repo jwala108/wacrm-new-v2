@@ -8,7 +8,7 @@ vi.mock('@/lib/auth/account', () => ({
     return {
       userId: 'u1',
       accountId: 'acc-1',
-      supabase: {},
+      supabase: { rpc: async () => ({ data: true, error: null }) },
     }
   },
   getCurrentAccount: vi.fn(),

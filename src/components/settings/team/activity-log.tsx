@@ -5,6 +5,7 @@ import { format, isToday, isYesterday } from 'date-fns';
 import { Database, Loader2, ShieldCheck, UserRound, UsersRound, type LucideIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import type { Feature } from '@/lib/features/registry';
 import { Button } from '@/components/ui/button';
 import { getDateLocale } from '@/i18n/date-locale';
 import { createClient } from '@/lib/supabase/client';
@@ -25,7 +26,8 @@ interface Entry {
   actor_name: string | null;
   kind: Exclude<Kind, 'All'>;
   action: string;
-  detail: Record<string, string | number | boolean | null>;
+  /** `on` and `off` are lists for the features an agency switched. */
+  detail: Record<string, string | number | boolean | null | string[]>;
   created_at: string;
 }
 
@@ -34,6 +36,9 @@ export function ActivityLog() {
   const t = useTranslations('Team.activity');
   const tRoles = useTranslations('Settings.roles');
   const tAllow = useTranslations('Team.permissions');
+  const tFeatures = useTranslations('Features.names');
+  const features = (list: unknown) =>
+    Array.isArray(list) && list.length ? list.map((f) => (tFeatures.has(f as Feature) ? tFeatures(f as Feature) : f)).join(', ') : 'none';
   const locale = getDateLocale(useLocale());
   const [kind, setKind] = useState<Kind>('All');
   const [entries, setEntries] = useState<Entry[] | null>(null);
@@ -104,6 +109,8 @@ export function ActivityLog() {
       email: String(d.email ?? ''),
       name: String(d.name ?? ''),
       count: Number(d.count ?? 0),
+      on: features(d.on),
+      off: features(d.off),
       role: d.role ? tRoles(String(d.role) as 'agent') : '',
       what: d.key ? tAllow((d.key === 'transfer' && d.role === 'admin' ? 'transferAny' : String(d.key)) as 'transfer') : '',
       b: (chunks) => <strong className="font-semibold">{chunks}</strong>,

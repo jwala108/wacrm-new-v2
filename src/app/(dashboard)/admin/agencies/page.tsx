@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { useAgencyAccess } from '@/components/agency/agency-context';
-import { postJson } from '@/components/agency/clients-table';
+import { postJson } from '@/components/agency/post-json';
 import { NewLoginDialog } from '@/components/agency/new-login-dialog';
 import { useLoginCard } from '@/components/agency/use-login-card';
 import { Button } from '@/components/ui/button';

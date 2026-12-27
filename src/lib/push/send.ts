@@ -37,6 +37,7 @@ const KIND_OF: Record<Notification['type'], PushKind> = {
   form_new: 'task_due',
   leads_unmessaged: 'task_due',
   message_failed: 'task_due',
+  features_changed: 'task_due',
 }
 
 interface VapidKeys {
@@ -171,10 +172,12 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
       ? `/inbox?c=${notification.conversation_id}`
       : notification.type === 'leads_unmessaged' || notification.type === 'message_failed'
         ? '/tasks?tab=unmessaged'
+      : notification.type === 'features_changed'
+        ? '/settings?tab=members'
       : isPageNews(notification.type)
         ? '/settings?tab=meta-pages'
       : notification.whatsapp_alert
-        ? '/settings?tab=whatsapp'
+        ? notification.body ? '/admin' : '/settings?tab=whatsapp'
       : notification.ad_alert
         ? notification.ad_alert === 'event_failed' ? '/settings?tab=ad-events' : '/ads'
       : notification.type === 'needs_you'

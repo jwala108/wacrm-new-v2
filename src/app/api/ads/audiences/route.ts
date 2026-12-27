@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 
+import { requireFeature } from '@/lib/features/server'
 import { logTeam } from '@/lib/account/log-team'
 import { stateOf } from '@/lib/ads/access'
 import {
@@ -32,6 +33,7 @@ function refused(err: unknown) {
 export async function GET() {
   try {
     const { supabase, accountId } = await requireRole('admin')
+    await requireFeature({ supabase, accountId }, 'audiences')
     let ads: Connection | null = null
     let state: AudiencesNow['state']
     try {
@@ -64,6 +66,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
+    await requireFeature({ supabase, accountId }, 'audiences')
     const db = supabaseAdmin()
     const body = (await request.json().catch(() => ({}))) as { name?: unknown; stage_ids?: unknown; similar?: unknown }
     const bad = () => NextResponse.json({ error: 'bad_request' }, { status: 400 })
@@ -124,6 +127,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
+    await requireFeature({ supabase, accountId }, 'audiences')
     const id = new URL(request.url).searchParams.get('id') ?? ''
     const { data: row } = await supabase.from('ad_audiences').select('id, meta_id, name, ad_account_id').eq('id', id).eq('account_id', accountId).maybeSingle()
     if (!row) return NextResponse.json({ error: 'not_found' }, { status: 404 })

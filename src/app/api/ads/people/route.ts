@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 
+import { requireFeature } from '@/lib/features/server'
 import { adIds, campaignsByAccount, metaToken, stateOf } from '@/lib/ads/access'
 import { addPeople, getMetaAds, getMetaPeople, PEOPLE_BY, type PeopleBy } from '@/lib/ads/meta-ads'
 import type { AdLeads } from '@/lib/ads/report'
@@ -11,6 +12,7 @@ import { supabaseAdmin } from '@/lib/flows/admin-client'
 export async function GET(request: Request) {
   try {
     const { supabase, accountId, userId } = await getCurrentAccount()
+    await requireFeature({ supabase, accountId }, 'ads')
     const limit = await checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
     if (!limit.success) return rateLimitResponse(limit)
 

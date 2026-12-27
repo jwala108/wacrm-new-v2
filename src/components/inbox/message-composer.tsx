@@ -24,6 +24,7 @@ import {
   MessageSquareDashed,
   Zap,
 } from "lucide-react";
+import { useShows } from "@/hooks/use-view";
 import { Button } from "@/components/ui/button";
 import { GatedButton } from "@/components/ui/gated-button";
 import {
@@ -169,6 +170,7 @@ export function MessageComposer({
 
   // The thread gives each chat its own composer (key), so this runs per chat.
   const { user } = useAuth();
+  const shows = useShows();
   const [text, setText] = useState(() => getDraft(user?.id, conversationId));
   useEffect(() => saveDraft(user?.id, conversationId, text), [user?.id, conversationId, text]);
   const [sending, setSending] = useState(false);
@@ -721,7 +723,7 @@ export function MessageComposer({
               the full width; on sm+ it sits inline before the textarea. */}
           <div className="order-2 flex basis-full items-end gap-2 sm:order-1 sm:basis-auto">
           {/* Attach menu — photo / video / document / voice. */}
-          {!comment && <DropdownMenu>
+          {!comment && shows("composer.file") && <DropdownMenu>
             <DropdownMenuTrigger
               disabled={inputsDisabled || busy}
               title={
@@ -757,7 +759,7 @@ export function MessageComposer({
 
           {/* + menu — interactive messages + quick replies. Gated on the
               24h window like free-form text (interactive requires it). */}
-          <DropdownMenu>
+          {(shows("composer.quick") || (channel === "whatsapp" && shows("composer.interactive"))) && <DropdownMenu>
             <DropdownMenuTrigger
               disabled={inputsDisabled}
               title={
@@ -772,16 +774,16 @@ export function MessageComposer({
               <Plus className="h-4 w-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="border-border bg-popover">
-              {channel === "whatsapp" && <DropdownMenuItem onClick={() => openInteractiveBuilder()}>
+              {channel === "whatsapp" && shows("composer.interactive") && <DropdownMenuItem onClick={() => openInteractiveBuilder()}>
                 <MessageSquareDashed className="mr-2 h-4 w-4" />
                 {t("interactiveMessage")}
               </DropdownMenuItem>}
-              <DropdownMenuItem onClick={() => setQuickReplyOpen(true)}>
+              {shows("composer.quick") && <DropdownMenuItem onClick={() => setQuickReplyOpen(true)}>
                 <Zap className="mr-2 h-4 w-4" />
                 {t("quickReplies")}
-              </DropdownMenuItem>
+              </DropdownMenuItem>}
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
 
           {hasWhatsApp && <GatedButton
             variant="ghost"
@@ -795,7 +797,7 @@ export function MessageComposer({
             <LayoutTemplate className="h-4 w-4" />
           </GatedButton>}
 
-          <GatedButton
+          {shows("composer.ai") && <GatedButton
             variant="ghost"
             size="sm"
             canAct={!readOnly}
@@ -810,7 +812,7 @@ export function MessageComposer({
             ) : (
               <Sparkles className="h-4 w-4" />
             )}
-          </GatedButton>
+          </GatedButton>}
           </div>
 
           <textarea
@@ -837,7 +839,7 @@ export function MessageComposer({
             )}
           />
 
-          {!comment && (
+          {!comment && shows("composer.voice") && (
             <GatedButton
               variant="ghost"
               size="sm"
@@ -871,7 +873,7 @@ export function MessageComposer({
           under the textarea left edge. */}
       {!draft && !recording && (
         <div className="mt-1 flex items-center justify-between gap-3">
-          {hasWhatsApp && <GatedButton
+          {hasWhatsApp && shows("chat.date") && <GatedButton
             variant="ghost"
             size="sm"
             canAct={!readOnly}

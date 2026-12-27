@@ -117,16 +117,28 @@ async function look(db: SupabaseClient, config: ConfigRow): Promise<Seen | undef
   return { reason: data ? 'silent' : null }
 }
 
+/** An agency that hides the WhatsApp page from its client has to put it right, so it hears it too, in its own CRM. */
+async function agencyToTell(db: SupabaseClient, accountId: string): Promise<{ account_id: string; user_id: string; body: string }[]> {
+  const { data: hidden } = await db.from('hidden_parts').select('account_id')
+    .eq('account_id', accountId).eq('scope', 'agency').contains('parts', ['settings.whatsapp']).maybeSingle()
+  if (!hidden) return []
+  const { data: account } = await db.from('accounts').select('name, agency_id').eq('id', accountId).maybeSingle()
+  if (!account?.agency_id) return []
+  const { data: members } = await db.from('agency_members').select('user_id').eq('agency_id', account.agency_id).neq('role', 'staff')
+  const { data: homes } = await db.from('profiles').select('user_id, account_id').in('user_id', (members ?? []).map((m) => m.user_id)).neq('account_id', accountId)
+  return (homes ?? []).map((h) => ({ account_id: h.account_id, user_id: h.user_id, body: account.name }))
+}
+
 /** One line for the owner and every admin; the database turns it into a push. */
 async function tell(db: SupabaseClient, accountId: string, alert: StopReason | 'back'): Promise<void> {
   const { data: people, error } = await db
     .from('profiles').select('user_id').eq('account_id', accountId).in('account_role', ['owner', 'admin']).is('blocked_at', null)
   if (error) throw new Error(error.message)
-  if (!people.length) return
+  const agency = await agencyToTell(db, accountId)
+  if (!people.length && !agency.length) return
   const { error: failed } = await db.from('notifications').insert(
-    people.map((p) => ({
-      account_id: accountId,
-      user_id: p.user_id,
+    [...people.map((p) => ({ account_id: accountId, user_id: p.user_id as string, body: null as string | null })), ...agency].map((row) => ({
+      ...row,
       type: 'needs_you',
       whatsapp_alert: alert,
       // Stored in English; people see a translation.

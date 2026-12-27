@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, type ReactNode } from "react";
+import { useFeature } from "@/hooks/use-view";
 import { createClient } from "@/lib/supabase/client";
 import type { Pipeline, PipelineStage, Deal } from "@/types";
 import { PipelineBoard } from "@/components/pipelines/pipeline-board";
@@ -68,6 +69,7 @@ export function PipelinesView({
   const supabase = createClient();
   const canEditSettings = useCan("edit-settings");
   const canCreateDeals = useCan("send-messages");
+  const dealsOn = useFeature("deals");
   const tLead = useTranslations("LeadStages");
   const { accountId, defaultCurrency } = useAuth();
 
@@ -77,7 +79,7 @@ export function PipelinesView({
   const [deals, setDeals] = useState<Deal[]>([]);
   const selectedPipeline =
     pipeline === "first" ? pipelines[0] : pipelines.find((p) => p.id === pipeline);
-  const onDeals = pipeline !== null;
+  const onDeals = pipeline !== null && dealsOn;
   const selectedPipelineId = selectedPipeline?.id ?? "";
 
   // Dialog / sheet state
@@ -291,7 +293,7 @@ export function PipelinesView({
           <Segments
             label={t("show")}
             value={onDeals ? "deals" : "leads"}
-            options={[{ value: "leads", label: t("leads") }, { value: "deals", label: t("deals") }]}
+            options={[{ value: "leads", label: t("leads") }, ...(dealsOn ? [{ value: "deals", label: t("deals") }] : [])]}
             onPick={(v) => onPipeline(v === "deals" ? "first" : null)}
           />
           {/* Pipeline selector dropdown */}

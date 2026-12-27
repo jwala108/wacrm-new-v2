@@ -271,7 +271,9 @@ export type NotificationType =
   | 'lead_failed'
   | 'form_new'
   | 'leads_unmessaged'
-  | 'message_failed';
+  | 'message_failed'
+  /** `body`: JSON of what the agency switched, { on: [], off: [] }. */
+  | 'features_changed';
 
 export interface Notification {
   id: string;

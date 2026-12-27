@@ -2,6 +2,7 @@ import { createHash, createSign } from 'node:crypto';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { featureOn } from '@/lib/features/server';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { splitGoogleClick } from './events';
 
@@ -34,6 +35,7 @@ export async function googleConnection(db: SupabaseClient, accountId: string): P
     .eq('account_id', accountId)
     .maybeSingle();
   if (!data?.connected_at || !data.customer_id || !data.service_email || !data.service_key) return null;
+  if (!(await featureOn(db, accountId, 'google_ads'))) return null;
   return {
     customer_id: data.customer_id,
     login_customer_id: data.login_customer_id ?? null,

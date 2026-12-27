@@ -3359,7 +3359,8 @@
       "business": "비즈니스",
       "stages": "단계",
       "tags": "태그",
-      "fields": "필드"
+      "fields": "필드",
+      "customise": "맞춤 설정"
     },
     "overview": {
       "connections": "연결",
@@ -3454,6 +3455,17 @@
       "eventsText": "광고 이벤트에서 단계별 이벤트를 선택하세요.",
       "qualifier": "리드 검증",
       "qualifierText": "AI 에이전트가 규칙에 따라 단계를 표시하게 하세요."
+    },
+    "customise": {
+      "names": "나만의 이름",
+      "namesText": "팀 전체에 이 이름이 표시됩니다. 비워 두면 기본 이름을 사용합니다.",
+      "usualNames": "기본 이름으로 되돌리기",
+      "see": "역할별 표시 항목",
+      "seeText": "역할에 필요 없는 항목을 끄세요. 삭제되거나 중지되는 것은 없으며 소유자는 항상 모두 볼 수 있습니다. 한 사람만 바꾸려면 팀에서 여세요.",
+      "seeAs": "{role}(으)로 보기",
+      "save": "저장",
+      "saved": "저장됨",
+      "saveFailed": "저장하지 못했습니다. 다시 시도하세요."
     }
   },
   "SignupPage": {
@@ -3620,7 +3632,9 @@
     "formNewOffTitle": "Meta에 새 폼이 있습니다(아직 꺼짐)",
     "unmessagedTitle": "메시지를 받지 못한 리드",
     "unmessagedBody": "{count, plural, other {리드 #명이 아직 메시지를 받지 못했습니다. 목록을 여세요.}}",
-    "messageFailedTitle": "{contact}에게 첫 메시지가 도착하지 않았습니다"
+    "messageFailedTitle": "{contact}에게 첫 메시지가 도착하지 않았습니다",
+    "featuresTitle": "에이전시가 기능을 변경했습니다",
+    "featuresBody": "{on, plural, =0 {} other {#개 사용. }}{off, plural, =0 {} other {#개 사용 안 함.}}"
   },
   "Agents": {
     "title": "AI 에이전트",
@@ -5168,7 +5182,8 @@
       "unblocked": "{name}님이 다시 로그인할 수 있습니다",
       "roleDone": "{name}님은 이제 {role}입니다",
       "saved": "저장했습니다",
-      "failed": "저장하지 못했습니다"
+      "failed": "저장하지 못했습니다",
+      "sees": "{name}님에게 표시되는 항목"
     },
     "report": {
       "title": "최근 30일",
@@ -5348,7 +5363,8 @@
         "audience_made": "<b>{who}</b>님이 광고 목록 “{name}”을(를) 만들었습니다",
         "audience_similar": "<b>{who}</b>님이 Meta에 “{name}”과(와) 비슷한 사람을 요청했습니다",
         "audience_gone": "<b>{who}</b>님이 광고 목록 “{name}”을(를) 삭제했습니다",
-        "google_ads": "<b>{who}</b>님이 Google Ads를 연결했습니다"
+        "google_ads": "<b>{who}</b>님이 Google Ads를 연결했습니다",
+        "features_changed": "<b>{who}</b>님이 기능을 변경했습니다{on, select, none {} other {. 사용: {on}}}{off, select, none {} other {. 사용 안 함: {off}}}"
       }
     },
     "sharing": {
@@ -6222,6 +6238,280 @@
       "backShort": "뒤로",
       "noOther": "열 수 있는 다른 고객사가 없습니다.",
       "failed": "이 고객사를 열 수 없습니다. 다시 시도하세요."
+    },
+    "setup": {
+      "menu": "기능 및 이름",
+      "title": "{name}: 기능 및 이름",
+      "tabs": {
+        "label": "구분",
+        "features": "기능",
+        "menu": "메뉴",
+        "settings": "설정",
+        "dash": "대시보드",
+        "names": "이름"
+      },
+      "partsNote": "고객에게 보이지 않을 항목을 끄세요. 고객 CRM을 열면 에이전시에는 계속 보입니다.",
+      "namesNote": "고객이 나중에 설정에서 변경할 수 있습니다.",
+      "seeAs": "고객으로 보기",
+      "saveFirst": "먼저 저장하세요",
+      "save": "저장",
+      "saved": "{name} 저장됨",
+      "cancel": "취소",
+      "loadFailed": "열지 못했습니다. 다시 시도하세요.",
+      "saveFailed": "저장하지 못했습니다. 다시 시도하세요.",
+      "stopTitle": "진행 중인 작업을 중지할까요?",
+      "useOn": "{count}개 사용 중",
+      "usePeople": "{count}명 대기 중",
+      "stopText": "지금 중지되며 삭제되는 것은 없습니다. 기능을 다시 켜도 단체 메시지와 드립 캠페인은 직접 시작할 때까지 중지 상태로 유지됩니다.",
+      "stop": "중지하고 저장"
+    }
+  },
+  "Parts": {
+    "hiddenCount": "{count, plural, =0 {모두 표시} other {#개 숨김}}",
+    "save": "저장",
+    "saved": "저장됨",
+    "saveFailed": "저장하지 못했습니다. 다시 시도하세요.",
+    "reset": "모두 다시 표시",
+    "likeRole": "역할과 동일하게",
+    "closed": {
+      "off": {
+        "title": "현재 요금제에 없는 기능입니다",
+        "text": "에이전시에 사용을 요청하세요."
+      },
+      "agency": {
+        "title": "에이전시가 관리하는 항목입니다",
+        "text": "변경이 필요하면 에이전시에 문의하세요."
+      },
+      "owner": {
+        "title": "숨겨진 페이지입니다",
+        "text": "계정 소유자가 다시 표시할 수 있습니다."
+      },
+      "home": "대시보드로 이동"
+    },
+    "preview": {
+      "owner": "미리보기: 고객이 보는 화면",
+      "admin": "미리보기: 관리자가 보는 화면",
+      "agent": "미리보기: 상담원이 보는 화면",
+      "viewer": "미리보기: 뷰어가 보는 화면",
+      "stop": "미리보기 종료"
+    },
+    "own": {
+      "one": "단수",
+      "many": "복수",
+      "oneFor": "{name}의 이름",
+      "manyFor": "{name}의 이름(복수)",
+      "lead": {
+        "one": "리드",
+        "many": "리드"
+      },
+      "deal": {
+        "one": "거래",
+        "many": "거래"
+      },
+      "task": {
+        "one": "할 일",
+        "many": "할 일"
+      },
+      "inbox": {
+        "one": "받은편지함"
+      },
+      "campaigns": {
+        "one": "캠페인"
+      },
+      "ai": {
+        "one": "AI 에이전트"
+      }
+    },
+    "areas": {
+      "menu": "메뉴",
+      "list": "채팅 목록",
+      "chat": "채팅 상단",
+      "thread": "채팅 안",
+      "composer": "메시지 입력창",
+      "lead": "리드 패널",
+      "column": "리드 목록 열",
+      "contacts": "리드 페이지",
+      "tasks": "할 일 페이지",
+      "dash": "대시보드",
+      "ads": "광고",
+      "campaigns": "캠페인",
+      "ai": "AI 에이전트",
+      "settings": "설정"
+    },
+    "names": {
+      "menu": {
+        "inbox": "받은편지함",
+        "contacts": "리드",
+        "tasks": "할 일",
+        "ads": "광고",
+        "campaigns": "캠페인",
+        "ai": "AI 에이전트"
+      },
+      "list": {
+        "quick": "빠른 필터",
+        "more": "추가 필터",
+        "tags": "태그 및 회사 필터",
+        "pin": "채팅 고정",
+        "source": "유입 경로 아이콘",
+        "handler": "AI/팀 아이콘",
+        "call": "통화 버튼"
+      },
+      "chat": {
+        "score": "리드 점수",
+        "call": "통화 버튼",
+        "assign": "담당자 지정",
+        "block": "차단",
+        "date": "날짜 메시지"
+      },
+      "thread": {
+        "ad": "광고 카드",
+        "form": "양식 답변",
+        "notes": "메모",
+        "old": "이전 WhatsApp 채팅"
+      },
+      "composer": {
+        "ai": "AI 초안",
+        "quick": "빠른 답장",
+        "file": "사진 및 파일",
+        "voice": "음성 메시지",
+        "interactive": "버튼 메시지"
+      },
+      "lead": {
+        "score": "리드 점수",
+        "tags": "태그",
+        "source": "유입 경로",
+        "followup": "다음 후속 연락",
+        "care": "담당자 및 드립",
+        "notes": "메모",
+        "origin": "유입 상세",
+        "form": "양식 답변",
+        "details": "상세 정보",
+        "deals": "거래",
+        "history": "기록"
+      },
+      "column": {
+        "added": "추가일",
+        "phone": "전화번호",
+        "email": "이메일",
+        "company": "회사",
+        "tags": "태그",
+        "source": "유입 경로",
+        "stage": "단계",
+        "score": "점수",
+        "last": "마지막 메시지",
+        "event": "광고 이벤트",
+        "owner": "담당자",
+        "task": "후속 연락"
+      },
+      "contacts": {
+        "board": "보드 보기",
+        "import": "가져오기",
+        "export": "내보내기",
+        "fields": "사용자 지정 필드",
+        "trash": "휴지통",
+        "template": "여러 명에게 템플릿 보내기",
+        "transfer": "이관",
+        "event": "광고 이벤트 보내기"
+      },
+      "tasks": {
+        "needs": "확인 필요",
+        "unmessaged": "미연락"
+      },
+      "dash": {
+        "works": "작동 상태",
+        "stages": "리드 단계",
+        "needs": "고객 요청",
+        "hot": "유망 리드",
+        "places": "우수 유입 경로",
+        "leads": "신규 리드",
+        "replies": "답장",
+        "events": "광고 이벤트",
+        "sources": "유입 경로",
+        "score": "리드 점수",
+        "plan": "예정된 일정",
+        "ads": "광고 보고서"
+      },
+      "ads": {
+        "now": "진행 중인 광고",
+        "reports": "보고서",
+        "audiences": "잠재고객",
+        "rules": "규칙",
+        "landing": "랜딩 페이지"
+      },
+      "campaigns": {
+        "broadcasts": "단체 메시지",
+        "drip": "드립 캠페인",
+        "templates": "템플릿"
+      },
+      "ai": {
+        "knowledge": "지식",
+        "talks": "말투",
+        "stages": "AI 리드 단계",
+        "score": "리드 점수",
+        "handover": "팀 인계",
+        "connection": "AI 연결",
+        "quick": "빠른 답장",
+        "automations": "자동화",
+        "flows": "플로우",
+        "test": "테스트 채팅",
+        "usage": "사용량"
+      },
+      "settings": {
+        "appearance": "화면 모드",
+        "business": "비즈니스",
+        "members": "팀",
+        "sharing": "리드 배분",
+        "stages": "단계",
+        "tags": "태그",
+        "fields": "필드",
+        "whatsapp": "WhatsApp",
+        "pages": "Facebook 및 Instagram",
+        "events": "광고 이벤트",
+        "api": "API 키"
+      }
+    }
+  },
+  "Features": {
+    "groups": {
+      "ai": "AI",
+      "automatic": "자동 작업",
+      "sending": "발송",
+      "ads": "광고",
+      "events": "광고 이벤트",
+      "channels": "Facebook 및 Instagram",
+      "team": "팀 및 데이터"
+    },
+    "states": {
+      "on": "사용",
+      "hidden": "숨김",
+      "off": "사용 안 함"
+    },
+    "always": "항상 사용: WhatsApp 및 받은편지함, 리드, 단계, 할 일, 템플릿, 팀, 수신 거부. 숨긴 기능은 계속 작동하며 에이전시만 볼 수 있습니다.",
+    "names": {
+      "ai_replies": "AI 답장",
+      "lead_qualifier": "AI 리드 단계",
+      "lead_score": "리드 점수",
+      "automations": "자동화",
+      "flows": "플로우",
+      "broadcasts": "단체 메시지",
+      "drip": "드립 캠페인",
+      "date_messages": "날짜 메시지",
+      "ads": "광고",
+      "ad_reports": "광고 보고서",
+      "audiences": "잠재고객",
+      "ad_rules": "광고 규칙",
+      "landing_pages": "랜딩 페이지",
+      "capi": "전환 API(Meta)",
+      "google_ads": "Google Ads",
+      "lead_forms": "리드 양식",
+      "messenger": "Messenger",
+      "instagram": "Instagram 메시지",
+      "comments": "댓글",
+      "lead_sharing": "리드 배분",
+      "deals": "거래",
+      "export": "내보내기",
+      "api_keys": "API 키 및 웹훅",
+      "branding": "자체 로고 및 이름"
     }
   }
 }

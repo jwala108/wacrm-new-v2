@@ -111,7 +111,7 @@ function fakeDb(tables: Tables) {
     };
     return b;
   };
-  return { from } as never;
+  return { from, rpc: async () => ({ data: true, error: null }) } as never;
 }
 
 const ACCOUNT = 'acc-1';

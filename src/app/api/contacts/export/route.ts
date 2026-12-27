@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 
+import { requireFeature } from '@/lib/features/server';
 import { requirePermission, toErrorResponse } from '@/lib/auth/account'
 import { csvLine } from '@/lib/contacts/export-csv'
 import { filterRpcArgs, filtersFromJson } from '@/lib/contacts/lead-filters'
@@ -21,6 +22,7 @@ interface ExportRow extends Contact {
 export async function POST(request: Request) {
   try {
     const { supabase, userId, accountId } = await requirePermission('export')
+    await requireFeature({ supabase, accountId }, 'export')
     const body = (await request.json().catch(() => ({}))) as {
       filters?: unknown
       search?: unknown

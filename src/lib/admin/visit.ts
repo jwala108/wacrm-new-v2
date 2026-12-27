@@ -4,16 +4,19 @@ import { createClient } from '@/lib/supabase/client';
 export const VISIT_KEY = 'crm-visit';
 
 /** Everything on screen belongs to one account, so a switch loads the page anew. */
-function go(path: string) {
+function go(path: string, preview?: 'owner') {
+  localStorage.removeItem('crm-view');
+  if (preview) sessionStorage.setItem('crm-preview', JSON.stringify(preview));
+  else sessionStorage.removeItem('crm-preview');
   localStorage.setItem(VISIT_KEY, String(Date.now()));
   window.location.assign(path);
 }
 
-/** Opens a client's CRM in this login. False when it was refused. */
-export async function openClient(accountId: string): Promise<boolean> {
+/** Opens a client's CRM in this login, or shows it as its owner sees it. False when it was refused. */
+export async function openClient(accountId: string, preview?: 'owner'): Promise<boolean> {
   const { error } = await createClient().rpc('open_client', { p_account_id: accountId });
   if (error) return false;
-  go('/dashboard');
+  go('/dashboard', preview);
   return true;
 }
 

@@ -1,5 +1,6 @@
 import { after, NextResponse } from 'next/server'
 
+import { featureOn } from '@/lib/features/server'
 import { resolveAuditUserId } from '@/lib/api/v1/contacts'
 import { dispatchFirstStage } from '@/lib/capi/dispatch'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
@@ -30,6 +31,8 @@ export async function POST(request: Request) {
     .eq('leads_key', key).is('accounts.disabled_at', null).maybeSingle()
   if (lookup) return NextResponse.json({ message: 'Try again' }, { status: 500 })
   if (!account) return NextResponse.json({ message: 'Wrong key' }, { status: 403 })
+
+  if (!(await featureOn(db, account.account_id, 'google_ads'))) return NextResponse.json({ message: 'Switched off' }, { status: 403 })
 
   // "Send test data" in Google Ads: the answer is the proof, nobody to add.
   if (body.is_test === true) return NextResponse.json({})

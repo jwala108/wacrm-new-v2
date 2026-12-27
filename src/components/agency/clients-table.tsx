@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { Ban, Ellipsis, KeyRound, Loader2 } from 'lucide-react';
+import { Ban, Ellipsis, KeyRound, Loader2, SlidersHorizontal } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
@@ -28,19 +28,11 @@ import type { AdminClientRow } from '@/lib/admin/clients';
 import { openClient } from '@/lib/admin/visit';
 import { cn } from '@/lib/utils';
 
+import { ClientFeatures } from './client-features';
 import type { LoginDetails } from './login-message-card';
+import { postJson } from './post-json';
 
 type Confirm = { kind: 'reset' | 'block' | 'unblock'; row: AdminClientRow };
-
-export async function postJson(url: string, body?: unknown, method = 'POST') {
-  const res = await fetch(url, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, data };
-}
 
 /** What an agency should look at first, or null when all is well. */
 export function clientProblem(row: AdminClientRow): 'blocked' | 'whatsappOff' | 'whatsappAlert' | 'password' | null {
@@ -71,6 +63,7 @@ export function ClientsTable({
   const t = useTranslations('Agency');
   const dateLocale = getDateLocale(useLocale());
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [setup, setSetup] = useState<AdminClientRow | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const ago = (iso: string | null) =>
@@ -175,6 +168,10 @@ export function ClientsTable({
                         <Ellipsis />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="min-w-48">
+                        <DropdownMenuItem onClick={() => setSetup(row)}>
+                          <SlidersHorizontal />
+                          {t('setup.menu')}
+                        </DropdownMenuItem>
                         {!row.isProtected && (
                           <>
                             <DropdownMenuItem
@@ -202,6 +199,8 @@ export function ClientsTable({
           );
         })}
       </ul>
+
+      {setup && <ClientFeatures row={setup} onClose={() => setSetup(null)} />}
 
       <AlertDialog
         open={!!confirm}

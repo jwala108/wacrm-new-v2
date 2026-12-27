@@ -9,9 +9,11 @@ import { buttonVariants, Button } from '@/components/ui/button'
 import { browserTimeZone, type Board } from '@/lib/dashboard/board'
 import { readLater, writeLater, type Today, type TodayItem } from '@/lib/dashboard/today'
 import { dayInZone } from '@/lib/days'
+import { useView } from '@/hooks/use-view'
+import { hrefClosed } from '@/lib/features/view'
 import { cn } from '@/lib/utils'
 import { useFormatDuration } from './use-format-duration'
-import { FEATURE_HREF } from './works-row'
+import { FEATURE_HREF, useHas } from './works-row'
 
 const TOP = 3
 const DOT = { red: 'bg-status-critical', amber: 'bg-status-warning', green: 'bg-status-good' }
@@ -35,6 +37,8 @@ export function TodayList({
   const t = useTranslations('Dashboard.board.today')
   const tWorks = useTranslations('Dashboard.board.works')
   const duration = useFormatDuration()
+  const has = useHas()
+  const { closed } = useView()
   const day = dayInZone(new Date(now), browserTimeZone())
   const [off, setOff] = useState(() => readLater(day))
   const [every, setEvery] = useState(false)
@@ -104,8 +108,13 @@ export function TodayList({
     }
   }
 
-  const left = items.filter((i) => !off.includes(i.id))
-  const hidden = items.length - left.length
+  const mine = items.filter((i) =>
+    i.kind === 'stop' ? has(i.feature)
+    : i.kind === 'hot' ? has('score')
+    : 'target' in i ? has('adReport')
+    : true)
+  const left = mine.filter((i) => !off.includes(i.id))
+  const hidden = mine.length - left.length
   const shown = every ? left : left.slice(0, TOP)
 
   return (
@@ -148,7 +157,7 @@ export function TodayList({
                 >
                   {t('later')}
                 </button>
-                {href ? (
+                {href && hrefClosed(closed, href) ? null : href ? (
                   <Link href={href} className={cn(buttonVariants({ variant: 'outline' }), 'min-w-32')}>{act}</Link>
                 ) : (
                   <Button variant="outline" className="min-w-32" onClick={onHot}>{act}</Button>

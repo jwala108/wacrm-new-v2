@@ -3359,7 +3359,8 @@
       "business": "Negocio",
       "stages": "Etapas",
       "tags": "Etiquetas",
-      "fields": "Campos"
+      "fields": "Campos",
+      "customise": "Personalizar"
     },
     "overview": {
       "connections": "Conexiones",
@@ -3454,6 +3455,17 @@
       "eventsText": "Elige el evento de cada etapa en Eventos de anuncios.",
       "qualifier": "Calificador de leads",
       "qualifierText": "Deja que el agente de IA marque la etapa con tus reglas."
+    },
+    "customise": {
+      "names": "Tus propios nombres",
+      "namesText": "Todo el equipo ve estos nombres. Deja una casilla vacía para el nombre habitual.",
+      "usualNames": "Volver a los nombres habituales",
+      "see": "Lo que ve cada rol",
+      "seeText": "Apaga lo que un rol no necesita. Nada se borra ni se detiene, y el propietario siempre lo ve todo. Para una sola persona, ábrela en Equipo.",
+      "seeAs": "Ver como {role}",
+      "save": "Guardar",
+      "saved": "Guardado",
+      "saveFailed": "No se pudo guardar. Inténtalo de nuevo."
     }
   },
   "SignupPage": {
@@ -3620,7 +3632,9 @@
     "formNewOffTitle": "Nuevo formulario en Meta, aún desactivado",
     "unmessagedTitle": "Leads sin mensaje",
     "unmessagedBody": "{count, plural, one {# lead sigue sin mensaje. Abre la lista.} many {# leads siguen sin mensaje. Abre la lista.} other {# leads siguen sin mensaje. Abre la lista.}}",
-    "messageFailedTitle": "El primer mensaje no llegó a {contact}"
+    "messageFailedTitle": "El primer mensaje no llegó a {contact}",
+    "featuresTitle": "Tu agencia cambió tus funciones",
+    "featuresBody": "{on, plural, =0 {} one {# activada. } other {# activadas. }}{off, plural, =0 {} one {# apagada.} other {# apagadas.}}"
   },
   "Agents": {
     "title": "Agente de IA",
@@ -5168,7 +5182,8 @@
       "unblocked": "{name} puede entrar de nuevo",
       "roleDone": "{name} ahora es {role}",
       "saved": "Guardado",
-      "failed": "No se pudo guardar"
+      "failed": "No se pudo guardar",
+      "sees": "Lo que ve {name}"
     },
     "report": {
       "title": "Últimos 30 días",
@@ -5348,7 +5363,8 @@
         "audience_made": "<b>{who}</b> creó la lista de anuncios “{name}”",
         "audience_similar": "<b>{who}</b> pidió a Meta personas similares a “{name}”",
         "audience_gone": "<b>{who}</b> eliminó la lista de anuncios “{name}”",
-        "google_ads": "<b>{who}</b> conectó Google Ads"
+        "google_ads": "<b>{who}</b> conectó Google Ads",
+        "features_changed": "<b>{who}</b> cambió las funciones{on, select, none {} other {. Activadas: {on}}}{off, select, none {} other {. Apagadas: {off}}}"
       }
     },
     "sharing": {
@@ -6222,6 +6238,280 @@
       "backShort": "Volver",
       "noOther": "No hay otro cliente que abrir.",
       "failed": "No se pudo abrir este cliente. Inténtalo de nuevo."
+    },
+    "setup": {
+      "menu": "Funciones y nombres",
+      "title": "{name}: funciones y nombres",
+      "tabs": {
+        "label": "Partes",
+        "features": "Funciones",
+        "menu": "Menú",
+        "settings": "Ajustes",
+        "dash": "Panel",
+        "names": "Nombres"
+      },
+      "partsNote": "Apaga lo que el cliente no debe ver. Tú lo sigues viendo al abrir su CRM.",
+      "namesNote": "El cliente puede cambiarlos después en Ajustes.",
+      "seeAs": "Ver como cliente",
+      "saveFirst": "Guarda primero",
+      "save": "Guardar",
+      "saved": "Guardado para {name}",
+      "cancel": "Cancelar",
+      "loadFailed": "No se pudo abrir. Inténtalo de nuevo.",
+      "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+      "stopTitle": "¿Detener lo que está en marcha?",
+      "useOn": "{count, plural, one {# activa} other {# activas}}",
+      "usePeople": "{count, plural, one {# persona} other {# personas}} en espera",
+      "stopText": "Se detiene ahora. No se borra nada. Las difusiones y secuencias siguen detenidas al volver a activar la función, hasta que alguien las inicie.",
+      "stop": "Detener y guardar"
+    }
+  },
+  "Parts": {
+    "hiddenCount": "{count, plural, =0 {Todo visible} one {# oculto} other {# ocultos}}",
+    "save": "Guardar",
+    "saved": "Guardado",
+    "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+    "reset": "Mostrar todo de nuevo",
+    "likeRole": "Igual que el rol",
+    "closed": {
+      "off": {
+        "title": "Esto no está en tu plan",
+        "text": "Pide a tu agencia que lo active."
+      },
+      "agency": {
+        "title": "Tu agencia se encarga de esto",
+        "text": "Pide a tu agencia cualquier cambio."
+      },
+      "owner": {
+        "title": "Esta página está oculta para ti",
+        "text": "El propietario de la cuenta puede volver a mostrarla."
+      },
+      "home": "Ir al panel"
+    },
+    "preview": {
+      "owner": "Vista previa: lo que ve este cliente",
+      "admin": "Vista previa: lo que ve un administrador",
+      "agent": "Vista previa: lo que ve un agente",
+      "viewer": "Vista previa: lo que ve un lector",
+      "stop": "Terminar"
+    },
+    "own": {
+      "one": "Uno",
+      "many": "Varios",
+      "oneFor": "Tu nombre para {name}",
+      "manyFor": "Tu nombre para {name}, plural",
+      "lead": {
+        "one": "Lead",
+        "many": "Leads"
+      },
+      "deal": {
+        "one": "Trato",
+        "many": "Tratos"
+      },
+      "task": {
+        "one": "Tarea",
+        "many": "Tareas"
+      },
+      "inbox": {
+        "one": "Bandeja"
+      },
+      "campaigns": {
+        "one": "Campañas"
+      },
+      "ai": {
+        "one": "Agente de IA"
+      }
+    },
+    "areas": {
+      "menu": "Menú",
+      "list": "Lista de chats",
+      "chat": "Parte superior del chat",
+      "thread": "Dentro del chat",
+      "composer": "Cuadro de mensaje",
+      "lead": "Panel del lead",
+      "column": "Columnas de la lista",
+      "contacts": "Página de leads",
+      "tasks": "Página de tareas",
+      "dash": "Panel",
+      "ads": "Anuncios",
+      "campaigns": "Campañas",
+      "ai": "Agente de IA",
+      "settings": "Ajustes"
+    },
+    "names": {
+      "menu": {
+        "inbox": "Bandeja",
+        "contacts": "Leads",
+        "tasks": "Tareas",
+        "ads": "Anuncios",
+        "campaigns": "Campañas",
+        "ai": "Agente de IA"
+      },
+      "list": {
+        "quick": "Filtros rápidos",
+        "more": "Más filtros",
+        "tags": "Filtros de etiqueta y empresa",
+        "pin": "Fijar un chat",
+        "source": "Icono del origen",
+        "handler": "Icono de IA o equipo",
+        "call": "Botón de llamada"
+      },
+      "chat": {
+        "score": "Puntuación",
+        "call": "Botón de llamada",
+        "assign": "Asignar a un miembro",
+        "block": "Bloquear",
+        "date": "Mensaje en una fecha"
+      },
+      "thread": {
+        "ad": "Tarjeta del anuncio",
+        "form": "Respuestas del formulario",
+        "notes": "Notas",
+        "old": "Chat anterior de WhatsApp"
+      },
+      "composer": {
+        "ai": "Borrador de IA",
+        "quick": "Respuestas rápidas",
+        "file": "Fotos y archivos",
+        "voice": "Mensaje de voz",
+        "interactive": "Mensaje con botones"
+      },
+      "lead": {
+        "score": "Puntuación",
+        "tags": "Etiquetas",
+        "source": "Línea del origen",
+        "followup": "Próximo seguimiento",
+        "care": "Responsable y secuencia",
+        "notes": "Notas",
+        "origin": "De dónde vino",
+        "form": "Respuestas del formulario",
+        "details": "Detalles",
+        "deals": "Tratos",
+        "history": "Historial"
+      },
+      "column": {
+        "added": "Añadido",
+        "phone": "Teléfono",
+        "email": "Correo",
+        "company": "Empresa",
+        "tags": "Etiquetas",
+        "source": "Origen",
+        "stage": "Etapa",
+        "score": "Puntuación",
+        "last": "Último mensaje",
+        "event": "Evento de anuncio",
+        "owner": "Responsable",
+        "task": "Seguimiento"
+      },
+      "contacts": {
+        "board": "Vista de tablero",
+        "import": "Importar",
+        "export": "Exportar",
+        "fields": "Campos personalizados",
+        "trash": "Papelera",
+        "template": "Plantilla a varios",
+        "transfer": "Transferir",
+        "event": "Enviar evento de anuncio"
+      },
+      "tasks": {
+        "needs": "Te necesita",
+        "unmessaged": "Sin mensaje"
+      },
+      "dash": {
+        "works": "Qué funciona",
+        "stages": "Etapas",
+        "needs": "Lo que piden los clientes",
+        "hot": "Leads calientes",
+        "places": "Mejores orígenes",
+        "leads": "Leads nuevos",
+        "replies": "Respuestas",
+        "events": "Eventos de anuncios",
+        "sources": "Orígenes",
+        "score": "Puntuación",
+        "plan": "Plan de los próximos días",
+        "ads": "Informe de anuncios"
+      },
+      "ads": {
+        "now": "Anuncios activos",
+        "reports": "Informes",
+        "audiences": "Públicos",
+        "rules": "Reglas",
+        "landing": "Páginas de destino"
+      },
+      "campaigns": {
+        "broadcasts": "Difusiones",
+        "drip": "Secuencias",
+        "templates": "Plantillas"
+      },
+      "ai": {
+        "knowledge": "Conocimiento",
+        "talks": "Cómo habla",
+        "stages": "Etapas por IA",
+        "score": "Puntuación",
+        "handover": "Pase al equipo",
+        "connection": "Conexión de IA",
+        "quick": "Respuestas rápidas",
+        "automations": "Automatizaciones",
+        "flows": "Flujos",
+        "test": "Chat de prueba",
+        "usage": "Uso"
+      },
+      "settings": {
+        "appearance": "Apariencia",
+        "business": "Negocio",
+        "members": "Equipo",
+        "sharing": "Reparto de leads",
+        "stages": "Etapas",
+        "tags": "Etiquetas",
+        "fields": "Campos",
+        "whatsapp": "WhatsApp",
+        "pages": "Facebook e Instagram",
+        "events": "Eventos de anuncios",
+        "api": "Claves de API"
+      }
+    }
+  },
+  "Features": {
+    "groups": {
+      "ai": "IA",
+      "automatic": "Trabajo automático",
+      "sending": "Envíos",
+      "ads": "Anuncios",
+      "events": "Eventos de anuncios",
+      "channels": "Facebook e Instagram",
+      "team": "Equipo y datos"
+    },
+    "states": {
+      "on": "Activa",
+      "hidden": "Oculta",
+      "off": "Apagada"
+    },
+    "always": "Siempre activos: WhatsApp y bandeja, leads, etapas, tareas, plantillas, equipo y bajas. Lo oculto sigue funcionando; solo tú lo ves.",
+    "names": {
+      "ai_replies": "Respuestas de IA",
+      "lead_qualifier": "Etapas por IA",
+      "lead_score": "Puntuación",
+      "automations": "Automatizaciones",
+      "flows": "Flujos",
+      "broadcasts": "Difusiones",
+      "drip": "Secuencias",
+      "date_messages": "Mensajes en una fecha",
+      "ads": "Anuncios",
+      "ad_reports": "Informes de anuncios",
+      "audiences": "Públicos",
+      "ad_rules": "Reglas de anuncios",
+      "landing_pages": "Páginas de destino",
+      "capi": "API de conversiones (Meta)",
+      "google_ads": "Google Ads",
+      "lead_forms": "Formularios de leads",
+      "messenger": "Messenger",
+      "instagram": "Mensajes de Instagram",
+      "comments": "Comentarios",
+      "lead_sharing": "Reparto de leads",
+      "deals": "Tratos",
+      "export": "Exportar",
+      "api_keys": "Claves de API y webhooks",
+      "branding": "Logo y nombre propios"
     }
   }
 }

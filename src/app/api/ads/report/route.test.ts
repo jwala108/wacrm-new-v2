@@ -82,7 +82,7 @@ describe('GET /api/ads/report', () => {
       ['11', 'ad 11', 720.5],
       ['12', 'ad 12', 50],
     ])
-    expect(h.rpc).toHaveBeenCalledOnce()
+    expect(h.rpc.mock.calls.filter(([fn]) => fn === 'ad_leads')).toHaveLength(1)
   })
 
   it("counts the leads in the ad account's days", async () => {

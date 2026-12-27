@@ -26,11 +26,13 @@ export function SettingsRail({
   active,
   onSelect,
   connections,
+  open,
 }: {
   active: SettingsSection;
   onSelect: (section: SettingsSection) => void;
   /** Show the Connections group. */
   connections: boolean;
+  open: (section: SettingsSection) => boolean;
 }) {
   const t = useTranslations('Settings');
   const activeRef = useRef<HTMLButtonElement>(null);
@@ -58,7 +60,7 @@ export function SettingsRail({
     >
       {RAIL_GROUPS.filter((group) => connections || group !== 'connections').map((group) => {
         const items = SETTINGS_SECTIONS.filter(
-          (s) => SECTION_META[s].group === group,
+          (s) => SECTION_META[s].group === group && open(s),
         );
         return (
           <div

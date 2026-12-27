@@ -6,6 +6,8 @@ import { useFormatter, useTranslations } from 'next-intl'
 
 import { browserTimeZone, type Board, type Health } from '@/lib/dashboard/board'
 import { botShare, FEATURES, type Feature, type Today } from '@/lib/dashboard/today'
+import { useView } from '@/hooks/use-view'
+import type { Feature as Switchable } from '@/lib/features/registry'
 import { cn } from '@/lib/utils'
 import type { PhoneHealth } from '@/lib/whatsapp/phone-health'
 
@@ -29,6 +31,23 @@ export const FEATURE_HREF: Record<Feature | 'whatsapp', string> = {
   phones: '/settings?tab=account&view=notifications',
 }
 
+/** What the agency can switch off, behind each tick. */
+const NEEDS: Partial<Record<Feature | 'whatsapp', Switchable[]>> = {
+  bot: ['ai_replies'],
+  meta: ['capi'],
+  followUps: ['drip', 'date_messages'],
+  broadcasts: ['broadcasts'],
+  adReport: ['ad_reports'],
+  score: ['lead_score'],
+  pages: ['lead_forms', 'messenger', 'instagram', 'comments'],
+}
+
+/** Whether this person has the feature behind a tick or a warning. */
+export function useHas(): (feature: Feature | 'whatsapp') => boolean {
+  const { features } = useView()
+  return (feature) => NEEDS[feature]?.some((f) => features.has(f)) ?? true
+}
+
 /** The number, and a tick for every feature that works. */
 export function WorksRow({
   board,
@@ -47,6 +66,7 @@ export function WorksRow({
   now: number
 }) {
   const t = useTranslations('Dashboard.board.works')
+  const has = useHas()
   const format = useFormatter()
   const ago = (iso: string) => format.relativeTime(new Date(Math.min(Date.parse(iso), now)), now)
   const { bot, meta, followUps, whatsapp } = board.status
@@ -119,7 +139,7 @@ export function WorksRow({
         ) : null}
       </Link>
       <ul className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
-        {FEATURES.map((feature) => {
+        {FEATURES.filter(has).map((feature) => {
           const Mark = MARK[health[feature]]
           return (
             <li key={feature}>

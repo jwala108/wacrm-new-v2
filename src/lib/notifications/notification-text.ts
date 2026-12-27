@@ -42,12 +42,17 @@ export function notificationText(
   if (notification.type === 'leads_unmessaged') {
     return { title: t('unmessagedTitle'), body: t('unmessagedBody', { count: Number(notification.body) || 1 }) };
   }
+  if (notification.type === 'features_changed') {
+    const { on, off } = JSON.parse(notification.body || '{"on":[],"off":[]}') as { on: string[]; off: string[] };
+    return { title: t('featuresTitle'), body: t('featuresBody', { on: on.length, off: off.length }) };
+  }
   if (notification.type === 'message_failed') {
     return { title: t('messageFailedTitle', { contact: names.contact || t('unknownContact') }), body: notification.body };
   }
   if (notification.whatsapp_alert) {
     return {
-      title: t(notification.whatsapp_alert === 'back' ? 'whatsappBackTitle' : 'whatsappStoppedTitle'),
+      // An agency hears it with the name of its client in `body`.
+      title: `${notification.body ? `${notification.body}: ` : ''}${t(notification.whatsapp_alert === 'back' ? 'whatsappBackTitle' : 'whatsappStoppedTitle')}`,
       body: t(`whatsappAlert.${notification.whatsapp_alert}`),
     };
   }

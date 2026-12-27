@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 
+import { requireFeature } from '@/lib/features/server'
 import { stateOf } from '@/lib/ads/access'
 import { adSettings, connectAds } from '@/lib/ads/connection'
 import { adWeek, catches, RULE_COLUMNS, type AdRule } from '@/lib/ads/rules'
@@ -25,6 +26,7 @@ const bad = () => NextResponse.json({ error: 'bad_request' }, { status: 400 })
 export async function GET() {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
+    await requireFeature({ supabase, accountId }, 'ad_rules')
     const limit = await checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
     if (!limit.success) return rateLimitResponse(limit)
     const [rules, steps, settings] = await Promise.all([
@@ -68,6 +70,7 @@ const amount = (value: unknown) => typeof value === 'number' && value > 0 && val
 export async function POST(request: Request) {
   try {
     const { supabase, accountId } = await requireRole('admin')
+    await requireFeature({ supabase, accountId }, 'ad_rules')
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
     const stage = body.stage_id ?? null
     if (!amount(body.spent) || (stage !== null && !amount(body.cost)) || !(body.action === 'tell' || body.action === 'off')) return bad()
@@ -87,6 +90,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const { supabase, accountId } = await requireRole('admin')
+    await requireFeature({ supabase, accountId }, 'ad_rules')
     const { id, is_on, ...body } = (await request.json().catch(() => ({}))) as Record<string, unknown>
     const next: Record<string, unknown> = {}
     if (typeof is_on === 'boolean') next.is_on = is_on
@@ -113,7 +117,8 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const { accountId } = await requireRole('admin')
+    const { supabase, accountId } = await requireRole('admin')
+    await requireFeature({ supabase, accountId }, 'ad_rules')
     const id = new URL(request.url).searchParams.get('id') ?? ''
     const { error } = await supabaseAdmin().from('ad_rules').delete().eq('id', id).eq('account_id', accountId)
     if (error) throw new Error(error.message)

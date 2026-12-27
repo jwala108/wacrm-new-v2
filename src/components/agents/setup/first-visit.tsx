@@ -70,7 +70,7 @@ export function FirstVisit({
         />
       </Step>
 
-      <Step
+      {onTest && <Step
         number={3}
         title={t('first.test')}
         hint={t('first.testHint')}
@@ -79,7 +79,7 @@ export function FirstVisit({
         <Button variant="outline" size="lg" onClick={onTest}>
           {t('testIt')}
         </Button>
-      </Step>
+      </Step>}
 
       <ReadyReplies onOpen={onOpen} />
     </div>

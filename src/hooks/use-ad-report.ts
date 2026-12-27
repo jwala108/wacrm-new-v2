@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { useFeature } from "@/hooks/use-view";
 import type { AdReport } from "@/lib/ads/report";
 import { browserTimeZone } from "@/lib/dashboard/board";
 import type { Days } from "@/lib/dashboard/period";
@@ -10,8 +11,10 @@ import type { Days } from "@/lib/dashboard/period";
 export function useAdReport({ from, to }: Days) {
   const [loaded, setLoaded] = useState<(Days & { report: AdReport | null }) | null>(null);
   const [again, setAgain] = useState(0);
+  const on = useFeature("ad_reports");
 
   useEffect(() => {
+    if (!on) return;
     const abort = new AbortController();
     const query = new URLSearchParams({ from, to, tz: browserTimeZone() });
     fetch(`/api/ads/report?${query}`, { signal: abort.signal })
@@ -25,12 +28,12 @@ export function useAdReport({ from, to }: Days) {
         setLoaded({ from, to, report: null });
       });
     return () => abort.abort();
-  }, [from, to, again]);
+  }, [from, to, again, on]);
 
   const current = loaded?.from === from && loaded.to === to ? loaded : null;
   return {
     report: current?.report ?? null,
-    failed: current !== null && current.report === null,
+    failed: !on || (current !== null && current.report === null),
     reload: useCallback(() => setAgain((n) => n + 1), []),
   };
 }

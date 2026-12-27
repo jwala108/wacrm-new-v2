@@ -3359,7 +3359,8 @@
       "business": "Business",
       "stages": "Stages",
       "tags": "Tags",
-      "fields": "Fields"
+      "fields": "Fields",
+      "customise": "Customise"
     },
     "overview": {
       "connections": "Connections",
@@ -3454,6 +3455,17 @@
       "eventsText": "Choose the ad event of each stage in Ad events.",
       "qualifier": "Lead Qualifier",
       "qualifierText": "Let the AI agent mark leads with a stage by your rules."
+    },
+    "customise": {
+      "names": "Your own names",
+      "namesText": "The whole team sees these names. Leave a box empty for the usual name.",
+      "usualNames": "Back to the usual names",
+      "see": "What each role sees",
+      "seeText": "Switch off what a role does not need. Nothing is deleted or stopped, and the owner always sees everything. For one member, open them in Team.",
+      "seeAs": "See as {role}",
+      "save": "Save",
+      "saved": "Saved",
+      "saveFailed": "Could not save. Try again."
     }
   },
   "SignupPage": {
@@ -3620,7 +3632,9 @@
     "formNewOffTitle": "New form in Meta, still off",
     "unmessagedTitle": "Leads without a message",
     "unmessagedBody": "{count, plural, one {# lead still got no message. Open the list.} other {# leads still got no message. Open the list.}}",
-    "messageFailedTitle": "The first message did not reach {contact}"
+    "messageFailedTitle": "The first message did not reach {contact}",
+    "featuresTitle": "Your agency changed your features",
+    "featuresBody": "{on, plural, =0 {} other {# switched on. }}{off, plural, =0 {} other {# switched off.}}"
   },
   "Agents": {
     "title": "AI Agent",
@@ -5168,7 +5182,8 @@
       "unblocked": "{name} can sign in again",
       "roleDone": "{name} is {role} now",
       "saved": "Saved",
-      "failed": "This could not be saved"
+      "failed": "This could not be saved",
+      "sees": "What {name} sees"
     },
     "report": {
       "title": "Last 30 days",
@@ -5348,7 +5363,8 @@
         "audience_made": "<b>{who}</b> made the ad list “{name}”",
         "audience_similar": "<b>{who}</b> asked Meta for people similar to “{name}”",
         "audience_gone": "<b>{who}</b> deleted the ad list “{name}”",
-        "google_ads": "<b>{who}</b> connected Google Ads"
+        "google_ads": "<b>{who}</b> connected Google Ads",
+        "features_changed": "<b>{who}</b> changed the features{on, select, none {} other {. On: {on}}}{off, select, none {} other {. Off: {off}}}"
       }
     },
     "sharing": {
@@ -6222,6 +6238,280 @@
       "backShort": "Back",
       "noOther": "No other client to open.",
       "failed": "This client could not be opened. Try again."
+    },
+    "setup": {
+      "menu": "Features and names",
+      "title": "{name}: features and names",
+      "tabs": {
+        "label": "Parts",
+        "features": "Features",
+        "menu": "Menu",
+        "settings": "Settings",
+        "dash": "Dashboard",
+        "names": "Names"
+      },
+      "partsNote": "Switch off what the client should not see. You still see it when you open their CRM.",
+      "namesNote": "The client can change these later in Settings.",
+      "seeAs": "See as client",
+      "saveFirst": "Save first",
+      "save": "Save",
+      "saved": "Saved for {name}",
+      "cancel": "Cancel",
+      "loadFailed": "Could not open this. Try again.",
+      "saveFailed": "Could not save. Try again.",
+      "stopTitle": "Stop what is running?",
+      "useOn": "{count} on",
+      "usePeople": "{count, plural, one {# person} other {# people}} waiting",
+      "stopText": "This stops now. Nothing is deleted. Broadcasts and drip campaigns stay stopped when you switch the feature on again, until someone starts them.",
+      "stop": "Stop and save"
+    }
+  },
+  "Parts": {
+    "hiddenCount": "{count, plural, =0 {All shown} other {# hidden}}",
+    "save": "Save",
+    "saved": "Saved",
+    "saveFailed": "Could not save. Try again.",
+    "reset": "Show everything again",
+    "likeRole": "Same as the role",
+    "closed": {
+      "off": {
+        "title": "This is not in your plan",
+        "text": "Ask your agency to switch it on."
+      },
+      "agency": {
+        "title": "Your agency looks after this",
+        "text": "Ask your agency if something here needs a change."
+      },
+      "owner": {
+        "title": "This page is hidden for you",
+        "text": "The owner of this account can show it again."
+      },
+      "home": "Go to the dashboard"
+    },
+    "preview": {
+      "owner": "Preview: what this client sees",
+      "admin": "Preview: what an Admin sees",
+      "agent": "Preview: what an Agent sees",
+      "viewer": "Preview: what a Viewer sees",
+      "stop": "End preview"
+    },
+    "own": {
+      "one": "One",
+      "many": "Many",
+      "oneFor": "Your name for {name}",
+      "manyFor": "Your name for {name}, many",
+      "lead": {
+        "one": "Lead",
+        "many": "Leads"
+      },
+      "deal": {
+        "one": "Deal",
+        "many": "Deals"
+      },
+      "task": {
+        "one": "Task",
+        "many": "Tasks"
+      },
+      "inbox": {
+        "one": "Inbox"
+      },
+      "campaigns": {
+        "one": "Campaigns"
+      },
+      "ai": {
+        "one": "AI Agent"
+      }
+    },
+    "areas": {
+      "menu": "Menu",
+      "list": "Chat list",
+      "chat": "Top of a chat",
+      "thread": "Inside a chat",
+      "composer": "Message box",
+      "lead": "Lead panel",
+      "column": "Columns of the lead list",
+      "contacts": "Leads page",
+      "tasks": "Tasks page",
+      "dash": "Dashboard",
+      "ads": "Ads",
+      "campaigns": "Campaigns",
+      "ai": "AI Agent",
+      "settings": "Settings"
+    },
+    "names": {
+      "menu": {
+        "inbox": "Inbox",
+        "contacts": "Leads",
+        "tasks": "Tasks",
+        "ads": "Ads",
+        "campaigns": "Campaigns",
+        "ai": "AI Agent"
+      },
+      "list": {
+        "quick": "Quick filters",
+        "more": "More filters",
+        "tags": "Tag and company filters",
+        "pin": "Pin a chat",
+        "source": "Lead source icon",
+        "handler": "AI or team icon",
+        "call": "Call button"
+      },
+      "chat": {
+        "score": "Lead score",
+        "call": "Call button",
+        "assign": "Assign to a member",
+        "block": "Block",
+        "date": "Message on a date"
+      },
+      "thread": {
+        "ad": "Ad card",
+        "form": "Form answers",
+        "notes": "Notes",
+        "old": "Older WhatsApp chat"
+      },
+      "composer": {
+        "ai": "AI draft",
+        "quick": "Quick replies",
+        "file": "Photos and files",
+        "voice": "Voice message",
+        "interactive": "Message with buttons"
+      },
+      "lead": {
+        "score": "Lead score",
+        "tags": "Tags",
+        "source": "Source line",
+        "followup": "Next follow-up",
+        "care": "Owner and drip",
+        "notes": "Notes",
+        "origin": "Where it came from",
+        "form": "Form answers",
+        "details": "Details",
+        "deals": "Deals",
+        "history": "History"
+      },
+      "column": {
+        "added": "Added",
+        "phone": "Phone",
+        "email": "Email",
+        "company": "Company",
+        "tags": "Tags",
+        "source": "Source",
+        "stage": "Stage",
+        "score": "Score",
+        "last": "Last message",
+        "event": "Ad event",
+        "owner": "Owner",
+        "task": "Follow-up"
+      },
+      "contacts": {
+        "board": "Board view",
+        "import": "Import",
+        "export": "Export",
+        "fields": "Custom fields",
+        "trash": "Trash",
+        "template": "Template to many",
+        "transfer": "Transfer",
+        "event": "Send ad event"
+      },
+      "tasks": {
+        "needs": "Needs you",
+        "unmessaged": "Not messaged"
+      },
+      "dash": {
+        "works": "What works",
+        "stages": "Lead stages",
+        "needs": "What customers ask for",
+        "hot": "Hot leads",
+        "places": "Best sources",
+        "leads": "New leads",
+        "replies": "Replies",
+        "events": "Ad events",
+        "sources": "Sources",
+        "score": "Lead score",
+        "plan": "Plan for the days ahead",
+        "ads": "Ad report"
+      },
+      "ads": {
+        "now": "Running ads",
+        "reports": "Reports",
+        "audiences": "Audiences",
+        "rules": "Rules",
+        "landing": "Landing pages"
+      },
+      "campaigns": {
+        "broadcasts": "Broadcasts",
+        "drip": "Drip campaigns",
+        "templates": "Templates"
+      },
+      "ai": {
+        "knowledge": "Knowledge",
+        "talks": "How it talks",
+        "stages": "Lead stages by AI",
+        "score": "Lead score",
+        "handover": "Handover to the team",
+        "connection": "AI connection",
+        "quick": "Quick replies",
+        "automations": "Automations",
+        "flows": "Flows",
+        "test": "Test chat",
+        "usage": "Usage"
+      },
+      "settings": {
+        "appearance": "Appearance",
+        "business": "Business",
+        "members": "Team",
+        "sharing": "Lead sharing",
+        "stages": "Stages",
+        "tags": "Tags",
+        "fields": "Fields",
+        "whatsapp": "WhatsApp",
+        "pages": "Facebook & Instagram",
+        "events": "Ad events",
+        "api": "API keys"
+      }
+    }
+  },
+  "Features": {
+    "groups": {
+      "ai": "AI",
+      "automatic": "Automatic work",
+      "sending": "Sending",
+      "ads": "Ads",
+      "events": "Ad events",
+      "channels": "Facebook & Instagram",
+      "team": "Team and data"
+    },
+    "states": {
+      "on": "On",
+      "hidden": "Hidden",
+      "off": "Off"
+    },
+    "always": "Always on: WhatsApp and Inbox, leads, lead stages, tasks, templates, team, and stop requests. Hidden features keep running; only you see them.",
+    "names": {
+      "ai_replies": "AI replies",
+      "lead_qualifier": "Lead stages by AI",
+      "lead_score": "Lead score",
+      "automations": "Automations",
+      "flows": "Flows",
+      "broadcasts": "Broadcasts",
+      "drip": "Drip campaigns",
+      "date_messages": "Messages on a date",
+      "ads": "Ads",
+      "ad_reports": "Ad reports",
+      "audiences": "Audiences",
+      "ad_rules": "Ad rules",
+      "landing_pages": "Landing pages",
+      "capi": "Conversions API (Meta)",
+      "google_ads": "Google Ads",
+      "lead_forms": "Lead forms",
+      "messenger": "Messenger",
+      "instagram": "Instagram messages",
+      "comments": "Comments",
+      "lead_sharing": "Lead sharing",
+      "deals": "Deals",
+      "export": "Export",
+      "api_keys": "API keys and webhooks",
+      "branding": "Own logo and name"
     }
   }
 }

@@ -3,6 +3,7 @@
 import { Suspense, useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useFeature, useShows } from '@/hooks/use-view';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import type { CapiEventLog, Contact, Tag, ContactTag, LeadStage, MessageTemplate } from '@/types';
@@ -130,17 +131,22 @@ function Contacts() {
   const locale = useLocale();
   const router = useRouter();
   const params = useSearchParams();
-  const view = params.get('view') === 'board' ? 'board' : 'list';
-  const deals = view === 'board' && params.get('pipeline') !== null;
+  const shows = useShows();
+  const dealsOn = useFeature('deals');
+  const view = params.get('view') === 'board' && shows('contacts.board') ? 'board' : 'list';
+  const deals = view === 'board' && params.get('pipeline') !== null && dealsOn;
   const tGate = useTranslations('GatedButton');
   const tLead = useTranslations('LeadStages');
   const supabase = createClient();
   const canEdit = useCan('send-messages');
   // Owner and admin; also the ones who may delete.
   const canEditSettings = useCan('edit-settings');
-  const canExport = useCan('export');
-  const canTransfer = useCan('transfer');
-  const canBroadcast = useCan('campaigns');
+  const canExport = useCan('export') && shows('contacts.export');
+  const canTransfer = useCan('transfer') && shows('contacts.transfer');
+  const canBroadcast = useCan('campaigns') && shows('contacts.template');
+  const canImport = canEdit && shows('contacts.import');
+  const canFields = canEditSettings && shows('contacts.fields');
+  const canTrash = canEditSettings && shows('contacts.trash');
   const { user, accountId } = useAuth();
   const userId = user?.id ?? '';
   const members = useMembers();
@@ -160,7 +166,7 @@ function Contacts() {
   const formFilters = useFormFilters();
   const [sort, setSort] = useState<Sort>({ by: 'added', desc: true });
   const columns = useColumns();
-  const shownColumns = columns.order.filter((c) => !columns.hidden.includes(c));
+  const shownColumns = columns.order.filter((c) => columns.allowed(c) && !columns.hidden.includes(c));
 
   // Modals
   const [formOpen, setFormOpen] = useState(false);
@@ -763,7 +769,7 @@ function Contacts() {
           </span>
         </h1>
         <div className="flex items-center gap-2">
-          <div role="group" aria-label={t('showAs')} className="flex rounded-lg bg-muted p-0.5">
+          {shows('contacts.board') && <div role="group" aria-label={t('showAs')} className="flex rounded-lg bg-muted p-0.5">
             {([['list', List], ['board', Columns3]] as const).map(([key, Icon]) => (
               <button
                 key={key}
@@ -780,8 +786,8 @@ function Contacts() {
                 <span className="sr-only sm:hidden">{t(key)}</span>
               </button>
             ))}
-          </div>
-          {(canEdit || canExport || canEditSettings) && (
+          </div>}
+          {(canImport || canExport || canFields || canTrash) && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -796,7 +802,7 @@ function Contacts() {
                 {exporting ? <Loader2 className="size-4 animate-spin" /> : <MoreHorizontal className="size-4" />}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
-                {canEdit && (
+                {canImport && (
                   <DropdownMenuItem onClick={() => setImportOpen(true)}>
                     <Upload className="size-4" />
                     {t('importBtn')}
@@ -812,17 +818,17 @@ function Contacts() {
                     {t('exportBtn')}
                   </DropdownMenuItem>
                 )}
-                {canEditSettings && (
-                  <>
-                    <DropdownMenuItem onClick={() => setCustomFieldsOpen(true)}>
-                      <SlidersHorizontal className="size-4" />
-                      {t('customFieldsBtn')}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setTrashOpen(true)}>
-                      <Trash2 className="size-4" />
-                      {t('trashBtn')}
-                    </DropdownMenuItem>
-                  </>
+                {canFields && (
+                  <DropdownMenuItem onClick={() => setCustomFieldsOpen(true)}>
+                    <SlidersHorizontal className="size-4" />
+                    {t('customFieldsBtn')}
+                  </DropdownMenuItem>
+                )}
+                {canTrash && (
+                  <DropdownMenuItem onClick={() => setTrashOpen(true)}>
+                    <Trash2 className="size-4" />
+                    {t('trashBtn')}
+                  </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
@@ -916,7 +922,7 @@ function Contacts() {
                 {t('transfer')}
               </Button>
             )}
-            {leadStages.length > 0 && (
+            {leadStages.length > 0 && shows('contacts.event') && (
               <GatedButton
                 variant="outline"
                 size="sm"

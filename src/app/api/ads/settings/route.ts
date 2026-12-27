@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 
+import { requireFeature } from '@/lib/features/server'
 import { metaToken, stateOf } from '@/lib/ads/access'
 import { adSettings, saveAdSettings } from '@/lib/ads/connection'
 import { getAdAccount, type AdSettings } from '@/lib/ads/control'
@@ -11,6 +12,7 @@ import { supabaseAdmin } from '@/lib/flows/admin-client'
 export async function PUT(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
+    await requireFeature({ supabase, accountId }, 'ads')
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
     const next: Partial<AdSettings> = {}
     if (typeof body.can_change === 'boolean') next.can_change = body.can_change

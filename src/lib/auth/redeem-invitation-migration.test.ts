@@ -61,6 +61,9 @@ const tablesWithoutDomainData = new Set([
   "needs_you",
   // 089: names one of the account's templates, already guarded.
   "follow_up_settings",
+  // 182: what the agency decided, and who sees what.
+  "account_features",
+  "hidden_parts",
   // 100 to 102: only meaningful next to a whatsapp_config row, already
   // guarded; the rules are settings.
   "ad_settings",

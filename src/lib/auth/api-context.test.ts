@@ -5,10 +5,12 @@ import type { ApiKeyRow } from "@/lib/api-keys/store";
 import { ApiError } from "@/lib/api/v1/respond";
 import { __resetRateLimitForTests, RATE_LIMITS } from "@/lib/rate-limit";
 
-// Mock the service-role client factory — requireApiKey only stashes
-// the returned client in the context; tests never call through it.
+// Mock the service-role client factory. requireApiKey asks it
+// whether the agency left API access on.
+let apiOn = true;
+const rpc = async (fn: string) => ({ data: fn === "feature_on" ? apiOn : null, error: null });
 vi.mock("@/lib/flows/admin-client", () => ({
-  supabaseAdmin: () => ({ __isMockAdminClient: true }),
+  supabaseAdmin: () => ({ __isMockAdminClient: true, rpc }),
 }));
 
 // Mock the store so we control which row a hash resolves to.
@@ -50,6 +52,7 @@ function row(overrides: Partial<ApiKeyRow> = {}): ApiKeyRow {
 }
 
 beforeEach(() => {
+  apiOn = true;
   __resetRateLimitForTests();
   findActiveKeyByHash.mockReset();
   touchLastUsed.mockReset();
@@ -160,6 +163,13 @@ describe("requireApiKey", () => {
     const ctx = await requireApiKey(reqWith(`Bearer ${KEY}`));
     expect(ctx.accountId).toBe("acct-1");
     expect(isAccountBlocked).toHaveBeenCalledWith(expect.anything(), "acct-1");
+  });
+
+  it("403s when the agency switched API access off", async () => {
+    findActiveKeyByHash.mockResolvedValue(row());
+    apiOn = false;
+    await expectApiError(requireApiKey(reqWith(`Bearer ${KEY}`)), "forbidden", 403);
+    expect(touchLastUsed).not.toHaveBeenCalled();
   });
 
   it("429s once the per-key budget is exhausted", async () => {

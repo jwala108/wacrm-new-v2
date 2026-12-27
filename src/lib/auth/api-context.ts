@@ -29,6 +29,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { featureOn } from '@/lib/features/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { isAccountBlocked } from '@/lib/admin/account-blocked';
 import { findActiveKeyByHash, touchLastUsed } from '@/lib/api-keys/store';
@@ -108,6 +109,9 @@ export async function requireApiKey(
   const supabase = supabaseAdmin();
   if (await isAccountBlocked(supabase, row.account_id)) {
     throw forbidden('account_blocked');
+  }
+  if (!(await featureOn(supabase, row.account_id, 'api_keys'))) {
+    throw forbidden('API access is not in this plan');
   }
 
   if (scope && !hasScope(row.scopes, scope)) {
