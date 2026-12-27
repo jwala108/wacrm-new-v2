@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/select';
 import { ArrowLeft, ArrowRight, Eye, ImageIcon, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { TemplatePreview } from '@/components/templates/template-preview';
 import { useBlankLabel } from '@/components/templates/template-words';
 import { extractTemplateVariables } from '@/lib/whatsapp/template-validators';
 import { CONTACT_VARIABLE_FIELDS, contactVariableValue } from '@/lib/broadcast-variables';
@@ -265,7 +266,7 @@ export function Step3Personalize({
               />
             )}
           {headerMediaError && (
-            <p className="mt-1.5 text-xs text-amber-300">
+            <p className="mt-1.5 text-xs text-amber-800 dark:text-amber-300">
               {headerMediaError === 'missing'
                 ? t('personalize.mediaUrlRequired')
                 : t('personalize.mediaUrlInvalid')}
@@ -401,19 +402,21 @@ export function Step3Personalize({
             <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
           )}
         </div>
-        <div className="rounded-lg bg-[#0e1a12] p-3">
-          <div className="ml-auto max-w-[85%] rounded-lg bg-primary/30 px-3 py-2 shadow-sm">
-            <p className="whitespace-pre-wrap text-sm text-primary">
-              {previewText}
-            </p>
-          </div>
-        </div>
+        <TemplatePreview
+          template={{
+            ...template,
+            language: template.language ?? 'en_US',
+            body_text: previewText,
+            header_media_url: headerMediaUrl.trim() || undefined,
+            sample_values: undefined,
+          }}
+        />
       </div>
 
       {unmappedKeys.length > 0 && (
         <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
           {t.rich('personalize.unmappedWarning', {
-            keys: unmappedKeys.join(', '),
+            keys: unmappedKeys.map((key) => blankLabel(template, key.replace(/^\{\{|\}\}$/g, ''))).join(', '),
             mono: (chunks) => <span className="font-mono font-semibold">{chunks}</span>,
           })}
         </div>

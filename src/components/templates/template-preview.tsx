@@ -49,7 +49,7 @@ export function TemplatePreview({ template }: { template: TemplatePayload }) {
         ) : (
           header &&
           header !== "text" && (
-            <div className="grid h-28 place-items-center bg-violet-100 text-sm text-violet-900">
+            <div className="grid h-28 place-items-center bg-black/10 text-sm">
               <span className="inline-flex items-center gap-2">
                 {header === "video" ? <Play className="size-4" /> : <FileText className="size-4" />}
                 {header === "video" ? t("video") : header === "document" ? t("file") : t("photo")}
