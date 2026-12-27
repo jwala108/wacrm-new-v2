@@ -79,7 +79,9 @@ const tablesWithoutDomainData = new Set([
   "whatsapp_meta_costs",
   "spend_limits",
   // 193: numbers and settings are set by an admin, a yes and a call belong to a
-  // contact, already guarded. The balance is guarded itself.
+  // contact, already guarded. The balance is guarded by a line that 193 adds
+  // in place (checked in supabase/ci/calling-checks.sql).
+  "call_wallets",
   "call_numbers",
   "call_settings",
   "call_consents",

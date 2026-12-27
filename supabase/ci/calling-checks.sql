@@ -139,4 +139,12 @@ BEGIN
   END LOOP;
 END $$;
 
+-- Joining another account: the guards of 181 and 193 are both there.
+DO $$
+DECLARE v TEXT := pg_get_functiondef('public.redeem_invitation(text)'::regprocedure);
+BEGIN
+  PERFORM pg_temp.eq('visit guard', (v LIKE '%visiting_account() IS NOT NULL%')::text, 'true');
+  PERFORM pg_temp.eq('money guard', (v LIKE '%FROM call_wallets WHERE account_id = v_old_account_id AND balance > 0%')::text, 'true');
+END $$;
+
 ROLLBACK;
