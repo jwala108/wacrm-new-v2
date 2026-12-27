@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useShows } from "@/hooks/use-view";
 import { createClient } from "@/lib/supabase/client";
 import {
   CONVERSATION_SELECT,
@@ -93,7 +94,8 @@ export function ConversationList({
   const t = useTranslations("Inbox.conversationList");
   const tGate = useTranslations("GatedButton");
   const canSend = useCan("send-messages");
-  
+  const shows = useShows();
+
   const FILTER_OPTIONS: { label: string; value: InboxFilter }[] = useMemo(() => [
     { label: t("filterHelp"), value: "help" },
     { label: t("filterFailed"), value: "failed" },
@@ -332,7 +334,7 @@ export function ConversationList({
           )}
         </div>
 
-        <div role="group" aria-label={t("quickFilters")} className="flex flex-wrap items-center gap-1.5">
+        {shows("list.quick") && <div role="group" aria-label={t("quickFilters")} className="flex flex-wrap items-center gap-1.5">
           {quickFilters.map((f) => {
             // "reply" comes from a link on the dashboard.
             const on = filter === f.value || (f.value === "waiting" && filter === "reply");
@@ -354,10 +356,10 @@ export function ConversationList({
               </button>
             );
           })}
-        </div>
+        </div>}
 
         <div className="flex flex-wrap items-center gap-1">
-          <DropdownMenu>
+          {shows("list.more") && <DropdownMenu>
             <DropdownMenuTrigger
               className={cn(
                 "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
@@ -386,7 +388,7 @@ export function ConversationList({
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
 
           {manyChannels && (
             <DropdownMenu>
@@ -414,7 +416,7 @@ export function ConversationList({
             </DropdownMenu>
           )}
 
-          {tags.length > 0 && (
+          {tags.length > 0 && shows("list.tags") && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
@@ -456,7 +458,7 @@ export function ConversationList({
             </DropdownMenu>
           )}
 
-          {companies.length > 0 && (
+          {companies.length > 0 && shows("list.tags") && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
@@ -588,7 +590,7 @@ export function ConversationList({
             <SheetTitle className="truncate pr-10 pb-2">
               {(menuFor.contact && (menuFor.contact.name || contactHandle(menuFor.contact))) || t("unknown")}
             </SheetTitle>
-            <button
+            {shows("list.pin") && <button
               type="button"
               className={MENU_ITEM}
               onClick={() => {
@@ -598,7 +600,7 @@ export function ConversationList({
             >
               {pins?.has(menuFor.id) ? <PinOff className="size-5" /> : <Pin className="size-5" />}
               {t(pins?.has(menuFor.id) ? "unpin" : "pin")}
-            </button>
+            </button>}
             {canSend && (
               <button
                 type="button"
@@ -658,6 +660,7 @@ function ConversationItem({
   onCall,
   t,
 }: ConversationItemProps) {
+  const shows = useShows();
   const locale = useLocale();
   const contact = conversation.contact;
   const displayName = (contact && (contact.name || contactHandle(contact))) || t("unknown");
@@ -748,8 +751,8 @@ function ConversationItem({
               ? <span className="font-medium text-red-700 dark:text-red-400">{t("blocked")}</span>
               : <RowStatusText status={rowStatus(conversation, row)} now={now} />}
             <span className="ml-auto flex shrink-0 items-center gap-2">
-              {row && <SourceIcon row={row} />}
-              <HandlerIcon ai={handledByAi(conversation, autoReplyOn)} />
+              {row && shows("list.source") && <SourceIcon row={row} />}
+              {shows("list.handler") && <HandlerIcon ai={handledByAi(conversation, autoReplyOn)} />}
             </span>
           </span>
         </span>
@@ -766,7 +769,7 @@ function ConversationItem({
             {unread > 0 ? <MailOpen className="size-3.5" /> : <Mail className="size-3.5" />}
           </button>
         )}
-        <button
+        {shows("list.pin") && <button
           type="button"
           onClick={() => onPin(conversation)}
           aria-label={t(pinned ? "unpin" : "pin")}
@@ -774,10 +777,10 @@ function ConversationItem({
           className={ROW_ACTION}
         >
           {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
-        </button>
+        </button>}
       </div>
       </div>
-      <CallButton contact={contact} name={displayName} onCall={onCall} className="size-9 lg:size-8 xl:size-9" />
+      {shows("list.call") && <CallButton contact={contact} name={displayName} onCall={onCall} className="size-9 lg:size-8 xl:size-9" />}
     </div>
   );
 }

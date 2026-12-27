@@ -47,13 +47,13 @@ interface HeaderProps {
   /** Wired to the shell's drawer state. Used only on mobile — the
    *  hamburger button is hidden on lg+. */
   onOpenSidebar?: () => void;
-  /** Adds the Admin page to the profile menu. */
-  isPlatformAdmin: boolean;
+  /** Adds the agency's pages to the profile menu. */
+  showAgency: boolean;
 }
 
 import { useTranslations } from "next-intl";
 
-export function Header({ onOpenSidebar, isPlatformAdmin }: HeaderProps) {
+export function Header({ onOpenSidebar, showAgency }: HeaderProps) {
   const t = useTranslations("Header");
   const pathname = usePathname();
   const { profile, signOut } = useAuth();
@@ -157,7 +157,7 @@ export function Header({ onOpenSidebar, isPlatformAdmin }: HeaderProps) {
             <SettingsIcon className="size-4" />
             {t("menuSettings")}
           </DropdownMenuItem>
-          {isPlatformAdmin && (
+          {showAgency && (
             <DropdownMenuItem
               render={
                 <Link

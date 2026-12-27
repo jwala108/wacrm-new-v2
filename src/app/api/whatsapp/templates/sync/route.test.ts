@@ -11,6 +11,7 @@ function makeSupabaseMock() {
 
     const result = () => {
       switch (table) {
+        case 'my_membership':
         case 'profiles':
           return { data: { account_id: 'acct-1', account_role: 'admin' }, error: null }
         case 'accounts':
@@ -72,6 +73,9 @@ let supabaseMock = makeSupabaseMock()
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => supabaseMock),
 }))
+
+// The token is read by the server's own client; here it is the same stand-in.
+vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => supabaseMock }))
 
 vi.mock('@/lib/whatsapp/encryption', () => ({
   decrypt: vi.fn(() => 'plaintext-token'),

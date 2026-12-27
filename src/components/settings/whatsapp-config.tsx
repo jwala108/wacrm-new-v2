@@ -30,6 +30,7 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from '@/components/ui/accordion';
+import { ConnectWhatsApp } from '@/components/settings/connect-whatsapp';
 import type { WhatsAppConfig as WhatsAppConfigType } from '@/types';
 import { wabaOnOtherAppWithoutAppId } from '@/lib/whatsapp/waba-pairing';
 
@@ -53,6 +54,10 @@ type MetaErrorMeta = {
   field?: string | null;
   message?: string | null;
 };
+/** The tokens stay on the server; the browser may not select them. */
+const CONFIG_COLUMNS =
+  'id, user_id, account_id, phone_number_id, waba_id, status, connected_at, registered_at, subscribed_apps_at, last_registration_error, mirror_inbound_media, meta_app_id, has_verify_token, health_told';
+
 type MetaFailure = { message: string; meta: MetaErrorMeta | null };
 // POST answers this when Meta refused /{app_id}/subscriptions: the values
 // to paste into the Meta App by hand.
@@ -162,7 +167,7 @@ export function WhatsAppConfig() {
       // remains accurate.
       const { data, error } = await supabase
         .from('whatsapp_config')
-        .select('*')
+        .select(CONFIG_COLUMNS)
         .eq('account_id', acctId)
         .maybeSingle();
 
@@ -178,7 +183,7 @@ export function WhatsAppConfig() {
         // Same treatment as the access token: the row carries the encrypted
         // value, which is enough to know one exists. Show a mask instead of
         // an empty box so nobody concludes the token was never saved.
-        setVerifyToken(data.verify_token ? MASKED_TOKEN : '');
+        setVerifyToken(data.has_verify_token ? MASKED_TOKEN : '');
         setVerifyEdited(false);
         setPin('');
         setTokenEdited(false);
@@ -283,6 +288,78 @@ export function WhatsAppConfig() {
     }
   }
 
+  /** What /api/whatsapp/config said to the form or to the Connect WhatsApp button. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async function showAnswer(ok: boolean, data: any) {
+    if (!ok) {
+      // The route names the failing step and which field to check
+      // (issue #505). Keep the details on screen — a toast is too
+      // short-lived to copy a trace id out of.
+      setSaveFailure({
+        message: data.error || t('saveFailed'),
+        meta: data.meta ?? null,
+      });
+      toast.error(data.error || t('saveFailed'), { duration: 10000 });
+      return;
+    }
+    setSaveFailure(null);
+    setMetaAppSecret('');
+    const webhookSetup = data.webhook_setup as
+      | ({ ok: true } | ({ ok: false } & WebhookSetupFailure))
+      | undefined;
+    setWebhookSetupFailure(
+      webhookSetup && webhookSetup.ok === false
+        ? {
+            error: webhookSetup.error,
+            callback_url: webhookSetup.callback_url,
+            verify_token: webhookSetup.verify_token,
+          }
+        : null,
+    );
+    if (webhookSetup && webhookSetup.ok === false) {
+      toast.error(t('appWebhookFailedToast'), { duration: 12000 });
+    }
+
+    // The route now returns a structured outcome:
+    //   * registered=true   → number is live, events will flow
+    //   * registered=false  → credentials saved but /register
+    //                         failed; UI shows the specific error
+    //                         and a retry path. registration_error
+    //                         is human-readable from Meta.
+    if (data.registered === false && data.registration_error) {
+      setSaveFailure({
+        message: t('savedButRegistrationFailed', { error: data.registration_error }),
+        meta: data.meta ?? null,
+      });
+      toast.error(
+        t('savedButRegistrationFailed', { error: data.registration_error }),
+        { duration: 12000 },
+      );
+    } else if (data.registration_skipped) {
+      // Credentials saved + verified, but /register was skipped
+      // because no PIN was supplied (e.g. a Meta test number).
+      // Don't claim the number is "Live" — point at the
+      // Registration status banner instead.
+      toast.success(
+        t('savedRegistrationSkipped'),
+        { duration: 10000 },
+      );
+      setPin('');
+    } else {
+      toast.success(
+        data.phone_info?.verified_name
+          ? t('liveWithName', { name: data.phone_info.verified_name })
+          : t('connectedGeneric'),
+      );
+      // Clear the PIN so subsequent saves don't accidentally
+      // re-register (which would void the active subscription if
+      // the PIN became stale).
+      setPin('');
+    }
+
+    if (accountId) await fetchConfig(accountId);
+  }
+
   async function handleSave() {
     if (!phoneNumberId.trim()) {
       toast.error(t('phoneNumberIdRequired'));
@@ -358,76 +435,7 @@ export function WhatsAppConfig() {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        // The route names the failing step and which field to check
-        // (issue #505). Keep the details on screen — a toast is too
-        // short-lived to copy a trace id out of.
-        setSaveFailure({
-          message: data.error || t('saveFailed'),
-          meta: data.meta ?? null,
-        });
-        toast.error(data.error || t('saveFailed'), { duration: 10000 });
-        setSaving(false);
-        return;
-      }
-      setSaveFailure(null);
-      setMetaAppSecret('');
-      const webhookSetup = data.webhook_setup as
-        | ({ ok: true } | ({ ok: false } & WebhookSetupFailure))
-        | undefined;
-      setWebhookSetupFailure(
-        webhookSetup && webhookSetup.ok === false
-          ? {
-              error: webhookSetup.error,
-              callback_url: webhookSetup.callback_url,
-              verify_token: webhookSetup.verify_token,
-            }
-          : null,
-      );
-      if (webhookSetup && webhookSetup.ok === false) {
-        toast.error(t('appWebhookFailedToast'), { duration: 12000 });
-      }
-
-      // The route now returns a structured outcome:
-      //   * registered=true   → number is live, events will flow
-      //   * registered=false  → credentials saved but /register
-      //                         failed; UI shows the specific error
-      //                         and a retry path. registration_error
-      //                         is human-readable from Meta.
-      if (data.registered === false && data.registration_error) {
-        setSaveFailure({
-          message: t('savedButRegistrationFailed', { error: data.registration_error }),
-          meta: data.meta ?? null,
-        });
-        toast.error(
-          t('savedButRegistrationFailed', { error: data.registration_error }),
-          { duration: 12000 },
-        );
-      } else if (data.registration_skipped) {
-        // Credentials saved + verified, but /register was skipped
-        // because no PIN was supplied (e.g. a Meta test number).
-        // Don't claim the number is "Live" — point at the
-        // Registration status banner instead.
-        toast.success(
-          t('savedRegistrationSkipped'),
-          { duration: 10000 },
-        );
-        setPin('');
-      } else {
-        toast.success(
-          data.phone_info?.verified_name
-            ? t('liveWithName', { name: data.phone_info.verified_name })
-            : t('connectedGeneric'),
-        );
-        // Clear the PIN so subsequent saves don't accidentally
-        // re-register (which would void the active subscription if
-        // the PIN became stale).
-        setPin('');
-      }
-
-      if (accountId) await fetchConfig(accountId);
+      await showAnswer(res.ok, await res.json());
     } catch (err) {
       console.error('Save error:', err);
       toast.error(t('saveFailed'));
@@ -730,6 +738,8 @@ export function WhatsAppConfig() {
           </div>
         )}
 
+        {canEditSettings && <ConnectWhatsApp pin={pin} onDone={({ ok, data }) => showAnswer(ok, data)} />}
+
         {canEditSettings && (
         <Fold title={t('apiCredentialsTitle')} open={!config}>
           <div className="space-y-4">
@@ -805,7 +815,7 @@ export function WhatsAppConfig() {
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
               />
               <p className="text-xs text-muted-foreground">
-                {config?.verify_token && !verifyEdited
+                {config?.has_verify_token && !verifyEdited
                   ? t('webhookVerifyTokenSaved')
                   : t('webhookVerifyTokenHint')}
               </p>

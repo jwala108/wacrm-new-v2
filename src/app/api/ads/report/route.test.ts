@@ -20,6 +20,12 @@ vi.mock('@/lib/auth/account', () => ({
   }),
   toErrorResponse: () => new Response('{}', { status: 500 }),
 }))
+// The token is read by the server's own client; here it is the same stand-in.
+vi.mock('@/lib/flows/admin-client', async () => {
+  const { supabase: db } = await (await import('@/lib/auth/account')).getCurrentAccount()
+  return { supabaseAdmin: () => ({ from: db.from }) }
+})
+
 vi.mock('@/lib/whatsapp/encryption', () => ({ decrypt: () => 'secret-token' }))
 
 import { GET } from './route'
@@ -76,7 +82,7 @@ describe('GET /api/ads/report', () => {
       ['11', 'ad 11', 720.5],
       ['12', 'ad 12', 50],
     ])
-    expect(h.rpc).toHaveBeenCalledOnce()
+    expect(h.rpc.mock.calls.filter(([fn]) => fn === 'ad_leads')).toHaveLength(1)
   })
 
   it("counts the leads in the ad account's days", async () => {

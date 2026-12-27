@@ -7,6 +7,7 @@ import {
 } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { getT } from '@/lib/i18n/translate'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 const t = getT('Api')
 
@@ -37,7 +38,7 @@ export async function GET() {
   if (!session.ok) return session.response
   const { supabase, user } = session
 
-  const limit = checkRateLimit(`whatsapp-admin:${user.id}`, RATE_LIMITS.whatsappAdmin)
+  const limit = await checkRateLimit(`whatsapp-admin:${user.id}`, RATE_LIMITS.whatsappAdmin)
   if (!limit.success) return rateLimitResponse(limit)
 
   // whatsapp_config is per account (017), so teammates see the same state.
@@ -50,7 +51,7 @@ export async function GET() {
     })
   }
 
-  const { data: config } = await supabase
+  const { data: config } = await supabaseAdmin()
     .from('whatsapp_config')
     .select('*')
     .eq('account_id', accountId)

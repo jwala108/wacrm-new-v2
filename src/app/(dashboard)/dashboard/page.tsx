@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
+import { useShows } from '@/hooks/use-view';
 import { AdsCard } from '@/components/dashboard/ads-card'
 import { PeopleSheet, type PeopleOf } from '@/components/dashboard/people-sheet'
 import { PeriodPicker, usePeriod } from '@/components/dashboard/period-picker'
@@ -47,6 +48,8 @@ function Dashboard() {
   const { from, to } = period
   const { defaultCurrency } = useAuth()
   const { skipped } = useSetupSkip('dashboard')
+  const shows = useShows()
+  const boxes = (['dash.leads', 'dash.replies', 'dash.events', 'dash.sources', 'dash.score', 'dash.plan', 'dash.ads'] as const).some(shows)
 
   const [loaded, setLoaded] = useState<{ board: Board; today: Today } | null>(null)
   const [failed, setFailed] = useState(false)
@@ -140,7 +143,7 @@ function Dashboard() {
         {failed ? <p role="alert" className="mr-auto text-sm text-status-critical">{t('loadFailed')}</p> : null}
         <PeriodPicker />
       </div>
-      <WorksRow board={board} today={today} health={health} phone={phone} asking={!ads.report && !ads.failed} now={now} />
+      {shows('dash.works') && <WorksRow board={board} today={today} health={health} phone={phone} asking={!ads.report && !ads.failed} now={now} />}
       <TodayList
         items={todayItems(board, today, health, ads.report)}
         board={board}
@@ -149,30 +152,30 @@ function Dashboard() {
         money={(value) => formatCurrency(value, spent)}
         onHot={() => setPeople({ kind: 'hot' })}
       />
-      <StageRow
+      {shows('dash.stages') && <StageRow
         funnel={board.funnel}
         today={today}
         currency={defaultCurrency}
         onStage={(step, name) => setPeople({ kind: 'stage', step, name })}
         onGoal={() => refresh(from, to)}
-      />
+      />}
       <div className="grid gap-x-12 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
-        <NeedsList needs={board.needs} />
-        <HotLeads hot={today.hot} now={now} onAll={() => setPeople({ kind: 'hot' })} />
-        <PlacesList results={board.sourceResults} report={ads.report} />
+        {shows('dash.needs') && <NeedsList needs={board.needs} />}
+        {shows('dash.hot') && <HotLeads hot={today.hot} now={now} onAll={() => setPeople({ kind: 'hot' })} />}
+        {shows('dash.places') && <PlacesList results={board.sourceResults} report={ads.report} />}
       </div>
-      <Button variant="secondary" aria-expanded={details} onClick={() => setDetails(!details)}>
+      {boxes && <Button variant="secondary" aria-expanded={details} onClick={() => setDetails(!details)}>
         {t(details ? 'hideDetails' : 'details')}
-      </Button>
-      {details ? (
+      </Button>}
+      {details && boxes ? (
         <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">
-          <NewLeadsCard board={board} now={now} />
-          <RepliesCard board={board} />
-          <EventsCard events={board.events} />
-          <SourcesCard results={board.sourceResults} />
-          <ScoreCard results={board.scoreResults} />
-          <PlanCard plan={board.plan} />
-          <AdsCard period={period} report={ads.report} failed={ads.failed} />
+          {shows('dash.leads') && <NewLeadsCard board={board} now={now} />}
+          {shows('dash.replies') && <RepliesCard board={board} />}
+          {shows('dash.events') && <EventsCard events={board.events} />}
+          {shows('dash.sources') && <SourcesCard results={board.sourceResults} />}
+          {shows('dash.score') && <ScoreCard results={board.scoreResults} />}
+          {shows('dash.plan') && <PlanCard plan={board.plan} />}
+          {shows('dash.ads') && <AdsCard period={period} report={ads.report} failed={ads.failed} />}
         </div>
       ) : null}
       <PeopleSheet of={people} days={period} hot={today.hot} currency={defaultCurrency} now={now} onClose={() => setPeople(null)} />

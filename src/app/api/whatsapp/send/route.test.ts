@@ -38,6 +38,7 @@ function makeSupabaseMock() {
 
     const selectResult = () => {
       switch (table) {
+        case 'my_membership':
         case 'profiles':
           return {
             data: { account_id: 'acct-1', account_role: callerRole },
@@ -145,7 +146,8 @@ vi.mock('@/lib/supabase/server', () => ({
 
 vi.mock('@/lib/flows/admin-client', () => ({
   supabaseAdmin: () => ({
-    from: () => {
+    from: (table: string) => {
+      if (table === 'whatsapp_config') return supabaseMock.from(table)
       const b: Record<string, unknown> = {}
       const chain = () => b
       for (const m of ['update', 'eq', 'select']) b[m] = vi.fn(chain)

@@ -22,6 +22,7 @@ import { Columns3, GripVertical } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { useShows } from '@/hooks/use-view';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -38,6 +39,7 @@ const HIDDEN_AT_FIRST: readonly Column[] = ['email', 'company', 'tags'];
 export function useColumns() {
   const t = useTranslations('Contacts.page');
   const { accountId, user } = useAuth();
+  const shows = useShows();
   const [order, setOrder] = useState<Column[]>([...COLUMNS]);
   const [hidden, setHidden] = useState<readonly Column[]>(HIDDEN_AT_FIRST);
   const key = `contacts.hiddenColumns.${user?.id ?? ''}`;
@@ -87,7 +89,9 @@ export function useColumns() {
     }
   }
 
-  return { order, hidden, changeHidden, changeOrder };
+  // What the owner hid for this person is not theirs to bring back.
+  const allowed = (column: Column) => column === 'name' || shows(`column.${column}`);
+  return { order, allowed, hidden, changeHidden, changeOrder };
 }
 
 function ColumnRow({
@@ -136,6 +140,7 @@ function ColumnRow({
 
 export function ColumnChooser({
   order,
+  allowed,
   hidden,
   changeHidden,
   changeOrder,
@@ -173,7 +178,7 @@ export function ColumnChooser({
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={move}>
           <SortableContext items={order} strategy={verticalListSortingStrategy}>
             <ul>
-              {order.map((c) => (
+              {order.filter(allowed).map((c) => (
                 <ColumnRow
                   key={c}
                   column={c}

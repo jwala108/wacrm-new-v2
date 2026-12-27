@@ -26,7 +26,10 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
+import { useView } from "@/hooks/use-view";
 import type { AccountRole } from "@/lib/auth/roles";
+import type { Part } from "@/lib/features/registry";
+import { hrefClosed } from "@/lib/features/view";
 
 // Per-role chip metadata used in the sidebar's account strip + the
 // Members tab roster. Keeping this near both consumers in a single
@@ -82,18 +85,19 @@ interface NavItem {
   href: string;
   labelKey: string;
   icon: typeof LayoutDashboard;
-  /** Other pages that belong to it. */
+  part?: Part;
+  /** Its other tabs. The entry opens the first one that is not shut. */
   also?: string[];
 }
 
 const navItems: NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
-  { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
-  { href: "/contacts", labelKey: "contacts", icon: Users },
-  { href: "/tasks", labelKey: "tasks", icon: ClipboardList },
-  { href: "/ads", labelKey: "ads", icon: Megaphone },
-  { href: "/broadcasts", labelKey: "campaigns", icon: Radio, also: ["/drip-campaigns"] },
-  { href: "/agents", labelKey: "aiAgents", icon: Bot, also: ["/automations", "/flows"] },
+  { href: "/inbox", labelKey: "inbox", icon: MessageSquare, part: "menu.inbox" },
+  { href: "/contacts", labelKey: "contacts", icon: Users, part: "menu.contacts" },
+  { href: "/tasks", labelKey: "tasks", icon: ClipboardList, part: "menu.tasks" },
+  { href: "/ads", labelKey: "ads", icon: Megaphone, part: "menu.ads", also: ["/ads/reports", "/ads/audiences", "/ads/rules", "/ads/landing-pages"] },
+  { href: "/broadcasts", labelKey: "campaigns", icon: Radio, part: "menu.campaigns", also: ["/drip-campaigns", "/broadcasts/templates"] },
+  { href: "/agents", labelKey: "aiAgents", icon: Bot, part: "menu.ai", also: ["/automations", "/flows"] },
 ];
 
 const bottomNavItems = [
@@ -105,16 +109,22 @@ interface SidebarProps {
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
-  /** Adds the Admin page to the profile menu. */
-  isPlatformAdmin: boolean;
+  /** Adds the agency's pages to the profile menu. */
+  showAgency: boolean;
 }
 
 import { useTranslations } from "next-intl";
 
-export function Sidebar({ open, onOpen, onClose, isPlatformAdmin }: SidebarProps) {
+export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
+  const { closed } = useView();
+  const entries = navItems.flatMap((item) => {
+    if (item.part && closed.has(item.part)) return [];
+    const open = [item.href, ...(item.also ?? [])].find((href) => !hrefClosed(closed, href));
+    return open ? [{ ...item, open }] : [];
+  });
   const brand = useBrand();
   const totalUnread = useTotalUnread();
   // Moving the mouse away closes it, but not when it only slips out for a moment.
@@ -225,7 +235,7 @@ export function Sidebar({ open, onOpen, onClose, isPlatformAdmin }: SidebarProps
         {/* Main navigation */}
         <nav className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-4 lg:py-2">
           <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
+            {entries.map((item) => {
               const isActive =
                 pathname === item.href ||
                 (item.href !== "/dashboard" && pathname.startsWith(item.href)) ||
@@ -237,7 +247,7 @@ export function Sidebar({ open, onOpen, onClose, isPlatformAdmin }: SidebarProps
               return (
                 <li key={item.href}>
                   <Link
-                    href={item.href}
+                    href={item.open}
                     onClick={onClose}
                     title={open ? undefined : t(item.labelKey as string)}
                     className={cn(
@@ -383,7 +393,7 @@ export function Sidebar({ open, onOpen, onClose, isPlatformAdmin }: SidebarProps
                 <Settings className="size-4" />
                 {t("menuSettings")}
               </DropdownMenuItem>
-              {isPlatformAdmin && (
+              {showAgency && (
                 <DropdownMenuItem
                   render={
                     <Link

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { featureOn } from '@/lib/features/server'
 import { metaToken } from './access'
 import { sendDueAudiences } from './audiences'
 import { getAdAccount, listEntities, type AdEntity } from './control'
@@ -20,6 +21,7 @@ export async function watchAds(db: SupabaseClient): Promise<void> {
   if (error) return console.error('[ads/watch] settings:', error.message)
   for (const s of data) {
     try {
+      if (!(await featureOn(db, s.account_id, 'ads'))) continue
       const token = await metaToken(db, s.account_id)
       if (!token) continue
       const account = await getAdAccount(s.ad_account_id, token)
@@ -34,7 +36,9 @@ export async function watchAds(db: SupabaseClient): Promise<void> {
       // One that fails must not keep the other from its turn.
       const done = await Promise.allSettled([
         checkRules(db, s.account_id, account, token, ads, s.can_change),
-        sendDueAudiences(db, s.account_id, account, token),
+        (async () => {
+          if (await featureOn(db, s.account_id, 'audiences')) await sendDueAudiences(db, s.account_id, account, token)
+        })(),
       ])
       for (const d of done) if (d.status === 'rejected') console.error('[ads/watch] failed for one account:', d.reason)
     } catch (err) {

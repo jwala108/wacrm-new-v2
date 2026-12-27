@@ -4,12 +4,13 @@ import { metaToken } from '@/lib/ads/access'
 import { withPage } from '@/lib/meta-pages/guard'
 import { pageToken } from '@/lib/meta-pages/pages'
 import { metaCall, notConnected } from '@/lib/whatsapp/phone-tools'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 interface Media { id: string; caption?: string; message?: string; media_url?: string; thumbnail_url?: string; full_picture?: string; media_type?: string }
 
 /** The newest posts, to choose from for an automatic answer. */
 export const GET = (request: Request) => withPage(request, async ({ page, account }) => {
-  const own = await metaToken(account.supabase, account.accountId)
+  const own = await metaToken(supabaseAdmin(), account.accountId)
   if (!own) return notConnected()
   const token = await pageToken(own, page.page_id)
   const read = async (path: string) => ((await metaCall(token, path)).data ?? []) as Media[]

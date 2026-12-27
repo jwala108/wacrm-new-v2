@@ -36,7 +36,8 @@ import {
   RATE_LIMITS,
 } from "@/lib/rate-limit";
 import { getT } from "@/lib/i18n/translate";
-import { siteBaseUrl } from "@/lib/site-url";
+import { crmUrl } from "@/lib/admin/crm-url";
+import { supabaseAdmin } from "@/lib/flows/admin-client";
 
 const t = getT("Api");
 
@@ -78,7 +79,7 @@ export async function POST(request: Request) {
     // legitimate admin is far below this; the cap exists to keep
     // a script run in a loop or a compromised admin session from
     // flooding `account_invitations` with rows.
-    const limit = checkRateLimit(
+    const limit = await checkRateLimit(
       `admin:inviteCreate:${ctx.userId}`,
       RATE_LIMITS.adminAction,
     );
@@ -166,7 +167,7 @@ export async function POST(request: Request) {
         invitation: data,
         // Plaintext payload — visible to the admin exactly once.
         token,
-        url: inviteUrl(token, siteBaseUrl(request)),
+        url: inviteUrl(token, await crmUrl(request, supabaseAdmin(), ctx.accountId)),
         expiresInDays: expiryDays,
       },
       { status: 201 },

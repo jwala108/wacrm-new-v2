@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from "react";
+import { useShows } from "@/hooks/use-view";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -216,7 +217,8 @@ export function MessageThread({
   const tChannel = useTranslations("Inbox.channel");
   const tQuote = useTranslations("Inbox.replyQuote");
 
-  const { user, canManageMembers } = useAuth();
+  const { user, accountId, canManageMembers } = useAuth();
+  const shows = useShows();
   const canTransfer = useCan("transfer");
   // What was just changed here, until the list is read again.
   const [justSet, setJustSet] = useState<{ contactId: string; blocked: boolean } | null>(null);
@@ -299,15 +301,14 @@ export function MessageThread({
     messageId: string;
   } | null>(null);
 
-  // Profiles are bounded by RLS to rows the current user is allowed to
-  // see — today that's just the current user, but the dropdown keeps the
-  // shape ready for shared-team workspaces without a refactor.
   useEffect(() => {
+    if (!accountId) return;
     let cancelled = false;
     const supabase = createClient();
     supabase
       .from("profiles")
       .select("*")
+      .eq("account_id", accountId)
       .order("full_name")
       .then(({ data, error }) => {
         if (cancelled) return;
@@ -320,7 +321,7 @@ export function MessageThread({
     return () => {
       cancelled = true;
     };
-  }, [profilesVersion]);
+  }, [profilesVersion, accountId]);
 
   const channel = conversation?.channel ?? "whatsapp";
   const onWhatsApp = channel === "whatsapp";
@@ -1073,13 +1074,13 @@ export function MessageThread({
 
         <div className="flex items-center gap-1 sm:gap-2">
           {/* The panel beside the chat has the score already. */}
-          {!(contactPanelOpen && !onOpenLead) && <ChatLeadScore contactId={contact.id} canEdit={canSend} changed={messages.length} />}
-          <CallButton
+          {shows("chat.score") && !(contactPanelOpen && !onOpenLead) && <ChatLeadScore contactId={contact.id} canEdit={canSend} changed={messages.length} />}
+          {shows("chat.call") && <CallButton
             contact={contact}
             name={displayName}
             onCall={canSend ? onCall : undefined}
             className="size-8"
-          />
+          />}
           {/* Contact-panel toggle — desktop only. The contact sidebar
               eats a chunk of horizontal width that crowds the thread on
               smaller laptops; this lets agents reclaim it when they just
@@ -1130,7 +1131,7 @@ export function MessageThread({
           )}
 
           {/* Assign dropdown */}
-          <DropdownMenu>
+          {shows("chat.assign") && <DropdownMenu>
             <DropdownMenuTrigger
               className={cn(
                 "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
@@ -1183,15 +1184,15 @@ export function MessageThread({
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
-          </DropdownMenu>
-          {canSend && !blocked && hasWhatsApp && <BlockMenu contactId={contact.id} late={sessionInfo.expired} onDone={handleBlocked} />}
+          </DropdownMenu>}
+          {shows("chat.block") && canSend && !blocked && hasWhatsApp && <BlockMenu contactId={contact.id} late={sessionInfo.expired} onDone={handleBlocked} />}
         </div>
       </div>
 
       {status && !blocked && (
         <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-1.5 text-xs text-muted-foreground sm:px-4">
           <RowStatusText status={status} now={statusNow} />
-          {canSend && hasWhatsApp && status.kind !== "closed" && (
+          {shows("chat.date") && canSend && hasWhatsApp && status.kind !== "closed" && (
             <button
               type="button"
               onClick={() => setSchedulingFollowUp(true)}
@@ -1211,7 +1212,7 @@ export function MessageThread({
           </div>
         ) : messages.length === 0 ? (
           <>
-            {leadForms.after.map((form) => <FormCard key={form.id} form={form} contact={contact} />)}
+            {shows("thread.form") && leadForms.after.map((form) => <FormCard key={form.id} form={form} contact={contact} />)}
             <div className="flex flex-col items-center justify-center py-12">
               <p className="text-sm text-muted-foreground">{t("noMessagesYet")}</p>
               <p className="text-xs text-muted-foreground">
@@ -1221,7 +1222,7 @@ export function MessageThread({
           </>
         ) : (
           <div className="space-y-4">
-            {!onWhatsApp && !hasOlderMessages && canSend && !onlyComments && (
+            {shows("thread.old") && !onWhatsApp && !hasOlderMessages && canSend && !onlyComments && (
               <OldMessages key={conversation.id} conversationId={conversation.id} done={Boolean(conversation.old_read_at)} onBrought={onRefresh} />
             )}
             {hasOlderMessages && onOlderMessagesLoaded && (
@@ -1270,9 +1271,9 @@ export function MessageThread({
                     };
                     return (
                       <Fragment key={msg.id}>
-                      {notesBefore?.map((note) => <LeadNoteBox key={note.id} note={note} />)}
-                      {leadForms.before.get(msg.id)?.map((form) => <FormCard key={form.id} form={form} contact={contact} />)}
-                      {ad ? <AdCard {...ad} /> : null}
+                      {shows("thread.notes") && notesBefore?.map((note) => <LeadNoteBox key={note.id} note={note} />)}
+                      {shows("thread.form") && leadForms.before.get(msg.id)?.map((form) => <FormCard key={form.id} form={form} contact={contact} />)}
+                      {ad && shows("thread.ad") ? <AdCard {...ad} /> : null}
                       <div
                         id={`message-${msg.id}`}
                         className={cn(
@@ -1312,8 +1313,8 @@ export function MessageThread({
                 </div>
               </div>
             ))}
-            {leadForms.after.map((form) => <FormCard key={form.id} form={form} contact={contact} />)}
-            {leadNotes.after.map((note) => <LeadNoteBox key={note.id} note={note} />)}
+            {shows("thread.form") && leadForms.after.map((form) => <FormCard key={form.id} form={form} contact={contact} />)}
+            {shows("thread.notes") && leadNotes.after.map((note) => <LeadNoteBox key={note.id} note={note} />)}
             {leadNotes.optedOut && (
               <p className="text-center text-xs text-muted-foreground">{t("noMarketing", { name: displayName })}</p>
             )}

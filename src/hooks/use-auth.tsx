@@ -10,6 +10,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { EMPTY_VIEW, type RawView } from "@/lib/features/view";
 import { unsubscribeFromPush } from "@/lib/push/client";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
@@ -39,6 +40,8 @@ interface Profile {
   account_id: string | null;
   account_role: AccountRole | null;
   permissions: Permissions;
+  /** An agency has this client open: the account is not the person's own. */
+  visiting: boolean;
 }
 
 interface AccountSummary {
@@ -47,8 +50,6 @@ interface AccountSummary {
   /** Default deal currency (ISO-4217). NOT NULL DEFAULT 'USD' in the
    *  DB (migration 021); narrowed to DEFAULT_CURRENCY when absent. */
   default_currency: string;
-  brand_name: string | null;
-  brand_logo_at: string | null;
 }
 
 /**
@@ -128,6 +129,8 @@ interface AuthContextValue {
   permissions: Permissions;
   /** Lightweight account meta — id + name + default_currency. Null while loading. */
   account: AccountSummary | null;
+  /** What this account may use, sees and calls things. Null until it is known; read it with `useShows`. */
+  view: RawView | null;
   /** Account default deal currency. Falls back to DEFAULT_CURRENCY
    *  while loading or when no account is resolved, so callers can use
    *  it unconditionally. */
@@ -170,6 +173,7 @@ interface ProfileRow {
   account_role: string | null;
   permissions: Permissions | null;
   blocked_at: string | null;
+  visiting: boolean;
 }
 
 /**
@@ -193,6 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // current_account_blocked() answered true for the resolved profile.
   const [blocked, setBlocked] = useState(false);
   const [memberBlocked, setMemberBlocked] = useState(false);
+  const [view, setView] = useState<RawView | null>(null);
 
   // Tracks the user ID we've successfully initiated/completed fetching
   // a profile for. This prevents redundant re-fetches and toggling
@@ -211,9 +216,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let data: ProfileRow | null = null;
       for (let attempt = 1; ; attempt++) {
         const result = await supabase
-          .from("profiles")
+          .from("my_membership")
           .select(
-            "id, full_name, email, avatar_url, role, beta_features, account_id, account_role, permissions, blocked_at",
+            "id, full_name, email, avatar_url, role, beta_features, account_id, account_role, permissions, blocked_at, visiting",
           )
           .eq("user_id", userId)
           .maybeSingle();
@@ -260,7 +265,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .from("accounts")
             // default_currency added in migration 021; narrowed to the
             // USD fallback below for older schemas where it reads null.
-            .select("id, name, default_currency, brand_name, brand_logo_at")
+            .select("id, name, default_currency")
             .eq("id", data.account_id)
             .maybeSingle();
           if (accountErr) {
@@ -275,11 +280,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               id: account.id,
               name: account.name,
               default_currency: account.default_currency ?? DEFAULT_CURRENCY,
-              brand_name: account.brand_name,
-              brand_logo_at: account.brand_logo_at,
             };
-            // The sign-in page shows this business's brand from now on.
-            document.cookie = `${BRAND_COOKIE}=${account.id}; path=/; max-age=31536000; samesite=lax`;
+            // The sign-in page shows this business's brand from now on, not a visited client's.
+            if (!data.visiting) document.cookie = `${BRAND_COOKIE}=${account.id}; path=/; max-age=31536000; samesite=lax`;
           }
         }
 
@@ -298,9 +301,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // for a blocked account. A
         // failed check is logged and treated as not blocked: RLS still
         // denies a blocked account everything either way.
-        const { data: isBlocked, error: blockedErr } = await supabase.rpc(
-          "current_account_blocked",
-        );
+        const [{ data: isBlocked, error: blockedErr }, seen] = await Promise.all([
+          supabase.rpc("current_account_blocked"),
+          supabase.rpc("my_view"),
+        ]);
+        // Without an answer everything shows; what is off stays off in the database.
+        if (seen.error) console.error("[AuthProvider] my_view error:", seen.error.message);
+        setView({ ...EMPTY_VIEW, ...(seen.data as RawView | null) });
         if (blockedErr) {
           console.error("[AuthProvider] current_account_blocked error:", {
             message: blockedErr.message,
@@ -324,6 +331,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           account_id: data.account_id ?? null,
           account_role: accountRole,
           permissions: data.permissions ?? {},
+          visiting: data.visiting === true,
         });
         setAccount(accountRow);
         if (!data.account_id || !accountRole) {
@@ -411,6 +419,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         lastFetchedUserIdRef.current = null;
         setProfile(null);
         setAccount(null);
+        setView(null);
         setBlocked(false);
         setMemberBlocked(false);
         setProfileLoading(false);
@@ -430,6 +439,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const supabase = createClient();
     // This device must not go on showing one person's alerts to the next.
     await unsubscribeFromPush().catch(() => {});
+    // Ends an agency's visit, so the client's record shows until when.
+    await supabase.rpc("leave_client");
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
@@ -488,6 +499,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signOut,
         refreshProfile,
         account,
+        view,
         defaultCurrency: account?.default_currency ?? DEFAULT_CURRENCY,
         accountStatus,
         accountStatusDetail: statusDetail,
@@ -520,6 +532,7 @@ export function useAuth(): AuthContextValue {
       },
       refreshProfile: async () => {},
       account: null,
+      view: null,
       defaultCurrency: DEFAULT_CURRENCY,
       // Outside the provider there is nothing to resolve yet — 'loading'
       // keeps the access alert from firing on, say, the login page.

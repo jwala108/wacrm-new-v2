@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { metaToken } from '@/lib/ads/access'
 import { getMetaAds } from '@/lib/ads/meta-ads'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -21,7 +22,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     ])
     const newest = [click, form].filter((r) => r && /^\d+$/.test(String(r.ad)))
       .sort((a, b) => Date.parse(String(b!.at)) - Date.parse(String(a!.at)))[0]
-    const token = newest && (await metaToken(supabase, accountId))
+    const token = newest && (await metaToken(supabaseAdmin(), accountId))
     const ad = token ? (await getMetaAds([String(newest.ad)], token)).ads[0] : undefined
     return NextResponse.json({ campaign: ad?.campaign.name ?? null, ad: ad?.name ?? null })
   } catch (err) {

@@ -1,8 +1,10 @@
 // ============================================================
-// /api/admin/clients (platform admin only, service role)
+// /api/admin/clients (people of an agency, service role)
 //
-// GET  → { clients: AdminClientRow[] }
-// POST { name, email } → 201 { accountId, email, password, loginUrl }
+// GET  → { agency, clients: AdminClientRow[], plan, packages, packageOf }
+//        plan, packages and packageOf (account → package) are null for staff.
+// POST { name, email, packageId?, copyFrom? }
+//      → 201 { accountId, email, password, loginUrl, setupFailed } (agency owner and admins)
 //
 // The temporary password is returned once here and never stored or
 // logged; the user must change it on first login.
@@ -10,25 +12,36 @@
 
 import { NextResponse } from "next/server";
 
-import { authorizeAdmin, listClients } from "@/lib/admin/clients";
-import { generateTempPassword } from "@/lib/admin/temp-password";
+import { authorizeAgency, listClients } from "@/lib/admin/clients";
+import { createLogin } from "@/lib/admin/create-login";
+import { crmUrl } from "@/lib/admin/crm-url";
+import { agencyPackages, applyPackage } from "@/lib/admin/packages";
 import { toErrorResponse } from "@/lib/auth/account";
-import { deleteNewUser } from "@/lib/auth/delete-new-user";
 import { getT } from "@/lib/i18n/translate";
-import { siteBaseUrl } from "@/lib/site-url";
 
 const t = getT("Api");
 
-const MAX_NAME_LEN = 80;
-const MAX_EMAIL_LEN = 254;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export async function GET() {
   try {
-    const auth = await authorizeAdmin();
+    const auth = await authorizeAgency(false, true);
     if (auth instanceof Response) return auth;
+    const { db, agency, userId } = auth;
     try {
-      return NextResponse.json({ clients: await listClients(auth.db, auth.userId) });
+      const clients = await listClients(db, userId);
+      if (agency.role === "staff") return NextResponse.json({ agency, clients, plan: null, packages: null, packageOf: null });
+      const [plan, packages, given] = await Promise.all([
+        db.rpc("agency_plan", { p_agency: agency.id }),
+        agencyPackages(db, agency.id),
+        db.from("accounts").select("id, package_id").eq("agency_id", agency.id).not("package_id", "is", null),
+      ]);
+      if (plan.error || given.error) throw plan.error ?? given.error;
+      return NextResponse.json({
+        agency,
+        clients,
+        plan: plan.data,
+        packages: packages.map(({ id, name }) => ({ id, name })),
+        packageOf: Object.fromEntries(given.data.map((a) => [a.id, a.package_id])),
+      });
     } catch (err) {
       console.error("[GET /api/admin/clients] load error:", err);
       return NextResponse.json({ error: t("admin.loadFailed") }, { status: 500 });
@@ -38,92 +51,46 @@ export async function GET() {
   }
 }
 
-function isEmailTaken(error: { message?: string; code?: string }): boolean {
-  return (
-    error.code === "email_exists" ||
-    /already (been )?registered|already exists/i.test(error.message ?? "")
-  );
-}
-
 export async function POST(request: Request) {
   try {
-    const auth = await authorizeAdmin();
+    const auth = await authorizeAgency();
     if (auth instanceof Response) return auth;
-    const { db } = auth;
+    const { db, agency, userId } = auth;
+    const { packageId, copyFrom } = ((await request.clone().json().catch(() => null)) ?? {}) as { packageId?: unknown; copyFrom?: unknown };
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json({ error: t("common.invalidJson") }, { status: 400 });
+    const [plan, packages, source] = await Promise.all([
+      db.rpc("agency_plan", { p_agency: agency.id }),
+      packageId ? agencyPackages(db, agency.id) : [],
+      copyFrom ? db.rpc("agency_access", { p_user: userId, p_account: copyFrom }) : { data: null, error: null },
+    ]);
+    if (plan.error || source.error) throw plan.error ?? source.error;
+    if (!plan.data?.mayAdd) {
+      return NextResponse.json({ error: t(plan.data?.overdue ? "admin.planOverdue" : "admin.planFull") }, { status: 409 });
     }
-    const raw = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+    const pkg = packages.find((p) => p.id === packageId);
+    if (packageId && !pkg) return NextResponse.json({ error: t("admin.packageNotFound") }, { status: 404 });
+    if (copyFrom && !source.data) return NextResponse.json({ error: t("admin.clientNotFound") }, { status: 404 });
 
-    const name = typeof raw.name === "string" ? raw.name.trim() : "";
-    if (!name) {
-      return NextResponse.json({ error: t("admin.nameRequired") }, { status: 400 });
-    }
-    if (name.length > MAX_NAME_LEN) {
-      return NextResponse.json(
-        { error: t("admin.nameTooLong", { max: MAX_NAME_LEN }) },
-        { status: 400 },
-      );
-    }
-    const email = typeof raw.email === "string" ? raw.email.trim().toLowerCase() : "";
-    if (!EMAIL_RE.test(email) || email.length > MAX_EMAIL_LEN) {
-      return NextResponse.json({ error: t("admin.emailInvalid") }, { status: 400 });
-    }
-
-    const password = generateTempPassword();
-    const { data, error } = await db.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: name },
-      app_metadata: { must_change_password: true },
+    const made = await createLogin(db, request, async (accountId) => {
+      const { data, error } = await db.rpc("add_client", { p_agency: agency.id, p_account: accountId });
+      return !error && data === true;
     });
-    if (error || !data.user) {
-      if (error && isEmailTaken(error)) {
-        return NextResponse.json({ error: t("admin.emailExists") }, { status: 409 });
-      }
-      console.error("[POST /api/admin/clients] createUser error:", error?.message);
-      return NextResponse.json({ error: t("admin.createFailed") }, { status: 500 });
-    }
-    const userId = data.user.id;
+    if (made instanceof Response) return made;
 
-    // handle_new_user swallows its own errors: confirm it made the
-    // owner profile and the account, else undo the auth user.
-    let accountId: string | null = null;
+    // The login exists now and its password is shown once, so a failure here is told, not undone.
+    let setupFailed = false;
     try {
-      const profile = await db
-        .from("profiles")
-        .select("account_id")
-        .eq("user_id", userId)
-        .maybeSingle();
-      const profileAccount = (profile.data as { account_id: string } | null)?.account_id;
-      if (!profile.error && profileAccount) {
-        const account = await db
-          .from("accounts")
-          .select("id")
-          .eq("id", profileAccount)
-          .eq("owner_user_id", userId)
-          .maybeSingle();
-        if (!account.error && account.data) accountId = profileAccount;
+      if (copyFrom) {
+        const { error } = await db.rpc("copy_setup", { p_from: copyFrom, p_to: made.accountId });
+        if (error) throw error;
       }
+      if (pkg) await applyPackage(db, userId, made.accountId, pkg);
     } catch (err) {
-      console.error("[POST /api/admin/clients] bootstrap check error:", err);
+      console.error("[POST /api/admin/clients] set-up error:", err);
+      setupFailed = true;
     }
-
-    if (!accountId) {
-      console.error("[POST /api/admin/clients] signup trigger left no profile/account for", userId);
-      await deleteNewUser(db, userId, "[POST /api/admin/clients]");
-      return NextResponse.json({ error: t("admin.createFailed") }, { status: 500 });
-    }
-
-    return NextResponse.json(
-      { accountId, email, password, loginUrl: `${siteBaseUrl(request)}/login` },
-      { status: 201 },
-    );
+    const loginUrl = `${await crmUrl(request, db, made.accountId)}/login`;
+    return NextResponse.json({ ...made, loginUrl, setupFailed }, { status: 201 });
   } catch (err) {
     return toErrorResponse(err);
   }

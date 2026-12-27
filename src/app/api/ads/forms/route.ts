@@ -1,17 +1,20 @@
 import { NextResponse } from 'next/server'
 
+import { requireFeature } from '@/lib/features/server'
 import { campaignsByAccount, metaToken, stateOf } from '@/lib/ads/access'
 import { buildForms, type FormReport, type FormResults } from '@/lib/ads/form-report'
 import { getMetaAds, getMetaAdSpend } from '@/lib/ads/meta-ads'
 import type { SpendState } from '@/lib/ads/report'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 /** What each lead form brought, and what its ads cost. Without Meta the leads still come. */
 export async function GET(request: Request) {
   try {
     const { supabase, accountId, userId } = await getCurrentAccount()
-    const limit = checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
+    await requireFeature({ supabase, accountId }, 'ad_reports')
+    const limit = await checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
     if (!limit.success) return rateLimitResponse(limit)
 
     const params = new URL(request.url).searchParams
@@ -32,7 +35,7 @@ export async function GET(request: Request) {
     const ids = [...new Set(ads.map((ad) => ad.id))].filter((id) => /^\d+$/.test(id))
     if (!ids.length) return reply('ok', new Map())
     try {
-      const token = await metaToken(supabase, accountId)
+      const token = await metaToken(supabaseAdmin(), accountId)
       if (!token) return reply('not_connected')
       const { ads: known, error: refused } = await getMetaAds(ids, token)
       if (!known.length) throw refused

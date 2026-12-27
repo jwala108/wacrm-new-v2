@@ -16,7 +16,7 @@ const t = getT("Api");
 export async function PUT(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole("admin");
-    const limit = checkRateLimit(`admin:leadSharing:${userId}`, RATE_LIMITS.adminAction);
+    const limit = await checkRateLimit(`admin:leadSharing:${userId}`, RATE_LIMITS.adminAction);
     if (!limit.success) return rateLimitResponse(limit);
 
     const { data: members, error: membersError } = await supabase

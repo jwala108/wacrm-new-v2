@@ -1,4 +1,4 @@
-// POST /api/admin/clients/:accountId/password (platform admin only)
+// POST /api/admin/clients/:accountId/password (agency owner or admin)
 //
 // New temporary password for the account owner, forced change on next
 // login. → 200 { email, password, loginUrl }. Returned once, never
@@ -10,7 +10,7 @@ import { authorizeClientAction, loadActionableOwner } from "@/lib/admin/clients"
 import { generateTempPassword } from "@/lib/admin/temp-password";
 import { toErrorResponse } from "@/lib/auth/account";
 import { getT } from "@/lib/i18n/translate";
-import { siteBaseUrl } from "@/lib/site-url";
+import { crmUrl } from "@/lib/admin/crm-url";
 
 const t = getT("Api.admin");
 
@@ -37,7 +37,7 @@ export async function POST(
     return NextResponse.json({
       email: owner.email,
       password,
-      loginUrl: `${siteBaseUrl(request)}/login`,
+      loginUrl: `${await crmUrl(request, auth.db, auth.accountId)}/login`,
     });
   } catch (err) {
     return toErrorResponse(err);

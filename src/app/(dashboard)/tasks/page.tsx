@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { ClipboardCheck, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 
+import { useShows } from "@/hooks/use-view";
 import { ContactDetailView } from "@/components/contacts/contact-detail-view";
 import { NeedsYouTab } from "@/components/tasks/needs-you-tab";
 import { TaskDialog } from "@/components/tasks/task-dialog";
@@ -34,7 +35,9 @@ export default function TasksPage() {
   const members = useMembers();
   const params = useSearchParams();
   const router = useRouter();
-  const view: View = VIEWS.find((v) => v === params.get("tab")) ?? "tasks";
+  const shows = useShows();
+  const has = (v: View) => v === "tasks" || shows(v === "needs-you" ? "tasks.needs" : "tasks.unmessaged");
+  const view: View = VIEWS.find((v) => v === params.get("tab") && has(v)) ?? "tasks";
   const [needs, setNeeds] = useState(0);
   const [adding, setAdding] = useState(false);
   const [waiting, setWaiting] = useState<number | null>(null);
@@ -132,11 +135,11 @@ export default function TasksPage() {
         label={t("title")}
         value={view}
         onPick={(v) => router.replace(v === "tasks" ? "/tasks" : `/tasks?tab=${v}`, { scroll: false })}
-        options={[
+        options={([
           { value: "tasks", label: t("title") },
           { value: "needs-you", label: needs ? t("needsTab", { count: needs }) : t("needs.title") },
           { value: "unmessaged", label: waiting ? t("unmessagedTab", { count: waiting }) : t("unmessaged.title") },
-        ]}
+        ] as const).filter((o) => has(o.value))}
       />
       {view === "unmessaged" ? <UnmessagedLeads source={params.get("source") ?? ""} onCount={setWaiting} />
       : view === "needs-you" ? <NeedsYouTab canEdit={canEdit} onChanged={loadNeeds} />

@@ -30,7 +30,7 @@ vi.mock('@/lib/supabase/server', () => ({
         select: () => chain,
         eq: () => chain,
         maybeSingle: async () => ({
-          data: table === 'profiles' && h.accountId ? { account_id: h.accountId } : null,
+          data: table === 'my_membership' && h.accountId ? { account_id: h.accountId } : null,
         }),
         single: async () => ({
           data: table === 'whatsapp_config' ? { access_token: 'enc-token' } : null,
@@ -41,6 +41,12 @@ vi.mock('@/lib/supabase/server', () => ({
     },
   }),
 }))
+
+// The token is read by the server's own client; here it is the same stand-in.
+vi.mock('@/lib/flows/admin-client', async () => {
+  const db = await (await import('@/lib/supabase/server')).createClient()
+  return { supabaseAdmin: () => db }
+})
 
 vi.mock('@/lib/whatsapp/encryption', () => ({
   decrypt: (value: string) => `plain-${value}`,

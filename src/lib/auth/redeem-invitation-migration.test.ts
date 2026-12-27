@@ -39,6 +39,9 @@ const tablesWithoutDomainData = new Set([
   "contact_views",
   // 077: only meaningful next to a whatsapp_config row, already guarded.
   "account_meta_app_secrets",
+  // 181: who in the agency works with this client, and who has it open.
+  "agency_member_accounts",
+  "agency_visits",
   // 077: platform-admin audit trail, not the client's business data.
   "admin_access_log",
   // 078: a question belongs to a knowledge section and a suggestion to a
@@ -58,6 +61,9 @@ const tablesWithoutDomainData = new Set([
   "needs_you",
   // 089: names one of the account's templates, already guarded.
   "follow_up_settings",
+  // 182: what the agency decided, and who sees what.
+  "account_features",
+  "hidden_parts",
   // 100 to 102: only meaningful next to a whatsapp_config row, already
   // guarded; the rules are settings.
   "ad_settings",

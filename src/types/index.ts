@@ -271,7 +271,9 @@ export type NotificationType =
   | 'lead_failed'
   | 'form_new'
   | 'leads_unmessaged'
-  | 'message_failed';
+  | 'message_failed'
+  /** `body`: JSON of what the agency switched, { on: [], off: [] }. */
+  | 'features_changed';
 
 export interface Notification {
   id: string;
@@ -384,8 +386,7 @@ export interface WhatsAppConfig {
   user_id: string;
   phone_number_id: string;
   waba_id?: string;
-  access_token: string;
-  verify_token?: string;
+  has_verify_token: boolean;
   status: 'connected' | 'disconnected';
   connected_at?: string;
   /**

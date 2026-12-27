@@ -41,7 +41,7 @@
     "menuProfile": "프로필",
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
-    "admin": "관리자",
+    "admin": "에이전시",
     "tasks": "할 일",
     "ads": "광고",
     "campaigns": "캠페인",
@@ -68,7 +68,7 @@
     "agents": "AI 에이전트",
     "flows": "플로우",
     "unreadNotifications": "읽지 않은 알림 {count}개",
-    "admin": "관리자"
+    "admin": "에이전시"
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -2604,7 +2604,14 @@
         }
       },
       "technical": "기술 정보",
-      "registeredOn": "{date}에 Meta에 등록되었습니다."
+      "registeredOn": "{date}에 Meta에 등록되었습니다.",
+      "signup": {
+        "title": "Facebook으로 연결",
+        "text": "Facebook에 로그인하고 번호를 선택하세요. ID나 토큰을 복사할 필요가 없습니다.",
+        "button": "WhatsApp 연결",
+        "blocked": "Facebook을 불러오지 못했습니다. 이 페이지에서 광고 차단기를 끄고 다시 시도하세요.",
+        "noNumber": "선택한 번호를 Facebook에서 받지 못했습니다. 마지막 단계까지 다시 진행하세요."
+      }
     },
     "metaPages": {
       "title": "Facebook 및 Instagram",
@@ -3223,9 +3230,11 @@
     "security": {
       "title": "로그인 & 보안",
       "description": "비밀번호를 변경하고 기기에서 로그아웃하세요. 계정을 안전하게 유지하는 데 도움이 됩니다.",
-      "adminAccessTitle": "관리자 접근 기록",
-      "adminAccessDesc": "플랫폼 관리자가 내 CRM을 연 기록입니다.",
-      "adminAccessEntry": "관리자가 {date}에 내 CRM을 열었습니다"
+      "adminAccessTitle": "에이전시 방문",
+      "adminAccessDesc": "에이전시가 CRM을 연 기록입니다.",
+      "adminAccessEntry": "{who}, {from} ~ {to}",
+      "adminAccessOpen": "{who}, {from}",
+      "adminAccessAdmin": "관리자"
     },
     "browserNotifications": {
       "title": "브라우저 알림",
@@ -3357,7 +3366,8 @@
       "business": "비즈니스",
       "stages": "단계",
       "tags": "태그",
-      "fields": "필드"
+      "fields": "필드",
+      "customise": "맞춤 설정"
     },
     "overview": {
       "connections": "연결",
@@ -3452,6 +3462,17 @@
       "eventsText": "광고 이벤트에서 단계별 이벤트를 선택하세요.",
       "qualifier": "리드 검증",
       "qualifierText": "AI 에이전트가 규칙에 따라 단계를 표시하게 하세요."
+    },
+    "customise": {
+      "names": "나만의 이름",
+      "namesText": "팀 전체에 이 이름이 표시됩니다. 비워 두면 기본 이름을 사용합니다.",
+      "usualNames": "기본 이름으로 되돌리기",
+      "see": "역할별 표시 항목",
+      "seeText": "역할에 필요 없는 항목을 끄세요. 삭제되거나 중지되는 것은 없으며 소유자는 항상 모두 볼 수 있습니다. 한 사람만 바꾸려면 팀에서 여세요.",
+      "seeAs": "{role}(으)로 보기",
+      "save": "저장",
+      "saved": "저장됨",
+      "saveFailed": "저장하지 못했습니다. 다시 시도하세요."
     }
   },
   "SignupPage": {
@@ -3618,7 +3639,9 @@
     "formNewOffTitle": "Meta에 새 폼이 있습니다(아직 꺼짐)",
     "unmessagedTitle": "메시지를 받지 못한 리드",
     "unmessagedBody": "{count, plural, other {리드 #명이 아직 메시지를 받지 못했습니다. 목록을 여세요.}}",
-    "messageFailedTitle": "{contact}에게 첫 메시지가 도착하지 않았습니다"
+    "messageFailedTitle": "{contact}에게 첫 메시지가 도착하지 않았습니다",
+    "featuresTitle": "에이전시가 기능을 변경했습니다",
+    "featuresBody": "{on, plural, =0 {} other {#개 사용. }}{off, plural, =0 {} other {#개 사용 안 함.}}"
   },
   "Agents": {
     "title": "AI 에이전트",
@@ -4569,7 +4592,7 @@
     "admin": {
       "invalidAccountId": "잘못된 계정 ID입니다",
       "clientNotFound": "클라이언트를 찾을 수 없습니다",
-      "protectedAccount": "본인 계정이나 다른 플랫폼 관리자의 계정에는 이 작업을 할 수 없습니다",
+      "protectedAccount": "본인 계정이나 에이전시 운영자에게는 할 수 없습니다",
       "nameRequired": "이름은 필수입니다",
       "nameTooLong": "이름은 {max}자 이하여야 합니다",
       "emailInvalid": "올바른 이메일 주소를 입력하세요",
@@ -4579,9 +4602,15 @@
       "resetFailed": "비밀번호를 재설정할 수 없습니다",
       "blockedInvalid": "'blocked'는 true 또는 false여야 합니다",
       "blockFailed": "차단 상태를 변경할 수 없습니다",
-      "openBlocked": "이 클라이언트는 차단되어 있습니다. 먼저 차단을 해제하세요.",
-      "openPasswordPending": "이 클라이언트가 아직 임시 비밀번호를 변경하지 않았습니다",
-      "openFailed": "로그인 링크를 만들 수 없습니다"
+      "memberRefused": "이 사람을 변경할 수 없습니다",
+      "packageNotFound": "패키지를 찾을 수 없습니다",
+      "packageNameTaken": "같은 이름의 패키지가 이미 있습니다",
+      "planFull": "요금제에서 허용하는 고객 수에 도달했습니다",
+      "planOverdue": "요금제가 결제되지 않아 고객을 추가할 수 없습니다",
+      "planNotFound": "요금제를 찾을 수 없습니다",
+      "planRunning": "먼저 월 결제를 중지하세요",
+      "paymentsNotReady": "온라인 결제가 아직 설정되지 않았습니다",
+      "paymentFailed": "Razorpay가 정상적으로 응답하지 않았습니다. 다시 시도하세요."
     }
   },
   "LeadStages": {
@@ -4690,82 +4719,6 @@
       "too_expensive": "너무 비쌈",
       "other": "기타"
     }
-  },
-  "Admin": {
-    "title": "관리자",
-    "description": "다른 사람에게 전용 CRM을 만들어 주고, 사용 현황을 확인하고, 필요하면 접근을 차단하세요.",
-    "notFoundTitle": "페이지를 찾을 수 없습니다",
-    "notFoundBody": "이 페이지가 없거나 접근 권한이 없습니다.",
-    "loadFailed": "고객 목록을 불러오지 못했습니다. 다시 시도하세요.",
-    "retry": "다시 시도",
-    "newClient": "새 고객",
-    "empty": "아직 고객이 없습니다. 새 고객으로 첫 고객을 만드세요.",
-    "colClient": "고객",
-    "colWhatsapp": "WhatsApp",
-    "colAi": "AI",
-    "colMetaEvents": "Meta 이벤트",
-    "colLastMessage": "마지막 메시지",
-    "colLastLogin": "마지막 로그인",
-    "colStatus": "상태",
-    "colActions": "작업",
-    "you": "나",
-    "platformAdmin": "플랫폼 관리자",
-    "connected": "연결됨",
-    "notConnected": "연결 안 됨",
-    "ownMetaApp": "자체 Meta 앱",
-    "on": "켜짐",
-    "off": "꺼짐",
-    "autoReply": "자동 답장",
-    "repliesThisMonth": "이번 달 답장 {count}건",
-    "never": "없음",
-    "statusActive": "활성",
-    "statusPasswordPending": "비밀번호 변경 대기",
-    "statusBlocked": "차단됨",
-    "showDetails": "세부 정보 보기",
-    "hideDetails": "세부 정보 숨기기",
-    "checklistTitle": "설정 체크리스트",
-    "checkPassword": "임시 비밀번호 변경",
-    "checkWhatsapp": "WhatsApp 연결",
-    "checkAi": "AI 켜기",
-    "checkMetaEvents": "Meta 이벤트 켜기",
-    "lastErrorTitle": "마지막 오류",
-    "noError": "오류 없음",
-    "resetPassword": "비밀번호 재설정",
-    "block": "차단",
-    "unblock": "차단 해제",
-    "openCrm": "CRM 열기",
-    "resetConfirmTitle": "{name}의 비밀번호를 재설정할까요?",
-    "resetConfirmBody": "현재 비밀번호는 즉시 사용할 수 없게 됩니다. 고객에게 보낼 새 임시 비밀번호가 발급됩니다.",
-    "blockConfirmTitle": "{name}을(를) 차단할까요?",
-    "blockConfirmBody": "고객과 팀원이 로그아웃되며 차단을 해제할 때까지 CRM을 사용할 수 없습니다. 데이터는 유지됩니다.",
-    "unblockConfirmTitle": "{name}의 차단을 해제할까요?",
-    "unblockConfirmBody": "고객과 팀원이 다시 로그인하여 CRM을 사용할 수 있습니다.",
-    "cancel": "취소",
-    "working": "처리 중…",
-    "actionFailed": "문제가 발생했습니다. 다시 시도하세요.",
-    "blockedToast": "{name}을(를) 차단했습니다",
-    "unblockedToast": "{name}의 차단을 해제했습니다",
-    "newClientTitle": "새 고객",
-    "newClientDesc": "고객에게 빈 전용 CRM이 만들어집니다. 고객에게 보낼 로그인 정보 메시지가 표시됩니다.",
-    "nameLabel": "이름",
-    "namePlaceholder": "홍길동",
-    "emailLabel": "이메일",
-    "emailPlaceholder": "client@example.com",
-    "create": "고객 만들기",
-    "creating": "만드는 중…",
-    "loginTitle": "{email} 로그인 정보",
-    "loginDesc": "이 메시지를 복사해 고객에게 보내세요.",
-    "shownOnce": "한 번만 표시됩니다. 닫으면 비밀번호를 다시 볼 수 없습니다.",
-    "replaceLoginConfirm": "{email}의 로그인 정보가 아직 화면에 있으며 비밀번호는 한 번만 표시됩니다. 바꾸시겠어요? 아직 필요하다면 먼저 복사하세요.",
-    "copyMessage": "메시지 복사",
-    "copied": "복사됨",
-    "copyFailed": "복사하지 못했습니다. 텍스트를 선택해 직접 복사하세요.",
-    "close": "닫기",
-    "openTitle": "{name} 로그인 링크",
-    "openDesc": "이 일회용 링크로 고객의 CRM에 로그인합니다. 고객은 내가 CRM을 열었다는 기록을 볼 수 있습니다.",
-    "incognitoNote": "시크릿 창에서 여세요. 그렇지 않으면 내 CRM에서 로그아웃됩니다",
-    "copyLink": "링크 복사",
-    "openInNewTab": "새 탭에서 열기"
   },
   "Tasks": {
     "title": "할 일",
@@ -5245,7 +5198,8 @@
       "unblocked": "{name}님이 다시 로그인할 수 있습니다",
       "roleDone": "{name}님은 이제 {role}입니다",
       "saved": "저장했습니다",
-      "failed": "저장하지 못했습니다"
+      "failed": "저장하지 못했습니다",
+      "sees": "{name}님에게 표시되는 항목"
     },
     "report": {
       "title": "최근 30일",
@@ -5425,7 +5379,8 @@
         "audience_made": "<b>{who}</b>님이 광고 목록 “{name}”을(를) 만들었습니다",
         "audience_similar": "<b>{who}</b>님이 Meta에 “{name}”과(와) 비슷한 사람을 요청했습니다",
         "audience_gone": "<b>{who}</b>님이 광고 목록 “{name}”을(를) 삭제했습니다",
-        "google_ads": "<b>{who}</b>님이 Google Ads를 연결했습니다"
+        "google_ads": "<b>{who}</b>님이 Google Ads를 연결했습니다",
+        "features_changed": "<b>{who}</b>님이 기능을 변경했습니다{on, select, none {} other {. 사용: {on}}}{off, select, none {} other {. 사용 안 함: {off}}}"
       }
     },
     "sharing": {
@@ -6222,6 +6177,462 @@
       "click": "{name} 광고 클릭",
       "aClick": "광고 클릭",
       "added": "연락처 추가됨"
+    }
+  },
+  "Agency": {
+    "notFoundTitle": "페이지를 찾을 수 없습니다",
+    "notFoundBody": "이 페이지가 없거나 접근 권한이 없습니다.",
+    "loadFailed": "고객 목록을 불러오지 못했습니다. 다시 시도하세요.",
+    "retry": "다시 시도",
+    "newClient": "새 고객",
+    "empty": "아직 고객이 없습니다. 새 고객으로 첫 고객을 만드세요.",
+    "colClient": "고객",
+    "colLastMessage": "마지막 메시지",
+    "you": "나",
+    "never": "없음",
+    "resetPassword": "비밀번호 재설정",
+    "block": "차단",
+    "unblock": "차단 해제",
+    "openCrm": "CRM 열기",
+    "resetConfirmTitle": "{name}의 비밀번호를 재설정할까요?",
+    "resetConfirmBody": "현재 비밀번호는 즉시 사용할 수 없게 됩니다. 고객에게 보낼 새 임시 비밀번호가 발급됩니다.",
+    "blockConfirmTitle": "{name}을(를) 차단할까요?",
+    "blockConfirmBody": "고객과 팀원이 로그아웃되며 차단을 해제할 때까지 CRM을 사용할 수 없습니다. 데이터는 유지됩니다.",
+    "unblockConfirmTitle": "{name}의 차단을 해제할까요?",
+    "unblockConfirmBody": "고객과 팀원이 다시 로그인하여 CRM을 사용할 수 있습니다.",
+    "cancel": "취소",
+    "actionFailed": "문제가 발생했습니다. 다시 시도하세요.",
+    "blockedToast": "{name}을(를) 차단했습니다",
+    "unblockedToast": "{name}의 차단을 해제했습니다",
+    "newClientTitle": "새 고객",
+    "newClientDesc": "고객에게 빈 전용 CRM이 만들어집니다. 고객에게 보낼 로그인 정보 메시지가 표시됩니다.",
+    "nameLabel": "이름",
+    "namePlaceholder": "홍길동",
+    "emailLabel": "이메일",
+    "emailPlaceholder": "client@example.com",
+    "create": "고객 만들기",
+    "creating": "만드는 중…",
+    "loginTitle": "{email} 로그인 정보",
+    "loginDesc": "이 메시지를 복사해 고객에게 보내세요.",
+    "shownOnce": "한 번만 표시됩니다. 닫으면 비밀번호를 다시 볼 수 없습니다.",
+    "replaceLoginConfirm": "{email}의 로그인 정보가 아직 화면에 있으며 비밀번호는 한 번만 표시됩니다. 바꾸시겠어요? 아직 필요하다면 먼저 복사하세요.",
+    "copyMessage": "메시지 복사",
+    "copied": "복사됨",
+    "copyFailed": "복사하지 못했습니다. 텍스트를 선택해 직접 복사하세요.",
+    "close": "닫기",
+    "title": "고객사",
+    "tabs": {
+      "clients": "고객사",
+      "agencies": "에이전시",
+      "team": "팀",
+      "packages": "패키지",
+      "brand": "브랜드",
+      "plan": "요금제"
+    },
+    "colNewLeads": "리드, 30일",
+    "colWaiting": "읽지 않은 채팅",
+    "moreFor": "{name} 더보기",
+    "search": "고객사 검색",
+    "noneFound": "일치하는 고객사가 없습니다.",
+    "tiles": {
+      "clients": "고객사",
+      "newLeads": "새 리드, 30일",
+      "waiting": "읽지 않은 채팅",
+      "problems": "확인 필요"
+    },
+    "problem": {
+      "blocked": "차단됨",
+      "whatsappOff": "WhatsApp 연결 안 됨",
+      "whatsappAlert": "WhatsApp이 중지됨",
+      "password": "아직 로그인하지 않음"
+    },
+    "newAgency": "새 에이전시",
+    "newAgencyTitle": "새 에이전시",
+    "newAgencyDesc": "자체 에이전시를 받고 고객사를 추가할 수 있습니다. 보낼 로그인 메시지를 받게 됩니다.",
+    "createAgency": "에이전시 만들기",
+    "blockAgencyConfirm": "{name}을(를) 차단할까요? 소속 직원은 고객사를 열거나 변경할 수 없습니다. 고객사는 계속 작동합니다.",
+    "clientCount": "고객사 {count}개",
+    "visit": {
+      "inside": "{name}의 CRM에 있습니다",
+      "back": "에이전시로 돌아가기",
+      "backShort": "뒤로",
+      "noOther": "열 수 있는 다른 고객사가 없습니다.",
+      "failed": "이 고객사를 열 수 없습니다. 다시 시도하세요."
+    },
+    "setup": {
+      "menu": "기능 및 이름",
+      "title": "{name}: 기능 및 이름",
+      "tabs": {
+        "label": "구분",
+        "features": "기능",
+        "menu": "메뉴",
+        "settings": "설정",
+        "dash": "대시보드",
+        "names": "이름"
+      },
+      "partsNote": "고객에게 보이지 않을 항목을 끄세요. 고객 CRM을 열면 에이전시에는 계속 보입니다.",
+      "namesNote": "고객이 나중에 설정에서 변경할 수 있습니다.",
+      "seeAs": "고객으로 보기",
+      "saveFirst": "먼저 저장하세요",
+      "save": "저장",
+      "saved": "{name} 저장됨",
+      "cancel": "취소",
+      "loadFailed": "열지 못했습니다. 다시 시도하세요.",
+      "saveFailed": "저장하지 못했습니다. 다시 시도하세요.",
+      "stopTitle": "진행 중인 작업을 중지할까요?",
+      "useOn": "{count}개 사용 중",
+      "usePeople": "{count}명 대기 중",
+      "stopText": "지금 중지되며 삭제되는 것은 없습니다. 기능을 다시 켜도 단체 메시지와 드립 캠페인은 직접 시작할 때까지 중지 상태로 유지됩니다.",
+      "stop": "중지하고 저장"
+    },
+    "team": {
+      "title": "에이전시 팀",
+      "text": "고객과 함께 일하는 사람들입니다.",
+      "add": "사람 추가",
+      "nobody": "사람을 추가하려면 먼저 설정, 팀에서 내 CRM으로 초대하세요.",
+      "allClients": "모든 고객",
+      "someClients": "{count, plural, =0 {아직 고객 없음} other {고객 #곳}}",
+      "roles": {
+        "owner": "소유자",
+        "admin": "관리자",
+        "staff": "직원"
+      },
+      "does": {
+        "staff": "아래에서 선택한 고객만 열 수 있으며, 그 안에서는 모든 권한이 있습니다.",
+        "admin": "모든 고객을 열고, 새 고객을 추가하고, 기능을 변경합니다."
+      },
+      "change": "변경",
+      "fromTeam": "내 CRM 팀에 있는 사람이며 로그인은 그대로 유지됩니다.",
+      "person": "사람",
+      "role": "역할",
+      "clients": "열 수 있는 고객",
+      "remove": "에이전시에서 제외",
+      "saved": "저장됨",
+      "removed": "에이전시에서 제외됨"
+    },
+    "packages": {
+      "title": "패키지",
+      "text": "고객에게 제공하는 기능 묶음입니다.",
+      "new": "새 패키지",
+      "empty": "아직 패키지가 없습니다.",
+      "off": "{count, plural, =0 {모두 켜짐} other {기능 #개 꺼짐}}",
+      "edit": "편집",
+      "again": "해당 고객에 적용",
+      "againHint": "변경한 패키지는 적용해야 고객에게 반영되며, 고객별로 바꾼 설정을 덮어씁니다.",
+      "name": "패키지 이름",
+      "delete": "삭제",
+      "deleteConfirm": "{name}을(를) 삭제할까요? 고객의 기능은 그대로 유지됩니다.",
+      "deleted": "패키지 삭제됨",
+      "saved": "패키지 저장됨",
+      "failed": "패키지를 적용하지 못했습니다. 다시 시도하세요.",
+      "partly": "{done}곳 완료, {failed}곳 실패. 실패한 고객은 다시 시도하세요.",
+      "given": "{count, plural, other {고객 #곳}}에 패키지를 적용했습니다",
+      "selected": "{count, plural, other {고객 #곳 선택됨}}",
+      "give": "패키지 적용",
+      "select": "{name} 선택"
+    },
+    "packageLabel": "패키지",
+    "packageNone": "모든 기능",
+    "copyLabel": "설정 복사 원본",
+    "copyNone": "빈 상태로 시작",
+    "copyNote": "단계, 태그, 필드, 자동화, 드립 캠페인, 빠른 답장, AI 지식을 복사합니다. 자동화와 드립 캠페인은 꺼진 상태로 복사되며, 리드, 채팅, 로그인은 복사되지 않습니다.",
+    "setupFailed": "고객은 생성되었지만 패키지나 복사한 설정이 완전하지 않습니다. 기능 및 이름에서 설정하세요.",
+    "brand": {
+      "title": "내 브랜드",
+      "text": "자체 로고와 이름이 없는 고객에게 표시됩니다.",
+      "nameAndLogo": "이름과 로고",
+      "domainText": "고객이 이 주소로 CRM을 엽니다. 로그인 페이지에 이름과 로고가 표시됩니다.",
+      "saved": "브랜드 저장됨"
+    },
+    "plan": {
+      "title": "내 요금제",
+      "none": "요금제 없음",
+      "late": "결제 지연",
+      "clients": "고객",
+      "of": "{count} / {limit}",
+      "paidUntil": "결제 완료 기간",
+      "nothingToPay": "결제할 금액 없음",
+      "lateText": "요금제가 결제되지 않아 고객을 추가할 수 없습니다. 기존 고객은 계속 이용할 수 있습니다.",
+      "fullText": "요금제에서 허용하는 고객 수에 도달했습니다.",
+      "halted": "최근 결제가 실패했습니다. Razorpay 메시지의 링크로 결제하거나 요금제를 다시 선택하세요.",
+      "stop": "월 결제 중지",
+      "stopConfirm": "월 결제를 중지할까요? 결제한 달이 끝날 때까지 요금제가 유지됩니다.",
+      "stopped": "월 결제 중지됨",
+      "stopFirst": "요금제를 바꾸려면 먼저 월 결제를 중지하세요.",
+      "plans": "요금제",
+      "notReady": "온라인 결제가 아직 설정되지 않았습니다. 요금제 변경은 문의하세요.",
+      "anyClients": "고객 수 제한 없음",
+      "month": "월 {price}",
+      "pay": "선택 후 결제"
+    },
+    "plans": {
+      "title": "에이전시 요금제",
+      "text": "에이전시가 매월 구매할 수 있는 요금제입니다.",
+      "new": "새 요금제",
+      "off": "판매 안 함",
+      "edit": "편집",
+      "priceNote": "새 가격은 이후에 시작하는 에이전시에 적용됩니다.",
+      "price": "월 요금(루피)",
+      "limit": "고객 수",
+      "noLimit": "제한 없음",
+      "isOn": "판매 중"
+    },
+    "byHand": {
+      "text": "이 에이전시의 이용 범위입니다. CRM 밖에서 결제받을 때 직접 설정하세요.",
+      "plan": "요금제",
+      "noPlan": "요금제 없음",
+      "limit": "고객 수 한도",
+      "asPlan": "요금제 기준",
+      "until": "결제 완료 기간",
+      "untilNote": "비워 두면 결제할 금액이 없습니다. 이 날짜에서 일주일이 지나면 고객을 추가할 수 없습니다."
+    }
+  },
+  "Parts": {
+    "hiddenCount": "{count, plural, =0 {모두 표시} other {#개 숨김}}",
+    "save": "저장",
+    "saved": "저장됨",
+    "saveFailed": "저장하지 못했습니다. 다시 시도하세요.",
+    "reset": "모두 다시 표시",
+    "likeRole": "역할과 동일하게",
+    "closed": {
+      "off": {
+        "title": "현재 요금제에 없는 기능입니다",
+        "text": "에이전시에 사용을 요청하세요."
+      },
+      "agency": {
+        "title": "에이전시가 관리하는 항목입니다",
+        "text": "변경이 필요하면 에이전시에 문의하세요."
+      },
+      "owner": {
+        "title": "숨겨진 페이지입니다",
+        "text": "계정 소유자가 다시 표시할 수 있습니다."
+      },
+      "home": "대시보드로 이동"
+    },
+    "preview": {
+      "owner": "미리보기: 고객이 보는 화면",
+      "admin": "미리보기: 관리자가 보는 화면",
+      "agent": "미리보기: 상담원이 보는 화면",
+      "viewer": "미리보기: 뷰어가 보는 화면",
+      "stop": "미리보기 종료"
+    },
+    "own": {
+      "one": "단수",
+      "many": "복수",
+      "oneFor": "{name}의 이름",
+      "manyFor": "{name}의 이름(복수)",
+      "lead": {
+        "one": "리드",
+        "many": "리드"
+      },
+      "deal": {
+        "one": "거래",
+        "many": "거래"
+      },
+      "task": {
+        "one": "할 일",
+        "many": "할 일"
+      },
+      "inbox": {
+        "one": "받은편지함"
+      },
+      "campaigns": {
+        "one": "캠페인"
+      },
+      "ai": {
+        "one": "AI 에이전트"
+      }
+    },
+    "areas": {
+      "menu": "메뉴",
+      "list": "채팅 목록",
+      "chat": "채팅 상단",
+      "thread": "채팅 안",
+      "composer": "메시지 입력창",
+      "lead": "리드 패널",
+      "column": "리드 목록 열",
+      "contacts": "리드 페이지",
+      "tasks": "할 일 페이지",
+      "dash": "대시보드",
+      "ads": "광고",
+      "campaigns": "캠페인",
+      "ai": "AI 에이전트",
+      "settings": "설정"
+    },
+    "names": {
+      "menu": {
+        "inbox": "받은편지함",
+        "contacts": "리드",
+        "tasks": "할 일",
+        "ads": "광고",
+        "campaigns": "캠페인",
+        "ai": "AI 에이전트"
+      },
+      "list": {
+        "quick": "빠른 필터",
+        "more": "추가 필터",
+        "tags": "태그 및 회사 필터",
+        "pin": "채팅 고정",
+        "source": "유입 경로 아이콘",
+        "handler": "AI/팀 아이콘",
+        "call": "통화 버튼"
+      },
+      "chat": {
+        "score": "리드 점수",
+        "call": "통화 버튼",
+        "assign": "담당자 지정",
+        "block": "차단",
+        "date": "날짜 메시지"
+      },
+      "thread": {
+        "ad": "광고 카드",
+        "form": "양식 답변",
+        "notes": "메모",
+        "old": "이전 WhatsApp 채팅"
+      },
+      "composer": {
+        "ai": "AI 초안",
+        "quick": "빠른 답장",
+        "file": "사진 및 파일",
+        "voice": "음성 메시지",
+        "interactive": "버튼 메시지"
+      },
+      "lead": {
+        "score": "리드 점수",
+        "tags": "태그",
+        "source": "유입 경로",
+        "followup": "다음 후속 연락",
+        "care": "담당자 및 드립",
+        "notes": "메모",
+        "origin": "유입 상세",
+        "form": "양식 답변",
+        "details": "상세 정보",
+        "deals": "거래",
+        "history": "기록"
+      },
+      "column": {
+        "added": "추가일",
+        "phone": "전화번호",
+        "email": "이메일",
+        "company": "회사",
+        "tags": "태그",
+        "source": "유입 경로",
+        "stage": "단계",
+        "score": "점수",
+        "last": "마지막 메시지",
+        "event": "광고 이벤트",
+        "owner": "담당자",
+        "task": "후속 연락"
+      },
+      "contacts": {
+        "board": "보드 보기",
+        "import": "가져오기",
+        "export": "내보내기",
+        "fields": "사용자 지정 필드",
+        "trash": "휴지통",
+        "template": "여러 명에게 템플릿 보내기",
+        "transfer": "이관",
+        "event": "광고 이벤트 보내기"
+      },
+      "tasks": {
+        "needs": "확인 필요",
+        "unmessaged": "미연락"
+      },
+      "dash": {
+        "works": "작동 상태",
+        "stages": "리드 단계",
+        "needs": "고객 요청",
+        "hot": "유망 리드",
+        "places": "우수 유입 경로",
+        "leads": "신규 리드",
+        "replies": "답장",
+        "events": "광고 이벤트",
+        "sources": "유입 경로",
+        "score": "리드 점수",
+        "plan": "예정된 일정",
+        "ads": "광고 보고서"
+      },
+      "ads": {
+        "now": "진행 중인 광고",
+        "reports": "보고서",
+        "audiences": "잠재고객",
+        "rules": "규칙",
+        "landing": "랜딩 페이지"
+      },
+      "campaigns": {
+        "broadcasts": "단체 메시지",
+        "drip": "드립 캠페인",
+        "templates": "템플릿"
+      },
+      "ai": {
+        "knowledge": "지식",
+        "talks": "말투",
+        "stages": "AI 리드 단계",
+        "score": "리드 점수",
+        "handover": "팀 인계",
+        "connection": "AI 연결",
+        "quick": "빠른 답장",
+        "automations": "자동화",
+        "flows": "플로우",
+        "test": "테스트 채팅",
+        "usage": "사용량"
+      },
+      "settings": {
+        "appearance": "화면 모드",
+        "business": "비즈니스",
+        "members": "팀",
+        "sharing": "리드 배분",
+        "stages": "단계",
+        "tags": "태그",
+        "fields": "필드",
+        "whatsapp": "WhatsApp",
+        "pages": "Facebook 및 Instagram",
+        "events": "광고 이벤트",
+        "api": "API 키"
+      }
+    }
+  },
+  "Features": {
+    "groups": {
+      "ai": "AI",
+      "automatic": "자동 작업",
+      "sending": "발송",
+      "ads": "광고",
+      "events": "광고 이벤트",
+      "channels": "Facebook 및 Instagram",
+      "team": "팀 및 데이터"
+    },
+    "states": {
+      "on": "사용",
+      "hidden": "숨김",
+      "off": "사용 안 함"
+    },
+    "always": "항상 사용: WhatsApp 및 받은편지함, 리드, 단계, 할 일, 템플릿, 팀, 수신 거부. 숨긴 기능은 계속 작동하며 에이전시만 볼 수 있습니다.",
+    "names": {
+      "ai_replies": "AI 답장",
+      "lead_qualifier": "AI 리드 단계",
+      "lead_score": "리드 점수",
+      "automations": "자동화",
+      "flows": "플로우",
+      "broadcasts": "단체 메시지",
+      "drip": "드립 캠페인",
+      "date_messages": "날짜 메시지",
+      "ads": "광고",
+      "ad_reports": "광고 보고서",
+      "audiences": "잠재고객",
+      "ad_rules": "광고 규칙",
+      "landing_pages": "랜딩 페이지",
+      "capi": "전환 API(Meta)",
+      "google_ads": "Google Ads",
+      "lead_forms": "리드 양식",
+      "messenger": "Messenger",
+      "instagram": "Instagram 메시지",
+      "comments": "댓글",
+      "lead_sharing": "리드 배분",
+      "deals": "거래",
+      "export": "내보내기",
+      "api_keys": "API 키 및 웹훅",
+      "branding": "자체 로고 및 이름"
     }
   }
 }

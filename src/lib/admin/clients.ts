@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 import { summarizeClient, type ClientSummary } from "@/lib/admin/client-health";
-import { requirePlatformAdmin } from "@/lib/admin/platform-admin";
+import { requireAgency, requirePlatformAdmin, type Agency } from "@/lib/admin/platform-admin";
 import { isUuid } from "@/lib/api/v1/pagination";
 import { getT } from "@/lib/i18n/translate";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
@@ -19,8 +19,15 @@ export type AdminClientRow = {
   ownerUserId: string;
   ownerEmail: string;
   isYou: boolean;
-  isPlatformAdmin: boolean;
+  /** Its owner runs an agency or the platform. */
+  isProtected: boolean;
   teamSize: number;
+  leads: number;
+  /** In the last 30 days. */
+  newLeads: number;
+  /** Chats with an unread message. */
+  waiting: number;
+  whatsappAlert: string | null;
   lastLoginAt: string | null;
   lastInboundAt: string | null;
   whatsappConnected: boolean;
@@ -31,25 +38,28 @@ export type AdminClientRow = {
   capiEnabled: boolean;
 } & ClientSummary;
 
+/** What agency_plan() answers (migration 183). */
+export interface AgencyPlan {
+  plan: string | null;
+  planId: string | null;
+  /** Null: as many clients as they like. */
+  limit: number | null;
+  clients: number;
+  /** Null: nothing to pay. */
+  paidUntil: string | null;
+  /** Razorpay's word, or 'ending' after they stopped it. */
+  status: string | null;
+  /** More than a week late. */
+  overdue: boolean;
+  mayAdd: boolean;
+}
+
 export interface ClientOwner {
   userId: string;
   email: string;
   mustChangePassword: boolean;
   disabledAt: string | null;
-  isPlatformAdmin: boolean;
-}
-
-interface AccountRow {
-  id: string;
-  name: string;
-  owner_user_id: string;
-  disabled_at: string | null;
-}
-
-interface ProfileRow {
-  user_id: string;
-  email: string | null;
-  account_id: string;
+  isProtected: boolean;
 }
 
 /** Throw on a PostgREST error so the route answers 500. */
@@ -60,40 +70,52 @@ function check<T>(res: { data: T; error: unknown }, what: string): T {
   return res.data;
 }
 
-/** First instant of the current UTC month, ISO. */
-function startOfUtcMonth(now = new Date()): string {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-}
+const adminLimit = (userId: string, read: boolean) =>
+  read ? checkRateLimit(`admin-read:${userId}`, RATE_LIMITS.adminRead) : checkRateLimit(`admin:${userId}`, RATE_LIMITS.adminAction);
 
 /**
- * Platform admin + rate limit for any /api/admin/clients route. Throws
- * Unauthorized/Forbidden (map with toErrorResponse); returns a 429
+ * Agency owner or admin + rate limit for the /api/admin/clients routes.
+ * Throws Unauthorized/Forbidden (map with toErrorResponse); returns a 429
  * response when over budget.
  */
-export async function authorizeAdmin(): Promise<
-  NextResponse | { userId: string; db: SupabaseClient }
-> {
-  const { userId, db } = await requirePlatformAdmin();
-  const limit = checkRateLimit(`admin:${userId}`, RATE_LIMITS.adminAction);
-  if (!limit.success) return rateLimitResponse(limit);
-  return { userId, db };
+export async function authorizeAgency(
+  manage = true,
+  read = false,
+): Promise<NextResponse | { userId: string; db: SupabaseClient; agency: Agency }> {
+  const auth = await requireAgency(manage);
+  const limit = await adminLimit(auth.userId, read);
+  return limit.success ? auth : rateLimitResponse(limit);
+}
+
+/** Platform admin + the same rate limit, for the agencies. */
+export async function authorizePlatform(read = false): Promise<NextResponse | { userId: string; db: SupabaseClient }> {
+  const auth = await requirePlatformAdmin();
+  const limit = await adminLimit(auth.userId, read);
+  return limit.success ? auth : rateLimitResponse(limit);
 }
 
 /**
- * Guard for the per-client actions (password, block, open): admin, rate
- * limit, a UUID accountId, and not the caller's own account or one owned
- * by a platform admin. Refusals make no auth.admin call.
+ * Guard for the per-client actions: agency owner or admin, rate limit, a
+ * UUID accountId, and a client of this agency. With `login` (password,
+ * block) also not the caller's own account or one owned by a colleague or
+ * a platform admin. Refusals make no auth.admin call.
  */
 export async function authorizeClientAction(
   params: Promise<{ accountId: string }>,
-): Promise<NextResponse | { userId: string; db: SupabaseClient; accountId: string }> {
-  const auth = await authorizeAdmin();
+  login = true,
+): Promise<NextResponse | { userId: string; db: SupabaseClient; agency: Agency; accountId: string }> {
+  const auth = await authorizeAgency();
   if (auth instanceof Response) return auth;
   const { accountId } = await params;
   if (!isUuid(accountId)) {
     return NextResponse.json({ error: t("invalidAccountId") }, { status: 400 });
   }
-  if (await isProtectedAccount(auth.db, auth.userId, accountId)) {
+  const access = check(
+    await auth.db.rpc("agency_access", { p_user: auth.userId, p_account: accountId }),
+    "agency access",
+  );
+  if (!access) return NextResponse.json({ error: t("clientNotFound") }, { status: 404 });
+  if (login && (await isProtectedAccount(auth.db, auth.userId, accountId))) {
     return NextResponse.json({ error: t("protectedAccount") }, { status: 400 });
   }
   return { ...auth, accountId };
@@ -107,7 +129,7 @@ export async function loadActionableOwner(
   const owner = await loadClientOwner(db, accountId);
   if (!owner) return NextResponse.json({ error: t("clientNotFound") }, { status: 404 });
   // Belt and braces: authorizeClientAction already refused these.
-  if (owner.isPlatformAdmin) {
+  if (owner.isProtected) {
     return NextResponse.json({ error: t("protectedAccount") }, { status: 400 });
   }
   return owner;
@@ -126,8 +148,8 @@ export async function callerAccountId(
 }
 
 /**
- * True when a platform admin must not act on `accountId`: it is the
- * caller's own account, or its owner is a platform admin. Database only,
+ * True when nobody may change the login of `accountId`: it is the caller's
+ * own account, or its owner runs an agency or the platform. Database only,
  * so a refused request makes no auth.admin call.
  */
 export async function isProtectedAccount(
@@ -142,19 +164,21 @@ export async function isProtectedAccount(
   ) as { owner_user_id: string } | null;
   if (!account) return false;
   if (account.owner_user_id === callerUserId) return true;
-  return ownerIsPlatformAdmin(db, account.owner_user_id);
+  return (await protectedAmong(db, [account.owner_user_id])).size > 0;
 }
 
-/**
- * Like isPlatformAdmin() but throws on a lookup error instead of
- * answering false: here "false" would let an action through.
- */
-async function ownerIsPlatformAdmin(db: SupabaseClient, userId: string): Promise<boolean> {
-  const row = check(
-    await db.from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle(),
-    "platform_admins",
+/** Of these people, who runs an agency or the platform. Throws on a lookup error. */
+async function protectedAmong(db: SupabaseClient, userIds: string[]): Promise<Set<string>> {
+  const [platform, agency] = await Promise.all([
+    db.from("platform_admins").select("user_id").in("user_id", userIds),
+    db.from("agency_members").select("user_id").in("user_id", userIds),
+  ]);
+  return new Set(
+    [
+      ...(check(platform, "platform_admins") as { user_id: string }[]),
+      ...(check(agency, "agency_members") as { user_id: string }[]),
+    ].map((r) => r.user_id),
   );
-  return !!row;
 }
 
 /** The account's owner as Supabase Auth sees them, or null if either is missing. */
@@ -183,7 +207,7 @@ export async function loadClientOwner(
     email: data.user.email ?? "",
     mustChangePassword: data.user.app_metadata?.must_change_password === true,
     disabledAt: account.disabled_at,
-    isPlatformAdmin: await ownerIsPlatformAdmin(db, data.user.id),
+    isProtected: (await protectedAmong(db, [data.user.id])).size > 0,
   };
 }
 
@@ -199,158 +223,74 @@ export async function accountMemberIds(
   return rows.map((r) => ({ userId: r.user_id, blocked: !!r.blocked_at }));
 }
 
-/** The given user ids minus platform admins: blocking never bans an admin. */
-export async function withoutPlatformAdmins(
-  db: SupabaseClient,
-  userIds: string[],
-): Promise<string[]> {
+/** The given user ids without the people of an agency or the platform: blocking a client never bans them. */
+export async function withoutProtected(db: SupabaseClient, userIds: string[]): Promise<string[]> {
   if (userIds.length === 0) return [];
-  const rows = check(
-    await db.from("platform_admins").select("user_id").in("user_id", userIds),
-    "platform_admins",
-  ) as { user_id: string }[];
-  const admins = new Set(rows.map((r) => r.user_id));
-  return userIds.filter((id) => !admins.has(id));
+  const kept = await protectedAmong(db, userIds);
+  return userIds.filter((id) => !kept.has(id));
 }
 
-/**
- * Every account for the Admin page, minus leftovers: an account is left
- * out when its owner has no profile, or the owner's profile belongs to
- * another account (they moved there through an invite).
- *
- * shortcut: a few queries per account; fine for the handful of clients
- * one owner manages. Batch them if the list ever grows to hundreds.
- */
-export async function listClients(
-  db: SupabaseClient,
-  callerUserId: string,
-): Promise<AdminClientRow[]> {
-  const [accountsRes, profilesRes, adminsRes, waRes, aiRes, capiRes] = await Promise.all([
-    db
-      .from("accounts")
-      .select("id, name, owner_user_id, disabled_at, created_at")
-      .order("created_at", { ascending: true }),
-    db.from("profiles").select("user_id, email, account_id"),
-    db.from("platform_admins").select("user_id"),
-    db
-      .from("whatsapp_config")
-      .select("account_id, status, meta_app_id, last_registration_error"),
-    db.from("ai_configs").select("account_id, is_active, auto_reply_enabled"),
-    db.from("meta_capi_config").select("account_id, is_enabled"),
+/** One row of agency_clients() (migration 181). */
+interface ClientRow {
+  account_id: string;
+  name: string;
+  agency_id: string | null;
+  owner_user_id: string;
+  owner_email: string | null;
+  disabled_at: string | null;
+  must_change_password: boolean;
+  last_login_at: string | null;
+  protected: boolean;
+  team_size: number;
+  leads: number;
+  leads_30: number;
+  waiting: number;
+  last_inbound_at: string | null;
+  whatsapp_status: string | null;
+  meta_app_id: string | null;
+  registration_error: string | null;
+  whatsapp_alert: string | null;
+  ai_active: boolean;
+  ai_auto_reply: boolean;
+  ai_replies: number;
+  capi_enabled: boolean;
+  capi_error: string | null;
+}
+
+/** Every client the caller may open, with its health, in one query. */
+export async function listClients(db: SupabaseClient, callerUserId: string): Promise<AdminClientRow[]> {
+  const [rows, home] = await Promise.all([
+    db.rpc("agency_clients", { p_user: callerUserId }),
+    callerAccountId(db, callerUserId),
   ]);
-
-  const accounts = check(accountsRes, "accounts") as AccountRow[];
-  const profiles = check(profilesRes, "profiles") as ProfileRow[];
-  const admins = new Set(
-    (check(adminsRes, "platform_admins") as { user_id: string }[]).map((r) => r.user_id),
-  );
-  const wa = new Map(
-    (
-      check(waRes, "whatsapp_config") as {
-        account_id: string;
-        status: string | null;
-        meta_app_id: string | null;
-        last_registration_error: string | null;
-      }[]
-    ).map((r) => [r.account_id, r]),
-  );
-  const ai = new Map(
-    (
-      check(aiRes, "ai_configs") as {
-        account_id: string;
-        is_active: boolean;
-        auto_reply_enabled: boolean;
-      }[]
-    ).map((r) => [r.account_id, r]),
-  );
-  const capi = new Map(
-    (check(capiRes, "meta_capi_config") as { account_id: string; is_enabled: boolean }[]).map(
-      (r) => [r.account_id, r],
-    ),
-  );
-
-  const profileByUser = new Map(profiles.map((p) => [p.user_id, p]));
-  const teamSize = new Map<string, number>();
-  for (const p of profiles) teamSize.set(p.account_id, (teamSize.get(p.account_id) ?? 0) + 1);
-  const callerAccount = profileByUser.get(callerUserId)?.account_id ?? null;
-  const monthStart = startOfUtcMonth();
-
-  const listed = accounts.filter(
-    (a) => profileByUser.get(a.owner_user_id)?.account_id === a.id,
-  );
-
-  return Promise.all(
-    listed.map(async (a): Promise<AdminClientRow> => {
-      const [userRes, inboundRes, usageRes, capiFailRes] = await Promise.all([
-        db.auth.admin.getUserById(a.owner_user_id),
-        db
-          .from("conversations")
-          .select("last_inbound_at")
-          .eq("account_id", a.id)
-          .not("last_inbound_at", "is", null)
-          .order("last_inbound_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        db
-          .from("ai_usage_log")
-          .select("id", { count: "exact", head: true })
-          .eq("account_id", a.id)
-          .eq("mode", "auto_reply")
-          .gte("created_at", monthStart),
-        db
-          .from("capi_events_log")
-          .select("error_message")
-          .eq("account_id", a.id)
-          .eq("status", "failed")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      ]);
-
-      if (userRes.error) {
-        console.error("[listClients] getUserById error:", userRes.error.message);
-      }
-      const user = userRes.data?.user ?? null;
-      const inbound = check(inboundRes, "last inbound") as { last_inbound_at: string } | null;
-      check(usageRes, "ai usage");
-      const capiFail = check(capiFailRes, "capi failure") as {
-        error_message: string | null;
-      } | null;
-
-      const waRow = wa.get(a.id);
-      const aiRow = ai.get(a.id);
-      const health = {
-        disabledAt: a.disabled_at,
-        mustChangePassword: user?.app_metadata?.must_change_password === true,
-        whatsappStatus: waRow?.status ?? null,
-        metaAppId: waRow?.meta_app_id ?? null,
-        aiActive: aiRow?.is_active === true,
-        aiAutoReply: aiRow?.auto_reply_enabled === true,
-        aiRepliesThisMonth: usageRes.count ?? 0,
-        capiEnabled: capi.get(a.id)?.is_enabled === true,
-        lastCapiFailure: capiFail?.error_message ?? null,
-        lastRegistrationError: waRow?.last_registration_error ?? null,
-        lastInboundAt: inbound?.last_inbound_at ?? null,
-      };
-
-      return {
-        accountId: a.id,
-        name: a.name,
-        ownerUserId: a.owner_user_id,
-        ownerEmail: user?.email ?? profileByUser.get(a.owner_user_id)?.email ?? "",
-        isYou: a.id === callerAccount,
-        isPlatformAdmin: admins.has(a.owner_user_id),
-        teamSize: teamSize.get(a.id) ?? 0,
-        lastLoginAt: user?.last_sign_in_at ?? null,
-        lastInboundAt: health.lastInboundAt,
-        whatsappConnected: health.whatsappStatus === "connected",
-        ownMetaApp: !!health.metaAppId,
-        aiActive: health.aiActive,
-        aiAutoReply: health.aiAutoReply,
-        aiRepliesThisMonth: health.aiRepliesThisMonth,
-        capiEnabled: health.capiEnabled,
-        ...summarizeClient(health),
-      };
+  return (check(rows, "agency_clients") as ClientRow[]).map((r) => ({
+    accountId: r.account_id,
+    name: r.name,
+    ownerUserId: r.owner_user_id,
+    ownerEmail: r.owner_email ?? "",
+    isYou: r.account_id === home,
+    isProtected: r.protected,
+    teamSize: r.team_size,
+    leads: r.leads,
+    newLeads: r.leads_30,
+    waiting: r.waiting,
+    lastLoginAt: r.last_login_at,
+    lastInboundAt: r.last_inbound_at,
+    whatsappConnected: r.whatsapp_status === "connected",
+    whatsappAlert: r.whatsapp_alert,
+    ownMetaApp: !!r.meta_app_id,
+    aiActive: r.ai_active,
+    aiAutoReply: r.ai_auto_reply,
+    aiRepliesThisMonth: r.ai_replies,
+    capiEnabled: r.capi_enabled,
+    ...summarizeClient({
+      disabledAt: r.disabled_at,
+      mustChangePassword: r.must_change_password,
+      whatsappStatus: r.whatsapp_status,
+      aiActive: r.ai_active,
+      capiEnabled: r.capi_enabled,
+      lastCapiFailure: r.capi_error,
+      lastRegistrationError: r.registration_error,
     }),
-  );
+  }));
 }

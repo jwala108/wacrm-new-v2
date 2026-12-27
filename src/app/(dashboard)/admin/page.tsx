@@ -1,77 +1,48 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, Plus, Shield } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Loader2, Plus, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { ClientsTable } from '@/components/admin/clients-table';
-import { LoginMessageCard, type LoginDetails } from '@/components/admin/login-message-card';
-import { NewClientDialog } from '@/components/admin/new-client-dialog';
+import { useAgencyAccess } from '@/components/agency/agency-context';
+import { clientProblem, ClientsTable } from '@/components/agency/clients-table';
+import { NewLoginDialog } from '@/components/agency/new-login-dialog';
+import { useLoginCard } from '@/components/agency/use-login-card';
+import { Hint } from '@/components/drip/parts';
 import { Button } from '@/components/ui/button';
-import type { AdminClientRow } from '@/lib/admin/clients';
+import { Input } from '@/components/ui/input';
+import type { AdminClientRow, AgencyPlan } from '@/lib/admin/clients';
+import { cn } from '@/lib/utils';
 
-/**
- * Platform admin page: create client logins, see their health, reset,
- * block and open their CRM. Anyone else gets a "not found" page; the
- * API routes enforce the real check.
- */
-export default function AdminPage() {
-  const t = useTranslations('Admin');
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+interface ForManagers {
+  plan: AgencyPlan;
+  packages: { id: string; name: string }[];
+  packageOf: Record<string, string>;
+}
+
+/** The agency's home: all its clients, how they are doing, and the way into each. */
+export default function ClientsPage() {
+  const t = useTranslations('Agency');
+  const { agency } = useAgencyAccess();
   const [clients, setClients] = useState<AdminClientRow[] | null>(null);
+  const [more, setMore] = useState<ForManagers | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
-  // The temporary password lives here only, and is dropped on close.
-  const [login, setLogin] = useState<LoginDetails | null>(null);
-  const loginRef = useRef<HTMLDivElement>(null);
-
-  // Bring a new login message into view: it may open far above the row
-  // whose button made it.
-  useEffect(() => {
-    if (!login) return;
-    const frame = requestAnimationFrame(() => {
-      loginRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      loginRef.current?.focus({ preventScroll: true });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [login]);
-
-  // A new login would replace the card on screen, and its password is
-  // shown only once: ask first.
-  const mayReplaceLogin = useCallback(
-    () => !login || window.confirm(t('replaceLoginConfirm', { email: login.email })),
-    [login, t],
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/admin/me')
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled) setIsAdmin(data?.isPlatformAdmin === true);
-      })
-      .catch(() => {
-        if (!cancelled) setIsAdmin(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const [search, setSearch] = useState('');
+  const [onlyProblems, setOnlyProblems] = useState(false);
+  const login = useLoginCard();
+  const canManage = agency !== null && agency.role !== 'staff';
 
   const load = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/clients');
-      if (res.status === 401 || res.status === 403) {
-        setIsAdmin(false);
-        return;
-      }
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !Array.isArray(data?.clients)) {
-        setLoadError(true);
-        return;
+      setLoadError(!res.ok || !Array.isArray(data?.clients));
+      if (Array.isArray(data?.clients)) {
+        setClients(data.clients);
+        setMore(data.plan ? data : null);
       }
-      setLoadError(false);
-      setClients(data.clients as AdminClientRow[]);
     } catch {
       setLoadError(true);
     }
@@ -79,82 +50,125 @@ export default function AdminPage() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (isAdmin) load();
-  }, [isAdmin, load]);
+    void load();
+  }, [load]);
 
-  if (isAdmin === null) {
+  if (loadError && !clients) {
     return (
-      <div className="flex justify-center py-16">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 text-center">
-        <p className="text-5xl font-bold text-muted-foreground">404</p>
-        <h1 className="mt-4 text-lg font-semibold text-foreground">{t('notFoundTitle')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('notFoundBody')}</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <Shield className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('title')}</h1>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">{t('description')}</p>
-        </div>
-        <Button
-          type="button"
-          onClick={() => {
-            if (mayReplaceLogin()) setNewOpen(true);
-          }}
-        >
-          <Plus className="size-4" />
-          {t('newClient')}
+      <div className="flex flex-col items-center gap-3 py-8 text-center">
+        <p className="text-sm text-status-critical">{t('loadFailed')}</p>
+        <Button type="button" variant="outline" onClick={load}>
+          {t('retry')}
         </Button>
       </div>
+    );
+  }
+  if (!clients) return <Loader2 className="mx-auto my-8 size-5 animate-spin text-muted-foreground" />;
 
-      {login && (
-        <div ref={loginRef} tabIndex={-1} className="scroll-mt-4 outline-none">
-          <LoginMessageCard details={login} onClose={() => setLogin(null)} />
+  const problems = clients.filter((c) => !c.isYou && clientProblem(c));
+  const find = search.trim().toLowerCase();
+  const shown = (onlyProblems ? problems : clients).filter(
+    (c) => !find || `${c.name} ${c.ownerEmail}`.toLowerCase().includes(find),
+  );
+  const sum = (key: 'newLeads' | 'waiting') => clients.reduce((n, c) => n + c[key], 0);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold text-foreground">{agency?.name ?? t('title')}</h1>
+        {canManage && (
+          <Button
+            type="button"
+            className="min-h-10"
+            disabled={more?.plan.mayAdd === false}
+            onClick={() => {
+              if (login.mayReplace()) setNewOpen(true);
+            }}
+          >
+            <Plus className="size-4" />
+            {t('newClient')}
+          </Button>
+        )}
+      </div>
+
+      {more?.plan.mayAdd === false && (
+        <Hint>
+          {t(more.plan.overdue ? 'plan.lateText' : 'plan.fullText')}{' '}
+          <Link href="/admin/plan" className="font-medium underline">{t('tabs.plan')}</Link>
+        </Hint>
+      )}
+
+      {login.card}
+
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile label={t('tiles.clients')} value={clients.length} />
+        <Tile label={t('tiles.newLeads')} value={sum('newLeads')} />
+        <Tile label={t('tiles.waiting')} value={sum('waiting')} />
+        <button
+          type="button"
+          aria-pressed={onlyProblems}
+          disabled={problems.length === 0 && !onlyProblems}
+          onClick={() => setOnlyProblems((v) => !v)}
+          className={cn(
+            'rounded-xl border bg-card p-4 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+            onlyProblems ? 'border-primary' : 'border-border enabled:hover:border-primary/50',
+          )}
+        >
+          <span className="block text-sm text-muted-foreground">{t('tiles.problems')}</span>
+          <span className={cn('mt-1 block text-2xl font-semibold tabular-nums', problems.length > 0 && 'text-status-critical')}>
+            {problems.length}
+          </span>
+        </button>
+      </dl>
+
+      {clients.length > 5 && (
+        <div className="relative max-w-sm">
+          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('search')}
+            aria-label={t('search')}
+            className="h-10 pl-9"
+          />
         </div>
       )}
 
-      {loadError ? (
-        <div className="flex flex-col items-center gap-3 py-8 text-center">
-          <p className="text-sm text-red-400">{t('loadFailed')}</p>
-          <Button type="button" variant="outline" onClick={load}>
-            {t('retry')}
-          </Button>
-        </div>
-      ) : clients === null ? (
-        <div className="flex justify-center py-8">
-          <Loader2 className="size-5 animate-spin text-muted-foreground" />
-        </div>
+      {shown.length === 0 ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">{t(find ? 'noneFound' : 'empty')}</p>
       ) : (
         <ClientsTable
-          clients={clients}
+          clients={shown}
+          canManage={canManage}
+          packages={more?.packages ?? []}
+          packageOf={more?.packageOf ?? {}}
           onChanged={load}
-          onLoginDetails={setLogin}
-          mayReplaceLogin={mayReplaceLogin}
+          onLoginDetails={login.show}
+          mayReplaceLogin={login.mayReplace}
         />
       )}
 
-      <NewClientDialog
+      <NewLoginDialog
+        kind="client"
+        packages={more?.packages}
+        copyFrom={clients}
         open={newOpen}
         onOpenChange={setNewOpen}
         onCreated={(details) => {
-          setLogin(details);
+          login.show(details);
           load();
         }}
       />
+    </div>
+  );
+}
+
+function Tile({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{value}</dd>
     </div>
   );
 }

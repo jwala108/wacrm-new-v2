@@ -1,7 +1,7 @@
-// Guard for /api/admin/* — the caller must have a row in
-// `platform_admins`. That table's RLS only lets a user read their own
-// row, so the lookup goes through the service-role client, which is also
-// what admin routes need to act across accounts.
+// Guards for /api/admin/*: people of an agency (`agency_members`) work with
+// its clients, platform admins (`platform_admins`) with the agencies. The
+// lookups go through the service-role client, which the routes need anyway
+// to act across accounts.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -25,20 +25,55 @@ export async function isPlatformAdmin(
   return !!data;
 }
 
-export async function requirePlatformAdmin(): Promise<{
-  userId: string;
-  email: string;
-  db: SupabaseClient;
-}> {
+export type AgencyRole = "owner" | "admin" | "staff";
+
+export interface Agency {
+  id: string;
+  name: string;
+  role: AgencyRole;
+}
+
+/** The working agency this person belongs to, or null. */
+export async function agencyOf(db: SupabaseClient, userId: string): Promise<Agency | null> {
+  const { data, error } = await db
+    .from("agency_members")
+    .select("role, agency:agencies(id, name, disabled_at)")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) {
+    console.error("[agencyOf] lookup error:", error);
+    return null;
+  }
+  const row = data as unknown as {
+    role: AgencyRole;
+    agency: { id: string; name: string; disabled_at: string | null };
+  } | null;
+  if (!row || row.agency.disabled_at) return null;
+  return { id: row.agency.id, name: row.agency.name, role: row.role };
+}
+
+async function requireUser(): Promise<{ userId: string; db: SupabaseClient }> {
   const supabase = await createClient();
   const {
     data: { user },
     error,
   } = await supabase.auth.getUser();
   if (error || !user) throw new UnauthorizedError();
+  return { userId: user.id, db: supabaseAdmin() };
+}
 
-  const db = supabaseAdmin();
-  if (!(await isPlatformAdmin(db, user.id))) throw new ForbiddenError();
+export async function requirePlatformAdmin(): Promise<{ userId: string; db: SupabaseClient }> {
+  const { userId, db } = await requireUser();
+  if (!(await isPlatformAdmin(db, userId))) throw new ForbiddenError();
+  return { userId, db };
+}
 
-  return { userId: user.id, email: user.email ?? "", db };
+/** Anyone who works in an agency. `manage` keeps its staff out. */
+export async function requireAgency(
+  manage = false,
+): Promise<{ userId: string; db: SupabaseClient; agency: Agency }> {
+  const { userId, db } = await requireUser();
+  const agency = await agencyOf(db, userId);
+  if (!agency || (manage && agency.role === "staff")) throw new ForbiddenError();
+  return { userId, db, agency };
 }

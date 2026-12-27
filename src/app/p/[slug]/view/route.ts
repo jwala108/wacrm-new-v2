@@ -8,7 +8,7 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rate-limit
 
 /** A browser opened the page. Sent by the page's script, so link previews and most robots do not count. */
 export async function POST(request: NextRequest, context: { params: Promise<{ slug: string }> }) {
-  const limit = checkRateLimit(`landing-view:${getClientIp(request)}`, { limit: 120, windowMs: 60_000 })
+  const limit = await checkRateLimit(`landing-view:${getClientIp(request)}`, { limit: 120, windowMs: 60_000 })
   if (!limit.success) return rateLimitResponse(limit)
   const done = new NextResponse(null, { status: 204 })
   // Somebody signed in to the CRM is looking at their own work.

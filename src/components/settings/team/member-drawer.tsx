@@ -5,6 +5,7 @@ import { Ban, Check, Crown, Loader2, Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { HiddenFor } from '@/components/features/hidden-for';
 import { MemberAvatar } from '@/components/leads/member-avatar';
 import { Button } from '@/components/ui/button';
 import { Segments } from '@/components/ui/segments';
@@ -37,7 +38,7 @@ export function MemberDrawer({
 }) {
   const t = useTranslations('Team.member');
   const tRoles = useTranslations('Settings.roles');
-  const { user, isOwner } = useAuth();
+  const { user, isOwner, view } = useAuth();
   const [busy, setBusy] = useState(false);
   // What was just switched, until the list is loaded again.
   const [pending, setPending] = useState<Partial<Record<Permission, boolean>>>({});
@@ -123,6 +124,10 @@ export function MemberDrawer({
                 }}
               />
             </div>
+            <section>
+              <h3 className="mb-2 text-sm font-semibold text-foreground">{t('sees', { name: first })}</h3>
+              <HiddenFor scope={member.user_id} start={view?.hidden[member.role] ?? []} />
+            </section>
             <div className="mt-auto flex flex-wrap gap-2 pt-2">
               <Button
                 variant="outline"

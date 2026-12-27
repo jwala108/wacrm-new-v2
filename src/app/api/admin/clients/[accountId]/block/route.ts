@@ -1,9 +1,9 @@
 // POST /api/admin/clients/:accountId/block { blocked: boolean }
-// (platform admin only) → 200 { blocked }
+// (agency owner or admin) → 200 { blocked }
 //
 // Block: set accounts.disabled_at (RLS shuts live sessions at once) and
 // ban every member in Supabase Auth (no new logins or token refresh),
-// except platform admins. Unblock reverses both, bans first.
+// except people of an agency or the platform. Unblock reverses both, bans first.
 
 import { NextResponse } from "next/server";
 
@@ -13,7 +13,7 @@ import {
   accountMemberIds,
   authorizeClientAction,
   loadActionableOwner,
-  withoutPlatformAdmins,
+  withoutProtected,
 } from "@/lib/admin/clients";
 import { toErrorResponse } from "@/lib/auth/account";
 import { getT } from "@/lib/i18n/translate";
@@ -81,14 +81,14 @@ export async function POST(
       if (!(await setDisabledAt(db, accountId, new Date().toISOString()))) {
         return NextResponse.json({ error: t("admin.blockFailed") }, { status: 500 });
       }
-      // Never ban a platform admin who sits on this team.
+      // Never ban someone of an agency or the platform who sits on this team.
       const all = await accountMemberIds(db, accountId);
-      const members = await withoutPlatformAdmins(db, all.map((m) => m.userId));
+      const members = await withoutProtected(db, all.map((m) => m.userId));
       if (!(await setBans(db, members, BAN_FOREVER))) {
         return NextResponse.json({ error: t("admin.blockFailed") }, { status: 500 });
       }
     } else {
-      // Lifting a ban is always safe, so no platform-admin filter here.
+      // Lifting a ban is always safe, so no filter here.
       // Who their own team blocked stays banned.
       const all = await accountMemberIds(db, accountId);
       const members = all.filter((m) => !m.blocked).map((m) => m.userId);

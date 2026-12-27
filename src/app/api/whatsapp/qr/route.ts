@@ -10,7 +10,7 @@ const COLUMNS = 'id, name, message, link, image, created_at'
 export async function GET() {
   try {
     const { supabase, accountId } = await getCurrentAccount()
-    const number = await connectedNumber(supabase, accountId)
+    const number = await connectedNumber(supabaseAdmin(), accountId)
     if (!number) return notConnected()
     const [codes, counted] = await Promise.all([
       supabase.from('whatsapp_qr_codes').select(COLUMNS).eq('account_id', accountId)
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     if (!name || name.length > 60 || !message || message.length > 140) {
       return NextResponse.json({ error: 'bad_request' }, { status: 400 })
     }
-    const number = await connectedNumber(supabase, accountId)
+    const number = await connectedNumber(supabaseAdmin(), accountId)
     if (!number) return notConnected()
 
     // Two codes with one text could not be told apart by the first message.
@@ -73,7 +73,7 @@ export async function DELETE(request: Request) {
     const { supabase, accountId } = await requireRole('admin')
     const id = new URL(request.url).searchParams.get('id') ?? ''
     const [number, { data: row }] = await Promise.all([
-      connectedNumber(supabase, accountId),
+      connectedNumber(supabaseAdmin(), accountId),
       supabase.from('whatsapp_qr_codes').select('id, code, phone_number_id').eq('id', id).eq('account_id', accountId).maybeSingle(),
     ])
     if (!row) return NextResponse.json({ error: 'not_found' }, { status: 404 })

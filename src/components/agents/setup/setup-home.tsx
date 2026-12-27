@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Children, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { useFeature, useShows } from '@/hooks/use-view';
 import { SetupSkipButton } from '@/components/setup-skip-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -43,7 +44,7 @@ export interface HomeProps {
   canEdit: boolean;
   reload: () => Promise<void>;
   onOpen: (view: SetupView) => void;
-  onTest: () => void;
+  onTest?: () => void;
   /** Not there for who may not see it. */
   onUsage?: () => void;
 }
@@ -59,12 +60,14 @@ export function SetupHome({
 }: HomeProps & { isNew: boolean }) {
   const t = useTranslations('Agents.setup');
   const providerLabel = useProviderLabel();
+  const shows = useShows();
+  const canReply = useFeature('ai_replies');
   const [saving, setSaving] = useState(false);
   const [silent, setSilent] = useState(false);
   const { config, sections, stages, score } = data;
   const on = isAgentOn(config);
-  const questions = openQuestionCount(sections);
-  const leads = stages.pending.length;
+  const questions = shows('ai.knowledge') ? openQuestionCount(sections) : 0;
+  const leads = shows('ai.stages') ? stages.pending.length : 0;
   const services = sections.filter((s) => s.kind === 'service');
   const ruled = stages.stages.filter(
     (s) => !s.is_default && s.mode !== 'manual' && s.rule
@@ -105,20 +108,20 @@ export function SetupHome({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" size="lg" onClick={onTest}>
+          {onTest && <Button variant="outline" size="lg" onClick={onTest}>
             {t('home.testChat')}
-          </Button>
+          </Button>}
           {onUsage ? (
             <Button variant="outline" size="lg" onClick={onUsage}>
               {t('home.usage')}
             </Button>
           ) : null}
-          <Switch
+          {canReply && <Switch
             checked={on}
             onCheckedChange={flip}
             disabled={!canEdit || saving}
             aria-label={t('home.switchLabel')}
-          />
+          />}
         </div>
       </Box>
 
@@ -154,7 +157,7 @@ export function SetupHome({
       )}
 
       <Group title={t('home.answers')}>
-        <HomeCard
+        {shows('ai.knowledge') && <HomeCard
           icon={BookOpen}
           title={t('knowledge.title')}
           status={
@@ -166,16 +169,16 @@ export function SetupHome({
                 })
           }
           onClick={() => onOpen('knowledge')}
-        />
-        <HomeCard
+        />}
+        {shows('ai.talks') && <HomeCard
           icon={MessageCircle}
           title={t('talks.title')}
           status={
             config.system_prompt ? t('home.ownStyle') : t('home.readyStyle')
           }
           onClick={() => onOpen('talks')}
-        />
-        <HomeCard
+        />}
+        {shows('ai.connection') && <HomeCard
           icon={Plug}
           title={t('connection.title')}
           status={
@@ -191,11 +194,11 @@ export function SetupHome({
               : t('home.notConnected')
           }
           onClick={() => onOpen('connection')}
-        />
+        />}
       </Group>
 
       <Group title={t('home.leads')}>
-        <HomeCard
+        {shows('ai.stages') && <HomeCard
           icon={UserCheck}
           title={t('stages.title')}
           status={
@@ -204,8 +207,8 @@ export function SetupHome({
               : t('home.rules', { count: ruled.length })
           }
           onClick={() => onOpen('stages')}
-        />
-        <HomeCard
+        />}
+        {shows('ai.score') && <HomeCard
           icon={Gauge}
           title={t('score.title')}
           status={
@@ -216,15 +219,15 @@ export function SetupHome({
                 : t('score.usualRules')
           }
           onClick={() => onOpen('score')}
-        />
-        <HomeCard
+        />}
+        {shows('ai.handover') && <HomeCard
           icon={Users}
           title={t('handover.title')}
           status={
             config.handoff_agent_id ? t('home.toMember') : t('home.toQueue')
           }
           onClick={() => onOpen('handover')}
-        />
+        />}
       </Group>
 
       <ReadyReplies onOpen={onOpen} />
@@ -292,6 +295,7 @@ function Silenced({ onFound }: { onFound: (silent: boolean) => void }) {
 export function ReadyReplies({ onOpen }: Pick<HomeProps, 'onOpen'>) {
   const t = useTranslations('Agents.setup.home');
   const router = useRouter();
+  const shows = useShows();
   const { accountId } = useAuth();
   const [counts, setCounts] = useState<number[] | null>(null);
 
@@ -314,29 +318,30 @@ export function ReadyReplies({ onOpen }: Pick<HomeProps, 'onOpen'>) {
 
   return (
     <Group title={t('ready')}>
-      <HomeCard
+      {shows('ai.quick') && <HomeCard
         icon={MessageSquareText}
         title={t('quickReplies')}
         status={counts ? t('replies', { count: counts[0] }) : ' '}
         onClick={() => onOpen('quick-replies')}
-      />
-      <HomeCard
+      />}
+      {shows('ai.automations') && <HomeCard
         icon={Zap}
         title={t('automations')}
         status={counts ? t('active', { count: counts[1] }) : ' '}
         onClick={() => router.push('/automations')}
-      />
-      <HomeCard
+      />}
+      {shows('ai.flows') && <HomeCard
         icon={Workflow}
         title={t('flows')}
         status={counts ? t('active', { count: counts[2] }) : ' '}
         onClick={() => router.push('/flows')}
-      />
+      />}
     </Group>
   );
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
+  if (!Children.toArray(children).length) return null;
   return (
     <section className="space-y-2 pt-2">
       <h2 className="text-foreground text-sm font-semibold">{title}</h2>

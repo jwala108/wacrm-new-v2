@@ -28,6 +28,7 @@ import {
   isNumericMetaId,
   phoneNumberBelongsToWaba,
 } from '@/lib/whatsapp/waba-pairing'
+import { exchangeSignupCode, signupSetup } from '@/lib/whatsapp/embedded-signup'
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption'
 import { resolveVerifyTokenForSave } from '@/lib/whatsapp/verify-token'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
@@ -219,7 +220,7 @@ export async function GET() {
       )
     }
 
-    const { data: config, error: configError } = await supabase
+    const { data: config, error: configError } = await supabaseAdmin()
       .from('whatsapp_config')
       .select('phone_number_id, waba_id, access_token, status, meta_app_id')
       .eq('account_id', accountId)
@@ -357,14 +358,16 @@ export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
 
-    const limit = checkRateLimit(`whatsapp-admin:${userId}`, RATE_LIMITS.whatsappAdmin)
+    const limit = await checkRateLimit(`whatsapp-admin:${userId}`, RATE_LIMITS.whatsappAdmin)
     if (!limit.success) return rateLimitResponse(limit)
 
     const body = await request.json()
-    const { phone_number_id, waba_id, access_token, verify_token, pin, meta_app_id, meta_app_secret } =
-      body
+    const { phone_number_id, waba_id, verify_token, meta_app_id, meta_app_secret } = body
+    let { access_token, pin } = body
+    // From the Connect WhatsApp button: Meta's one-time code instead of a token.
+    const signupCode = typeof body.code === 'string' && signupSetup() ? body.code : null
 
-    if (!access_token || !phone_number_id) {
+    if ((!access_token && !signupCode) || !phone_number_id) {
       return NextResponse.json(
         { error: t('whatsappConfig.credentialsRequired') },
         { status: 400 }
@@ -450,6 +453,14 @@ export async function POST(request: Request) {
       )
     }
 
+    if (signupCode) {
+      try {
+        access_token = await exchangeSignupCode(signupCode)
+      } catch (err) {
+        return metaFailure(err, 'verify_number', metaCtx)
+      }
+    }
+
     // Verify credentials with Meta BEFORE saving
     let phoneInfo
     try {
@@ -500,11 +511,17 @@ export async function POST(request: Request) {
     // around), and we need the stored verify_token — the settings form
     // never shows it, so a save that leaves the field blank must keep it
     // rather than null it out.
-    const { data: existing } = await supabase
+    const { data: existing } = await supabaseAdmin()
       .from('whatsapp_config')
       .select('id, registered_at, phone_number_id, verify_token, meta_app_id')
       .eq('account_id', accountId)
       .maybeSingle()
+
+    // A number that is new to the platform takes any PIN and keeps it. One that
+    // already works here must not be registered again with another PIN.
+    if (signupCode && !pin && !(existing?.registered_at && existing.phone_number_id === phone_number_id)) {
+      pin = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
+    }
 
     // Which Meta App this account will use after the save, and its
     // secret. A new App ID needs a secret; re-saving the same one may

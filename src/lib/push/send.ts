@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { generateVAPIDKeys, sendNotification } from 'web-push'
 
-import { brandOf } from '@/lib/brand/brand'
+import { brandOf, type RawBrand } from '@/lib/brand/brand'
 import { getT } from '@/lib/i18n/translate'
 import { isPageNews, notificationText } from '@/lib/notifications/notification-text'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
@@ -37,6 +37,7 @@ const KIND_OF: Record<Notification['type'], PushKind> = {
   form_new: 'task_due',
   leads_unmessaged: 'task_due',
   message_failed: 'task_due',
+  features_changed: 'task_due',
 }
 
 interface VapidKeys {
@@ -110,8 +111,8 @@ export async function sendPush(
   const { publicKey, privateKey, subject } = await vapidKeys(db)
   // The people of one alert are all in one account.
   const { data: person } = await db.from('profiles').select('account_id').eq('user_id', userIds[0]).maybeSingle()
-  const { data: account } = await db.from('accounts').select('id, brand_name, brand_logo_at').eq('id', person?.account_id ?? '').maybeSingle()
-  const icon = brandOf(account).logo
+  const { data: brand } = await db.rpc('account_brand', { p_account: person?.account_id })
+  const icon = brandOf(brand as RawBrand | null).logo
   const payload = JSON.stringify({ ...message, ...(icon && { icon }) })
   const results = await Promise.all(
     targets.map(async (device) => {
@@ -171,10 +172,12 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
       ? `/inbox?c=${notification.conversation_id}`
       : notification.type === 'leads_unmessaged' || notification.type === 'message_failed'
         ? '/tasks?tab=unmessaged'
+      : notification.type === 'features_changed'
+        ? '/settings?tab=members'
       : isPageNews(notification.type)
         ? '/settings?tab=meta-pages'
       : notification.whatsapp_alert
-        ? '/settings?tab=whatsapp'
+        ? notification.body ? '/admin' : '/settings?tab=whatsapp'
       : notification.ad_alert
         ? notification.ad_alert === 'event_failed' ? '/settings?tab=ad-events' : '/ads'
       : notification.type === 'needs_you'

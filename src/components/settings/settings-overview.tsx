@@ -6,6 +6,9 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { dayName, MONDAY_FIRST } from '@/components/drip/campaign-rules';
 import { useAuth } from '@/hooks/use-auth';
+import { useView } from '@/hooks/use-view';
+import type { Feature } from '@/lib/features/registry';
+import { settingsClosed } from '@/lib/features/view';
 import { officeHours } from '@/lib/drip/types';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -83,7 +86,10 @@ const OPENS: Record<Connection, [SettingsSection, string?]> = {
   keys: ['api'],
 };
 
+const needs: Partial<Record<Connection, Feature>> = { meta: 'capi', google: 'google_ads' };
+
 function Connections({ onSelect }: { onSelect: Open }) {
+  const { closed, features } = useView();
   const t = useTranslations('Settings.overview');
   const { accountId } = useAuth();
   const [states, setStates] = useState<Partial<Record<Connection, State>>>({});
@@ -144,7 +150,7 @@ function Connections({ onSelect }: { onSelect: Open }) {
 
   return (
     <List>
-      {CONNECTIONS.map((key) => (
+      {CONNECTIONS.filter((key) => (!needs[key] || features.has(needs[key])) && !settingsClosed(closed, OPENS[key][0])).map((key) => (
         <Row key={key} title={t(`rows.${key}.title`)} detail={t(`rows.${key}.text`)} state={states[key] ?? null} onClick={() => onSelect(...OPENS[key])} />
       ))}
     </List>
@@ -152,6 +158,7 @@ function Connections({ onSelect }: { onSelect: Open }) {
 }
 
 function Business({ onSelect }: { onSelect: Open }) {
+  const { closed } = useView();
   const t = useTranslations('Settings.overview');
   const tSections = useTranslations('Settings.sections');
   const tRoles = useTranslations('Settings.roles');
@@ -190,10 +197,10 @@ function Business({ onSelect }: { onSelect: Open }) {
   const me = [profile?.full_name || profile?.email, accountRole ? tRoles(accountRole) : null].filter(Boolean).join(', ');
   return (
     <List>
-      <Row title={tSections('members')} detail={counts ? t('membersCount', { count: counts.members }) : ' '} onClick={() => onSelect('members')} />
-      <Row title={tSections('stages')} detail={counts ? t('stagesCount', { stages: counts.stages, tags: counts.tags }) : ' '} onClick={() => onSelect('stages')} />
+      {settingsClosed(closed, 'members') ? null : <Row title={tSections('members')} detail={counts ? t('membersCount', { count: counts.members }) : ' '} onClick={() => onSelect('members')} />}
+      {settingsClosed(closed, 'stages') ? null : <Row title={tSections('stages')} detail={counts ? t('stagesCount', { stages: counts.stages, tags: counts.tags }) : ' '} onClick={() => onSelect('stages')} />}
       <Row title={tSections('account')} detail={me} onClick={() => onSelect('account')} />
-      {canEditSettings ? (
+      {canEditSettings && !closed.has('settings.business') ? (
         <Row title={t('businessDetails')} detail={[defaultCurrency, counts?.timing].filter(Boolean).join(', ')} onClick={() => onSelect('account', 'business')} />
       ) : null}
     </List>

@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/use-auth';
+import { useFeature } from '@/hooks/use-view';
 import { browserTimeZone, listTimeZones } from '@/lib/automations/time-of-day';
 import { BRAND_NAME_MAX, DEFAULT_BRAND_NAME } from '@/lib/brand/brand';
 import { logoFromFile } from '@/lib/brand/logo-file';
@@ -37,6 +38,7 @@ export function BusinessPanel() {
   const t = useTranslations('Settings.business');
   const { accountId, refreshProfile } = useAuth();
   const router = useRouter();
+  const branding = useFeature('branding');
   const [saved, setSaved] = useState<Saved | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -83,7 +85,7 @@ export function BusinessPanel() {
 
   return (
     <div className="max-w-2xl space-y-4">
-      <Branding
+      {branding && <Branding
         saved={saved}
         save={(name, logo) =>
           save(account({
@@ -91,7 +93,7 @@ export function BusinessPanel() {
             ...(logo !== saved.logo && { brand_logo: logo, brand_logo_at: logo && new Date().toISOString() }),
           })).then(() => router.refresh()) // the tab's title and icon
         }
-      />
+      />}
       <Money saved={saved} save={(currency, minutes) => save(account({ default_currency: currency, reply_target_minutes: minutes }))} />
       <Office
         saved={saved.office}

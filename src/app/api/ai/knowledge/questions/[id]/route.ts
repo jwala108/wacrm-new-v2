@@ -16,7 +16,7 @@ type Params = { params: Promise<{ id: string }> }
 export async function PATCH(request: Request, { params }: Params) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
-    const limit = checkRateLimit(`ai-kb:${userId}`, RATE_LIMITS.adminAction)
+    const limit = await checkRateLimit(`ai-kb:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)
 
     const { id } = await params

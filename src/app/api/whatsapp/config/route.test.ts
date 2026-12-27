@@ -37,6 +37,7 @@ function makeSupabaseMock() {
   function builder(table: string) {
     const result = () => {
       switch (table) {
+        case 'my_membership':
         case 'profiles':
           return {
             data: { account_id: 'acct-1', account_role: callerRole },
@@ -99,7 +100,12 @@ vi.mock('@supabase/supabase-js', () => ({
       if (table === 'account_meta_app_secrets') secretTableCalls += 1
       let op = 'select'
       const b: Record<string, unknown> = {}
-      for (const m of ['select', 'neq']) b[m] = vi.fn(() => b)
+      let excluded = false
+      b.select = vi.fn(() => b)
+      b.neq = vi.fn(() => {
+        excluded = true
+        return b
+      })
       b.eq = vi.fn((column: string, value: unknown) => {
         if (table === 'whatsapp_config') serviceRoleConfigScopes.push([column, value])
         return b
@@ -132,7 +138,13 @@ vi.mock('@supabase/supabase-js', () => ({
         return b
       })
       b.maybeSingle = vi.fn(async () => ({
-        data: table === 'account_meta_app_secrets' ? storedSecret : null,
+        data:
+          table === 'account_meta_app_secrets'
+            ? storedSecret
+            : // Without a .neq() this is the caller's own row, not the "claimed elsewhere" check.
+              table === 'whatsapp_config' && !excluded
+              ? storedConfig
+              : null,
         error: null,
       }))
       const failure = () => {
@@ -170,6 +182,9 @@ const meta = vi.hoisted(() => ({
   subscribeAppWebhook: vi.fn(async (): Promise<void> => undefined),
 }))
 vi.mock('@/lib/whatsapp/meta-api', () => meta)
+
+const signup = vi.hoisted(() => ({ signupSetup: vi.fn(() => ({}) as unknown), exchangeSignupCode: vi.fn(async () => 'client-token') }))
+vi.mock('@/lib/whatsapp/embedded-signup', () => signup)
 
 import { DELETE, GET, POST } from './route'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
@@ -323,6 +338,28 @@ describe('POST /api/whatsapp/config registration state', () => {
     expect(body).toMatchObject({ success: true, registered: true, registration_skipped: false })
     expect(meta.registerPhoneNumber).not.toHaveBeenCalled()
     expect(configUpdates[0]).toMatchObject({ registered_at: REGISTERED_AT })
+  })
+})
+
+describe('POST /api/whatsapp/config from the Connect WhatsApp button', () => {
+  const connect = () => saveConfig({ access_token: undefined, pin: null, code: 'one-time' })
+
+  it("uses the client's token and registers a new number with a PIN of its own", async () => {
+    expect((await connect()).status).toBe(200)
+    expect(meta.verifyPhoneNumber).toHaveBeenCalledWith({ phoneNumberId: '111222333', accessToken: 'client-token' })
+    expect(meta.registerPhoneNumber).toHaveBeenCalledWith(expect.objectContaining({ pin: expect.stringMatching(/^\d{6}$/) }))
+  })
+
+  it('does not register again a number that already works here', async () => {
+    storedConfig = { ...STORED_CONFIG, phone_number_id: '111222333', registered_at: '2026-01-01T00:00:00.000Z' }
+    expect((await connect()).status).toBe(200)
+    expect(meta.registerPhoneNumber).not.toHaveBeenCalled()
+  })
+
+  it('refuses a code while the platform has not set the button up', async () => {
+    signup.signupSetup.mockReturnValueOnce(null)
+    expect((await connect()).status).toBe(400)
+    expect(metaCallCount()).toBe(0)
   })
 })
 

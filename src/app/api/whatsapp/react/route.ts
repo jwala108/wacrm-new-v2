@@ -13,6 +13,7 @@ import {
   removeBusinessReaction,
   setBusinessReaction,
 } from '@/lib/inbox/business-reaction';
+import { supabaseAdmin } from '@/lib/flows/admin-client';
 
 const t = getT('Api');
 
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
     // the customer's message even though RLS blocked the local mirror.
     const { supabase, accountId, userId } = await requireRole('agent');
 
-    const limit = checkRateLimit(`react:${userId}`, RATE_LIMITS.react);
+    const limit = await checkRateLimit(`react:${userId}`, RATE_LIMITS.react);
     if (!limit.success) {
       return rateLimitResponse(limit);
     }
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
     }
 
     // WhatsApp config + access token. Account-scoped post-multi-user.
-    const { data: config, error: configError } = await supabase
+    const { data: config, error: configError } = await supabaseAdmin()
       .from('whatsapp_config')
       .select('phone_number_id, access_token')
       .eq('account_id', accountId)

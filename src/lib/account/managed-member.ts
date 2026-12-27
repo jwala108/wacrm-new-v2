@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { withoutPlatformAdmins } from "@/lib/admin/clients";
+import { withoutProtected } from "@/lib/admin/clients";
 import { isUuid } from "@/lib/api/v1/pagination";
 import { requireRole, type AccountContext } from "@/lib/auth/account";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
@@ -27,7 +27,7 @@ export async function authorizeMemberLogin(
   NextResponse | { ctx: AccountContext; db: SupabaseClient; userId: string; email: string; name: string }
 > {
   const ctx = await requireRole("admin");
-  const limit = checkRateLimit(`admin:memberLogin:${ctx.userId}`, RATE_LIMITS.adminAction);
+  const limit = await checkRateLimit(`admin:memberLogin:${ctx.userId}`, RATE_LIMITS.adminAction);
   if (!limit.success) return rateLimitResponse(limit);
 
   const { userId } = await params;
@@ -38,7 +38,7 @@ export async function authorizeMemberLogin(
   if (error) return memberRpcError(error);
 
   const db = supabaseAdmin();
-  if ((await withoutPlatformAdmins(db, [userId])).length === 0) {
+  if ((await withoutProtected(db, [userId])).length === 0) {
     return NextResponse.json({ error: t("account.members.protected") }, { status: 403 });
   }
   const member = data as { email: string | null; full_name: string | null };

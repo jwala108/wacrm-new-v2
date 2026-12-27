@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server'
 
+import { requireFeature } from '@/lib/features/server'
 import { adIds, campaignsByAccount, metaToken, stateOf } from '@/lib/ads/access'
 import { getMetaAds, getMetaAdSpend, getMetaTimeZone, type MetaAd, type MetaAdSpend } from '@/lib/ads/meta-ads'
 import { buildAds, type AdLeads, type AdReport, type SpendState } from '@/lib/ads/report'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 /**
  * Leads per ad from the CRM, with campaign, ad set, ad name and spend from
@@ -13,7 +15,8 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 export async function GET(request: Request) {
   try {
     const { supabase, accountId, userId } = await getCurrentAccount()
-    const limit = checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
+    await requireFeature({ supabase, accountId }, 'ad_reports')
+    const limit = await checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
     if (!limit.success) return rateLimitResponse(limit)
 
     const params = new URL(request.url).searchParams
@@ -43,7 +46,7 @@ export async function GET(request: Request) {
 
     let known: MetaAd[] = []
     try {
-      const token = await metaToken(supabase, accountId)
+      const token = await metaToken(supabaseAdmin(), accountId)
       if (!token) return reply('not_connected')
       const found = await getMetaAds(ids, token)
       known = found.ads

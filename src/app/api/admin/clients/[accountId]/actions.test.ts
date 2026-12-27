@@ -14,9 +14,9 @@ vi.mock("@/lib/admin/platform-admin", async (importOriginal) => {
   const orig = await importOriginal<typeof import("@/lib/admin/platform-admin")>();
   return {
     ...orig,
-    requirePlatformAdmin: vi.fn(async () => {
+    requireAgency: vi.fn(async () => {
       if (h.deny) throw h.deny;
-      return { userId: U_ADMIN, email: "owner@example.com", db: h.db.client };
+      return { userId: U_ADMIN, agency: { id: "ag-1", name: "Agency", role: "owner" }, db: h.db.client };
     }),
   };
 });
@@ -34,7 +34,6 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
 });
 
 import { POST as blockPOST } from "./block/route";
-import { POST as openPOST } from "./open/route";
 import { POST as passwordPOST } from "./password/route";
 
 const U_ADMIN = "00000000-0000-4000-8000-00000000000a";
@@ -73,7 +72,7 @@ function world() {
         { user_id: U_C2, email: "c2@example.com", account_id: A_C2, account_role: "owner" },
         { user_id: U_C3, email: "c3@example.com", account_id: A_C3, account_role: "owner" },
       ],
-      admin_access_log: [],
+      agency_members: [],
     },
     users: [
       { id: U_ADMIN, email: "owner@example.com", app_metadata: {} },
@@ -103,7 +102,6 @@ function call(handler: Handler, accountId: string, body: unknown = {}) {
 const routes: [string, Handler, unknown][] = [
   ["password", passwordPOST, {}],
   ["block", blockPOST, { blocked: true }],
-  ["open", openPOST, {}],
 ];
 
 beforeEach(() => {
@@ -251,57 +249,13 @@ describe("POST block", () => {
     expect(h.db.state.writes.filter((w) => w.table === "accounts")).toEqual([]);
   });
 
-  it("does not ban a team member who is a platform admin", async () => {
-    h.db.tables.platform_admins.push({ user_id: U_C1B });
+  it.each(["platform_admins", "agency_members"])("does not ban a team member in %s", async (table) => {
+    h.db.tables[table].push({ user_id: U_C1B });
     const res = await call(blockPOST, A_C1, { blocked: true });
     expect(res.status).toBe(200);
     const bans = h.db.state.authCalls
       .filter((c) => c.method === "updateUserById")
       .map((c) => c.args);
     expect(bans).toEqual([[U_C1, { ban_duration: "876000h" }]]);
-  });
-});
-
-describe("POST open", () => {
-  it("mints a magic link to the client's dashboard and logs the access", async () => {
-    const res = await call(openPOST, A_C1);
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      url:
-        "https://crm.example.com/auth/callback?token_hash=hashed-token-123&type=magiclink&next=%2Fdashboard",
-    });
-    const link = h.db.state.authCalls.find((c) => c.method === "generateLink");
-    expect(link?.args).toEqual([{ type: "magiclink", email: "c1@example.com" }]);
-    expect(h.db.tables.admin_access_log).toEqual([
-      { account_id: A_C1, admin_user_id: U_ADMIN },
-    ]);
-  });
-
-  it("refuses a blocked account with 400", async () => {
-    const res = await call(openPOST, A_C2);
-    expect(res.status).toBe(400);
-    expect(h.db.authMethods()).not.toContain("generateLink");
-    expect(h.db.tables.admin_access_log).toEqual([]);
-  });
-
-  it("refuses a pending password with 400", async () => {
-    const res = await call(openPOST, A_C3);
-    expect(res.status).toBe(400);
-    expect(h.db.authMethods()).not.toContain("generateLink");
-    expect(h.db.tables.admin_access_log).toEqual([]);
-  });
-
-  it("answers 500 without a link when the access log insert fails", async () => {
-    h.db.state.failInsert.add("admin_access_log");
-    const res = await call(openPOST, A_C1);
-    expect(res.status).toBe(500);
-    expect((await res.json()).url).toBeUndefined();
-  });
-
-  it("answers 500 when generateLink fails", async () => {
-    h.db.state.failAuth.add("generateLink");
-    const res = await call(openPOST, A_C1);
-    expect(res.status).toBe(500);
-    expect(h.db.tables.admin_access_log).toEqual([]);
   });
 });

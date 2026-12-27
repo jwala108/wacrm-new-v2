@@ -17,7 +17,7 @@ export const maxDuration = 300
 export async function GET() {
   try {
     const { supabase, accountId } = await requireRole('admin')
-    const token = await metaToken(supabase, accountId)
+    const token = await metaToken(supabaseAdmin(), accountId)
     if (!token) return notConnected()
     const saved = await savedPages(supabase, accountId)
     let pages
@@ -67,7 +67,7 @@ export async function PUT(request: Request) {
     const { supabase, accountId, userId } = await requireRole('admin')
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
     const pageId = String(body.page_id ?? '')
-    const token = await metaToken(supabase, accountId)
+    const token = await metaToken(supabaseAdmin(), accountId)
     if (!token) return notConnected()
 
     const saved = (await savedPages(supabase, accountId)).find((page) => page.page_id === pageId)

@@ -29,6 +29,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { featureOn } from '@/lib/features/server';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { isAccountBlocked } from '@/lib/admin/account-blocked';
 import { findActiveKeyByHash, touchLastUsed } from '@/lib/api-keys/store';
@@ -96,7 +97,7 @@ export async function requireApiKey(
 
   // Rate-limit per key, before the scope check, so an unauthorized-
   // scope caller still can't hammer the endpoint for free.
-  const limit = checkRateLimit(`apikey:${row.id}`, RATE_LIMITS.publicApi);
+  const limit = await checkRateLimit(`apikey:${row.id}`, RATE_LIMITS.publicApi);
   if (!limit.success) {
     throw rateLimited(limit);
   }
@@ -108,6 +109,9 @@ export async function requireApiKey(
   const supabase = supabaseAdmin();
   if (await isAccountBlocked(supabase, row.account_id)) {
     throw forbidden('account_blocked');
+  }
+  if (!(await featureOn(supabase, row.account_id, 'api_keys'))) {
+    throw forbidden('API access is not in this plan');
   }
 
   if (scope && !hasScope(row.scopes, scope)) {

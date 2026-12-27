@@ -41,7 +41,7 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
-    "admin": "Admin",
+    "admin": "Agência",
     "tasks": "Tarefas",
     "ads": "Anúncios",
     "campaigns": "Campanhas",
@@ -68,7 +68,7 @@
     "agents": "Agente de IA",
     "flows": "Fluxos",
     "unreadNotifications": "{count, plural, =1 {1 notificação não lida} other {# notificações não lidas}}",
-    "admin": "Admin"
+    "admin": "Agência"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -2604,7 +2604,14 @@
         }
       },
       "technical": "Detalhes técnicos",
-      "registeredOn": "Registrado na Meta em {date}."
+      "registeredOn": "Registrado na Meta em {date}.",
+      "signup": {
+        "title": "Conectar com o Facebook",
+        "text": "Entre no Facebook e escolha seu número. Sem copiar ids ou tokens.",
+        "button": "Conectar WhatsApp",
+        "blocked": "Não foi possível carregar o Facebook. Desative o bloqueador de anúncios nesta página e tente de novo.",
+        "noNumber": "O Facebook não informou qual número você escolheu. Tente de novo até a última etapa."
+      }
     },
     "metaPages": {
       "title": "Facebook e Instagram",
@@ -3223,9 +3230,11 @@
     "security": {
       "title": "Login e segurança",
       "description": "Altere sua senha e saia dos seus dispositivos. Isso mantém sua conta segura.",
-      "adminAccessTitle": "Acesso do administrador",
-      "adminAccessDesc": "Cada vez que o administrador da plataforma abriu o seu CRM.",
-      "adminAccessEntry": "O administrador abriu o seu CRM em {date}"
+      "adminAccessTitle": "Visitas da agência",
+      "adminAccessDesc": "Cada vez que a sua agência abriu o seu CRM.",
+      "adminAccessEntry": "{who}, de {from} a {to}",
+      "adminAccessOpen": "{who}, {from}",
+      "adminAccessAdmin": "Administrador"
     },
     "browserNotifications": {
       "title": "Notificações do navegador",
@@ -3357,7 +3366,8 @@
       "business": "Negócio",
       "stages": "Etapas",
       "tags": "Tags",
-      "fields": "Campos"
+      "fields": "Campos",
+      "customise": "Personalizar"
     },
     "overview": {
       "connections": "Conexões",
@@ -3452,6 +3462,17 @@
       "eventsText": "Escolha o evento de cada etapa em Eventos de anúncios.",
       "qualifier": "Qualificador de leads",
       "qualifierText": "Deixe o agente de IA marcar a etapa pelas suas regras."
+    },
+    "customise": {
+      "names": "Seus próprios nomes",
+      "namesText": "Toda a equipe vê estes nomes. Deixe vazio para o nome padrão.",
+      "usualNames": "Voltar aos nomes padrão",
+      "see": "O que cada função vê",
+      "seeText": "Desligue o que uma função não precisa. Nada é apagado nem parado, e o proprietário sempre vê tudo. Para uma só pessoa, abra-a em Equipe.",
+      "seeAs": "Ver como {role}",
+      "save": "Salvar",
+      "saved": "Salvo",
+      "saveFailed": "Não foi possível salvar. Tente de novo."
     }
   },
   "SignupPage": {
@@ -3618,7 +3639,9 @@
     "formNewOffTitle": "Novo formulário na Meta, ainda desligado",
     "unmessagedTitle": "Leads sem mensagem",
     "unmessagedBody": "{count, plural, one {# lead ainda está sem mensagem. Abra a lista.} many {# leads ainda estão sem mensagem. Abra a lista.} other {# leads ainda estão sem mensagem. Abra a lista.}}",
-    "messageFailedTitle": "A primeira mensagem não chegou a {contact}"
+    "messageFailedTitle": "A primeira mensagem não chegou a {contact}",
+    "featuresTitle": "Sua agência mudou seus recursos",
+    "featuresBody": "{on, plural, =0 {} one {# ativado. } other {# ativados. }}{off, plural, =0 {} one {# desligado.} other {# desligados.}}"
   },
   "Agents": {
     "title": "Agente de IA",
@@ -4569,7 +4592,7 @@
     "admin": {
       "invalidAccountId": "ID de conta inválido",
       "clientNotFound": "Cliente não encontrado",
-      "protectedAccount": "Você não pode fazer isso com a sua própria conta nem com a conta de outro administrador da plataforma",
+      "protectedAccount": "Você não pode fazer isso com a sua própria conta nem com quem dirige uma agência",
       "nameRequired": "O nome é obrigatório",
       "nameTooLong": "O nome deve ter {max} caracteres ou menos",
       "emailInvalid": "Informe um e-mail válido",
@@ -4579,9 +4602,15 @@
       "resetFailed": "Não foi possível redefinir a senha",
       "blockedInvalid": "'blocked' deve ser true ou false",
       "blockFailed": "Não foi possível atualizar o bloqueio",
-      "openBlocked": "Este cliente está bloqueado. Desbloqueie-o primeiro.",
-      "openPasswordPending": "Este cliente ainda não trocou a senha temporária",
-      "openFailed": "Não foi possível criar o link de acesso"
+      "memberRefused": "Você não pode alterar esta pessoa",
+      "packageNotFound": "Pacote não encontrado",
+      "packageNameTaken": "Você já tem um pacote com este nome",
+      "planFull": "Você tem todos os clientes que seu plano permite",
+      "planOverdue": "Seu plano não está pago, então você não pode adicionar clientes",
+      "planNotFound": "Plano não encontrado",
+      "planRunning": "Pare primeiro o pagamento mensal",
+      "paymentsNotReady": "O pagamento online ainda não está configurado",
+      "paymentFailed": "O Razorpay não respondeu como esperado. Tente de novo."
     }
   },
   "LeadStages": {
@@ -4690,82 +4719,6 @@
       "too_expensive": "Caro demais",
       "other": "Outro"
     }
-  },
-  "Admin": {
-    "title": "Admin",
-    "description": "Dê a outras pessoas o próprio CRM, veja como elas estão e bloqueie o acesso quando for preciso.",
-    "notFoundTitle": "Página não encontrada",
-    "notFoundBody": "Esta página não existe ou você não tem acesso a ela.",
-    "loadFailed": "Não foi possível carregar os clientes. Tente novamente.",
-    "retry": "Tentar novamente",
-    "newClient": "Novo cliente",
-    "empty": "Ainda não há clientes. Crie o primeiro em Novo cliente.",
-    "colClient": "Cliente",
-    "colWhatsapp": "WhatsApp",
-    "colAi": "IA",
-    "colMetaEvents": "Eventos da Meta",
-    "colLastMessage": "Última mensagem",
-    "colLastLogin": "Último acesso",
-    "colStatus": "Status",
-    "colActions": "Ações",
-    "you": "Você",
-    "platformAdmin": "Admin da plataforma",
-    "connected": "Conectado",
-    "notConnected": "Não conectado",
-    "ownMetaApp": "App da Meta próprio",
-    "on": "Ativada",
-    "off": "Desativada",
-    "autoReply": "Resposta automática",
-    "repliesThisMonth": "{count, plural, =1 {# resposta} other {# respostas}} este mês",
-    "never": "Nunca",
-    "statusActive": "Ativo",
-    "statusPasswordPending": "Senha pendente",
-    "statusBlocked": "Bloqueado",
-    "showDetails": "Mostrar detalhes",
-    "hideDetails": "Ocultar detalhes",
-    "checklistTitle": "Checklist de configuração",
-    "checkPassword": "Trocou a senha temporária",
-    "checkWhatsapp": "Conectou o WhatsApp",
-    "checkAi": "Ativou a IA",
-    "checkMetaEvents": "Ativou os eventos da Meta",
-    "lastErrorTitle": "Último erro",
-    "noError": "Nenhum erro",
-    "resetPassword": "Redefinir senha",
-    "block": "Bloquear",
-    "unblock": "Desbloquear",
-    "openCrm": "Abrir CRM",
-    "resetConfirmTitle": "Redefinir a senha de {name}?",
-    "resetConfirmBody": "A senha atual deixa de funcionar na hora. Você recebe uma nova senha temporária para enviar.",
-    "blockConfirmTitle": "Bloquear {name}?",
-    "blockConfirmBody": "Essa pessoa e a equipe dela são desconectadas e não podem usar o CRM até você desbloquear. Os dados são mantidos.",
-    "unblockConfirmTitle": "Desbloquear {name}?",
-    "unblockConfirmBody": "Essa pessoa e a equipe dela podem entrar e usar o CRM de novo.",
-    "cancel": "Cancelar",
-    "working": "Processando…",
-    "actionFailed": "Algo deu errado. Tente novamente.",
-    "blockedToast": "{name} foi bloqueado",
-    "unblockedToast": "{name} foi desbloqueado",
-    "newClientTitle": "Novo cliente",
-    "newClientDesc": "A pessoa recebe o próprio CRM vazio. Você recebe uma mensagem com o acesso para enviar a ela.",
-    "nameLabel": "Nome",
-    "namePlaceholder": "Ana Lima",
-    "emailLabel": "E-mail",
-    "emailPlaceholder": "cliente@exemplo.com",
-    "create": "Criar cliente",
-    "creating": "Criando…",
-    "loginTitle": "Acesso de {email}",
-    "loginDesc": "Copie esta mensagem e envie para o seu cliente.",
-    "shownOnce": "Exibida apenas uma vez. Depois de fechar, a senha não pode ser vista de novo.",
-    "replaceLoginConfirm": "O login de {email} ainda está na tela e a senha é mostrada só uma vez. Substituir? Copie antes se ainda precisar dele.",
-    "copyMessage": "Copiar mensagem",
-    "copied": "Copiado",
-    "copyFailed": "Não foi possível copiar. Selecione o texto e copie manualmente.",
-    "close": "Fechar",
-    "openTitle": "Link de acesso para {name}",
-    "openDesc": "Este link de uso único faz você entrar no CRM dessa pessoa. Ela poderá ver que você o abriu.",
-    "incognitoNote": "Abra em uma janela anônima, ou você será desconectado do seu próprio CRM",
-    "copyLink": "Copiar link",
-    "openInNewTab": "Abrir em nova aba"
   },
   "Tasks": {
     "title": "Tarefas",
@@ -5245,7 +5198,8 @@
       "unblocked": "{name} pode entrar de novo",
       "roleDone": "{name} agora é {role}",
       "saved": "Salvo",
-      "failed": "Não foi possível salvar"
+      "failed": "Não foi possível salvar",
+      "sees": "O que {name} vê"
     },
     "report": {
       "title": "Últimos 30 dias",
@@ -5425,7 +5379,8 @@
         "audience_made": "<b>{who}</b> criou a lista de anúncios “{name}”",
         "audience_similar": "<b>{who}</b> pediu à Meta pessoas parecidas com “{name}”",
         "audience_gone": "<b>{who}</b> excluiu a lista de anúncios “{name}”",
-        "google_ads": "<b>{who}</b> conectou o Google Ads"
+        "google_ads": "<b>{who}</b> conectou o Google Ads",
+        "features_changed": "<b>{who}</b> mudou os recursos{on, select, none {} other {. Ativados: {on}}}{off, select, none {} other {. Desligados: {off}}}"
       }
     },
     "sharing": {
@@ -6222,6 +6177,462 @@
       "click": "Clicou no anúncio {name}",
       "aClick": "Clicou em um anúncio",
       "added": "Contato adicionado"
+    }
+  },
+  "Agency": {
+    "notFoundTitle": "Página não encontrada",
+    "notFoundBody": "Esta página não existe ou você não tem acesso a ela.",
+    "loadFailed": "Não foi possível carregar os clientes. Tente novamente.",
+    "retry": "Tentar novamente",
+    "newClient": "Novo cliente",
+    "empty": "Ainda não há clientes. Crie o primeiro em Novo cliente.",
+    "colClient": "Cliente",
+    "colLastMessage": "Última mensagem",
+    "you": "Você",
+    "never": "Nunca",
+    "resetPassword": "Redefinir senha",
+    "block": "Bloquear",
+    "unblock": "Desbloquear",
+    "openCrm": "Abrir CRM",
+    "resetConfirmTitle": "Redefinir a senha de {name}?",
+    "resetConfirmBody": "A senha atual deixa de funcionar na hora. Você recebe uma nova senha temporária para enviar.",
+    "blockConfirmTitle": "Bloquear {name}?",
+    "blockConfirmBody": "Essa pessoa e a equipe dela são desconectadas e não podem usar o CRM até você desbloquear. Os dados são mantidos.",
+    "unblockConfirmTitle": "Desbloquear {name}?",
+    "unblockConfirmBody": "Essa pessoa e a equipe dela podem entrar e usar o CRM de novo.",
+    "cancel": "Cancelar",
+    "actionFailed": "Algo deu errado. Tente novamente.",
+    "blockedToast": "{name} foi bloqueado",
+    "unblockedToast": "{name} foi desbloqueado",
+    "newClientTitle": "Novo cliente",
+    "newClientDesc": "A pessoa recebe o próprio CRM vazio. Você recebe uma mensagem com o acesso para enviar a ela.",
+    "nameLabel": "Nome",
+    "namePlaceholder": "Ana Lima",
+    "emailLabel": "E-mail",
+    "emailPlaceholder": "cliente@exemplo.com",
+    "create": "Criar cliente",
+    "creating": "Criando…",
+    "loginTitle": "Acesso de {email}",
+    "loginDesc": "Copie esta mensagem e envie para o seu cliente.",
+    "shownOnce": "Exibida apenas uma vez. Depois de fechar, a senha não pode ser vista de novo.",
+    "replaceLoginConfirm": "O login de {email} ainda está na tela e a senha é mostrada só uma vez. Substituir? Copie antes se ainda precisar dele.",
+    "copyMessage": "Copiar mensagem",
+    "copied": "Copiado",
+    "copyFailed": "Não foi possível copiar. Selecione o texto e copie manualmente.",
+    "close": "Fechar",
+    "title": "Clientes",
+    "tabs": {
+      "clients": "Clientes",
+      "agencies": "Agências",
+      "team": "Equipe",
+      "packages": "Pacotes",
+      "brand": "Marca",
+      "plan": "Plano"
+    },
+    "colNewLeads": "Leads, 30 dias",
+    "colWaiting": "Conversas não lidas",
+    "moreFor": "Mais para {name}",
+    "search": "Buscar clientes",
+    "noneFound": "Nenhum cliente corresponde.",
+    "tiles": {
+      "clients": "Clientes",
+      "newLeads": "Novos leads, 30 dias",
+      "waiting": "Conversas não lidas",
+      "problems": "Precisam de atenção"
+    },
+    "problem": {
+      "blocked": "Bloqueado",
+      "whatsappOff": "WhatsApp não conectado",
+      "whatsappAlert": "O WhatsApp parou",
+      "password": "Ainda não entrou"
+    },
+    "newAgency": "Nova agência",
+    "newAgencyTitle": "Nova agência",
+    "newAgencyDesc": "Recebem a própria agência e podem adicionar os próprios clientes. Você recebe uma mensagem com o acesso para enviar.",
+    "createAgency": "Criar agência",
+    "blockAgencyConfirm": "Bloquear {name}? A equipe não poderá mais abrir nem alterar os clientes. Os clientes continuam funcionando.",
+    "clientCount": "{count, plural, one {# cliente} other {# clientes}}",
+    "visit": {
+      "inside": "Você está no CRM de {name}",
+      "back": "Voltar à agência",
+      "backShort": "Voltar",
+      "noOther": "Nenhum outro cliente para abrir.",
+      "failed": "Não foi possível abrir este cliente. Tente de novo."
+    },
+    "setup": {
+      "menu": "Recursos e nomes",
+      "title": "{name}: recursos e nomes",
+      "tabs": {
+        "label": "Partes",
+        "features": "Recursos",
+        "menu": "Menu",
+        "settings": "Ajustes",
+        "dash": "Painel",
+        "names": "Nomes"
+      },
+      "partsNote": "Desligue o que o cliente não deve ver. Você continua vendo ao abrir o CRM dele.",
+      "namesNote": "O cliente pode mudar depois nas Configurações.",
+      "seeAs": "Ver como cliente",
+      "saveFirst": "Salve primeiro",
+      "save": "Salvar",
+      "saved": "Salvo para {name}",
+      "cancel": "Cancelar",
+      "loadFailed": "Não foi possível abrir. Tente de novo.",
+      "saveFailed": "Não foi possível salvar. Tente de novo.",
+      "stopTitle": "Parar o que está em andamento?",
+      "useOn": "{count, plural, one {# ativo} other {# ativos}}",
+      "usePeople": "{count, plural, one {# pessoa} other {# pessoas}} esperando",
+      "stopText": "Isso para agora. Nada é apagado. Transmissões e sequências continuam paradas quando você reativar o recurso, até alguém iniciá-las.",
+      "stop": "Parar e salvar"
+    },
+    "team": {
+      "title": "Equipe da agência",
+      "text": "Quem trabalha com seus clientes.",
+      "add": "Adicionar pessoa",
+      "nobody": "Para adicionar alguém, convide primeiro para o seu CRM em Configurações, Equipe.",
+      "allClients": "Todos os clientes",
+      "someClients": "{count, plural, =0 {Nenhum cliente ainda} one {# cliente} other {# clientes}}",
+      "roles": {
+        "owner": "Proprietário",
+        "admin": "Administrador",
+        "staff": "Colaborador"
+      },
+      "does": {
+        "staff": "Abre só os clientes marcados abaixo, com acesso total dentro deles.",
+        "admin": "Abre todos os clientes, adiciona novos e altera os recursos deles."
+      },
+      "change": "Alterar",
+      "fromTeam": "As pessoas vêm da equipe do seu CRM e mantêm o login.",
+      "person": "Pessoa",
+      "role": "Função",
+      "clients": "Clientes que pode abrir",
+      "remove": "Remover da agência",
+      "saved": "Salvo",
+      "removed": "Removido da agência"
+    },
+    "packages": {
+      "title": "Pacotes",
+      "text": "Conjuntos de recursos prontos para seus clientes.",
+      "new": "Novo pacote",
+      "empty": "Nenhum pacote ainda.",
+      "off": "{count, plural, =0 {Tudo ativado} one {# recurso desativado} other {# recursos desativados}}",
+      "edit": "Editar",
+      "again": "Aplicar aos clientes",
+      "againHint": "Um pacote alterado só chega aos clientes quando você o aplica. Ele substitui mudanças feitas para um cliente.",
+      "name": "Nome do pacote",
+      "delete": "Excluir",
+      "deleteConfirm": "Excluir {name}? Os clientes mantêm os recursos que têm.",
+      "deleted": "Pacote excluído",
+      "saved": "Pacote salvo",
+      "failed": "Não foi possível aplicar o pacote. Tente de novo.",
+      "partly": "Feito para {done}, falhou para {failed}. Tente esses de novo.",
+      "given": "{count, plural, one {# cliente tem} other {# clientes têm}} agora o pacote",
+      "selected": "{count, plural, one {# cliente selecionado} other {# clientes selecionados}}",
+      "give": "Aplicar pacote",
+      "select": "Selecionar {name}"
+    },
+    "packageLabel": "Pacote",
+    "packageNone": "Todos os recursos",
+    "copyLabel": "Copiar configuração de",
+    "copyNone": "Começar vazio",
+    "copyNote": "Copia etapas, tags, campos, automações, campanhas de gotejamento, respostas rápidas e conhecimento da IA. Automações e campanhas chegam desativadas. Leads, conversas e logins nunca são copiados.",
+    "setupFailed": "O cliente foi criado, mas o pacote ou a configuração copiada não está completa. Ajuste em Recursos e nomes.",
+    "brand": {
+      "title": "Sua marca",
+      "text": "Os clientes veem isto onde não têm logo e nome próprios.",
+      "nameAndLogo": "Nome e logo",
+      "domainText": "Seus clientes abrem o CRM aqui. A página de login mostra seu nome e logo.",
+      "saved": "Marca salva"
+    },
+    "plan": {
+      "title": "Seu plano",
+      "none": "Sem plano",
+      "late": "Pagamento atrasado",
+      "clients": "Clientes",
+      "of": "{count} de {limit}",
+      "paidUntil": "Pago até",
+      "nothingToPay": "Nada a pagar",
+      "lateText": "Seu plano não está pago, então você não pode adicionar clientes. Seus clientes continuam funcionando.",
+      "fullText": "Você tem todos os clientes que seu plano permite.",
+      "halted": "Os últimos pagamentos falharam. Pague pelo link na mensagem do Razorpay ou escolha um plano de novo.",
+      "stop": "Parar pagamento mensal",
+      "stopConfirm": "Parar o pagamento mensal? Seu plano vale até o fim do mês pago.",
+      "stopped": "Pagamento mensal parado",
+      "stopFirst": "Para mudar de plano, pare primeiro o pagamento mensal.",
+      "plans": "Planos",
+      "notReady": "O pagamento online ainda não está configurado. Peça para mudarmos seu plano.",
+      "anyClients": "Qualquer número de clientes",
+      "month": "{price} por mês",
+      "pay": "Escolher e pagar"
+    },
+    "plans": {
+      "title": "Planos para agências",
+      "text": "O que as agências podem comprar de você, por mês.",
+      "new": "Novo plano",
+      "off": "Fora de venda",
+      "edit": "Editar",
+      "priceNote": "Um preço novo vale para agências que começarem depois.",
+      "price": "Rúpias por mês",
+      "limit": "Clientes",
+      "noLimit": "Sem limite",
+      "isOn": "À venda"
+    },
+    "byHand": {
+      "text": "O que esta agência pode ter. Defina à mão quando pagarem fora do CRM.",
+      "plan": "Plano",
+      "noPlan": "Sem plano",
+      "limit": "Limite de clientes",
+      "asPlan": "Conforme o plano",
+      "until": "Pago até",
+      "untilNote": "Vazio: nada a pagar. Uma semana após este dia não podem adicionar clientes."
+    }
+  },
+  "Parts": {
+    "hiddenCount": "{count, plural, =0 {Tudo visível} one {# oculto} other {# ocultos}}",
+    "save": "Salvar",
+    "saved": "Salvo",
+    "saveFailed": "Não foi possível salvar. Tente de novo.",
+    "reset": "Mostrar tudo de novo",
+    "likeRole": "Igual à função",
+    "closed": {
+      "off": {
+        "title": "Isto não está no seu plano",
+        "text": "Peça à sua agência para ativar."
+      },
+      "agency": {
+        "title": "Sua agência cuida disto",
+        "text": "Peça à sua agência se precisar mudar algo."
+      },
+      "owner": {
+        "title": "Esta página está oculta para você",
+        "text": "O proprietário da conta pode mostrá-la de novo."
+      },
+      "home": "Ir para o painel"
+    },
+    "preview": {
+      "owner": "Prévia: o que este cliente vê",
+      "admin": "Prévia: o que um administrador vê",
+      "agent": "Prévia: o que um agente vê",
+      "viewer": "Prévia: o que um leitor vê",
+      "stop": "Encerrar"
+    },
+    "own": {
+      "one": "Um",
+      "many": "Vários",
+      "oneFor": "Seu nome para {name}",
+      "manyFor": "Seu nome para {name}, plural",
+      "lead": {
+        "one": "Lead",
+        "many": "Leads"
+      },
+      "deal": {
+        "one": "Negócio",
+        "many": "Negócios"
+      },
+      "task": {
+        "one": "Tarefa",
+        "many": "Tarefas"
+      },
+      "inbox": {
+        "one": "Caixa de entrada"
+      },
+      "campaigns": {
+        "one": "Campanhas"
+      },
+      "ai": {
+        "one": "Agente de IA"
+      }
+    },
+    "areas": {
+      "menu": "Menu",
+      "list": "Lista de conversas",
+      "chat": "Topo da conversa",
+      "thread": "Dentro da conversa",
+      "composer": "Caixa de mensagem",
+      "lead": "Painel do lead",
+      "column": "Colunas da lista",
+      "contacts": "Página de leads",
+      "tasks": "Página de tarefas",
+      "dash": "Painel",
+      "ads": "Anúncios",
+      "campaigns": "Campanhas",
+      "ai": "Agente de IA",
+      "settings": "Configurações"
+    },
+    "names": {
+      "menu": {
+        "inbox": "Caixa de entrada",
+        "contacts": "Leads",
+        "tasks": "Tarefas",
+        "ads": "Anúncios",
+        "campaigns": "Campanhas",
+        "ai": "Agente de IA"
+      },
+      "list": {
+        "quick": "Filtros rápidos",
+        "more": "Mais filtros",
+        "tags": "Filtros de etiqueta e empresa",
+        "pin": "Fixar conversa",
+        "source": "Ícone da origem",
+        "handler": "Ícone de IA ou equipe",
+        "call": "Botão de ligar"
+      },
+      "chat": {
+        "score": "Pontuação",
+        "call": "Botão de ligar",
+        "assign": "Atribuir a um membro",
+        "block": "Bloquear",
+        "date": "Mensagem em uma data"
+      },
+      "thread": {
+        "ad": "Cartão do anúncio",
+        "form": "Respostas do formulário",
+        "notes": "Notas",
+        "old": "Conversa antiga do WhatsApp"
+      },
+      "composer": {
+        "ai": "Rascunho de IA",
+        "quick": "Respostas rápidas",
+        "file": "Fotos e arquivos",
+        "voice": "Mensagem de voz",
+        "interactive": "Mensagem com botões"
+      },
+      "lead": {
+        "score": "Pontuação",
+        "tags": "Etiquetas",
+        "source": "Linha da origem",
+        "followup": "Próximo acompanhamento",
+        "care": "Responsável e sequência",
+        "notes": "Notas",
+        "origin": "De onde veio",
+        "form": "Respostas do formulário",
+        "details": "Detalhes",
+        "deals": "Negócios",
+        "history": "Histórico"
+      },
+      "column": {
+        "added": "Adicionado",
+        "phone": "Telefone",
+        "email": "E-mail",
+        "company": "Empresa",
+        "tags": "Etiquetas",
+        "source": "Origem",
+        "stage": "Etapa",
+        "score": "Pontuação",
+        "last": "Última mensagem",
+        "event": "Evento de anúncio",
+        "owner": "Responsável",
+        "task": "Acompanhamento"
+      },
+      "contacts": {
+        "board": "Visão de quadro",
+        "import": "Importar",
+        "export": "Exportar",
+        "fields": "Campos personalizados",
+        "trash": "Lixeira",
+        "template": "Modelo para vários",
+        "transfer": "Transferir",
+        "event": "Enviar evento de anúncio"
+      },
+      "tasks": {
+        "needs": "Precisa de você",
+        "unmessaged": "Sem mensagem"
+      },
+      "dash": {
+        "works": "O que funciona",
+        "stages": "Etapas",
+        "needs": "O que os clientes pedem",
+        "hot": "Leads quentes",
+        "places": "Melhores origens",
+        "leads": "Novos leads",
+        "replies": "Respostas",
+        "events": "Eventos de anúncios",
+        "sources": "Origens",
+        "score": "Pontuação",
+        "plan": "Plano dos próximos dias",
+        "ads": "Relatório de anúncios"
+      },
+      "ads": {
+        "now": "Anúncios ativos",
+        "reports": "Relatórios",
+        "audiences": "Públicos",
+        "rules": "Regras",
+        "landing": "Páginas de destino"
+      },
+      "campaigns": {
+        "broadcasts": "Transmissões",
+        "drip": "Sequências",
+        "templates": "Modelos"
+      },
+      "ai": {
+        "knowledge": "Conhecimento",
+        "talks": "Como fala",
+        "stages": "Etapas por IA",
+        "score": "Pontuação",
+        "handover": "Transferência para a equipe",
+        "connection": "Conexão de IA",
+        "quick": "Respostas rápidas",
+        "automations": "Automações",
+        "flows": "Fluxos",
+        "test": "Conversa de teste",
+        "usage": "Uso"
+      },
+      "settings": {
+        "appearance": "Aparência",
+        "business": "Negócio",
+        "members": "Equipe",
+        "sharing": "Distribuição de leads",
+        "stages": "Etapas",
+        "tags": "Etiquetas",
+        "fields": "Campos",
+        "whatsapp": "WhatsApp",
+        "pages": "Facebook e Instagram",
+        "events": "Eventos de anúncios",
+        "api": "Chaves de API"
+      }
+    }
+  },
+  "Features": {
+    "groups": {
+      "ai": "IA",
+      "automatic": "Trabalho automático",
+      "sending": "Envios",
+      "ads": "Anúncios",
+      "events": "Eventos de anúncios",
+      "channels": "Facebook e Instagram",
+      "team": "Equipe e dados"
+    },
+    "states": {
+      "on": "Ativo",
+      "hidden": "Oculto",
+      "off": "Desligado"
+    },
+    "always": "Sempre ativos: WhatsApp e caixa de entrada, leads, etapas, tarefas, modelos, equipe e pedidos de parada. O que está oculto continua funcionando; só você vê.",
+    "names": {
+      "ai_replies": "Respostas de IA",
+      "lead_qualifier": "Etapas por IA",
+      "lead_score": "Pontuação",
+      "automations": "Automações",
+      "flows": "Fluxos",
+      "broadcasts": "Transmissões",
+      "drip": "Sequências",
+      "date_messages": "Mensagens em uma data",
+      "ads": "Anúncios",
+      "ad_reports": "Relatórios de anúncios",
+      "audiences": "Públicos",
+      "ad_rules": "Regras de anúncios",
+      "landing_pages": "Páginas de destino",
+      "capi": "API de conversões (Meta)",
+      "google_ads": "Google Ads",
+      "lead_forms": "Formulários de leads",
+      "messenger": "Messenger",
+      "instagram": "Mensagens do Instagram",
+      "comments": "Comentários",
+      "lead_sharing": "Distribuição de leads",
+      "deals": "Negócios",
+      "export": "Exportar",
+      "api_keys": "Chaves de API e webhooks",
+      "branding": "Logo e nome próprios"
     }
   }
 }

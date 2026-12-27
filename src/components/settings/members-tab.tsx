@@ -5,6 +5,7 @@ import { Loader2, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { useShows } from '@/hooks/use-view';
 import { Button } from '@/components/ui/button';
 import { Segments } from '@/components/ui/segments';
 import { useAuth } from '@/hooks/use-auth';
@@ -34,6 +35,7 @@ export function MembersTab() {
   const t = useTranslations('Team');
   const { canManageMembers, isOwner, refreshProfile } = useAuth();
   const { getPresence } = usePresence();
+  const shows = useShows();
   const [tab, setTab] = useState<Tab>('members');
   const [members, setMembers] = useState<TeamMember[] | null>(null);
   const [report, setReport] = useState<MemberReport[]>([]);
@@ -137,7 +139,7 @@ export function MembersTab() {
           label={t('title')}
           value={tab}
           className="max-w-md"
-          options={(['members', 'sharing', 'activity'] as const).map((value) => ({ value, label: t(`tabs.${value}`) }))}
+          options={(['members', 'sharing', 'activity'] as const).filter((v) => v !== 'sharing' || shows('settings.sharing')).map((value) => ({ value, label: t(`tabs.${value}`) }))}
           onPick={setTab}
         />
       )}

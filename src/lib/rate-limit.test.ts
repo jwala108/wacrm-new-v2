@@ -13,8 +13,8 @@ describe("checkRateLimit", () => {
     __resetRateLimitForTests();
   });
 
-  it("permits the first request and decrements remaining", () => {
-    const result = checkRateLimit("user:1", OPTS);
+  it("permits the first request and decrements remaining", async () => {
+    const result = await checkRateLimit("user:1", OPTS);
     expect(result).toMatchObject({
       success: true,
       remaining: 2,
@@ -23,40 +23,40 @@ describe("checkRateLimit", () => {
     expect(result.reset).toBeGreaterThan(Date.now());
   });
 
-  it("permits exactly `limit` requests then rejects the next", () => {
-    expect(checkRateLimit("user:1", OPTS).success).toBe(true);
-    expect(checkRateLimit("user:1", OPTS).success).toBe(true);
-    expect(checkRateLimit("user:1", OPTS).success).toBe(true);
-    const over = checkRateLimit("user:1", OPTS);
+  it("permits exactly `limit` requests then rejects the next", async () => {
+    expect((await checkRateLimit("user:1", OPTS)).success).toBe(true);
+    expect((await checkRateLimit("user:1", OPTS)).success).toBe(true);
+    expect((await checkRateLimit("user:1", OPTS)).success).toBe(true);
+    const over = await checkRateLimit("user:1", OPTS);
     expect(over.success).toBe(false);
     expect(over.remaining).toBe(0);
   });
 
-  it("keeps separate counters per key", () => {
-    checkRateLimit("user:1", OPTS);
-    checkRateLimit("user:1", OPTS);
-    checkRateLimit("user:1", OPTS);
+  it("keeps separate counters per key", async () => {
+    await checkRateLimit("user:1", OPTS);
+    await checkRateLimit("user:1", OPTS);
+    await checkRateLimit("user:1", OPTS);
     // user:1 is at the cap, user:2 should still be unaffected.
-    const other = checkRateLimit("user:2", OPTS);
+    const other = await checkRateLimit("user:2", OPTS);
     expect(other.success).toBe(true);
     expect(other.remaining).toBe(2);
   });
 
-  it("opens a fresh window after `windowMs` elapses", () => {
+  it("opens a fresh window after `windowMs` elapses", async () => {
     vi.useFakeTimers();
     try {
       const t0 = new Date("2026-05-01T00:00:00Z").getTime();
       vi.setSystemTime(t0);
       __resetRateLimitForTests();
 
-      checkRateLimit("user:1", OPTS);
-      checkRateLimit("user:1", OPTS);
-      checkRateLimit("user:1", OPTS);
-      expect(checkRateLimit("user:1", OPTS).success).toBe(false);
+      await checkRateLimit("user:1", OPTS);
+      await checkRateLimit("user:1", OPTS);
+      await checkRateLimit("user:1", OPTS);
+      expect((await checkRateLimit("user:1", OPTS)).success).toBe(false);
 
       // Jump just past the window.
       vi.setSystemTime(t0 + OPTS.windowMs + 1);
-      const refreshed = checkRateLimit("user:1", OPTS);
+      const refreshed = await checkRateLimit("user:1", OPTS);
       expect(refreshed.success).toBe(true);
       expect(refreshed.remaining).toBe(2);
     } finally {
@@ -82,7 +82,7 @@ describe("rateLimitResponse", () => {
     expect(body.error).toMatch(/rate limit/i);
   });
 
-  it("clamps Retry-After to a minimum of 1 second", () => {
+  it("clamps Retry-After to a minimum of 1 second", async () => {
     // Reset already in the past — the ceiling math would otherwise give 0.
     const res = rateLimitResponse({
       success: false,
@@ -122,25 +122,25 @@ describe("getClientIp", () => {
   const req = (headers: Record<string, string>) =>
     new Request("https://x.test/api/invitations/t/peek", { headers });
 
-  it("prefers x-real-ip over x-forwarded-for", () => {
+  it("prefers x-real-ip over x-forwarded-for", async () => {
     expect(
       getClientIp(req({ "x-real-ip": "203.0.113.7", "x-forwarded-for": "1.1.1.1" })),
     ).toBe("203.0.113.7");
   });
 
-  it("uses the rightmost x-forwarded-for hop, which the last proxy appended", () => {
+  it("uses the rightmost x-forwarded-for hop, which the last proxy appended", async () => {
     expect(
       getClientIp(req({ "x-forwarded-for": "6.6.6.6, 198.51.100.4" })),
     ).toBe("198.51.100.4");
   });
 
-  it("cannot be rotated by a client-supplied leftmost entry", () => {
+  it("cannot be rotated by a client-supplied leftmost entry", async () => {
     const first = getClientIp(req({ "x-forwarded-for": "10.0.0.1, 198.51.100.4" }));
     const second = getClientIp(req({ "x-forwarded-for": "10.0.0.2, 198.51.100.4" }));
     expect(first).toBe(second);
   });
 
-  it("ignores empty hops and blank headers", () => {
+  it("ignores empty hops and blank headers", async () => {
     expect(getClientIp(req({ "x-forwarded-for": "198.51.100.4, " }))).toBe(
       "198.51.100.4",
     );
@@ -149,7 +149,7 @@ describe("getClientIp", () => {
     );
   });
 
-  it("falls back to a constant with no proxy headers", () => {
+  it("falls back to a constant with no proxy headers", async () => {
     expect(getClientIp(req({}))).toBe("unknown");
   });
 });
@@ -162,7 +162,7 @@ describe("getClientIp with TRUSTED_CLIENT_IP_HEADER", () => {
     vi.unstubAllEnvs();
   });
 
-  it("reads only cf-connecting-ip when that header is trusted", () => {
+  it("reads only cf-connecting-ip when that header is trusted", async () => {
     vi.stubEnv("TRUSTED_CLIENT_IP_HEADER", "cf-connecting-ip");
     expect(
       getClientIp(
@@ -175,21 +175,21 @@ describe("getClientIp with TRUSTED_CLIENT_IP_HEADER", () => {
     ).toBe("203.0.113.9");
   });
 
-  it("ignores spoofable headers when the trusted one is missing", () => {
+  it("ignores spoofable headers when the trusted one is missing", async () => {
     vi.stubEnv("TRUSTED_CLIENT_IP_HEADER", "cf-connecting-ip");
     expect(
       getClientIp(req({ "x-real-ip": "6.6.6.6", "x-forwarded-for": "7.7.7.7" })),
     ).toBe("unknown");
   });
 
-  it("matches the header name case-insensitively", () => {
+  it("matches the header name case-insensitively", async () => {
     vi.stubEnv("TRUSTED_CLIENT_IP_HEADER", " X-Real-IP ");
     expect(
       getClientIp(req({ "x-real-ip": "198.51.100.4", "x-forwarded-for": "7.7.7.7" })),
     ).toBe("198.51.100.4");
   });
 
-  it("takes the rightmost x-forwarded-for hop and skips x-real-ip", () => {
+  it("takes the rightmost x-forwarded-for hop and skips x-real-ip", async () => {
     vi.stubEnv("TRUSTED_CLIENT_IP_HEADER", "x-forwarded-for");
     expect(
       getClientIp(
@@ -198,12 +198,12 @@ describe("getClientIp with TRUSTED_CLIENT_IP_HEADER", () => {
     ).toBe("198.51.100.4");
   });
 
-  it("fails closed to a constant on a malformed header name", () => {
+  it("fails closed to a constant on a malformed header name", async () => {
     vi.stubEnv("TRUSTED_CLIENT_IP_HEADER", "x-real-ip, x-forwarded-for");
     expect(getClientIp(req({ "x-real-ip": "198.51.100.4" }))).toBe("unknown");
   });
 
-  it("keeps the default lookup when the setting is blank", () => {
+  it("keeps the default lookup when the setting is blank", async () => {
     vi.stubEnv("TRUSTED_CLIENT_IP_HEADER", "  ");
     expect(getClientIp(req({ "x-real-ip": "203.0.113.7" }))).toBe("203.0.113.7");
   });

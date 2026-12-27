@@ -40,7 +40,7 @@ export const SECTION_META: Record<
 
 export const RAIL_GROUPS = ['top', 'you', 'business', 'connections'] as const;
 
-export const ACCOUNT_VIEWS = ['profile', 'notifications', 'security', 'appearance', 'business'] as const;
+export const ACCOUNT_VIEWS = ['profile', 'notifications', 'security', 'appearance', 'business', 'customise'] as const;
 export type AccountView = (typeof ACCOUNT_VIEWS)[number];
 export const STAGE_VIEWS = ['stages', 'tags', 'fields'] as const;
 export type StageView = (typeof STAGE_VIEWS)[number];

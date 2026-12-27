@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useShows } from "@/hooks/use-view";
 import { ContactCare } from "@/components/contacts/contact-care";
 import { CustomFieldInput } from "@/components/contacts/custom-field-input";
 import { DeleteLead } from "@/components/contacts/delete-lead";
@@ -104,6 +105,7 @@ export function LeadPanel({
   const now = useNow({ updateInterval: 60_000 }).getTime();
   const { accountId, canEditSettings } = useAuth();
   const canEdit = useCan("send-messages");
+  const shows = useShows();
 
   const [lead, setLead] = useState<Lead | null>(null);
   const [gone, setGone] = useState(false);
@@ -244,14 +246,14 @@ export function LeadPanel({
       <header className="shrink-0 border-b border-border px-4 pt-3 pb-3">
         <div className="flex items-start gap-1.5">
           <h2 className="min-w-0 flex-1 pt-0.5 text-[17px] leading-6 font-semibold wrap-break-word">{name}</h2>
-          <ChatLeadScore contactId={contactId} canEdit={canEdit} changed={version} full />
+          {shows("lead.score") && <ChatLeadScore contactId={contactId} canEdit={canEdit} changed={version} full />}
           {canEdit && (
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("more")} title={t("more")} className="text-muted-foreground" />}>
                 <Ellipsis className="size-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onClick={editDetails}><Pencil className="size-4" />{t("editDetails")}</DropdownMenuItem>
+                {shows("lead.details") && <DropdownMenuItem onClick={editDetails}><Pencil className="size-4" />{t("editDetails")}</DropdownMenuItem>}
                 {canJoin && <DropdownMenuItem onClick={() => setFinding(true)}><UsersRound className="size-4" />{tJoin("find")}</DropdownMenuItem>}
                 {/* Offers go out on WhatsApp only. */}
                 {(onWhatsApp || optedOut) && (
@@ -286,8 +288,8 @@ export function LeadPanel({
         </div>
         {editingPhones && <PhoneEditor contact={contact} saved={contact.phone ? phones : phones.slice(1)} onDone={() => setEditingPhones(false)} onSaved={changed} canEdit={canEdit} />}
 
-        {origin && <div className="mt-1.5"><SourceLine origin={origin} open={open.has("source")} onToggle={() => toggle("source")} /></div>}
-        <Tags contactId={contactId} tags={lead.tags} onChanged={changed} />
+        {origin && shows("lead.source") && <div className="mt-1.5"><SourceLine origin={origin} open={open.has("source")} onToggle={() => toggle("source")} /></div>}
+        {shows("lead.tags") && <Tags contactId={contactId} tags={lead.tags} onChanged={changed} />}
         {optedOut && (
           <p className="mt-2 text-[13px] text-red-700 dark:text-red-400">
             {t("noOffers")} {contact.opted_out_source && tCare(`source.${contact.opted_out_source}`)}
@@ -326,7 +328,7 @@ export function LeadPanel({
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="border-b border-border px-4 py-1.5">
-          {origin && <SourceQuestion origin={origin} />}
+          {origin && shows("lead.source") && <SourceQuestion origin={origin} />}
           {lead.waitingSince && (
             <div className="flex min-h-9 items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-400" data-testid="reply-pending">
               <span aria-hidden className="size-2 rounded-full bg-current" />
@@ -338,31 +340,31 @@ export function LeadPanel({
           )}
           <JoinBox contactId={contactId} version={version} finding={finding} onFound={() => setFinding(false)} />
           <LeadStageControl contactId={contactId} version={version} onChanged={changed} />
-          <NextFollowUpRow contact={contact} version={version} onChanged={changed} />
-          <ContactCare contactId={contactId} version={version} onChanged={changed} />
+          {shows("lead.followup") && <NextFollowUpRow contact={contact} version={version} onChanged={changed} />}
+          {shows("lead.care") && <ContactCare contactId={contactId} version={version} onChanged={changed} />}
         </div>
 
-        <Notes contactId={contactId} notes={notes} onChanged={reload} />
+        {shows("lead.notes") && <Notes contactId={contactId} notes={notes} onChanged={reload} />}
 
-        {origin && (
+        {origin && shows("lead.origin") && (
           <Fold title={t("sections.source")} hint={origin.campaign} open={open.has("source")} onToggle={() => toggle("source")}>
             <SourceDetails origin={origin} />
           </Fold>
         )}
-        <FormAnswers contactId={contactId} version={version} open={open.has("form")} onToggle={() => toggle("form")} />
-        <div ref={detailsRef}>
+        {shows("lead.form") && <FormAnswers contactId={contactId} version={version} open={open.has("form")} onToggle={() => toggle("form")} />}
+        {shows("lead.details") && <div ref={detailsRef}>
           <Fold title={t("sections.details")} hint={contact.company} open={open.has("details")} onToggle={() => toggle("details")}>
             <Details contact={contact} canEdit={canEdit} onSaved={changed} />
           </Fold>
-        </div>
-        {deals.length > 0 && (
+        </div>}
+        {deals.length > 0 && shows("lead.deals") && (
           <Fold title={t("sections.deals")} hint={deals.length} open={open.has("deals")} onToggle={() => toggle("deals")}>
             {deals.map((deal) => <DealLine key={deal.id} deal={deal} />)}
           </Fold>
         )}
-        <Fold title={t("sections.history")} open={open.has("history")} onToggle={() => toggle("history")}>
+        {shows("lead.history") && <Fold title={t("sections.history")} open={open.has("history")} onToggle={() => toggle("history")}>
           <LeadHistory contactId={contactId} createdAt={contact.created_at} version={version} />
-        </Fold>
+        </Fold>}
       </div>
 
       {deleting && (

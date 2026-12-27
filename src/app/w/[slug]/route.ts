@@ -30,7 +30,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
 
   let text: string = link.link_text || 'Hi'
   const click = googleClick(new URL(request.url).searchParams)
-  if (click && checkRateLimit(`link:${getClientIp(request)}`, { limit: 60, windowMs: 60_000 }).success) {
+  if (click && (await checkRateLimit(`link:${getClientIp(request)}`, { limit: 60, windowMs: 60_000 })).success) {
     const code = Array.from({ length: 6 }, () => LETTERS[randomInt(LETTERS.length)]).join('')
     const { error: failed } = await db.from('link_clicks').insert({ code, account_id: link.account_id, click })
     // The visitor can write in any case; only the click is lost.

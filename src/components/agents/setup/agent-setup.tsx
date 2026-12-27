@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { useFeature } from '@/hooks/use-view';
+import type { Part } from '@/lib/features/registry';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { useSetupSkip } from '@/hooks/use-setup-skip';
@@ -35,6 +37,11 @@ export const SETUP_VIEWS = [
   'home', 'knowledge', 'talks', 'connection', 'stages', 'score', 'handover', 'quick-replies',
 ] as const;
 export type SetupView = (typeof SETUP_VIEWS)[number];
+/** What the owner or the agency can hide of it. */
+export const SETUP_PARTS: Partial<Record<SetupView, Part>> = {
+  knowledge: 'ai.knowledge', talks: 'ai.talks', connection: 'ai.connection', stages: 'ai.stages',
+  score: 'ai.score', handover: 'ai.handover', 'quick-replies': 'ai.quick',
+};
 
 /** One overview, one screen per feature. The address of the page says which. */
 export function AgentSetup({
@@ -45,13 +52,14 @@ export function AgentSetup({
 }: {
   view: SetupView;
   onView: (view: SetupView) => void;
-  onTest: () => void;
+  onTest?: () => void;
   onUsage?: () => void;
 }) {
   const t = useTranslations('Agents.setup');
   const { accountId, accountRole, profileLoading } = useAuth();
   const canEdit = accountRole ? canEditSettings(accountRole) : false;
   const { skipped, setSkipped } = useSetupSkip('agents');
+  const canReply = useFeature('ai_replies');
   const [data, setData] = useState<AgentSetupData | null>(null);
   const [failed, setFailed] = useState(false);
   const loadedAccount = useRef<string | null>(null);
@@ -121,7 +129,7 @@ export function AgentSetup({
     (!data.sections.some((s) => s.kind === 'service') &&
       !data.config.system_prompt &&
       !isAgentOn(data.config));
-  return isNew && !skipped ? (
+  return isNew && !skipped && canReply ? (
     <FirstVisit
       onSkip={() => void setSkipped(true)}
       data={data}

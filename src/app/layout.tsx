@@ -24,7 +24,7 @@ const inter = Inter({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [t, { accountId, brand }] = await Promise.all([getTranslations("Metadata"), loadBrand()]);
+  const [t, { owner, brand }] = await Promise.all([getTranslations("Metadata"), loadBrand()]);
   return {
     ...metadata,
     title: { default: brand.name, template: `%s — ${brand.name}` },
@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
       apple: [{ url: brand.logo ?? "/icons/apple-touch-icon.png" }],
     },
     appleWebApp: { capable: true, title: brand.name },
-    manifest: `/api/brand/manifest${accountId ? `?a=${accountId}` : ""}`,
+    manifest: `/api/brand/manifest${owner ? `?${owner}` : ""}`,
   };
 }
 

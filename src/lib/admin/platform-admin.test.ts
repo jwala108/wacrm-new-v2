@@ -67,7 +67,6 @@ describe("requirePlatformAdmin", () => {
     state.adminRow = { user_id: "u-admin" };
     const ctx = await requirePlatformAdmin();
     expect(ctx.userId).toBe("u-admin");
-    expect(ctx.email).toBe("owner@example.com");
     expect(ctx.db).toBe(adminDb);
   });
 });

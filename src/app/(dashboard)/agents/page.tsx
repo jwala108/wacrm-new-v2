@@ -7,9 +7,11 @@ import { Bot } from 'lucide-react';
 
 import { AiPlayground } from '@/components/agents/ai-playground';
 import { AiUsage } from '@/components/agents/ai-usage';
-import { AgentSetup, SETUP_VIEWS, type SetupView } from '@/components/agents/setup/agent-setup';
+import { AgentSetup, SETUP_PARTS, SETUP_VIEWS, type SetupView } from '@/components/agents/setup/agent-setup';
 import { PanelFrame } from '@/components/agents/setup/shared';
+import { ClosedNotice } from '@/components/layout/page-gate';
 import { useAuth } from '@/hooks/use-auth';
+import { useView } from '@/hooks/use-view';
 
 export default function AgentsPage() {
   return (
@@ -26,13 +28,17 @@ function AgentsScreen() {
   const router = useRouter();
   const params = useSearchParams();
   const tab = params.get('tab');
+  const { closed } = useView();
   const section = SETUP_VIEWS.find((v) => v === params.get('section')) ?? 'home';
+  const part = tab === 'test' ? 'ai.test' : tab === 'usage' ? 'ai.usage' : SETUP_PARTS[section];
+  const why = part && closed.get(part);
   // Test chat and Usage keep the section, so "back" returns to it.
   const go = (next: string, view: SetupView = section) =>
     router.push(`/agents?${new URLSearchParams({ tab: next, ...(view !== 'home' && { section: view }) })}`, { scroll: false });
   const setup = () => go('setup');
   const inside = tab === 'test' || tab === 'usage' || section !== 'home';
 
+  if (why) return <ClosedNotice why={why} />;
   return (
     <div className="max-w-5xl">
       {inside ? null : (
@@ -60,8 +66,8 @@ function AgentsScreen() {
         <AgentSetup
           view={section}
           onView={(view) => go('setup', view)}
-          onTest={() => go('test')}
-          onUsage={canEditSettings ? () => go('usage') : undefined}
+          onTest={closed.has('ai.test') ? undefined : () => go('test')}
+          onUsage={canEditSettings && !closed.has('ai.usage') ? () => go('usage') : undefined}
         />
       </div>
     </div>

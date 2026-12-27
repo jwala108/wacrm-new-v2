@@ -23,7 +23,7 @@ export function TalksPanel({
   onBack,
   reload,
   onTest,
-}: PanelProps & { onTest: () => void }) {
+}: PanelProps & { onTest?: () => void }) {
   const t = useTranslations('Agents.setup');
   const stored = effectiveInstructions(data.config.system_prompt);
   const [text, setText] = useState(stored);
@@ -82,16 +82,16 @@ export function TalksPanel({
             {changed && (
               <span className="text-muted-foreground">{t('notSaved')}</span>
             )}
-            <Button
+            {onTest && <Button
               variant="outline"
               size="lg"
               disabled={saving || !data.config.configured}
               onClick={async () => {
-                if (!changed || (await save())) onTest();
+                if (!changed || (await save())) onTest?.();
               }}
             >
               {changed ? t('talks.saveAndTest') : t('testIt')}
-            </Button>
+            </Button>}
             <Button
               size="lg"
               onClick={save}

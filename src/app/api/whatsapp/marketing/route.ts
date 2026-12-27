@@ -12,7 +12,7 @@ export async function PUT(request: Request) {
     const { on } = (await request.json().catch(() => ({}))) as { on?: unknown }
     if (typeof on !== 'boolean') return NextResponse.json({ error: 'bad_request' }, { status: 400 })
     if (on) {
-      const number = await connectedNumber(supabase, accountId)
+      const number = await connectedNumber(supabaseAdmin(), accountId)
       if (!number?.wabaId) return notConnected()
       try {
         if (!(await marketingReady(number.token, number.wabaId))) {

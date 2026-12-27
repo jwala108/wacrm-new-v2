@@ -20,7 +20,7 @@ const MAX_AHEAD_MS = 365 * 24 * 60 * 60 * 1000
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { supabase, accountId, userId } = await requirePermission('campaigns')
-    const limit = checkRateLimit(`broadcast-schedule:${userId}`, RATE_LIMITS.broadcast)
+    const limit = await checkRateLimit(`broadcast-schedule:${userId}`, RATE_LIMITS.broadcast)
     if (!limit.success) return rateLimitResponse(limit)
 
     const { id } = await params

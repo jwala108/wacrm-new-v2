@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, ChevronRight, Loader2, Pencil, Plus } from 'lucide-
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { useShows } from '@/hooks/use-view';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useAuth } from '@/hooks/use-auth';
@@ -23,9 +24,16 @@ import { TagManager } from './tag-manager';
 const POPOVER = 'w-72 border border-border p-3';
 
 /** Settings > Stage and Tag. What Meta and Google hear about a stage is in Ad events. */
+export function useStageViews(): StageView[] {
+  const { canEditSettings } = useAuth();
+  const shows = useShows();
+  return STAGE_VIEWS.filter((v) => (canEditSettings || v !== 'fields') && shows(`settings.${v}`));
+}
+
 export function StagesAndTagsPanel({ view, onPick }: { view: StageView; onPick: (view: StageView) => void }) {
   const t = useTranslations('Settings');
   const { canEditSettings } = useAuth();
+  const views = useStageViews();
   return (
     <section className="max-w-3xl animate-in fade-in-50 duration-200">
       <SettingsPanelHead title={t('sections.stages')} className="mb-1" />
@@ -33,7 +41,7 @@ export function StagesAndTagsPanel({ view, onPick }: { view: StageView; onPick: 
         label={t('sections.stages')}
         value={view}
         onPick={onPick}
-        tabs={STAGE_VIEWS.filter((v) => canEditSettings || v !== 'fields').map((value) => ({ value, label: t(`views.${value}`) }))}
+        tabs={views.map((value) => ({ value, label: t(`views.${value}`) }))}
       />
       {view === 'stages' ? <Stages canEdit={canEditSettings} /> : null}
       {view === 'tags' ? <TagManager /> : null}
