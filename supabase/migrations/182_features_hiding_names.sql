@@ -164,9 +164,13 @@ $$;
 REVOKE ALL ON FUNCTION may_hide_for(UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION may_hide_for(UUID, TEXT) TO authenticated, service_role;
 
+DROP POLICY IF EXISTS hidden_parts_select ON hidden_parts;
 CREATE POLICY hidden_parts_select ON hidden_parts FOR SELECT USING (is_account_member(account_id));
+DROP POLICY IF EXISTS hidden_parts_insert ON hidden_parts;
 CREATE POLICY hidden_parts_insert ON hidden_parts FOR INSERT WITH CHECK (may_hide_for(account_id, scope));
+DROP POLICY IF EXISTS hidden_parts_update ON hidden_parts;
 CREATE POLICY hidden_parts_update ON hidden_parts FOR UPDATE USING (may_hide_for(account_id, scope)) WITH CHECK (may_hide_for(account_id, scope));
+DROP POLICY IF EXISTS hidden_parts_delete ON hidden_parts;
 CREATE POLICY hidden_parts_delete ON hidden_parts FOR DELETE USING (may_hide_for(account_id, scope));
 
 -- 3. ----------------------------------------------------------
