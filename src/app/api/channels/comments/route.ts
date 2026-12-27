@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     }
     const chat = message!.conversations as unknown as { channel: string; contacts: { meta_page_id: string | null } }
     const { data: page } = await supabase.from('meta_pages').select('page_id').eq('account_id', accountId).eq('page_id', chat.contacts.meta_page_id ?? '').maybeSingle()
-    const own = page && await metaToken(supabase, accountId)
+    const own = page && await metaToken(supabaseAdmin(), accountId)
     if (!own) return notConnected()
     const token = await pageToken(own, page.page_id)
     if (action === 'delete') {

@@ -16,6 +16,12 @@ vi.mock('@/lib/auth/account', () => ({
   }),
   toErrorResponse: () => new Response('{}', { status: 500 }),
 }))
+// The token is read by the server's own client; here it is the same stand-in.
+vi.mock('@/lib/flows/admin-client', async () => {
+  const { supabase: db } = await (await import('@/lib/auth/account')).getCurrentAccount()
+  return { supabaseAdmin: () => db }
+})
+
 vi.mock('@/lib/whatsapp/encryption', () => ({ decrypt: () => 'secret-token' }))
 
 import { GET } from './route'

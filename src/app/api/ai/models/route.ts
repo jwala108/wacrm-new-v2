@@ -6,6 +6,7 @@ import { listChatModels } from '@/lib/ai/models'
 import { canReuseStoredAiKey, type StoredAiCredentials } from '@/lib/ai/stored-key'
 import { AiError, type AiProvider } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 const t = getT('Api')
 
@@ -22,7 +23,7 @@ const bad = (error: string) => NextResponse.json({ error }, { status: 400 })
 export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
-    const limit = checkRateLimit(`ai-models:${userId}`, RATE_LIMITS.adminAction)
+    const limit = await checkRateLimit(`ai-models:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)
 
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
 
     let apiKey = typeof body?.api_key === 'string' ? body.api_key.trim() : ''
     if (!apiKey) {
-      const { data } = await supabase
+      const { data } = await supabaseAdmin()
         .from('ai_configs')
         .select('api_key, provider, base_url')
         .eq('account_id', accountId)

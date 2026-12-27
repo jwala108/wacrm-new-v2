@@ -34,7 +34,7 @@ export async function requireTemplateAdmin(): Promise<
 > {
   const ctx = await requireRole('admin');
 
-  const limit = checkRateLimit(
+  const limit = await checkRateLimit(
     `whatsapp-admin:${ctx.userId}`,
     RATE_LIMITS.whatsappAdmin
   );

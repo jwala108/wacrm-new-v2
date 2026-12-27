@@ -35,7 +35,7 @@ export async function GET() {
     let ads: Connection | null = null
     let state: AudiencesNow['state']
     try {
-      ads = await connectAds(supabase, accountId)
+      ads = await connectAds(supabaseAdmin(), accountId)
       state = ads.state
     } catch (err) {
       state = stateOf(err)
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
 
     let ads
     try {
-      ads = await connectAds(supabase, accountId)
+      ads = await connectAds(supabaseAdmin(), accountId)
     } catch (err) {
       return refused(err)
     }
@@ -128,7 +128,7 @@ export async function DELETE(request: Request) {
     const { data: row } = await supabase.from('ad_audiences').select('id, meta_id, name, ad_account_id').eq('id', id).eq('account_id', accountId).maybeSingle()
     if (!row) return NextResponse.json({ error: 'not_found' }, { status: 404 })
     try {
-      const ads = await connectAds(supabase, accountId)
+      const ads = await connectAds(supabaseAdmin(), accountId)
       if (ads.state !== 'ok' || ads.account.id !== row.ad_account_id) return NextResponse.json({ error: 'not_connected' }, { status: 409 })
       await deleteAudience(ads.token, row.meta_id)
     } catch (err) {

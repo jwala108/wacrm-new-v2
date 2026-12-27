@@ -21,6 +21,7 @@ import {
   templatePayloadColumns,
 } from '@/lib/whatsapp/template-route-helpers'
 import { getT } from '@/lib/i18n/translate'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 const t = getT('Api')
 
@@ -174,7 +175,7 @@ export async function POST(request: Request) {
       metaTemplateId = `dry-run-${crypto.randomUUID()}`
       metaStatus = 'PENDING'
     } else {
-      const creds = await loadWabaCredentials(supabase, accountId)
+      const creds = await loadWabaCredentials(supabaseAdmin(), accountId)
       if (!creds.ok) return creds.response
       const { wabaId, accessToken, metaAppId } = creds
 

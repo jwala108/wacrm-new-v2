@@ -25,7 +25,7 @@ const bad = () => NextResponse.json({ error: 'bad_request' }, { status: 400 })
 export async function GET() {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
-    const limit = checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
+    const limit = await checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
     if (!limit.success) return rateLimitResponse(limit)
     const [rules, steps, settings] = await Promise.all([
       supabase.from('ad_rules').select(RULE_COLUMNS).eq('account_id', accountId).order('created_at').order('is_on', { ascending: false }),
@@ -38,7 +38,7 @@ export async function GET() {
     let week = null
     let currency = null
     try {
-      const ads = await connectAds(supabase, accountId)
+      const ads = await connectAds(supabaseAdmin(), accountId)
       if (ads.state === 'ok') {
         currency = ads.account.currency
         week = await adWeek(supabaseAdmin(), accountId, ads.account, ads.token)

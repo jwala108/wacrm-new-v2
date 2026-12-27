@@ -12,6 +12,7 @@ import {
   requireTemplateAdmin,
 } from '@/lib/whatsapp/template-route-helpers'
 import { getT } from '@/lib/i18n/translate'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 const t = getT('Api')
 
@@ -139,7 +140,7 @@ export async function POST() {
     if (!auth.ok) return auth.response
     const { supabase, accountId, userId } = auth.ctx
 
-    const creds = await loadWabaCredentials(supabase, accountId)
+    const creds = await loadWabaCredentials(supabaseAdmin(), accountId)
     if (!creds.ok) return creds.response
     const { wabaId, accessToken } = creds
 

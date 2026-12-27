@@ -1,26 +1,14 @@
 /**
- * In-memory per-key rate limiter.
+ * Fixed-window rate limiter, one shared count per key.
  *
- * Fixed-window counter (not token bucket): every identifier gets a
- * fresh N-request budget each window. Simple, allocation-light, and
- * fine for a single-instance VPS — which is how forkers of this
- * template will usually deploy.
- *
- * Trade-off: a single Node process holds the Map, so horizontal scale
- * (multiple regions, multiple Hostinger nodes, Vercel serverless fan-
- * out) silently defeats the limit. If you scale beyond one instance,
- * swap the `check` implementation for Redis / Upstash / Cloudflare
- * Durable Objects keeping the same return shape. The call sites won't
- * change.
- *
- * Memory: entries are ~50 bytes each. With LIGHT_SWEEP below, expired
- * keys get cleared opportunistically on every ~1 000th call, so a
- * healthy instance stays in the low-MB range even with thousands of
- * distinct users. No background timer — works in serverless edge
- * runtimes that don't keep timers alive across requests.
+ * The count lives in Postgres (`hit_rate_limit`, migration 180) because the
+ * site runs as several short-lived server processes. The Map below answers
+ * first: a process that already saw the limit reached refuses without asking
+ * the database, and it is the fallback when the database cannot answer.
  */
 
 import { NextResponse } from 'next/server';
+import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { getT } from '@/lib/i18n/translate';
 
 const t = getT('LibErrors');
@@ -60,7 +48,7 @@ function sweepExpired(now: number) {
   }
 }
 
-export function checkRateLimit(
+function checkHere(
   key: string,
   { limit, windowMs }: RateLimitOptions,
 ): RateLimitResult {
@@ -90,6 +78,26 @@ export function checkRateLimit(
     reset: entry.resetAt,
     limit,
   };
+}
+
+export async function checkRateLimit(key: string, options: RateLimitOptions): Promise<RateLimitResult> {
+  const here = checkHere(key, options);
+  if (!here.success) return here;
+  try {
+    const { data, error } = await supabaseAdmin()
+      .rpc('hit_rate_limit', { p_key: key, p_window_ms: options.windowMs })
+      .single<{ hits: number; reset_at: string }>();
+    if (error || !data) throw error ?? new Error('no answer');
+    return {
+      success: data.hits <= options.limit,
+      remaining: Math.max(0, options.limit - data.hits),
+      reset: new Date(data.reset_at).getTime(),
+      limit: options.limit,
+    };
+  } catch (err) {
+    if (process.env.NODE_ENV !== 'test') console.error('[rate-limit] shared count failed:', err);
+    return here;
+  }
 }
 
 const UNKNOWN_CLIENT_IP = 'unknown';
@@ -176,9 +184,7 @@ export const RATE_LIMITS = {
   /** Public REST API (`/api/v1/*`), keyed per API key. 120/min ≈ 2
    *  req/s sustained — comfortable for a polling integration or an
    *  automation firing on inbound events, while bounding a runaway
-   *  script. Like every bucket here it's per-process; a multi-
-   *  instance deploy needs the Redis swap described at the top of
-   *  this file (the per-key call sites don't change). */
+   *  script. */
   publicApi: { limit: 120, windowMs: 60_000 },
   /** AI draft-reply generation, per user. 20/min is generous for an
    *  agent clicking "Draft with AI" while working a thread, and bounds

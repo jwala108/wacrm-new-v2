@@ -25,6 +25,12 @@ vi.mock('@/lib/auth/account', async () => {
   }
 })
 
+// The token is read by the server's own client; here it is the same stand-in.
+vi.mock('@/lib/flows/admin-client', async () => {
+  const { supabase: db } = await (await import('@/lib/auth/account')).getCurrentAccount()
+  return { supabaseAdmin: () => db }
+})
+
 vi.mock('@/lib/whatsapp/encryption', () => ({ decrypt: (v: string) => `plain:${v}` }))
 vi.mock('@/lib/whatsapp/meta-api', () => ({
   getPhoneNumberHealth: (args: unknown) => getPhoneNumberHealth(args),

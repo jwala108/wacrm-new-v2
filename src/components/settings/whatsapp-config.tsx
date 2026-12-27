@@ -53,6 +53,10 @@ type MetaErrorMeta = {
   field?: string | null;
   message?: string | null;
 };
+/** The tokens stay on the server; the browser may not select them. */
+const CONFIG_COLUMNS =
+  'id, user_id, account_id, phone_number_id, waba_id, status, connected_at, registered_at, subscribed_apps_at, last_registration_error, mirror_inbound_media, meta_app_id, has_verify_token, health_told';
+
 type MetaFailure = { message: string; meta: MetaErrorMeta | null };
 // POST answers this when Meta refused /{app_id}/subscriptions: the values
 // to paste into the Meta App by hand.
@@ -162,7 +166,7 @@ export function WhatsAppConfig() {
       // remains accurate.
       const { data, error } = await supabase
         .from('whatsapp_config')
-        .select('*')
+        .select(CONFIG_COLUMNS)
         .eq('account_id', acctId)
         .maybeSingle();
 
@@ -178,7 +182,7 @@ export function WhatsAppConfig() {
         // Same treatment as the access token: the row carries the encrypted
         // value, which is enough to know one exists. Show a mask instead of
         // an empty box so nobody concludes the token was never saved.
-        setVerifyToken(data.verify_token ? MASKED_TOKEN : '');
+        setVerifyToken(data.has_verify_token ? MASKED_TOKEN : '');
         setVerifyEdited(false);
         setPin('');
         setTokenEdited(false);
@@ -805,7 +809,7 @@ export function WhatsAppConfig() {
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
               />
               <p className="text-xs text-muted-foreground">
-                {config?.verify_token && !verifyEdited
+                {config?.has_verify_token && !verifyEdited
                   ? t('webhookVerifyTokenSaved')
                   : t('webhookVerifyTokenHint')}
               </p>

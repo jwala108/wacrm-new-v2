@@ -22,7 +22,7 @@ export async function GET() {
 export async function PUT(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
-    const limit = checkRateLimit(`ai-lead-score:${userId}`, RATE_LIMITS.adminAction)
+    const limit = await checkRateLimit(`ai-lead-score:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)
 
     const settings = readSettings(await request.json().catch(() => null))

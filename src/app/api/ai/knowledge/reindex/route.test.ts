@@ -28,6 +28,12 @@ vi.mock('@/lib/auth/account', () => ({
   }),
 }))
 
+// The token is read by the server's own client; here it is the same stand-in.
+vi.mock('@/lib/flows/admin-client', async () => {
+  const { supabase: db } = await (await import('@/lib/auth/account')).requireRole('admin')
+  return { supabaseAdmin: () => db }
+})
+
 vi.mock('@/lib/ai/config', () => ({
   loadEmbeddingsKey: async () => ({ key: 'sk-embed', corrupt: h.corrupt }),
 }))

@@ -15,7 +15,7 @@ const t = getT('Drip.test')
 export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requirePermission('campaigns')
-    const limit = checkRateLimit(`send:${userId}`, RATE_LIMITS.send)
+    const limit = await checkRateLimit(`send:${userId}`, RATE_LIMITS.send)
     if (!limit.success) return rateLimitResponse(limit)
 
     const { campaign_id, phone } = (await request.json()) as { campaign_id?: string; phone?: string }

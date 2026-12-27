@@ -185,11 +185,15 @@ vi.mock('@/lib/whatsapp/encryption', () => ({
 vi.mock('@/lib/flows/admin-client', () => ({
   // Only used for the best-effort "pause active flow run" write.
   supabaseAdmin: () => ({
-    from: () => ({
-      update: () => ({
-        eq: () => ({ eq: () => ({ eq: async () => ({ error: null }) }) }),
-      }),
-    }),
+    from: (table: string) =>
+      table === 'whatsapp_config'
+        ? // The token is read by the server's own client.
+          sendPathDb([], {}).from(table)
+        : {
+            update: () => ({
+              eq: () => ({ eq: () => ({ eq: async () => ({ error: null }) }) }),
+            }),
+          },
   }),
 }));
 

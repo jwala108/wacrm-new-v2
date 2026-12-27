@@ -4,6 +4,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { describeMetaError } from '@/lib/capi/dispatch';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { getOrCreateWabaDataset } from '@/lib/whatsapp/meta-api';
+import { supabaseAdmin } from '@/lib/flows/admin-client';
 
 /**
  * Ask Meta for the dataset linked to this account's WABA, creating it when
@@ -13,7 +14,7 @@ import { getOrCreateWabaDataset } from '@/lib/whatsapp/meta-api';
 export async function POST() {
   try {
     const ctx = await requireRole('admin');
-    const { data: wa } = await ctx.supabase
+    const { data: wa } = await supabaseAdmin()
       .from('whatsapp_config')
       .select('access_token, waba_id')
       .eq('account_id', ctx.accountId)

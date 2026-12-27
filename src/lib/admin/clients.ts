@@ -74,7 +74,7 @@ export async function authorizeAdmin(): Promise<
   NextResponse | { userId: string; db: SupabaseClient }
 > {
   const { userId, db } = await requirePlatformAdmin();
-  const limit = checkRateLimit(`admin:${userId}`, RATE_LIMITS.adminAction);
+  const limit = await checkRateLimit(`admin:${userId}`, RATE_LIMITS.adminAction);
   if (!limit.success) return rateLimitResponse(limit);
   return { userId, db };
 }

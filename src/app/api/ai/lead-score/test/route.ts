@@ -17,12 +17,12 @@ export const maxDuration = 60
 export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
-    const limit = checkRateLimit(`ai-lead-score-ai:${userId}`, RATE_LIMITS.aiDraft)
+    const limit = await checkRateLimit(`ai-lead-score-ai:${userId}`, RATE_LIMITS.aiDraft)
     if (!limit.success) return rateLimitResponse(limit)
 
     const settings = readSettings(await request.json().catch(() => null))
     if (!settings) return NextResponse.json({ error: t('common.invalidRequestBody') }, { status: 400 })
-    const config = await loadAiConfig(supabase, accountId, { requireActive: false })
+    const config = await loadAiConfig(supabaseAdmin(), accountId, { requireActive: false })
     if (!config) return NextResponse.json({ error: t('ai.noAgentConfigured') }, { status: 400 })
 
     const [services, chats] = await Promise.all([

@@ -36,7 +36,7 @@ export async function GET(request: NextRequest, context: Context) {
 export async function POST(request: NextRequest, context: Context) {
   const ip = getClientIp(request)
   // Many phones share one address on a mobile network.
-  const limit = checkRateLimit(`landing:${ip}`, { limit: 60, windowMs: 60_000 })
+  const limit = await checkRateLimit(`landing:${ip}`, { limit: 60, windowMs: 60_000 })
   if (!limit.success) return rateLimitResponse(limit)
 
   const page = await openPage(request, context)

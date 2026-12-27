@@ -27,7 +27,7 @@ export async function authorizeMemberLogin(
   NextResponse | { ctx: AccountContext; db: SupabaseClient; userId: string; email: string; name: string }
 > {
   const ctx = await requireRole("admin");
-  const limit = checkRateLimit(`admin:memberLogin:${ctx.userId}`, RATE_LIMITS.adminAction);
+  const limit = await checkRateLimit(`admin:memberLogin:${ctx.userId}`, RATE_LIMITS.adminAction);
   if (!limit.success) return rateLimitResponse(limit);
 
   const { userId } = await params;

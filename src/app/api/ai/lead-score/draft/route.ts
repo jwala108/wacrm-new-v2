@@ -7,6 +7,7 @@ import { MAX_RULE_TEXT } from '@/lib/ai/lead-score'
 import { parseJsonObject } from '@/lib/ai/stage-analysis'
 import { AiError } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 const t = getT('Api')
 const MAX_WORDS = 2_000
@@ -23,7 +24,7 @@ const PROMPT = [
 export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
-    const limit = checkRateLimit(`ai-lead-score-ai:${userId}`, RATE_LIMITS.aiDraft)
+    const limit = await checkRateLimit(`ai-lead-score-ai:${userId}`, RATE_LIMITS.aiDraft)
     if (!limit.success) return rateLimitResponse(limit)
 
     const body = await request.json().catch(() => null)
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
     if (!words || words.length > MAX_WORDS) {
       return NextResponse.json({ error: t('common.invalidRequestBody') }, { status: 400 })
     }
-    const config = await loadAiConfig(supabase, accountId, { requireActive: false })
+    const config = await loadAiConfig(supabaseAdmin(), accountId, { requireActive: false })
     if (!config) return NextResponse.json({ error: t('ai.noAgentConfigured') }, { status: 400 })
 
     const { text } = await callProvider({

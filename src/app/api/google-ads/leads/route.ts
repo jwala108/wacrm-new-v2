@@ -13,7 +13,7 @@ import { readCappedBody } from '@/lib/whatsapp/webhook-body'
  * Spec: https://developers.google.com/google-ads/webhook/docs/implementation
  */
 export async function POST(request: Request) {
-  const limit = checkRateLimit(`google-lead:${getClientIp(request)}`, { limit: 300, windowMs: 60_000 })
+  const limit = await checkRateLimit(`google-lead:${getClientIp(request)}`, { limit: 300, windowMs: 60_000 })
   if (!limit.success) return rateLimitResponse(limit)
 
   let body: Record<string, unknown>

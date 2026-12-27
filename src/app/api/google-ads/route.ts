@@ -41,7 +41,7 @@ export async function GET(request: Request) {
     let phone: string | null = null
     if (!saved.link_phone) {
       const [token, { data }] = await Promise.all([
-        metaToken(supabase, accountId),
+        metaToken(supabaseAdmin(), accountId),
         supabase.from('whatsapp_config').select('phone_number_id').eq('account_id', accountId).maybeSingle(),
       ])
       if (token && data?.phone_number_id) {

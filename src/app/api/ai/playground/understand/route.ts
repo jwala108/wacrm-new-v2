@@ -22,7 +22,7 @@ const t = getT('Api')
 export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('agent')
-    const limit = checkRateLimit(`ai-understand:${userId}`, RATE_LIMITS.aiDraft)
+    const limit = await checkRateLimit(`ai-understand:${userId}`, RATE_LIMITS.aiDraft)
     if (!limit.success) return rateLimitResponse(limit)
 
     const messages = readPlaygroundMessages(await request.json().catch(() => null))
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: t('ai.messagesRequired') }, { status: 400 })
     }
 
-    const config = await loadAiConfig(supabase, accountId, { requireActive: false })
+    const config = await loadAiConfig(supabaseAdmin(), accountId, { requireActive: false })
     if (!config) {
       return NextResponse.json(
         { error: t('ai.noAgentConfigured'), code: 'ai_not_configured' },

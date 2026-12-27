@@ -5,6 +5,7 @@ import { loadEmbeddingsKey } from '@/lib/ai/config'
 import { indexSection, loadKnowledgeSections, type KnowledgeSection } from '@/lib/ai/sections'
 import { AiError } from '@/lib/ai/types'
 import { getT } from '@/lib/i18n/translate'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 const t = getT('Api')
 
@@ -19,7 +20,7 @@ const t = getT('Api')
 export async function POST() {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
-    const limit = checkRateLimit(`ai-kb-reindex:${userId}`, RATE_LIMITS.adminAction)
+    const limit = await checkRateLimit(`ai-kb-reindex:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)
 
     let docs: KnowledgeSection[]
@@ -34,7 +35,7 @@ export async function POST() {
     }
 
     const { key: embeddingsApiKey, corrupt } = await loadEmbeddingsKey(
-      supabase,
+      supabaseAdmin(),
       accountId,
     )
     // The whole point of Reindex is usually to backfill embeddings — so

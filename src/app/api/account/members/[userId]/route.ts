@@ -24,7 +24,7 @@ export async function PATCH(
 ) {
   try {
     const ctx = await requireRole("admin");
-    const limit = checkRateLimit(`admin:memberRole:${ctx.userId}`, RATE_LIMITS.adminAction);
+    const limit = await checkRateLimit(`admin:memberRole:${ctx.userId}`, RATE_LIMITS.adminAction);
     if (!limit.success) return rateLimitResponse(limit);
 
     const { userId } = await params;

@@ -6,6 +6,7 @@ import { uploadResumableMedia, verifyPhoneNumber } from '@/lib/whatsapp/meta-api
 import {
   PROFILE_LIMITS, connectedNumber, getProfile, metaRefused, notConnected, saveProfile, type ProfileText,
 } from '@/lib/whatsapp/phone-tools'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 const MAX_PHOTO = 5 * 1024 * 1024
 
@@ -13,7 +14,7 @@ const MAX_PHOTO = 5 * 1024 * 1024
 export async function GET() {
   try {
     const { supabase, accountId } = await requireRole('admin')
-    const number = await connectedNumber(supabase, accountId)
+    const number = await connectedNumber(supabaseAdmin(), accountId)
     if (!number) return notConnected()
     try {
       const [profile, phone] = await Promise.all([
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
     if (photo instanceof File && (!['image/jpeg', 'image/png'].includes(photo.type) || photo.size > MAX_PHOTO)) return bad('photo')
     if (!(photo instanceof File) && !Object.keys(text).length) return bad('bad_request')
 
-    const number = await connectedNumber(supabase, accountId)
+    const number = await connectedNumber(supabaseAdmin(), accountId)
     if (!number) return notConnected()
     if (photo instanceof File && !number.appId) return bad('app_id')
     try {

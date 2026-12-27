@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 
 import { stateOf } from '@/lib/ads/access'
 import { adSettings, connectAds, type Connection } from '@/lib/ads/connection'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { changeEntity, dailyTotal, getEntity, LEVELS, listAll, overLimit, type AdAccount, type AdEntity, type AdSettings, type Change, type Level } from '@/lib/ads/control'
 import { getMetaSpendPerAd } from '@/lib/ads/meta-ads'
 import type { SpendState } from '@/lib/ads/report'
@@ -27,7 +28,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
 export async function GET(request: Request) {
   try {
     const { supabase, accountId, userId } = await getCurrentAccount()
-    const limit = checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
+    const limit = await checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
     if (!limit.success) return rateLimitResponse(limit)
     const params = new URL(request.url).searchParams
     const since = params.get('from') ?? ''
@@ -47,7 +48,7 @@ export async function GET(request: Request) {
         ...more,
       } satisfies AdsNow)
     try {
-      found = await connectAds(supabase, accountId)
+      found = await connectAds(supabaseAdmin(), accountId)
       if (found.state !== 'ok') return reply(found.state)
       const { data: onlyOwn } = await supabase.rpc('sees_only_own_leads')
       const [entities, spent] = await Promise.all([
@@ -86,7 +87,7 @@ function readChange(body: Record<string, unknown>): Change | null {
 export async function POST(request: Request) {
   try {
     const { supabase, accountId, userId } = await requireRole('admin')
-    const limit = checkRateLimit(`ad-change:${userId}`, RATE_LIMITS.adReport)
+    const limit = await checkRateLimit(`ad-change:${userId}`, RATE_LIMITS.adReport)
     if (!limit.success) return rateLimitResponse(limit)
 
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'bad_request' }, { status: 400 })
     }
     try {
-      const ads = await connectAds(supabase, accountId)
+      const ads = await connectAds(supabaseAdmin(), accountId)
       if (ads.state !== 'ok') return NextResponse.json({ error: ads.state }, { status: 409 })
       const { account, token, settings } = ads
       if (!settings.can_change) return NextResponse.json({ error: 'off' }, { status: 403 })

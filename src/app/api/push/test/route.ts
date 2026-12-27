@@ -10,7 +10,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 export async function POST() {
   try {
     const { userId } = await getCurrentAccount()
-    const limit = checkRateLimit(`push-test:${userId}`, RATE_LIMITS.whatsappAdmin)
+    const limit = await checkRateLimit(`push-test:${userId}`, RATE_LIMITS.whatsappAdmin)
     if (!limit.success) return rateLimitResponse(limit)
     const t = getT('Settings.pushNotifications')
     const sent = await sendPush(supabaseAdmin(), [userId], null, {

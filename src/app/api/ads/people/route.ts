@@ -5,12 +5,13 @@ import { addPeople, getMetaAds, getMetaPeople, PEOPLE_BY, type PeopleBy } from '
 import type { AdLeads } from '@/lib/ads/report'
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
 
 /** Age, gender, device or time of day of the people behind the ad report, or behind one ad of it. */
 export async function GET(request: Request) {
   try {
     const { supabase, accountId, userId } = await getCurrentAccount()
-    const limit = checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
+    const limit = await checkRateLimit(`ad-report:${userId}`, RATE_LIMITS.adReport)
     if (!limit.success) return rateLimitResponse(limit)
 
     const params = new URL(request.url).searchParams
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
     if (counted.onlyOwn) return NextResponse.json({ error: 'hidden' }, { status: 403 })
 
     try {
-      const token = await metaToken(supabase, accountId)
+      const token = await metaToken(supabaseAdmin(), accountId)
       if (!token) return NextResponse.json({ state: 'not_connected', rows: [] })
       const ids = adIds(counted)
       if (!ids.length) return NextResponse.json({ state: 'ok', rows: [] })

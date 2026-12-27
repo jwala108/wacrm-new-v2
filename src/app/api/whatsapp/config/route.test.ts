@@ -99,7 +99,12 @@ vi.mock('@supabase/supabase-js', () => ({
       if (table === 'account_meta_app_secrets') secretTableCalls += 1
       let op = 'select'
       const b: Record<string, unknown> = {}
-      for (const m of ['select', 'neq']) b[m] = vi.fn(() => b)
+      let excluded = false
+      b.select = vi.fn(() => b)
+      b.neq = vi.fn(() => {
+        excluded = true
+        return b
+      })
       b.eq = vi.fn((column: string, value: unknown) => {
         if (table === 'whatsapp_config') serviceRoleConfigScopes.push([column, value])
         return b
@@ -132,7 +137,13 @@ vi.mock('@supabase/supabase-js', () => ({
         return b
       })
       b.maybeSingle = vi.fn(async () => ({
-        data: table === 'account_meta_app_secrets' ? storedSecret : null,
+        data:
+          table === 'account_meta_app_secrets'
+            ? storedSecret
+            : // Without a .neq() this is the caller's own row, not the "claimed elsewhere" check.
+              table === 'whatsapp_config' && !excluded
+              ? storedConfig
+              : null,
         error: null,
       }))
       const failure = () => {
