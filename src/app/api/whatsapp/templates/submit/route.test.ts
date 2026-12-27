@@ -163,6 +163,16 @@ describe('POST /api/whatsapp/templates/submit', () => {
     )
   })
 
+  it('keeps the category Meta decided beside the one asked for', async () => {
+    vi.stubEnv('WHATSAPP_TEMPLATES_DRY_RUN', 'false')
+    submitMessageTemplate.mockResolvedValue({ id: 'meta-1', status: 'APPROVED', category: 'MARKETING' })
+
+    const res = await submit()
+
+    expect(res.status).toBe(200)
+    expect(writes.at(-1)?.row).toMatchObject({ category: 'Marketing', category_asked: 'Utility', status: 'APPROVED' })
+  })
+
   it('records a Meta rejection on the existing draft only while it is still unlinked', async () => {
     vi.stubEnv('WHATSAPP_TEMPLATES_DRY_RUN', 'false')
     existingTemplate = { id: 'tpl-draft', status: 'DRAFT', meta_template_id: null }

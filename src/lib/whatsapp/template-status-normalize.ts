@@ -1,4 +1,4 @@
-import type { MessageTemplateStatus } from '@/types'
+import type { MessageTemplate, MessageTemplateStatus } from '@/types'
 
 const ALLOWED: ReadonlyArray<MessageTemplateStatus> = [
   'DRAFT',
@@ -10,6 +10,14 @@ const ALLOWED: ReadonlyArray<MessageTemplateStatus> = [
   'IN_APPEAL',
   'PENDING_DELETION',
 ]
+
+/** Meta writes MARKETING, we store Marketing. */
+export function normalizeCategory(meta: string): MessageTemplate['category'] {
+  const upper = meta.toUpperCase()
+  if (upper === 'UTILITY') return 'Utility'
+  if (upper === 'AUTHENTICATION') return 'Authentication'
+  return 'Marketing'
+}
 
 /**
  * Normalize an upstream status string (from the sync poll, submit

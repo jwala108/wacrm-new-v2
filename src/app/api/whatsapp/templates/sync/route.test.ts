@@ -150,4 +150,33 @@ describe('POST /api/whatsapp/templates/sync', () => {
     expect(body).toMatchObject({ success: true, updated: 1, errors: [] })
     expect(templateUpdates[0].id).toBe('newest')
   })
+
+  it('brings in why Meta said no, and buttons this CRM cannot make', async () => {
+    const template = {
+      ...META_TEMPLATE,
+      status: 'REJECTED',
+      rejected_reason: 'TAG_CONTENT_MISMATCH',
+      components: [
+        ...META_TEMPLATE.components,
+        {
+          type: 'BUTTONS',
+          buttons: [
+            { type: 'FLOW', text: 'Book', flow_id: 55, flow_action: 'navigate', navigate_screen: 'DAY' },
+            { type: 'CATALOG', text: 'View catalog' },
+          ],
+        },
+      ],
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: [template] }), { status: 200 })))
+
+    await POST()
+
+    expect(templateInserts[0]).toMatchObject({
+      rejection_reason: 'TAG_CONTENT_MISMATCH',
+      buttons: [
+        expect.objectContaining({ type: 'FLOW', text: 'Book', flow_id: '55' }),
+        expect.objectContaining({ type: 'OTHER', text: 'View catalog' }),
+      ],
+    })
+  })
 })

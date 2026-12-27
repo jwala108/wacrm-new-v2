@@ -20,6 +20,7 @@ import type {
   TemplateButton,
   TemplateSampleValues,
 } from '@/types';
+import type { TemplateBlanks } from './template-blanks';
 import { getT } from '@/lib/i18n/translate';
 import { parseMediaUrl } from '@/lib/storage/media-ref';
 
@@ -50,6 +51,8 @@ export interface TemplatePayload {
   footer_text?: string;
   buttons?: TemplateButton[];
   sample_values?: TemplateSampleValues;
+  /** Ours, not Meta's: what each blank of the body is. */
+  blanks?: TemplateBlanks | null;
 }
 
 export function validateTemplateName(name: string): void {
@@ -117,6 +120,19 @@ function assertBodyContiguous(indices: number[]): void {
   }
 }
 
+export type BodyProblem = 'bodyUnknownBlank' | 'bodyStartsWithBlank' | 'bodyEndsWithBlank' | 'bodyBlanksTogether';
+
+/** What Meta refuses about the blanks, found before it is sent (2388299 and the like). */
+export function bodyProblem(bodyText: string): BodyProblem | null {
+  const text = bodyText.trim();
+  // {{name}}, {{ 1 }} or a brace too many: Meta reads those as plain text or refuses them.
+  if (/\{\{|\}\}/.test(text.replace(/\{\{[1-9]\d*\}\}/g, ''))) return 'bodyUnknownBlank';
+  if (/^\{\{\d+\}\}/.test(text)) return 'bodyStartsWithBlank';
+  if (/\{\{\d+\}\}$/.test(text)) return 'bodyEndsWithBlank';
+  if (/\}\}\s*\{\{/.test(text)) return 'bodyBlanksTogether';
+  return null;
+}
+
 export function validateBody(bodyText: string): number[] {
   if (!bodyText.trim()) throw new Error(t('bodyRequired'));
   if (bodyText.length > TEMPLATE_LIMITS.bodyMaxLength) {
@@ -124,6 +140,8 @@ export function validateBody(bodyText: string): number[] {
       t('bodyTooLong', { max: TEMPLATE_LIMITS.bodyMaxLength, got: bodyText.length }),
     );
   }
+  const problem = bodyProblem(bodyText);
+  if (problem) throw new Error(t(problem, { first: '{{1}}' }));
   const indices = extractVariableIndices(bodyText);
   assertBodyContiguous(indices);
   return indices;
@@ -207,6 +225,8 @@ function countButtonsByType(
     URL: 0,
     PHONE_NUMBER: 0,
     COPY_CODE: 0,
+    FLOW: 0,
+    OTHER: 0,
   };
   for (const b of buttons) counts[b.type]++;
   return counts;
@@ -243,21 +263,13 @@ export function validateButtons(buttons: TemplateButton[] | undefined): void {
     );
   }
 
-  // Meta rule: QUICK_REPLY buttons must be contiguous — they can't be
-  // interleaved with CTA buttons. Easiest check: walk the array; once
-  // we leave the QUICK_REPLY block, we must not see another.
-  let sawNonQR = false;
-  for (const b of buttons) {
-    if (b.type === 'QUICK_REPLY') {
-      if (sawNonQR) {
-        throw new Error(
-          t('quickReplyInterleaved'),
-        );
-      }
-    } else {
-      sawNonQR = true;
-    }
-  }
+  if (counts.OTHER > 0) throw new Error(t('otherButton'));
+
+  // Meta rule: QUICK_REPLY buttons must be one group, first or last.
+  const switches = buttons.filter(
+    (b, i) => i > 0 && (b.type === 'QUICK_REPLY') !== (buttons[i - 1].type === 'QUICK_REPLY'),
+  ).length;
+  if (switches > 1) throw new Error(t('quickReplyInterleaved'));
 
   for (let i = 0; i < buttons.length; i++) {
     const b = buttons[i];

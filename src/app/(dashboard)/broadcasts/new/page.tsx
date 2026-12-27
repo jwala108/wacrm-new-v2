@@ -10,6 +10,7 @@ import { Step1ChooseTemplate } from '@/components/broadcasts/step1-choose-templa
 import { Step2SelectAudience } from '@/components/broadcasts/step2-select-audience';
 import { Step3Personalize } from '@/components/broadcasts/step3-personalize';
 import { Step4ScheduleSend } from '@/components/broadcasts/step4-schedule-send';
+import { knownVariables } from '@/lib/whatsapp/template-blanks';
 import { useBroadcastSending } from '@/hooks/use-broadcast-sending';
 import { chosenContacts, type AudienceConfig } from '@/lib/broadcast-audience';
 import { Check } from 'lucide-react';
@@ -204,7 +205,13 @@ function NewBroadcast() {
           {currentStep === 0 && (
             <Step1ChooseTemplate
               selectedTemplate={template}
-              onSelect={setTemplate}
+              onSelect={(next) => {
+                if (next.id === template?.id) return;
+                setTemplate(next);
+                // Another template has other blanks and another picture.
+                setVariables(knownVariables(next));
+                setHeaderMediaUrl('');
+              }}
               onNext={() => setCurrentStep(1)}
               onBack={() => router.push('/broadcasts')}
             />

@@ -5,7 +5,8 @@ import {
   toErrorResponse,
 } from '@/lib/auth/account'
 import { metaApiBase } from '@/lib/whatsapp/meta-version'
-import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
+import { mirrorInboundMedia } from '@/lib/whatsapp/mirror-inbound-media'
+import { normalizeCategory, normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
 import type { TemplateButton, TemplateSampleValues } from '@/types'
 import {
   loadWabaCredentials,
@@ -37,6 +38,9 @@ interface MetaButton {
   url?: string
   phone_number?: string
   example?: string[] | string
+  flow_id?: string | number
+  flow_action?: string
+  navigate_screen?: string
 }
 
 interface MetaTemplateComponent {
@@ -59,15 +63,7 @@ interface MetaTemplate {
   category: string
   components?: MetaTemplateComponent[]
   quality_score?: { score?: string } | string
-}
-
-function normalizeCategory(
-  meta: string,
-): 'Marketing' | 'Utility' | 'Authentication' {
-  const upper = meta.toUpperCase()
-  if (upper === 'UTILITY') return 'Utility'
-  if (upper === 'AUTHENTICATION') return 'Authentication'
-  return 'Marketing'
+  rejected_reason?: string
 }
 
 function normalizeQualityScore(
@@ -112,7 +108,18 @@ function parseButtons(metaButtons: MetaButton[] | undefined): TemplateButton[] {
           example: Array.isArray(b.example) ? b.example[0] ?? '' : b.example ?? '',
         })
         break
-      // OTP, FLOW, etc — out of scope for v1; drop silently.
+      case 'FLOW':
+        out.push({
+          type: 'FLOW',
+          text: b.text,
+          ...(b.flow_id !== undefined && { flow_id: String(b.flow_id) }),
+          ...(b.flow_action && { flow_action: b.flow_action }),
+          ...(b.navigate_screen && { navigate_screen: b.navigate_screen }),
+        })
+        break
+      // Kept in its place, so the numbers of the buttons after it stay right.
+      default:
+        out.push({ type: 'OTHER', text: b.text ?? '' })
     }
   }
   return out
@@ -147,7 +154,7 @@ export async function POST() {
     const metaTemplates: MetaTemplate[] = []
     let nextUrl:
       | string
-      | null = `${META_API_BASE}/${wabaId}/message_templates?limit=100&fields=id,name,language,status,category,components,quality_score`
+      | null = `${META_API_BASE}/${wabaId}/message_templates?limit=100&fields=id,name,language,status,category,components,quality_score,rejected_reason`
     const PAGE_CAP = 20
     let pageCount = 0
 
@@ -198,7 +205,8 @@ export async function POST() {
           ? headerFormat.toLowerCase()
           : null
 
-      const row = {
+      const status = normalizeStatus(t.status)
+      const row: Record<string, unknown> = {
         // Account tenancy. account_id is NOT NULL on message_templates
         // post-017, so an INSERT without it errors.
         account_id: accountId,
@@ -212,15 +220,16 @@ export async function POST() {
         footer_text: footer?.text ?? null,
         buttons: parsedButtons.length ? parsedButtons : null,
         sample_values: sampleValues,
-        status: normalizeStatus(t.status),
+        status,
         meta_template_id: t.id,
         quality_score: normalizeQualityScore(t.quality_score),
+        ...(status !== 'REJECTED' && { rejection_reason: null }),
         updated_at: new Date().toISOString(),
       }
 
       const { data: matches, error: lookupErr } = await supabase
         .from('message_templates')
-        .select('id')
+        .select('id, header_media_url, rejection_reason')
         .eq('account_id', accountId)
         .eq('name', t.name)
         .eq('language', t.language)
@@ -236,6 +245,22 @@ export async function POST() {
           message: lookupErr.message,
         })
         continue
+      }
+
+      // The webhook says more than this code does, so it wins.
+      if (status === 'REJECTED' && !existing?.rejection_reason) {
+        row.rejection_reason = t.rejected_reason ?? 'NONE'
+      }
+      // Meta's link to the picture stops working after a while and cannot be
+      // sent, so a copy is kept.
+      const mediaUrl = header?.example?.header_handle?.[0]
+      if (headerType && headerType !== 'text' && !existing?.header_media_url && mediaUrl?.startsWith('https://')) {
+        row.header_media_url = await mirrorInboundMedia({
+          storage: supabaseAdmin().storage,
+          accountId,
+          mediaId: `template-${t.id}`,
+          downloadUrl: mediaUrl,
+        })
       }
 
       if (existing?.id) {
