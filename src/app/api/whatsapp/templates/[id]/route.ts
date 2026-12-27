@@ -10,14 +10,14 @@ import {
   editMessageTemplate,
 } from '@/lib/whatsapp/meta-api'
 import { validateTemplatePayload } from '@/lib/whatsapp/template-validators'
-import { buildMetaTemplatePayload } from '@/lib/whatsapp/template-components'
+import { buildMetaTemplatePayload, templatePayloadColumns } from '@/lib/whatsapp/template-components'
 import { ensureMediaHeaderHandle } from '@/lib/whatsapp/template-header-handle'
 import { canEditTemplateCategory } from '@/lib/whatsapp/template-category-edit'
 import {
   isTemplatesDryRun as isDryRun,
+  metaFailure,
   readTemplatePayload,
   requireTemplateAdmin,
-  templatePayloadColumns,
 } from '@/lib/whatsapp/template-route-helpers'
 import { getT } from '@/lib/i18n/translate'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
@@ -179,7 +179,7 @@ export async function PATCH(request: Request, context: TemplateIdContext) {
           category: categoryChanged ? metaPayload.category : undefined,
         })
       } catch (e) {
-        const message = e instanceof Error ? e.message : t('templates.metaEditFailed')
+        const message = metaFailure(e, t('templates.metaEditFailed'))
         await supabase
           .from('message_templates')
           .update({
@@ -278,7 +278,7 @@ export async function DELETE(_request: Request, context: TemplateIdContext) {
           metaTemplateId: existing.meta_template_id,
         })
       } catch (e) {
-        const message = e instanceof Error ? e.message : t('templates.metaDeleteFailed')
+        const message = metaFailure(e, t('templates.metaDeleteFailed'))
         return NextResponse.json({ error: message }, { status: 502 })
       }
     }

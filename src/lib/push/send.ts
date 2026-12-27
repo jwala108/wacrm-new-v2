@@ -180,6 +180,8 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
         ? notification.body ? '/admin' : '/settings?tab=whatsapp'
       : notification.ad_alert
         ? notification.ad_alert === 'event_failed' ? '/settings?tab=ad-events' : '/ads'
+      : notification.template_alert
+        ? '/broadcasts/templates'
       : notification.type === 'needs_you'
         ? '/tasks?tab=needs-you'
       : notification.type === 'drip_problem'

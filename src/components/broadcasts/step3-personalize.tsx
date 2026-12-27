@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/select';
 import { ArrowLeft, ArrowRight, Eye, ImageIcon, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useBlankLabel } from '@/components/templates/template-words';
 import { extractTemplateVariables } from '@/lib/whatsapp/template-validators';
 import { CONTACT_VARIABLE_FIELDS, contactVariableValue } from '@/lib/broadcast-variables';
 import { isSendableMediaUrl } from '@/lib/storage/media-ref';
@@ -65,6 +66,7 @@ export function Step3Personalize({
   onBack,
 }: Step3Props) {
   const t = useTranslations('Broadcasts.wizard');
+  const blankLabel = useBlankLabel();
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [loadingFields, setLoadingFields] = useState(true);
   const [firstContact, setFirstContact] = useState<Contact | null>(null);
@@ -291,7 +293,7 @@ export function Step3Personalize({
               >
                 <div className="mb-3 flex items-center gap-2">
                   <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-xs font-mono font-medium text-primary">
-                    {placeholder}
+                    {blankLabel(template, key)}
                   </span>
                 </div>
 

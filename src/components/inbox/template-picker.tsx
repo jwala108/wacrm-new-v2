@@ -21,6 +21,8 @@ import {
   LayoutTemplate,
   Loader2,
 } from "lucide-react";
+import { useBlankLabel } from "@/components/templates/template-words";
+import { blankKind } from "@/lib/whatsapp/template-blanks";
 import {
   extractTemplateVariables,
   extractVariableIndices,
@@ -36,6 +38,8 @@ export interface TemplateSendValues {
 interface TemplatePickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Fills the blank made with "+ Name". */
+  contactName?: string | null;
   onSelect: (template: MessageTemplate, values: TemplateSendValues) => void;
 }
 
@@ -83,9 +87,11 @@ function collectVariableSlots(template: MessageTemplate): {
 export function TemplatePicker({
   open,
   onOpenChange,
+  contactName,
   onSelect,
 }: TemplatePickerProps) {
   const t = useTranslations("Inbox.templatePicker");
+  const blankLabel = useBlankLabel();
 
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [loading, setLoading] = useState(true);
@@ -162,7 +168,7 @@ export function TemplatePicker({
       return;
     }
     setSelected(template);
-    setParams(new Array(slots.bodyVars.length).fill(""));
+    setParams(slots.bodyVars.map((key) => (blankKind(template, key) === "name" ? contactName?.trim() || "" : "")));
     setHeaderText("");
     setButtonParams({});
   }
@@ -282,8 +288,9 @@ export function TemplatePicker({
             )}
             {slots?.bodyVars.map((v, i) => (
               <div key={v} className="space-y-1">
-                <Label className="text-xs text-popover-foreground">{t("bodyVarLabel", { var: `{{${v}}}` })}</Label>
+                <Label className="text-xs text-popover-foreground">{blankLabel(selected, v)}</Label>
                 <Input
+                  aria-label={blankLabel(selected, v)}
                   value={params[i] ?? ""}
                   onChange={(e) => {
                     const next = [...params];

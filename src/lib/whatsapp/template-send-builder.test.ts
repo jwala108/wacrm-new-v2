@@ -313,3 +313,20 @@ describe('buildSendComponents — named variables', () => {
     });
   });
 });
+
+describe('buildSendComponents — form button', () => {
+  it('opens the form, at its own place among the buttons', () => {
+    expect(
+      buildSendComponents(
+        row({
+          buttons: [
+            { type: 'QUICK_REPLY', text: 'Later' },
+            { type: 'FLOW', text: 'Book', flow_id: '55' },
+          ],
+        }),
+      ),
+    ).toEqual([
+      { type: 'button', sub_type: 'flow', index: '1', parameters: [{ type: 'action', action: { flow_token: 'unused' } }] },
+    ]);
+  });
+});

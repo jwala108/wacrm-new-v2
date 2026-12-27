@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Hint, Pick } from "@/components/drip/parts";
+import { useBlankLabel } from "@/components/templates/template-words";
 import { Input } from "@/components/ui/input";
 import type { FollowUpSetup } from "@/components/drip/use-follow-up-setup";
 import {
@@ -85,13 +86,14 @@ export function BlankFields({
   onChange: (message: DripMessage) => void;
 }) {
   const t = useTranslations("Drip.template");
+  const blankLabel = useBlankLabel();
   const blanks = extractTemplateVariables(template.body_text);
   const set = (key: string, variable: DripVariable) =>
     onChange({ ...message, variables: { ...message.variables, [key]: variable } });
 
   return blanks.map((key) => {
     const variable = message.variables[key] ?? { type: "static", value: "" };
-    const label = blanks.length > 1 ? t("fillWithNamed", { blank: `{{${key}}}` }) : t("fillWith");
+    const label = blanks.length > 1 ? t("fillWithNamed", { blank: blankLabel(template, key) }) : t("fillWith");
     return (
       <div key={key} className="space-y-1.5">
         <label className="block space-y-1.5 text-sm">
@@ -124,7 +126,7 @@ export function BlankFields({
         </label>
         {variable.type === "static" && (
           <Input
-            aria-label={t("textFor", { blank: `{{${key}}}` })}
+            aria-label={t("textFor", { blank: blankLabel(template, key) })}
             defaultValue={variable.value}
             disabled={disabled}
             maxLength={200}

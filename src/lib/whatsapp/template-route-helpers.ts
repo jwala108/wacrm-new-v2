@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireRole, type AccountContext } from '@/lib/auth/account';
+import type { MetaApiError } from '@/lib/whatsapp/meta-api';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import type { TemplatePayload } from '@/lib/whatsapp/template-validators';
 import {
@@ -19,6 +20,12 @@ import { getT } from '@/lib/i18n/translate';
 const t = getT('Api');
 
 type Failure = { ok: false; response: NextResponse };
+
+/** Meta's explanation when it gives one: `message` is often just "Invalid parameter". */
+export function metaFailure(error: unknown, fallback: string): string {
+  if (!(error instanceof Error)) return fallback;
+  return (error as Partial<MetaApiError>).details ?? error.message;
+}
 
 /** WHATSAPP_TEMPLATES_DRY_RUN=true|1 skips every Meta call. */
 export function isTemplatesDryRun(): boolean {
@@ -58,20 +65,6 @@ export async function readTemplatePayload(
       ),
     };
   }
-}
-
-/** message_templates columns copied verbatim from a TemplatePayload. */
-export function templatePayloadColumns(payload: TemplatePayload) {
-  return {
-    header_type: payload.header_type ?? null,
-    header_content: payload.header_content ?? null,
-    header_media_url: payload.header_media_url ?? null,
-    header_handle: payload.header_handle ?? null,
-    body_text: payload.body_text,
-    footer_text: payload.footer_text ?? null,
-    buttons: payload.buttons ?? null,
-    sample_values: payload.sample_values ?? null,
-  };
 }
 
 /** WABA id + decrypted token from whatsapp_config (400 if missing). */

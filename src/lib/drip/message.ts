@@ -1,6 +1,7 @@
 import { contactVariableValue } from '@/lib/broadcast-variables'
 import type { Answer } from '@/lib/meta-pages/lead'
 import { isSendableMediaUrl } from '@/lib/storage/media-ref'
+import { blankKind } from '@/lib/whatsapp/template-blanks'
 import { extractTemplateVariables, extractVariableIndices } from '@/lib/whatsapp/template-validators'
 import type { Contact, MessageTemplate } from '@/types'
 
@@ -28,14 +29,15 @@ export function templateProblem(template: MessageTemplate): TemplateProblem | nu
   } else if (template.header_type && !isSendableMediaUrl(template.header_media_url ?? '')) {
     return 'needs_media'
   }
-  if (template.buttons?.some((b) => b.type === 'URL' && extractVariableIndices(b.url).length > 0)) {
+  if (template.buttons?.some((b) => b.type === 'OTHER' || (b.type === 'URL' && extractVariableIndices(b.url).length > 0))) {
     return 'needs_button_value'
   }
   return null
 }
 
-/** The message for a freshly chosen template: the first blank starts as the
- *  name, a person says what goes in the others. */
+/** The message for a freshly chosen template: a blank made with "+ Name" is
+ *  the name, a person says what goes in the others. A template that never
+ *  said what its blanks are starts with the name in the first. */
 export function messageFor(template: MessageTemplate): DripMessage {
   return {
     template: template.name,
@@ -43,7 +45,7 @@ export function messageFor(template: MessageTemplate): DripMessage {
     variables: Object.fromEntries(
       extractTemplateVariables(template.body_text).map((key, i): [string, DripVariable] => [
         key,
-        i === 0 ? { type: 'field', value: 'name' } : { type: 'static', value: '' },
+        (blankKind(template, key) ?? (i === 0 && 'name')) === 'name' ? { type: 'field', value: 'name' } : { type: 'static', value: '' },
       ]),
     ),
   }

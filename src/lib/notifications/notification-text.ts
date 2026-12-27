@@ -13,7 +13,7 @@ export const isPageNews = (type: Notification['type']): type is keyof typeof PAG
 
 /** Localize system notifications without rewriting stored text or personal names. */
 export function notificationText(
-  notification: Pick<Notification, 'type' | 'title' | 'body' | 'ad_alert' | 'whatsapp_alert'>,
+  notification: Pick<Notification, 'type' | 'title' | 'body' | 'ad_alert' | 'whatsapp_alert' | 'template_alert'>,
   names: { actor?: string | null; contact?: string | null },
   t: Translate
 ): { title: string; body: string | undefined } {
@@ -58,6 +58,9 @@ export function notificationText(
   }
   if (notification.ad_alert) {
     return { title: t(`adAlert.${notification.ad_alert}`), body: notification.body };
+  }
+  if (notification.template_alert) {
+    return { title: t(`templateAlert.${notification.template_alert}`), body: notification.body?.replaceAll('_', ' ') };
   }
   if (notification.type === 'needs_you') {
     // One lead, with the reason in `body`; or the daily count of them.

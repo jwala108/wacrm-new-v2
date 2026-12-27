@@ -74,6 +74,14 @@ describe('filling a template', () => {
     })
     expect(emptyBlanks(template, messageFor(template))).toEqual(['2'])
   })
+
+  it('fills the blanks that say they are the name, and only those', () => {
+    const template = { name: 'x', language: 'en', body_text: 'On {{1}}, {{2}}!', blanks: { 1: 'date', 2: 'name' } } as unknown as MessageTemplate
+    expect(messageFor(template).variables).toEqual({
+      1: { type: 'static', value: '' },
+      2: { type: 'field', value: 'name' },
+    })
+  })
   it('reports what is missing', () => {
     const message = {
       template: 'nudge', language: 'en',

@@ -1,20 +1,21 @@
 /**
  * Handlers for Meta's template-lifecycle webhook events.
  *
- * Meta delivers three template-related webhook fields, each with a
+ * Meta delivers four template-related webhook fields, each with a
  * different `value` shape:
  *
  *   - message_template_status_update      — APPROVED / REJECTED / PAUSED / etc.
  *   - message_template_quality_update     — GREEN / YELLOW / RED quality score
  *   - message_template_components_update  — Meta auto-modified the template
+ *   - template_category_update            — Meta moved it to another category
  *
  * The route handler at /api/whatsapp/webhook receives every change and
- * delegates here when `change.field` starts with `message_template_`.
+ * delegates here when `isTemplateWebhookField` knows `change.field`.
  *
  * ─── Setup requirement (out-of-band) ──────────────────────────────
  * These fields are NOT subscribed to by default. In Meta App Dashboard
  * → WhatsApp → Configuration → Webhooks, you must explicitly toggle
- * each of the three fields above. There is no API to do this for
+ * each of the four fields above. There is no API to do this for
  * Cloud API apps — it's a one-time manual step per app. Until that's
  * done, status updates only land via the manual "Sync from Meta"
  * button (the legacy fallback, intentionally preserved). Exception: a
@@ -39,6 +40,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { isSignedByAccountApp, type AppBindingConfig } from './app-binding'
 import {
   clearsRejectionReason,
+  normalizeCategory,
   templateStatusFromWebhookEvent,
 } from './template-status-normalize'
 import type { WebhookSigner } from './webhook-signature'
@@ -47,6 +49,7 @@ const TEMPLATE_WEBHOOK_FIELDS = new Set([
   'message_template_status_update',
   'message_template_quality_update',
   'message_template_components_update',
+  'template_category_update',
 ])
 
 /** Fields a client's own Meta App subscribes to (see subscribeAppWebhook). */
@@ -62,6 +65,17 @@ interface TemplateStatusUpdateValue {
   message_template_name?: string
   message_template_language?: string
   reason?: string
+  /** With INVALID_FORMAT: what is wrong and how to put it right, in English. */
+  rejection_info?: { reason?: string; recommendation?: string }
+}
+
+interface TemplateCategoryUpdateValue {
+  message_template_id?: string | number
+  message_template_name?: string
+  message_template_language?: string
+  /** Only a day ahead of the change: `new_category` is still the old one then. */
+  correct_category?: string
+  new_category?: string
 }
 
 interface TemplateQualityUpdateValue {
@@ -116,6 +130,14 @@ export async function handleTemplateWebhookChange(
     case 'message_template_quality_update':
       await handleQualityUpdate(
         change.value as TemplateQualityUpdateValue,
+        supabase,
+        change.wabaId,
+        change.signer,
+      )
+      return
+    case 'template_category_update':
+      await handleCategoryUpdate(
+        change.value as TemplateCategoryUpdateValue,
         supabase,
         change.wabaId,
         change.signer,
@@ -244,7 +266,9 @@ async function handleStatusUpdate(
   // where Meta sends a human-readable explanation.
   const update: Record<string, unknown> = { status }
   if (status === 'REJECTED') {
-    update.rejection_reason = value.reason ?? 'Rejected by Meta'
+    const { reason, recommendation } = value.rejection_info ?? {}
+    update.rejection_reason =
+      [reason, recommendation].filter(Boolean).join(' ') || (value.reason ?? 'NONE')
     update.submission_error = null
   } else if (clearsRejectionReason(status)) {
     update.rejection_reason = null
@@ -259,6 +283,26 @@ async function handleStatusUpdate(
     wabaId,
     signer,
     fields: update,
+    supabase,
+  })
+}
+
+/** Meta decides the category, and with it the price. The bell is rung by the database (migration 191). */
+async function handleCategoryUpdate(
+  value: TemplateCategoryUpdateValue,
+  supabase: SupabaseClient,
+  wabaId: string | undefined,
+  signer: WebhookSigner,
+): Promise<void> {
+  if (!value.message_template_id || !value.new_category || value.correct_category) return
+  await applyTemplateEvent({
+    kind: 'category update',
+    metaTemplateId: String(value.message_template_id),
+    name: value.message_template_name,
+    language: value.message_template_language,
+    wabaId,
+    signer,
+    fields: { category: normalizeCategory(value.new_category) },
     supabase,
   })
 }

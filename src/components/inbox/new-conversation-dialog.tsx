@@ -245,6 +245,7 @@ export function NewConversationDialog({
         onOpenChange={(next) => {
           if (!next) setTemplateContact(null);
         }}
+        contactName={templateContact?.name}
         onSelect={sendTemplate}
       />
     </>

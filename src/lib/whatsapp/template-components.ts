@@ -10,6 +10,7 @@
  *   https://developers.facebook.com/docs/whatsapp/business-management-api/message-templates/components
  */
 
+import { cleanBlanks } from './template-blanks';
 import type { TemplatePayload } from './template-validators';
 import type { TemplateButton } from '@/types';
 
@@ -27,11 +28,14 @@ export interface MetaComponent {
 }
 
 interface MetaButtonPayload {
-  type: 'QUICK_REPLY' | 'URL' | 'PHONE_NUMBER' | 'COPY_CODE';
+  type: TemplateButton['type'];
   text: string;
   url?: string;
   phone_number?: string;
   example?: string[];
+  flow_id?: string;
+  flow_action?: string;
+  navigate_screen?: string;
 }
 
 function buildHeaderComponent(payload: TemplatePayload): MetaComponent | null {
@@ -103,6 +107,10 @@ function buildButtonPayload(b: TemplateButton): MetaButtonPayload {
       return { type: 'PHONE_NUMBER', text: b.text, phone_number: b.phone_number };
     case 'COPY_CODE':
       return { type: 'COPY_CODE', text: b.text, example: [b.example] };
+    // As Meta gave it to us. OTHER never gets here, see validateButtons().
+    case 'FLOW':
+    case 'OTHER':
+      return b;
   }
 }
 
@@ -151,5 +159,21 @@ export function buildMetaTemplatePayload(
     category: CATEGORY_TO_META[payload.category],
     language: payload.language,
     components,
+  };
+}
+
+/** message_templates columns copied verbatim from a TemplatePayload. */
+export function templatePayloadColumns(payload: TemplatePayload) {
+  return {
+    category_asked: payload.category,
+    blanks: cleanBlanks(payload.blanks),
+    header_type: payload.header_type ?? null,
+    header_content: payload.header_content ?? null,
+    header_media_url: payload.header_media_url ?? null,
+    header_handle: payload.header_handle ?? null,
+    body_text: payload.body_text,
+    footer_text: payload.footer_text ?? null,
+    buttons: payload.buttons ?? null,
+    sample_values: payload.sample_values ?? null,
   };
 }

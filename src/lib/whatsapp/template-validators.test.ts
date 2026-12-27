@@ -56,10 +56,18 @@ describe('validateBody', () => {
     );
   });
   it('rejects non-contiguous variables', () => {
-    expect(() => validateBody('Hi {{1}} {{3}}')).toThrow(/contiguous/);
+    expect(() => validateBody('Hi {{1}} and {{3}} there')).toThrow(/contiguous/);
   });
   it('accepts contiguous variables', () => {
-    expect(validateBody('Hi {{1}} {{2}}')).toEqual([1, 2]);
+    expect(validateBody('Hi {{1}}, order {{2}} is ready')).toEqual([1, 2]);
+  });
+  it.each([
+    ['{{1}}, your order is ready', /start with a blank/],
+    ['Your order is {{1}}', /end with a blank/],
+    ['Hi {{1}}{{2}}, thanks', /next to each other/],
+    ['Hi {{first name}}, thanks', /does not know/],
+  ])('rejects what Meta always refuses: %s', (body, message) => {
+    expect(() => validateBody(body)).toThrow(message);
   });
 });
 
@@ -178,7 +186,7 @@ describe('validateButtons', () => {
         { type: 'URL', text: 'B', url: 'https://x' },
         { type: 'QUICK_REPLY', text: 'C' },
       ]),
-    ).toThrow(/cannot be interleaved/);
+    ).toThrow(/stand together/);
   });
   it('accepts QUICK_REPLY then CTA in correct order', () => {
     expect(() =>
@@ -287,7 +295,7 @@ describe('validateTemplatePayload — integration', () => {
     expect(() =>
       validateTemplatePayload({
         ...baseValid,
-        body_text: 'Hi {{1}}',
+        body_text: 'Hi {{1}}, thanks',
       }),
     ).toThrow(/exactly 1 sample/);
   });

@@ -1378,6 +1378,7 @@ export function MessageThread({
       <TemplatePicker
         open={templateModalOpen}
         onOpenChange={setTemplateModalOpen}
+        contactName={contact?.name}
         onSelect={handleSendTemplate}
       />
 

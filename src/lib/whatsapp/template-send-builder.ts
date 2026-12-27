@@ -69,7 +69,7 @@ export type MetaSendComponent =
   | { type: 'body'; parameters: MetaSendParameter[] }
   | {
       type: 'button';
-      sub_type: 'url' | 'quick_reply' | 'copy_code';
+      sub_type: 'url' | 'quick_reply' | 'copy_code' | 'flow';
       index: string;
       parameters: MetaSendParameter[];
     };
@@ -80,7 +80,8 @@ type MetaSendParameter =
   | { type: 'video'; video: { link?: string; id?: string } }
   | { type: 'document'; document: { link?: string; id?: string } }
   | { type: 'coupon_code'; coupon_code: string }
-  | { type: 'payload'; payload: string };
+  | { type: 'payload'; payload: string }
+  | { type: 'action'; action: { flow_token: string } };
 
 function buildHeaderComponent(
   template: MessageTemplate,
@@ -177,8 +178,12 @@ function buttonNeedsSendParam(
       // gets a real code (either the caller's override or the
       // template's example as a default).
       return true;
+    case 'FLOW':
+      // Meta refuses a form button without its component.
+      return true;
     case 'QUICK_REPLY':
     case 'PHONE_NUMBER':
+    case 'OTHER':
       return override !== undefined;
   }
 }
@@ -225,6 +230,14 @@ function buildButtonComponent(
         parameters: [{ type: 'payload', payload: override! }],
       };
     }
+    case 'FLOW':
+      return {
+        type: 'button',
+        sub_type: 'flow',
+        index: String(index),
+        parameters: [{ type: 'action', action: { flow_token: 'unused' } }],
+      };
+    case 'OTHER':
     case 'PHONE_NUMBER':
       // PHONE_NUMBER buttons never accept send-time params per Meta —
       // return null even if an override snuck through.

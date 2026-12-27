@@ -10,15 +10,15 @@ import {
   validateTemplatePayload,
   type TemplatePayload,
 } from '@/lib/whatsapp/template-validators'
-import { buildMetaTemplatePayload } from '@/lib/whatsapp/template-components'
+import { buildMetaTemplatePayload, templatePayloadColumns } from '@/lib/whatsapp/template-components'
 import { ensureMediaHeaderHandle } from '@/lib/whatsapp/template-header-handle'
-import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
+import { normalizeCategory, normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
 import {
   isTemplatesDryRun,
   loadWabaCredentials,
+  metaFailure,
   readTemplatePayload,
   requireTemplateAdmin,
-  templatePayloadColumns,
 } from '@/lib/whatsapp/template-route-helpers'
 import { getT } from '@/lib/i18n/translate'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
@@ -30,6 +30,8 @@ function buildTemplateRow(
   payload: TemplatePayload,
   extras: {
     status: 'DRAFT' | string
+    /** What Meta made of it: it may answer MARKETING to a Utility one. */
+    category?: string
     metaTemplateId: string | null
     submissionError: string | null
   },
@@ -40,7 +42,7 @@ function buildTemplateRow(
     // not-null constraint.
     account_id: accountId,
     name: payload.name,
-    category: payload.category,
+    category: extras.category ? normalizeCategory(extras.category) : payload.category,
     language: payload.language,
     ...templatePayloadColumns(payload),
     status: extras.status,
@@ -170,6 +172,7 @@ export async function POST(request: Request) {
 
     let metaTemplateId: string
     let metaStatus: string
+    let metaCategory: string | undefined
 
     if (dryRun) {
       metaTemplateId = `dry-run-${crypto.randomUUID()}`
@@ -202,8 +205,9 @@ export async function POST(request: Request) {
         })
         metaTemplateId = meta.id
         metaStatus = meta.status
+        metaCategory = meta.category
       } catch (e) {
-        const message = e instanceof Error ? e.message : t('templates.metaSubmitFailed')
+        const message = metaFailure(e, t('templates.metaSubmitFailed'))
         // Persist the failure so the user can retry; row stays DRAFT
         // until they fix and re-submit.
         await saveTemplateRow(
@@ -216,7 +220,8 @@ export async function POST(request: Request) {
             submissionError: message,
           }),
         )
-        const isRateLimit = /\b429\b/.test(message)
+        const isRateLimit =
+          /\b429\b/.test(message) || (e as { httpStatus?: number }).httpStatus === 429
         return NextResponse.json(
           {
             error: isRateLimit
@@ -234,6 +239,7 @@ export async function POST(request: Request) {
       userId,
       buildTemplateRow(accountId, payload, {
         status: normalizeStatus(metaStatus),
+        category: metaCategory,
         metaTemplateId,
         submissionError: null,
       }),

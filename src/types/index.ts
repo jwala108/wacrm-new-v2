@@ -1,6 +1,7 @@
 import type { AccountRole } from "@/lib/auth/roles";
 import type { InteractiveMessagePayload } from "@/lib/whatsapp/interactive";
 import type { ContactReferralSource } from "@/lib/contacts/referral-source";
+import type { TemplateBlanks } from "@/lib/whatsapp/template-blanks";
 import type { LeadSource } from "@/lib/contacts/lead-source";
 import type { StopReason } from "@/lib/whatsapp/health-watch";
 
@@ -288,6 +289,8 @@ export interface Notification {
   ad_alert?: 'rejected' | 'rule' | 'rule_off' | 'event_failed' | null;
   /** WhatsApp stopped, and why, or is back: a `needs_you` row without a contact. */
   whatsapp_alert?: StopReason | 'back' | null;
+  /** News from Meta about a template, named in `body`: a `needs_you` row without a contact. */
+  template_alert?: 'approved' | 'rejected' | 'paused' | 'disabled' | 'marketing' | 'utility' | null;
   /** Who triggered it. Null when an automation/system assigned it. */
   actor_user_id?: string;
   title: string;
@@ -428,7 +431,11 @@ export type TemplateButton =
   | { type: 'QUICK_REPLY'; text: string }
   | { type: 'URL'; text: string; url: string; example?: string }
   | { type: 'PHONE_NUMBER'; text: string; phone_number: string }
-  | { type: 'COPY_CODE'; text: string; example: string };
+  | { type: 'COPY_CODE'; text: string; example: string }
+  /** Opens a WhatsApp form. Made in Meta for now. */
+  | { type: 'FLOW'; text: string; flow_id?: string; flow_action?: string; navigate_screen?: string }
+  /** Made in Meta, of a kind the CRM cannot send yet. */
+  | { type: 'OTHER'; text: string };
 
 export interface TemplateSampleValues {
   body?: string[];
@@ -439,7 +446,12 @@ export interface MessageTemplate {
   id: string;
   user_id: string;
   name: string;
+  /** What Meta decided, and charges for. */
   category: 'Marketing' | 'Utility' | 'Authentication';
+  /** What we asked Meta for; null for a template made in Meta. */
+  category_asked?: string | null;
+  /** What each blank of the body is: { "1": "name" }. */
+  blanks?: TemplateBlanks | null;
   language?: string;
   header_type?: 'text' | 'image' | 'video' | 'document';
   header_content?: string;
