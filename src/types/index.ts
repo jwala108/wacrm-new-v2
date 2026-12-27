@@ -612,7 +612,7 @@ export interface KeywordMatchTriggerConfig {
    * `contains` (the default) is a raw substring test, so a short keyword
    * matches inside longer words — "k" fires on "thanks". `word` is the
    * boundary-aware alternative added for issue #409; see
-   * `matchesWholeWord` in `@/lib/automations/engine` for its exact
+   * `matchesWholeWord` in `@/lib/whole-word` for its exact
    * semantics. Flows carry their own keyword config and stay
    * substring-only (`@/lib/flows/types`).
    */

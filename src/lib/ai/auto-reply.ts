@@ -10,6 +10,7 @@ import { effectiveHandoffMessage, effectiveInstructions } from './instructions'
 import { buildHandoffSummary } from './handoff'
 import { markLeadStage } from './stage-marking'
 import { logAiUsage } from './usage'
+import { giveChatToTeam } from './give-chat'
 import { notifyTeam } from './notify-team'
 import { currentReplyCount, isPast, lastAiMessageAt, takeBackIfQuiet } from './pause'
 import { recentCustomerText } from './query'
@@ -345,25 +346,7 @@ async function handOver(
     console.error('[ai auto-reply] handover message failed:', err)
   }
 
-  // Lead sharing, when it is on; else the lead's owner, else the person
-  // chosen in the agent's setup. Whoever gets the chat is told.
-  const { data: given, error: giveError } = await db.rpc('hand_over_lead', {
-    p_contact_id: args.contactId,
-    p_conversation_id: args.conversationId,
-    p_fallback: config.handoffAgentId,
-  })
-  if (giveError) console.error('[ai auto-reply] could not hand the chat over:', giveError)
-  const { user, waits } = (given ?? {}) as { user?: string | null; waits?: boolean }
-  // `waits`: after hours, the lead is shared in the morning.
-  if (!user && !waits) {
-    await notifyTeam(db, {
-      type: 'ai_handover',
-      accountId: args.accountId,
-      conversationId: args.conversationId,
-      contactId: args.contactId,
-      userId: null,
-    })
-  }
+  await giveChatToTeam(db, { ...args, fallback: config.handoffAgentId })
 }
 
 /**

@@ -83,7 +83,7 @@ describe("validateFlowForActivation — flow-level", () => {
       [],
     );
     expect(
-      issues.some((i) => i.message.includes("at least one node")),
+      issues.some((i) => i.message.includes("at least one step")),
     ).toBe(true);
   });
 
@@ -100,7 +100,7 @@ describe("validateFlowForActivation — flow-level", () => {
     expect(
       issues.some(
         (i) =>
-          i.message.includes("Duplicate node_key") &&
+          i.message.includes("share the same id") &&
           i.node_key === "a",
       ),
     ).toBe(true);
@@ -120,7 +120,7 @@ describe("validateFlowForActivation — trigger", () => {
       issues.some(
         (i) =>
           i.scope === "trigger" &&
-          i.message.includes("at least one keyword"),
+          i.message.includes("at least one word"),
       ),
     ).toBe(true);
   });
@@ -294,7 +294,7 @@ describe("validateFlowForActivation — nodes", () => {
       issues.some(
         (i) =>
           i.field === "buttons.0.next_node_key" &&
-          i.message.includes("ghost"),
+          i.message.includes("next step for button 1"),
       ),
     ).toBe(true);
   });
@@ -387,7 +387,7 @@ describe("validateFlowForActivation — nodes", () => {
       nodes,
     );
     expect(
-      issues.some((i) => i.message.includes("exceeds 24 chars")),
+      issues.some((i) => i.message.includes("over 24 characters")),
     ).toBe(true);
   });
 
@@ -407,7 +407,7 @@ describe("validateFlowForActivation — nodes", () => {
         (i) =>
           i.node_key === "orphan" &&
           i.severity === "warning" &&
-          i.message.includes("unreachable"),
+          i.message.includes("No other step leads here"),
       ),
     ).toBe(true);
   });
@@ -421,7 +421,7 @@ describe("validateFlowForActivation — nodes", () => {
       nodes,
     );
     expect(
-      issues.some((i) => i.message.includes("Unknown node type")),
+      issues.some((i) => i.message.includes("Unknown step type")),
     ).toBe(true);
   });
 });
@@ -489,7 +489,7 @@ describe("validateFlowForActivation — send_media", () => {
         (i) =>
           i.node_key === "m" &&
           i.field === "next_node_key" &&
-          i.message.includes("ghost"),
+          i.message.includes("next step"),
       ),
     ).toBe(true);
   });
@@ -578,7 +578,7 @@ describe("auto-advancing cycles", () => {
 
   it("rejects a loop made only of auto-advancing nodes", () => {
     const issues = validateFlowForActivation(validFlow, loopNodes);
-    const cycle = issues.filter((i) => i.message.includes("hello, check"));
+    const cycle = issues.filter((i) => i.message.includes("repeat forever"));
     expect(cycle).toHaveLength(1);
     expect(cycle[0]).toMatchObject({
       severity: "error",

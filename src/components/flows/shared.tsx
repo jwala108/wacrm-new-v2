@@ -1,21 +1,10 @@
 /**
- * Shared editor primitives used by both the linear-list and canvas
- * views of a flow.
- *
- * What lives here vs in flow-builder.tsx / flow-canvas.tsx:
- *   - Types and metadata that BOTH views need to render a node
- *     consistently (icon, label, color, 1-line summary).
- *   - Editing-only helpers (defaultConfigFor, slugify, uniqueNodeKey,
- *     BuilderState) stay in flow-builder.tsx until the canvas grows
- *     editing affordances — pulled across in the PR that adds them.
- *
- * Why .tsx and not .ts: NODE_META holds lucide icon components, which
- * are typed as React components; importing them from a .ts module
- * works at runtime but trips TypeScript's
- * `verbatimModuleSyntax`-related linting in some setups. Keeping the
- * file .tsx future-proofs it for inline JSX in node-card renderers.
+ * What every view of a flow needs to show a step: its type's icon and
+ * colour, a one-line summary, and its name.
  */
 
+import { useCallback, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   Flag,
   GitFork,
@@ -30,6 +19,7 @@ import {
   Workflow,
 } from 'lucide-react';
 
+import { inOrder } from '@/lib/flows/edges';
 import { cn } from '@/lib/utils';
 
 // ============================================================
@@ -297,7 +287,9 @@ export function truncate(s: string, max = 80): string {
 
 export function summarizeNode(
   node: BuilderNode,
-  t?: (key: string, values?: Record<string, string | number>) => string
+  t?: (key: string, values?: Record<string, string | number>) => string,
+  /** Tag names by id. */
+  tags?: ReadonlyMap<string, string>
 ): string | null {
   const cfg = node.config;
   switch (node.node_type) {
@@ -359,55 +351,34 @@ export function summarizeNode(
         ? `${label}: ${truncate(name, 30)} · ${truncate(caption, 40)}`
         : `${label}: ${truncate(name, 60)}`;
     }
-    case 'collect_input': {
-      const prompt = typeof cfg.prompt_text === 'string' ? cfg.prompt_text : '';
-      const varKey = typeof cfg.var_key === 'string' ? cfg.var_key : '';
-      if (prompt.length > 0) {
-        return varKey
-          ? `${truncate(prompt, 50)} → vars.${varKey}`
-          : truncate(prompt);
-      }
-      return varKey ? `→ vars.${varKey}` : null;
-    }
+    case 'collect_input':
+      return typeof cfg.prompt_text === 'string' && cfg.prompt_text
+        ? truncate(cfg.prompt_text)
+        : null;
     case 'condition': {
-      const subjectKey =
-        typeof cfg.subject_key === 'string' ? cfg.subject_key : '';
-      if (!subjectKey) return null;
-      const subject =
-        cfg.subject === 'tag'
-          ? 'tag'
-          : cfg.subject === 'contact_field'
-            ? 'field'
-            : 'var';
-      const subjectStr =
-        subject === 'tag'
-          ? t ? t('hasTag', { tag: truncate(subjectKey, 24) }) : `has tag ${truncate(subjectKey, 24)}`
-          : `${subject}.${subjectKey}`;
-      const op =
-        cfg.operator === 'equals'
-          ? '=='
-          : cfg.operator === 'contains'
-            ? t ? t('opContains') : 'contains'
-            : cfg.operator === 'present'
-              ? t ? t('opExists') : 'exists'
-              : cfg.operator === 'absent'
-                ? t ? t('opMissing') : 'missing'
-                : '';
-      const value = typeof cfg.value === 'string' ? cfg.value : '';
-      const valStr =
-        (cfg.operator === 'equals' || cfg.operator === 'contains') && value
-          ? ` "${truncate(value, 20)}"`
-          : '';
-      return subject === 'tag' ? subjectStr : `${subjectStr} ${op}${valStr}`;
+      const key = typeof cfg.subject_key === 'string' ? cfg.subject_key : '';
+      if (!key) return null;
+      const value = typeof cfg.value === 'string' ? ` "${truncate(cfg.value, 20)}"` : '';
+      if (cfg.subject === 'tag') {
+        const tag = tags?.get(key) ?? '…';
+        return t ? t('hasTag', { tag }) : `has tag ${tag}`;
+      }
+      switch (cfg.operator) {
+        case 'contains':
+          return `${key} ${t ? t('opContains') : 'contains'}${value}`;
+        case 'present':
+          return `${key} ${t ? t('opExists') : 'exists'}`;
+        case 'absent':
+          return `${key} ${t ? t('opMissing') : 'missing'}`;
+        default:
+          return `${key} =${value}`;
+      }
     }
     case 'set_tag': {
       const mode = cfg.mode === 'remove' ? (t ? t('modeRemove') : 'Remove') : (t ? t('modeAdd') : 'Add');
-      const tagId = typeof cfg.tag_id === 'string' ? cfg.tag_id : '';
-      // No tag name available without an async lookup here; show a
-      // short prefix of the UUID so users can disambiguate between
-      // multiple set_tag nodes at a glance.
-      return tagId
-        ? t ? t('tagPicked', { mode, tag: tagId.slice(0, 8) }) : `${mode} tag ${tagId.slice(0, 8)}…`
+      const tag = tags?.get(String(cfg.tag_id ?? ''));
+      return tag
+        ? t ? t('tagPicked', { mode, tag }) : `${mode} tag ${tag}`
         : t ? t('tagNone', { mode }) : `${mode} tag (none picked)`;
     }
     case 'handoff': {
@@ -415,4 +386,26 @@ export function summarizeNode(
       return note.length > 0 ? truncate(note) : null;
     }
   }
+}
+
+/** The steps in the order a customer meets them, and a name for each. */
+export function useStepNames(
+  nodes: BuilderNode[],
+  entryId: string | null,
+  tagNames?: Map<string, string>,
+) {
+  const tNodes = useTranslations("Flows.builder.nodes");
+  const tSummary = useTranslations("Flows.summary");
+  const steps = useMemo(() => inOrder(nodes, entryId), [nodes, entryId]);
+  const stepName = useCallback(
+    (key: string) => {
+      const i = steps.findIndex((n) => n.node_key === key);
+      if (i < 0) return key;
+      const summary = summarizeNode(steps[i], tSummary, tagNames);
+      const label = `${i + 1}. ${tNodes(`${steps[i].node_type}.label`)}`;
+      return summary ? `${label}: ${truncate(summary, 36)}` : label;
+    },
+    [steps, tNodes, tSummary, tagNames],
+  );
+  return { steps, stepName };
 }

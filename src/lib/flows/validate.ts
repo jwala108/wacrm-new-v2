@@ -284,7 +284,14 @@ function validateTrigger(
       }
     }
   }
-  // first_inbound_message / manual have no config; nothing to validate.
+  if (trigger_type === "manual") {
+    issues.push({
+      severity: "error",
+      scope: "trigger",
+      field: "trigger_type",
+      message: t("manualNeverStarts"),
+    });
+  }
 
   return issues;
 }

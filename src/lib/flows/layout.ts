@@ -15,14 +15,14 @@
  * for the standalone wrapper, but the canvas already pulls in
  * @xyflow/react so this is incremental.
  *
- * What we do NOT do here: re-layout on every edit. The canvas
- * persists the user's drag positions, and we only ever auto-layout
- * once when `shouldAutoLayout()` returns true. Otherwise a user who
- * carefully arranged a flow would have their work overwritten on
- * reload.
+ * Not on every edit: a flow someone arranged by hand must survive a
+ * reload. It runs when nothing was placed yet (`shouldAutoLayout()`) and
+ * when a step is added.
  */
 
 import Dagre from "@dagrejs/dagre";
+import type { BuilderNode } from "@/components/flows/shared";
+import { deriveCanvasEdges, outgoingSlots } from "./edges";
 
 export interface LayoutNode {
   id: string;
@@ -128,4 +128,25 @@ export function autoLayout(
     });
   }
   return positions;
+}
+
+export const NODE_WIDTH = 240;
+/** Cards with several exits grow one row per exit. */
+function nodeHeight(node: BuilderNode): number {
+  const slots = outgoingSlots(node).length;
+  return slots > 1 ? 106 + slots * 24 : 90;
+}
+
+/** Every step at a readable place, left to right. */
+export function tidy(nodes: BuilderNode[]): BuilderNode[] {
+  const places = autoLayout(
+    nodes.map((n) => ({ id: n.node_key, width: NODE_WIDTH, height: nodeHeight(n) })),
+    deriveCanvasEdges(nodes),
+    // The dots sit left and right on a card, so the arrows run straight.
+    { direction: "LR" },
+  );
+  return nodes.map((n) => {
+    const at = places.get(n.node_key);
+    return at ? { ...n, position_x: Math.round(at.x), position_y: Math.round(at.y) } : n;
+  });
 }

@@ -87,7 +87,7 @@ const WELCOME_MENU: FlowTemplate = {
   description: t("welcome_menu.description"),
   icon: "MessageSquare",
   trigger_type: "keyword",
-  trigger_config: { keywords: keywords("welcome_menu.keywords"), match_type: "contains" },
+  trigger_config: { keywords: keywords("welcome_menu.keywords") },
   entry_node_id: "start",
   nodes: [
     {
@@ -133,7 +133,9 @@ const WELCOME_MENU: FlowTemplate = {
 };
 
 // ============================================================
-// 2. FAQ bot — list-message answers, fully automated
+// 2. FAQ bot — list-message answers, fully automated. The answers are
+//    empty on purpose: a flow with empty messages cannot be switched on,
+//    so no customer gets made-up prices.
 // ============================================================
 const FAQ_BOT: FlowTemplate = {
   slug: "faq_bot",
@@ -143,7 +145,6 @@ const FAQ_BOT: FlowTemplate = {
   trigger_type: "keyword",
   trigger_config: {
     keywords: keywords("faq_bot.keywords"),
-    match_type: "contains",
   },
   entry_node_id: "start",
   nodes: [
@@ -196,7 +197,7 @@ const FAQ_BOT: FlowTemplate = {
       node_key: "answer_hours",
       node_type: "send_message",
       config: {
-        text: t("faq_bot.hoursAnswer"),
+        text: "",
         next_node_key: "end",
       } as SendMessageNodeConfig,
     },
@@ -204,7 +205,7 @@ const FAQ_BOT: FlowTemplate = {
       node_key: "answer_pricing",
       node_type: "send_message",
       config: {
-        text: t("faq_bot.pricingAnswer"),
+        text: "",
         next_node_key: "end",
       } as SendMessageNodeConfig,
     },
@@ -212,7 +213,7 @@ const FAQ_BOT: FlowTemplate = {
       node_key: "answer_refunds",
       node_type: "send_message",
       config: {
-        text: t("faq_bot.refundsAnswer"),
+        text: "",
         next_node_key: "end",
       } as SendMessageNodeConfig,
     },
@@ -262,6 +263,7 @@ const LEAD_CAPTURE: FlowTemplate = {
       config: {
         prompt_text: t("lead_capture.askName"),
         var_key: "name",
+        save_to: "name",
         next_node_key: "ask_email",
       } as CollectInputNodeConfig,
     },
@@ -271,6 +273,8 @@ const LEAD_CAPTURE: FlowTemplate = {
       config: {
         prompt_text: t("lead_capture.askEmail", { name: "{{vars.name}}" }),
         var_key: "email",
+        validation: "email",
+        save_to: "email",
         next_node_key: "ask_company",
       } as CollectInputNodeConfig,
     },
@@ -280,6 +284,7 @@ const LEAD_CAPTURE: FlowTemplate = {
       config: {
         prompt_text: t("lead_capture.askCompany"),
         var_key: "company",
+        save_to: "company",
         next_node_key: "handoff",
       } as CollectInputNodeConfig,
     },

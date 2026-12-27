@@ -12,9 +12,7 @@ const t = getT('Api')
  * page (`/flows/[id]/runs`) to give the owner end-to-end visibility
  * into what the bot did with each customer.
  *
- * RLS does the ownership check (flow_runs has a `user_id` policy);
- * we also gate on the per-account beta flag so the route 404s for
- * non-beta accounts matching the rest of /api/flows.
+ * RLS does the ownership check.
  *
  * Limited to the 50 most recent runs. Pagination can come later;
  * the dashboard surface here is for debugging, not heavy querying.
@@ -37,7 +35,7 @@ export async function GET(
   // the run query — gives us a clean 404 instead of empty array.
   const { data: flow } = await supabase
     .from('flows')
-    .select('id, name')
+    .select('id, name, entry_node_id')
     .eq('id', id)
     .maybeSingle()
   if (!flow) {
@@ -81,8 +79,15 @@ export async function GET(
     }
   }
 
+  // The steps as they are now, to name them in the history.
+  const { data: nodes } = await supabase
+    .from('flow_nodes')
+    .select('node_key, node_type, config')
+    .eq('flow_id', id)
+
   return NextResponse.json({
     flow,
+    nodes: nodes ?? [],
     runs: runs ?? [],
     events,
   })

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -23,15 +23,14 @@ import { getDateLocale } from "@/i18n/date-locale";
 
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useStepNames, type BuilderNode } from "@/components/flows/shared";
 
 /**
  * Run history viewer.
  *
  * Lists the 50 most recent runs for a flow, newest first. Each row
  * collapses to a one-liner (contact + status + time); expanding shows
- * the full `flow_run_events` timeline for that run — useful for
- * debugging "why didn't my flow advance?" by surfacing the engine's
- * own log.
+ * the customer's answers and what happened, step by step.
  */
 
 interface RunRow {
@@ -67,7 +66,7 @@ const STATUS_META: Record<
   { classes: string; icon: typeof Clock }
 > = {
   active: {
-    classes: "border-emerald-600/40 bg-emerald-500/10 text-emerald-300",
+    classes: "border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
     icon: PlayCircle,
   },
   completed: {
@@ -75,7 +74,7 @@ const STATUS_META: Record<
     icon: CircleCheck,
   },
   handed_off: {
-    classes: "border-amber-600/40 bg-amber-500/10 text-amber-300",
+    classes: "border-amber-600/40 bg-amber-500/10 text-amber-700 dark:text-amber-300",
     icon: UserPlus,
   },
   timed_out: {
@@ -91,7 +90,7 @@ const STATUS_META: Record<
     icon: CircleSlash,
   },
   failed: {
-    classes: "border-red-600/40 bg-red-500/10 text-red-300",
+    classes: "border-red-600/40 bg-red-500/10 text-red-700 dark:text-red-300",
     icon: CircleAlert,
   },
 };
@@ -102,7 +101,9 @@ export default function FlowRunsPage() {
   const t = useTranslations("Flows.logs");
   const tEdit = useTranslations("Flows.edit");
 
-  const [flow, setFlow] = useState<{ id: string; name: string } | null>(null);
+  const [flow, setFlow] = useState<{ id: string; name: string; entry_node_id: string | null } | null>(null);
+  const [nodes, setNodes] = useState<BuilderNode[]>([]);
+  const { stepName } = useStepNames(nodes, flow?.entry_node_id ?? null);
   const [runs, setRuns] = useState<RunRow[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -121,12 +122,14 @@ export default function FlowRunsPage() {
         }
         if (!res.ok) throw new Error(`Failed: ${res.status}`);
         const json = (await res.json()) as {
-          flow: { id: string; name: string };
+          flow: { id: string; name: string; entry_node_id: string | null };
+          nodes: BuilderNode[];
           runs: RunRow[];
           events: EventRow[];
         };
         if (!cancelled) {
           setFlow(json.flow);
+          setNodes(json.nodes ?? []);
           setRuns(json.runs ?? []);
           setEvents(json.events ?? []);
         }
@@ -176,7 +179,7 @@ export default function FlowRunsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
+    <div className="mx-auto max-w-4xl p-4 sm:p-6">
       <button
         type="button"
         onClick={() => router.push(`/flows/${flow.id}`)}
@@ -203,6 +206,8 @@ export default function FlowRunsPage() {
               events={events.filter((e) => e.flow_run_id === run.id)}
               expanded={expanded.has(run.id)}
               onToggle={() => toggle(run.id)}
+              nodes={nodes}
+              stepName={stepName}
               t={t}
             />
           ))}
@@ -217,12 +222,16 @@ function RunCard({
   events,
   expanded,
   onToggle,
+  nodes,
+  stepName,
   t,
 }: {
   run: RunRow;
   events: EventRow[];
   expanded: boolean;
   onToggle: () => void;
+  nodes: BuilderNode[];
+  stepName: (key: string) => string;
   t: ReturnType<typeof useTranslations>;
 }) {
   const meta = STATUS_META[run.status];
@@ -236,6 +245,13 @@ function RunCard({
         addSuffix: false,
       })
     : null;
+  // Entering a step says nothing by itself, unless something was done there.
+  const lines = events.filter(
+    (ev) =>
+      ev.event_type !== "node_entered" ||
+      ev.payload.captured_key ||
+      nodes.some((n) => n.node_key === ev.node_key && n.node_type === "set_tag"),
+  );
   return (
     <div className="rounded-lg border border-border bg-card">
       <button
@@ -272,9 +288,9 @@ function RunCard({
               )}
             </Badge>
             {run.status === "active" && run.current_node_key && (
-              <code className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                {t("atNode", { node: run.current_node_key })}
-              </code>
+              <span className="truncate text-xs text-muted-foreground">
+                {t("atNode", { node: stepName(run.current_node_key) })}
+              </span>
             )}
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
@@ -289,22 +305,22 @@ function RunCard({
       {expanded && (
         <div className="border-t border-border px-4 py-3">
           {Object.keys(run.vars).length > 0 && (
-            <details className="mb-3">
-              <summary className="cursor-pointer text-xs text-muted-foreground">
-                {t("capturedVars", { count: Object.keys(run.vars).length })}
-              </summary>
-              <pre className="mt-2 overflow-x-auto rounded-md bg-background p-2 text-[11px] text-muted-foreground">
-                {JSON.stringify(run.vars, null, 2)}
-              </pre>
-            </details>
+            <dl className="mb-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-md bg-muted/50 px-3 py-2 text-xs">
+              {Object.entries(run.vars).map(([name, answer]) => (
+                <Fragment key={name}>
+                  <dt className="text-muted-foreground">{name}</dt>
+                  <dd className="min-w-0 break-words text-foreground">{String(answer)}</dd>
+                </Fragment>
+              ))}
+            </dl>
           )}
           <div className="flex flex-col gap-1">
-            {events.length === 0 ? (
+            {lines.length === 0 ? (
               <p className="text-xs text-muted-foreground">
                 {t("noEvents")}
               </p>
             ) : (
-              events.map((ev, ix) => <EventLine key={ix} ev={ev} />)
+              lines.map((ev, ix) => <EventLine key={ix} ev={ev} stepName={stepName} t={t} />)
             )}
           </div>
         </div>
@@ -313,50 +329,44 @@ function RunCard({
   );
 }
 
-const EVENT_COLOR: Record<string, string> = {
-  started: "text-emerald-300",
-  node_entered: "text-muted-foreground",
-  message_sent: "text-sky-300",
-  reply_received: "text-primary",
-  fallback_fired: "text-amber-300",
-  handoff: "text-amber-300",
-  timeout: "text-muted-foreground",
-  error: "text-red-300",
-  completed: "text-emerald-300",
-};
+const EVENTS = [
+  "started",
+  "message_sent",
+  "reply_received",
+  "fallback_fired",
+  "handoff",
+  "timeout",
+  "error",
+  "completed",
+] as const;
 
-function EventLine({ ev }: { ev: EventRow }) {
-  const cls = EVENT_COLOR[ev.event_type] ?? "text-muted-foreground";
+function EventLine({
+  ev,
+  stepName,
+  t,
+}: {
+  ev: EventRow;
+  stepName: (key: string) => string;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const known = EVENTS.find((e) => e === ev.event_type);
+  const detail = ev.payload.captured_key ?? ev.payload.note ?? ev.payload.detail;
   return (
-    <div className="flex items-start gap-2 rounded-md px-2 py-1 text-xs">
-      <span className="w-32 shrink-0 text-[10px] text-muted-foreground">
+    <div className="flex items-start gap-3 px-1 py-1 text-xs">
+      <span className="shrink-0 text-muted-foreground tabular-nums">
         {format(new Date(ev.created_at), "HH:mm:ss")}
       </span>
-      <span className={cn("w-32 shrink-0 font-mono text-[10px]", cls)}>
-        {ev.event_type}
-      </span>
-      {ev.node_key && (
-        <code className="shrink-0 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
-          {ev.node_key}
-        </code>
-      )}
-      {Object.keys(ev.payload).length > 0 && (
-        <span className="min-w-0 truncate text-[10px] text-muted-foreground">
-          {summarizePayload(ev.payload)}
+      <span className="min-w-0 break-words">
+        <span className={known === "error" ? "text-red-600 dark:text-red-400" : "text-foreground"}>
+          {known
+            ? t(`events.${known}`)
+            : t(ev.payload.captured_key ? "events.answer_saved" : "events.step_done")}
         </span>
-      )}
+        {ev.node_key && known !== "started" && known !== "completed" && (
+          <span className="text-muted-foreground"> · {stepName(ev.node_key)}</span>
+        )}
+        {detail != null && <span className="block text-muted-foreground">{String(detail)}</span>}
+      </span>
     </div>
   );
-}
-
-function summarizePayload(payload: Record<string, unknown>): string {
-  // Show the keys that matter most to a human debugger; full JSON is
-  // available via the "Captured vars" details panel for the run.
-  const keys = ["reply_id", "captured_key", "reason", "advancing_to"];
-  for (const k of keys) {
-    if (k in payload && payload[k] !== null && payload[k] !== undefined) {
-      return `${k}=${String(payload[k]).slice(0, 80)}`;
-    }
-  }
-  return "";
 }

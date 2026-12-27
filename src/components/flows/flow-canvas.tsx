@@ -1,42 +1,13 @@
 'use client';
 
 /**
- * Canvas / mind-map view of a flow. Editable, in parity with the
- * list view for everything except the trigger / header / fallback
- * panels (those are list-only — they don't fit visually inside a
- * node graph and the user can switch to List for them).
- *
- * What this view does:
- *   - Renders every flow_node as a draggable tile, pan + zoom +
- *     minimap. Drag positions persist via the editor context
- *     (writing on dragStop, not every frame).
- *   - Renders edges between nodes, labeled per slot (button title,
- *     "true" / "false", list row title) so a branching flow reads
- *     as a real decision tree.
- *   - Click a node → side-sheet opens with the same per-node form
- *     the list view uses, plus "Set as entry" / "Delete".
- *   - Drag from a source handle on one node to a target handle on
- *     another → wires that slot's `next_node_key`. Per-slot handles
- *     for multi-outgoing types (condition, send_buttons, send_list)
- *     so the user picks which branch they're wiring.
- *   - Backspace / Delete on a selected node → removes it AND clears
- *     every inbound `next_node_key` reference (no dangling arrows).
- *   - Delete on a selected edge → clears just that slot.
- *   - "+ Add node" floating button drops a new node at the visible
- *     viewport center.
- *   - Runs dagre auto-layout once on mount for flows whose
- *     `position_x` / `position_y` are all zero (pre-canvas flows
- *     and brand-new flows) — otherwise everything would pile at
- *     the origin.
- *
- * The toggle in `flow-editor-shell.tsx` swaps this in for
- * `<FlowBuilder>` on the same page. Both views share the same
- * `BuilderState` via `useFlowEditor()` — toggling never resets
- * unsaved edits, and a drag here updates the same nodes array the
- * list view reads.
+ * The flow as a map. Click a step to change it, drag it to move it, drag
+ * from its dot to another step to connect the two. Delete removes a
+ * selected step or arrow. State is shared with the list through
+ * `useFlowEditor()`; only the open step is the canvas's own.
  */
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   applyNodeChanges,
   Background,
@@ -57,7 +28,7 @@ import {
   type OnNodeDrag,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 
 import { useTranslations } from 'next-intl';
 
@@ -76,49 +47,28 @@ import {
   deriveCanvasEdges,
   outgoingSlots,
 } from '@/lib/flows/edges';
-import { autoLayout, shouldAutoLayout } from '@/lib/flows/layout';
+import { NODE_WIDTH } from '@/lib/flows/layout';
 import {
-  NODE_META,
   NodeIconChip,
-  groupNodeTypesByCategory,
   nodeColors,
   summarizeNode,
   type BuilderNode,
   type NodeType,
 } from './shared';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { AddStepButton } from './add-step-button';
 import { useFlowEditor } from './flow-editor-state';
 import { NodeConfigForm } from './forms/node-config-form';
 
 // React-Flow node `data` payload — the bits our custom renderer needs.
 interface NodeData extends Record<string, unknown> {
   node: BuilderNode;
-  isEntry: boolean;
   /** Validator's "look here" pulse — flashes the card border for
    *  ~1.6s. Drives a CSS animation, doesn't change layout. */
   isFlashed: boolean;
 }
 
-const NODE_WIDTH = 240;
-// Best-effort default; actual height varies by summary length but
-// dagre needs SOMETHING to compute rank spacing. Underestimating is
-// safer than over (tighter layout that still doesn't overlap).
+// Only for centring; the real height varies with the text.
 const NODE_HEIGHT = 90;
-const SLOT_ROW_HEIGHT = 24;
-
-/** Multi-slot cards (buttons, lists, conditions) grow one row per slot. */
-function layoutHeight(node: BuilderNode): number {
-  const slots = outgoingSlots(node).length;
-  return slots > 1 ? NODE_HEIGHT + 16 + slots * SLOT_ROW_HEIGHT : NODE_HEIGHT;
-}
 
 // ============================================================
 // Custom node — one card per flow node, styled to match the list
@@ -142,11 +92,11 @@ function slotColor(nodeType: NodeType, slotId: string, fallback: string) {
 
 function FlowNodeCard({ data, selected }: NodeProps) {
   const t = useTranslations('Flows.builder');
-  const { node, isEntry, isFlashed } = data as NodeData;
-  const meta = NODE_META[node.node_type];
+  const { node, isFlashed } = data as NodeData;
+  const { tagNames } = useFlowEditor();
   const c = nodeColors(node.node_type);
   const tSummary = useTranslations('Flows.summary');
-  const summary = summarizeNode(node, tSummary);
+  const summary = summarizeNode(node, tSummary, tagNames);
   const slots = outgoingSlots(node);
   // Start nodes are entry-only; nothing ever targets them, so they
   // don't need an incoming Handle. Every other node type accepts
@@ -204,17 +154,9 @@ function FlowNodeCard({ data, selected }: NodeProps) {
         >
           {t(`nodes.${node.node_type}.label`)}
         </span>
-        {isEntry && (
-          <span className="border-border text-muted-foreground ml-auto rounded border px-1.5 py-0.5 text-[8.5px] font-bold tracking-[0.1em] uppercase">
-            {t('badgeEntry')}
-          </span>
-        )}
-      </div>
-      <div className="text-muted-foreground mt-2 truncate font-mono text-[11px]">
-        {node.node_key}
       </div>
       {summary && (
-        <div className="text-muted-foreground mt-1 line-clamp-2 text-xs leading-relaxed">
+        <div className="text-foreground mt-2 line-clamp-2 text-xs leading-relaxed">
           {summary}
         </div>
       )}
@@ -227,7 +169,7 @@ function FlowNodeCard({ data, selected }: NodeProps) {
               className="text-muted-foreground relative flex items-center justify-between gap-2 rounded px-1 py-0.5 text-[11px]"
             >
               <span className="truncate" title={slot.label}>
-                {slot.label}
+                {node.node_type === 'condition' ? t(`branches.${slot.id}`) : slot.label}
               </span>
               <Handle
                 type="source"
@@ -282,18 +224,10 @@ export function FlowCanvas() {
 
 function FlowCanvasInner() {
   const t = useTranslations('Flows.builder');
-  const {
-    state,
-    setState,
-    updateNodeConfig,
-    updateNodePosition,
-    updateNodePositions,
-    removeNode,
-    flashKey,
-  } = useFlowEditor();
+  const { state, updateNodeConfig, updateNodePosition, removeNode, flashKey, requestFlash } =
+    useFlowEditor();
   const reactFlow = useReactFlow();
   const builderNodes = state.nodes;
-  const entryNodeId = state.entry_node_id;
 
   // Side-panel state — which node's form is open. Canvas-only UI; the
   // list view's analogue is the per-card expanded set in
@@ -307,58 +241,16 @@ function FlowCanvasInner() {
     [selectedNodeKey, builderNodes]
   );
 
-  const autoLayoutPositions = useMemo(() => {
-    const canvasEdges = deriveCanvasEdges(builderNodes);
-
-    return shouldAutoLayout(builderNodes)
-      ? autoLayout(
-          builderNodes.map((n) => ({
-            id: n.node_key,
-            width: NODE_WIDTH,
-            // Real height, or dagre stacks the next rank on top of the buttons.
-            height: layoutHeight(n),
-          })),
-          canvasEdges.map((e) => ({ source: e.source, target: e.target })),
-          { direction: 'TB' }
-        )
-      : null;
-  }, [builderNodes]);
-
-  // If dagre had to place an all-zero flow, persist the generated
-  // positions into editor state once. Otherwise the next drag would
-  // save only the dragged node and every other node would fall back
-  // to (0,0), which feels like nodes teleporting around the canvas.
-  const persistedAutoLayoutRef = useRef(false);
-  useEffect(() => {
-    if (!autoLayoutPositions || persistedAutoLayoutRef.current) return;
-    persistedAutoLayoutRef.current = true;
-    updateNodePositions(
-      Object.fromEntries(
-        [...autoLayoutPositions].map(([key, pos]) => [key, pos])
-      )
-    );
-  }, [autoLayoutPositions, updateNodePositions]);
-
   const derivedRfNodes = useMemo(() => {
-    const nodes: RfNode<NodeData>[] = builderNodes.map((n) => {
-      const fallback = autoLayoutPositions?.get(n.node_key);
-      return {
-        id: n.node_key,
-        type: 'flow',
-        position: {
-          x: fallback?.x ?? n.position_x ?? 0,
-          y: fallback?.y ?? n.position_y ?? 0,
-        },
-        data: {
-          node: n,
-          isEntry: n.node_key === entryNodeId,
-          isFlashed: n.node_key === flashKey,
-        },
-      };
-    });
+    const nodes: RfNode<NodeData>[] = builderNodes.map((n) => ({
+      id: n.node_key,
+      type: 'flow',
+      position: { x: n.position_x ?? 0, y: n.position_y ?? 0 },
+      data: { node: n, isFlashed: n.node_key === flashKey },
+    }));
 
     return nodes;
-  }, [builderNodes, entryNodeId, flashKey, autoLayoutPositions]);
+  }, [builderNodes, flashKey]);
 
   const [rfNodes, setRfNodes] = useState<RfNode<NodeData>[]>(derivedRfNodes);
 
@@ -377,13 +269,8 @@ function FlowCanvasInner() {
       source: e.source,
       target: e.target,
       sourceHandle: e.sourceHandle,
-      label: e.label,
       // Mode-aware via CSS tokens so edge chrome flips with light/dark.
-      labelStyle: { fill: 'var(--muted-foreground)', fontSize: 11 },
-      labelBgStyle: { fill: 'var(--card)' },
-      labelBgPadding: [4, 2] as [number, number],
-      labelBgBorderRadius: 4,
-      style: { stroke: 'var(--border)', strokeWidth: 1.5 },
+      style: { stroke: 'color-mix(in oklch, var(--muted-foreground) 55%, transparent)', strokeWidth: 1.5 },
     }));
 
     return rfEdges;
@@ -513,16 +400,16 @@ function FlowCanvasInner() {
     setSelectedNodeKey(null);
   }, [selectedNodeKey, removeNode]);
 
-  const handleSetEntry = useCallback(() => {
-    if (!selectedNodeKey) return;
-    setState((s) => ({ ...s, entry_node_id: selectedNodeKey }));
-  }, [selectedNodeKey, setState]);
+  const openAdded = (key: string) => {
+    requestFlash(key);
+    setSelectedNodeKey(key);
+  };
 
   if (rfNodes.length === 0) {
     return (
       <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 text-sm">
         <p>{t('noNodesYet')}</p>
-        <CanvasAddNodeButton t={t} />
+        <AddStepButton onAdded={openAdded} />
       </div>
     );
   }
@@ -566,7 +453,7 @@ function FlowCanvasInner() {
             className="!border-border !bg-card [&_button]:!border-border [&_button]:!bg-card [&_button:hover]:!bg-muted [&_button_svg]:!fill-foreground !overflow-hidden !rounded-xl !border !shadow-[0_6px_20px_-8px_rgba(0,0,0,0.5)]"
             showInteractive={false}
           />
-          <MiniMap
+          {builderNodes.length > 10 && <MiniMap
             pannable
             zoomable
             nodeColor={(n) =>
@@ -576,21 +463,18 @@ function FlowCanvasInner() {
             nodeBorderRadius={3}
             maskColor="color-mix(in oklch, var(--background) 70%, transparent)"
             className="!border-border !bg-card !rounded-xl !border !shadow-[0_6px_20px_-8px_rgba(0,0,0,0.5)]"
-          />
+          />}
           <Panel position="top-left" className="!top-4 !left-4">
-            <CanvasAddNodeButton t={t} />
+            <AddStepButton onAdded={openAdded} />
           </Panel>
         </ReactFlow>
       </div>
 
       <NodeEditSheet
         node={selectedNode}
-        isEntry={selectedNode?.node_key === entryNodeId}
-        allNodes={builderNodes}
         onClose={() => setSelectedNodeKey(null)}
         onUpdateConfig={onSelectedUpdateConfig}
         onDelete={handleDeleteSelected}
-        onSetEntry={handleSetEntry}
         t={t}
       />
     </>
@@ -605,21 +489,15 @@ function FlowCanvasInner() {
 
 function NodeEditSheet({
   node,
-  isEntry,
-  allNodes,
   onClose,
   onUpdateConfig,
   onDelete,
-  onSetEntry,
   t,
 }: {
   node: BuilderNode | null;
-  isEntry: boolean;
-  allNodes: BuilderNode[];
   onClose: () => void;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
   onDelete: () => void;
-  onSetEntry: () => void;
   t: ReturnType<typeof useTranslations>;
 }) {
   // Sheet is controlled — opens when a node is selected, closes via
@@ -632,7 +510,6 @@ function NodeEditSheet({
       </Sheet>
     );
   }
-  const meta = NODE_META[node.node_type];
   const c = nodeColors(node.node_type);
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -645,39 +522,23 @@ function NodeEditSheet({
           <div className="min-w-0 flex-1">
             <SheetTitle className="flex items-center gap-2 text-[11px] font-semibold tracking-wider uppercase">
               <span style={{ color: c.text }}>{t(`nodes.${node.node_type}.label`)}</span>
-              {isEntry && (
-                <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-emerald-300 uppercase">
-                  {t('badgeEntry')}
-                </span>
-              )}
             </SheetTitle>
             <SheetDescription className="text-muted-foreground mt-0.5 text-xs">
               {t(`nodes.${node.node_type}.blurb`)}
             </SheetDescription>
           </div>
-          <code className="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px]">
-            {node.node_key}
-          </code>
         </SheetHeader>
 
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
           <NodeConfigForm
             node={node}
-            allNodes={allNodes}
-            showAdvanced={false}
             onUpdateConfig={onUpdateConfig}
           />
         </div>
 
         <SheetFooter className="border-border border-t px-5 py-3 sm:flex-row sm:justify-between">
-          {!isEntry ? (
-            <Button variant="ghost" size="sm" onClick={onSetEntry}>
-              {t('setAsEntry')}
-            </Button>
-          ) : (
-            <span />
-          )}
-          <Button
+          <span />
+          {node.node_type !== 'start' && <Button
             variant="ghost"
             size="sm"
             onClick={onDelete}
@@ -685,114 +546,9 @@ function NodeEditSheet({
           >
             <Trash2 className="h-3.5 w-3.5" />
             {t('deleteNode')}
-          </Button>
+          </Button>}
         </SheetFooter>
       </SheetContent>
     </Sheet>
-  );
-}
-
-// ============================================================
-// Floating add-node button — bottom-right of the canvas. Mirrors
-// the list view's AddNodeButton (same dropdown menu, same NodeType
-// list, same icons via NODE_META) but drops the new node into the
-// center of the visible viewport rather than appending to a list.
-// ============================================================
-
-const ADD_NODE_TYPES: NodeType[] = [
-  'start',
-  'send_buttons',
-  'send_list',
-  'send_message',
-  'send_media',
-  'collect_input',
-  'condition',
-  'set_tag',
-  'handoff',
-  'end',
-];
-
-function CanvasAddNodeButton({ t }: { t: ReturnType<typeof useTranslations> }) {
-  const reactFlow = useReactFlow();
-  const { addNode, updateNodePosition } = useFlowEditor();
-
-  const handleAdd = (type: NodeType) => {
-    const key = addNode(type);
-    // Place the new node at the visible canvas center. The Panel's
-    // own DOM lives inside ReactFlow so we can climb up to find the
-    // .react-flow root and read its bounding rect. If we can't find
-    // it (test envs, etc.), addNode's default (0, 0) is the fallback
-    // and the user can drag the node into view.
-    const root = document.querySelector('.react-flow') as HTMLElement | null;
-    if (!root) return;
-    const rect = root.getBoundingClientRect();
-    const center = reactFlow.screenToFlowPosition({
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
-    });
-    // NODE_WIDTH / NODE_HEIGHT are the dagre layout defaults; offset
-    // so the card sits visually centered rather than top-left at the
-    // viewport center.
-    updateNodePosition(
-      key,
-      center.x - NODE_WIDTH / 2,
-      center.y - NODE_HEIGHT / 2
-    );
-  };
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        className="bg-primary text-primary-foreground hover:bg-primary-hover inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium shadow-[0_6px_20px_-8px_rgba(0,0,0,0.5)] transition-colors"
-        aria-label={t('addNode')}
-      >
-        <Plus className="h-4 w-4" />
-        {t('addNode')}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        className="border-border bg-popover w-[268px] p-1.5"
-      >
-        {groupNodeTypesByCategory(ADD_NODE_TYPES).map((group, i) => (
-          // DropdownMenuGroup (base-ui Menu.Group) is REQUIRED: the
-          // DropdownMenuLabel below is base-ui's Menu.GroupLabel, which
-          // throws at render without a Menu.Group ancestor. A plain <div>
-          // here crashed the page when this menu opened (issue #336).
-          <Fragment key={group.id}>
-            {i > 0 && <DropdownMenuSeparator />}
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="text-muted-foreground px-2 py-1.5 text-[11px] font-semibold tracking-wider uppercase">
-                {t(`categories.${group.id}`)}
-              </DropdownMenuLabel>
-              {group.types.map((t_type) => {
-                const meta = NODE_META[t_type];
-                return (
-                  <DropdownMenuItem
-                    key={t_type}
-                    onClick={() => handleAdd(t_type)}
-                    className="gap-3 py-2"
-                  >
-                    <NodeIconChip
-                      type={t_type}
-                      size={28}
-                      iconSize={16}
-                      className="rounded-md"
-                    />
-                    <span className="flex flex-col">
-                      <span className="text-popover-foreground text-[13px] font-semibold">
-                        {t(`nodes.${t_type}.label`)}
-                      </span>
-                      <span className="text-muted-foreground text-[11.5px]">
-                        {t(`nodes.${t_type}.blurb`)}
-                      </span>
-                    </span>
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuGroup>
-          </Fragment>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }

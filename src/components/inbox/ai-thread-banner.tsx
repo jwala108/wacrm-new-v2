@@ -33,8 +33,8 @@ interface AiThreadBannerProps {
  * conversation:
  *   - bot active here → "AI is replying automatically" + [Take over]
  *   - bot paused here → the handoff note (if any) + [Resume AI]
- * Renders nothing when the account has no auto-reply configured, or when
- * the bot is active but a human already owns the thread (nothing to do).
+ * Without auto-reply only the note a flow left is shown. Renders nothing
+ * when the bot is active but a human already owns the thread (nothing to do).
  */
 export function AiThreadBanner({
   conversationId,
@@ -100,8 +100,18 @@ export function AiThreadBanner({
     [conversationId, currentUserId, onChange, t],
   );
 
-  // Account has no auto-reply → nothing to show. (Still loading → nothing.)
-  if (!autoReplyOn) return null;
+  if (autoReplyOn === null) return null;
+  // Without the AI agent, a flow may still have left a note for the team.
+  if (!autoReplyOn) {
+    if (!paused || !handoffSummary) return null;
+    return (
+      <Banner tone="muted">
+        <p className="min-w-0 flex-1 truncate text-muted-foreground" title={handoffSummary}>
+          <span className="font-medium text-foreground">{t("flowNote")}</span> {handoffSummary}
+        </p>
+      </Banner>
+    );
+  }
 
   // Paused here (a human took over, or the model handed off).
   if (paused) {

@@ -60,6 +60,14 @@ export function createFakeDb(tables: FakeTables, failingTables: ReadonlySet<stri
         filters.push((r) => (readColumn(r, column) ?? null) === value);
         return builder;
       },
+      neq: (column: string, value: unknown) => {
+        filters.push((r) => readColumn(r, column) !== value);
+        return builder;
+      },
+      not: (column: string, _is: string, value: unknown) => {
+        filters.push((r) => (readColumn(r, column) ?? null) !== value);
+        return builder;
+      },
       in: (column: string, values: unknown[]) => {
         filters.push((r) => values.includes(readColumn(r, column)));
         return builder;
@@ -93,6 +101,12 @@ export function createFakeDb(tables: FakeTables, failingTables: ReadonlySet<stri
           return { id: `gen-${idCounter}`, vars: {}, reprompt_count: 0, transition_seq: 0, ...v };
         });
         tables[table].push(...inserted);
+        return builder;
+      },
+      upsert: (values: Row) => {
+        op = "insert";
+        inserted = [values];
+        tables[table].push(values);
         return builder;
       },
       maybeSingle: async () => {

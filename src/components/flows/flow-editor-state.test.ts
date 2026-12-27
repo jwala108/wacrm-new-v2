@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
   appendNode,
-  applyNodePositions,
   buildNewNode,
   defaultConfigFor,
   uniqueNodeKey,
@@ -34,48 +33,6 @@ describe("uniqueNodeKey", () => {
       { node_key: "menu_3", node_type: "end", config: {} },
     ];
     expect(uniqueNodeKey("menu", existing)).toBe("menu_4");
-  });
-});
-
-describe("applyNodePositions", () => {
-  it("rounds and applies positions without changing unrelated nodes", () => {
-    const nodes: BuilderNode[] = [
-      {
-        node_key: "start",
-        node_type: "start",
-        config: {},
-        position_x: 0,
-        position_y: 0,
-      },
-      {
-        node_key: "message",
-        node_type: "send_message",
-        config: {},
-        position_x: 10,
-        position_y: 20,
-      },
-    ];
-
-    expect(
-      applyNodePositions(nodes, {
-        start: { x: 10.4, y: 20.6 },
-      }),
-    ).toEqual([
-      {
-        node_key: "start",
-        node_type: "start",
-        config: {},
-        position_x: 10,
-        position_y: 21,
-      },
-      {
-        node_key: "message",
-        node_type: "send_message",
-        config: {},
-        position_x: 10,
-        position_y: 20,
-      },
-    ]);
   });
 });
 
@@ -166,11 +123,18 @@ describe("appendNode", () => {
     const start = buildNewNode("start", []);
     const next = appendNode({ ...baseState, entry_node_id: "existing" }, start);
     expect(next.entry_node_id).toBe("existing");
-    expect(next.nodes).toEqual([start]);
+    expect(next.nodes).toHaveLength(1);
   });
 
-  it("does not pick a non-start node as entry", () => {
-    const end = buildNewNode("end", []);
-    expect(appendNode(baseState, end).entry_node_id).toBeNull();
+  it("connects and places what it adds", () => {
+    const withStart = appendNode(baseState, buildNewNode("start", []));
+    const next = appendNode(withStart, buildNewNode("handoff", withStart.nodes));
+    expect(next.nodes[0].config.next_node_key).toBe(next.nodes[1].node_key);
+    expect(next.nodes[1].position_x).toBeGreaterThan(next.nodes[0].position_y!);
+  });
+
+  it("gives every question its own answer", () => {
+    const first = buildNewNode("collect_input", []);
+    expect(buildNewNode("collect_input", [first]).config.var_key).toBe("answer_2");
   });
 });

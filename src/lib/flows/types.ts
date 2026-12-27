@@ -98,11 +98,12 @@ export interface SendMediaNodeConfig {
 }
 
 export interface HandoffNodeConfig {
-  /** Optional internal note written to flow_run_events.payload.note. */
+  /** Note for the team, shown in the inbox; can use {{vars.X}}. */
   note?: string;
   /**
    * Optional agent user_id to assign on the conversation when this
-   * node fires. Leave unset to flip the status without assignment.
+   * node fires. Unset: lead sharing, the lead's owner or the AI
+   * agent's handover person decides.
    */
   assign_to?: string;
 }
@@ -110,11 +111,6 @@ export interface HandoffNodeConfig {
 /**
  * Captures the customer's next free-text reply into
  * `flow_runs.vars[var_key]`, then advances.
- *
- * v1.5 ships without runtime validation (`validation` is accepted on
- * the config for forward compat but ignored by the runner); the
- * builder still surfaces the field so users can author flows that
- * v2 will start enforcing.
  */
 export interface CollectInputNodeConfig {
   /** Prompt text sent to the customer before they reply. */
@@ -125,13 +121,13 @@ export interface CollectInputNodeConfig {
    * `condition` nodes and `handoff` notes via interpolation.
    */
   var_key: string;
-  /**
-   * Reserved for v2. Accepted on the config but ignored by the v1.5
-   * runner — captures any non-empty text.
-   */
-  validation?: "any" | "email" | "phone" | "regex";
-  /** Used only when `validation === 'regex'`. */
-  regex?: string;
+  /** What counts as an answer; anything else is asked again. */
+  validation?: "any" | "email" | "phone" | "number";
+  /** Said when the answer is not accepted. Empty: a standard sentence. */
+  retry_text?: string;
+  /** Also keep the answer on the lead: a contact column, or
+   *  `custom:<custom_fields.id>`. */
+  save_to?: string;
   /** Node to advance to after capture. */
   next_node_key: string;
 }
@@ -205,7 +201,8 @@ export type FlowNodeType = FlowNodeConfig["node_type"];
 export interface KeywordTriggerConfig {
   /** One or more keywords. Match is case-insensitive by default. */
   keywords: string[];
-  match_type?: "exact" | "contains";
+  /** Whole words when absent. */
+  match_type?: "exact" | "contains" | "word";
   case_sensitive?: boolean;
 }
 

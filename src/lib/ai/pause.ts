@@ -45,7 +45,7 @@ export async function pauseForTeamReply(
 
 /** When a team member last wrote here by hand. Templates, broadcasts and
  *  messages sent through the public API do not count. */
-async function lastTeamMessageAt(
+export async function lastTeamMessageAt(
   db: SupabaseClient,
   conversationId: string,
 ): Promise<string | null> {
