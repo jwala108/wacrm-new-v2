@@ -70,6 +70,7 @@ const PAGES: [string, Part][] = [
   ['/drip-campaigns', 'campaigns.drip'],
   ['/automations', 'ai.automations'],
   ['/flows', 'ai.flows'],
+  ['/agents/calling', 'ai.calling'],
   ['/agents', 'menu.ai'],
 ];
 const MENU_OF: Record<string, Part> = { ads: 'menu.ads', campaigns: 'menu.campaigns', ai: 'menu.ai' };

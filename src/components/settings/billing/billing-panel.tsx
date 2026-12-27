@@ -27,6 +27,7 @@ const LINK = 'text-sm font-medium text-primary hover:underline';
 
 const whatsapp = (r: SpendRow) => r.part === 'whatsapp';
 const ai = (r: SpendRow) => r.part === 'ai';
+const calling = (r: SpendRow) => r.part === 'calling';
 
 interface Views {
   view: BillingView;
@@ -48,7 +49,7 @@ function Panel({ view, onPick, period, setPeriod }: Views & { period: Period; se
 
   const download = () => {
     if (!data) return;
-    const name = (r: SpendRow) => (r.part === 'ai' ? tModes(`${r.kind as (typeof AI_USAGE_MODES)[number]}.name`) : t(`kinds.${r.kind as (typeof KINDS)[number]}.name`));
+    const name = (r: SpendRow) => (calling(r) ? r.kind : r.part === 'ai' ? tModes(`${r.kind as (typeof AI_USAGE_MODES)[number]}.name`) : t(`kinds.${r.kind as (typeof KINDS)[number]}.name`));
     downloadCsv(`billing-${data.from}-${data.to}.csv`, [
       [t('day'), t('part'), t('type'), t('count'), t('free'), `${t('cost')} (INR)`],
       ...[...data.rows].sort((a, b) => a.day.localeCompare(b.day) || b.part.localeCompare(a.part)).map((r) => [
@@ -77,12 +78,7 @@ function Panel({ view, onPick, period, setPeriod }: Views & { period: Period; se
         }
       />
       <SettingsTabs label={t('title')} value={view} onPick={onPick} tabs={BILLING_VIEWS.map((value) => ({ value, label: t(`tabs.${value}`) }))} />
-      {view === 'calling' ? (
-        <div className={cn(CARD, 'px-6 py-10')}>
-          <h3 className="font-semibold">{t('calling.title')}</h3>
-          <p className="mt-1 max-w-[60ch] text-sm text-muted-foreground">{t('calling.text')}</p>
-        </div>
-      ) : failed ? (
+      {failed ? (
         <Waiting failed onRetry={load} />
       ) : !data ? (
         <Skeleton className="h-80 w-full rounded-xl" />
@@ -90,10 +86,12 @@ function Panel({ view, onPick, period, setPeriod }: Views & { period: Period; se
         <Overview data={data} period={period} onPick={onPick} onLimit={() => setEditing(true)} />
       ) : view === 'whatsapp' ? (
         <WhatsApp data={data} period={period} />
+      ) : view === 'calling' ? (
+        <Calling data={data} />
       ) : (
         <Chatbot data={data} />
       )}
-      {data && view !== 'calling' ? <p className="text-xs text-muted-foreground">{t('beforeTax')}</p> : null}
+      {data ? <p className="text-xs text-muted-foreground">{t('beforeTax')}</p> : null}
       {editing && data ? (
         <LimitDialog limits={data.limits} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); void load(); }} />
       ) : null}
@@ -119,7 +117,7 @@ function Overview({ data, period, onPick, onLimit }: { data: Spending; period: P
   const [list, setList] = useState(false);
   const { rows, limits, before } = data;
   const all = add(rows);
-  const parts = { whatsapp: add(rows, whatsapp), ai: add(rows, ai) };
+  const parts = { whatsapp: add(rows, whatsapp), ai: add(rows, ai), calling: add(rows, calling) };
   const days = daysBetween(data.from, data.to);
   const month = day(data.from, { month: 'long' });
   const change = before?.cost ? Math.round((all.cost / before.cost - 1) * 100) : null;
@@ -127,18 +125,20 @@ function Overview({ data, period, onPick, onLimit }: { data: Spending; period: P
   const inMonth = new Date(Date.UTC(year, number, 0)).getUTCDate();
   const percent = limits.total ? (all.cost / limits.total) * 100 : 0;
 
-  const names = { whatsapp: t('tabs.whatsapp'), ai: t('tabs.ai') };
+  const names = { whatsapp: t('tabs.whatsapp'), ai: t('tabs.ai'), calling: t('tabs.calling') };
   const perDay = days.map((d) => ({
     key: d,
     day: day(d),
     [names.whatsapp]: add(rows, (r) => r.day === d && whatsapp(r)).cost,
     [names.ai]: add(rows, (r) => r.day === d && ai(r)).cost,
+    [names.calling]: add(rows, (r) => r.day === d && calling(r)).cost,
   }));
   // Replies, and all that was sent before the CRM kept costs.
   const unnamed = parts.whatsapp.cost - data.details.top.reduce((n, x) => n + x.cost, 0);
   const top = [
     ...data.details.top.map((x) => ({ key: `${x.source} ${x.name}`, name: x.name, note: t(`sources.${x.source}.one`), cost: x.cost })),
     ...(parts.ai.cost ? [{ key: 'ai', name: names.ai, note: t('allAiWork'), cost: parts.ai.cost }] : []),
+    ...(parts.calling.cost ? [{ key: 'calling', name: names.calling, note: t('calling.minutes', { count: parts.calling.count }), cost: parts.calling.cost }] : []),
     ...(unnamed >= 0.01 ? [{ key: 'whatsapp', name: t('otherWhatsapp'), note: t('otherWhatsappText'), cost: unnamed }] : []),
   ].sort((a, b) => b.cost - a.cost);
 
@@ -187,14 +187,14 @@ function Overview({ data, period, onPick, onLimit }: { data: Spending; period: P
         {([
           ['whatsapp', rupees(parts.whatsapp.cost), t('delivered', { count: parts.whatsapp.count })],
           ['ai', rupees(parts.ai.cost), t('replies', { count: add(rows, (r) => r.kind === 'auto_reply').count })],
-          ['calling', t('calling.off'), t('calling.short')],
+          ['calling', rupees(parts.calling.cost), t('calling.minutes', { count: parts.calling.count })],
         ] as const).map(([part, value, note]) => (
           <button key={part} type="button" onClick={() => onPick(part)} className={cn(CARD, 'p-4 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring')}>
             <span className="flex items-center gap-2 text-sm">
-              <span aria-hidden className={cn('size-2 rounded-full', part === 'whatsapp' ? 'bg-emerald-500' : part === 'ai' ? 'bg-violet-500' : 'bg-muted-foreground/40')} />
+              <span aria-hidden className={cn('size-2 rounded-full', part === 'whatsapp' ? 'bg-emerald-500' : part === 'ai' ? 'bg-violet-500' : 'bg-amber-500')} />
               {t(`tabs.${part}`)}
             </span>
-            <span className={cn('mt-1.5 block text-xl font-semibold tabular-nums', part === 'calling' && 'text-muted-foreground')}>{value}</span>
+            <span className="mt-1.5 block text-xl font-semibold tabular-nums">{value}</span>
             <span className="block text-xs text-muted-foreground">{note}</span>
           </button>
         ))}
@@ -208,15 +208,15 @@ function Overview({ data, period, onPick, onLimit }: { data: Spending; period: P
           </div>
           {list ? (
             <SpendTable
-              head={[t('day'), names.whatsapp, names.ai, t('total')]}
+              head={[t('day'), names.whatsapp, names.ai, names.calling, t('total')]}
               lines={[...perDay].reverse().map((d) => {
-                const [w, a] = [Number(d[names.whatsapp]), Number(d[names.ai])];
-                return { key: d.key, name: d.day, cells: [rupees(w), rupees(a), rupees(w + a)] };
+                const each = [names.whatsapp, names.ai, names.calling].map((x) => Number(d[x]));
+                return { key: d.key, name: d.day, cells: [...each, each.reduce((n, x) => n + x, 0)].map(rupees) };
               })}
             />
           ) : (
             <div className={cn(CARD, 'p-4')}>
-              <BarChart data={perDay} index="day" categories={[names.whatsapp, names.ai]} colors={['emerald', 'violet']} type="stacked" valueFormatter={(n) => (n < 1 ? rupees(n) : wholeRupees(n))} yAxisWidth={64} className="h-64" />
+              <BarChart data={perDay} index="day" categories={[names.whatsapp, names.ai, names.calling]} colors={['emerald', 'violet', 'amber']} type="stacked" valueFormatter={(n) => (n < 1 ? rupees(n) : wholeRupees(n))} yAxisWidth={64} className="h-64" />
             </div>
           )}
         </section>
@@ -317,6 +317,31 @@ function WhatsApp({ data, period }: { data: Spending; period: Period }) {
           head={[t('sentFrom'), t('charged'), t('cost')]}
           empty={t('emptySources')}
           lines={data.details.sources.map((s) => ({ key: s.source, name: t(`sources.${s.source}.many`), cells: [n(s.charged), rupees(s.cost)] }))}
+        />
+      </Part>
+    </div>
+  );
+}
+
+/** By the agency's own model names and prices. */
+function Calling({ data }: { data: Spending }) {
+  const t = useTranslations('Billing');
+  const format = useFormatter();
+  const all = add(data.rows, calling);
+  const n = (value: number) => format.number(value);
+  const names = [...new Set(data.rows.filter(calling).map((r) => r.kind))];
+  return (
+    <div className="space-y-6">
+      <Figures items={[{ label: t('spentLabel'), value: rupees(all.cost) }, { label: t('calling.minutesLabel'), value: n(all.count) }]} />
+      <Part title={t('byModel')} text={t('calling.text')}>
+        <SpendTable
+          head={[t('model'), t('calling.minutesLabel'), t('calling.aMinute'), t('cost')]}
+          empty={t('calling.empty')}
+          lines={names
+            .map((name) => ({ name, sum: add(data.rows, (r) => calling(r) && r.kind === name) }))
+            .sort((a, b) => b.sum.cost - a.sum.cost)
+            .map(({ name, sum }) => ({ key: name, name, cells: [n(sum.count), sum.count ? rupees(sum.cost / sum.count) : '–', rupees(sum.cost)] }))}
+          total={[t('total'), n(all.count), '', rupees(all.cost)]}
         />
       </Part>
     </div>

@@ -78,6 +78,12 @@ const tablesWithoutDomainData = new Set([
   "whatsapp_charges",
   "whatsapp_meta_costs",
   "spend_limits",
+  // 193: numbers and settings are set by an admin, a yes and a call belong to a
+  // contact, already guarded. The balance is guarded itself.
+  "call_numbers",
+  "call_settings",
+  "call_consents",
+  "ai_calls",
   // 105: made by an admin of a set-up account.
   "landing_pages",
   // 106 and 107: the event list is starter rows, the Google connection a
