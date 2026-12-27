@@ -316,6 +316,65 @@ export function applyEdgeConnection(
   }
 }
 
+/** The steps as a customer meets them; steps nothing leads to come last. */
+export function inOrder(nodes: BuilderNode[], entryKey: string | null): BuilderNode[] {
+  const byKey = new Map(nodes.map((n) => [n.node_key, n]));
+  const met = reachable(nodes, entryKey);
+  return [...[...met].map((k) => byKey.get(k)!), ...nodes.filter((n) => !met.has(n.node_key))];
+}
+
+function reachable(nodes: BuilderNode[], entryKey: string | null): Set<string> {
+  const edges = deriveCanvasEdges(nodes);
+  const met = new Set(nodes.some((n) => n.node_key === entryKey) ? [entryKey!] : []);
+  // A Set grows while it is walked, so this meets every step once.
+  for (const key of met) {
+    for (const e of edges) if (e.source === key) met.add(e.target);
+  }
+  return met;
+}
+
+/**
+ * Add a step and wire it in, so nobody has to connect it by hand. Walking
+ * from the first step, it takes the first exit that leads nowhere; when
+ * there is none, it goes in front of the first handover or end.
+ */
+export function insertNode(
+  nodes: BuilderNode[],
+  entryKey: string | null,
+  added: BuilderNode,
+): BuilderNode[] {
+  const edges = deriveCanvasEdges(nodes);
+  const terminal = new Set(
+    nodes.filter((n) => outgoingSlots(n).length === 0).map((n) => n.node_key),
+  );
+  const reached = reachable(nodes, entryKey);
+  const exits = inOrder(nodes, entryKey)
+    .filter((n) => reached.has(n.node_key))
+    .flatMap((node) =>
+      outgoingSlots(node).map((slot) => ({
+        node,
+        slot: slot.id,
+        to: edges.find((e) => e.source === node.node_key && e.sourceHandle === slot.id)?.target,
+      })),
+    );
+  const slots = outgoingSlots(added);
+  const exit =
+    exits.find((e) => !e.to) ??
+    (slots.length > 0
+      ? exits.find((e) => terminal.has(e.to!))
+      : undefined);
+  if (!exit) return [...nodes, added];
+
+  const connect = (node: BuilderNode, slot: string, to: string): BuilderNode => ({
+    ...node,
+    config: { ...node.config, ...applyEdgeConnection(node, slot, to) },
+  });
+  return [
+    ...nodes.map((n) => (n === exit.node ? connect(n, exit.slot, added.node_key) : n)),
+    exit.to ? connect(added, slots[0].id, exit.to) : added,
+  ];
+}
+
 /**
  * Walk every node and clear any `next_node_key` / `true_next` /
  * `false_next` / `button.next_node_key` / `row.next_node_key`

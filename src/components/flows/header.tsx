@@ -1,27 +1,11 @@
 "use client";
 
 /**
- * Editor toolbar — flow name / description, status chip, dirty
- * indicator, and the action buttons (Save, Activate/Pause, Delete,
- * View runs, Back).
- *
- * Restyled to the Flow Builder design handoff: a single compact
- * toolbar row (back · icon · inline-editable name · status chip ·
- * edited dot on the left; Runs · Delete · Activate · Save on the
- * right) followed by a subtle, full-width description "note" line.
- * Replaces the old three-row stack so the editor reads as one app
- * chrome bar above the canvas/list stage.
- *
- * Lifted out of flow-builder.tsx so the same toolbar renders above
- * both views in FlowEditorShell. Without this, canvas users had no
- * way to save without toggling to list view.
- *
- * Reads everything from the editor context (`useFlowEditor`) so it
- * stays in sync with whichever view is mutating state, and routes
- * router navigation locally (back to /flows, View runs to
- * /flows/[id]/runs) — those don't belong in the hook.
+ * Editor toolbar: the flow's name and state, and what can be done with
+ * it. Shared by both views; everything comes from `useFlowEditor()`.
  */
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -32,12 +16,14 @@ import {
   PauseCircle,
   PlayCircle,
   Save,
+  MessageCircle,
   Trash2,
-  Workflow,
+  Undo2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { TestChat } from "./test-chat";
 import {
   useFlowEditor,
   type BuilderState,
@@ -57,24 +43,25 @@ export function EditorHeader() {
     save,
     setStatus,
     deleteFlow,
+    undo,
+    canUndo,
+    mayLeave,
   } = useFlowEditor();
+  const [testing, setTesting] = useState(false);
 
   return (
-    <div className="flex flex-col gap-1.5 px-6 pt-5">
+    <div className="flex flex-col gap-1.5 px-4 pt-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-3">
         {/* ---- left: back · icon · name · status · edited ---- */}
         <button
           type="button"
-          onClick={() => router.push("/flows")}
+          onClick={() => mayLeave() && router.push("/flows")}
           title={t("backToFlows")}
           aria-label={t("backToFlows")}
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
-          <Workflow className="h-[18px] w-[18px]" />
-        </span>
         <input
           value={state.name}
           onChange={(e) => setState((s) => ({ ...s, name: e.target.value }))}
@@ -86,7 +73,7 @@ export function EditorHeader() {
         <StatusChip status={state.status} />
         {dirty && (
           <span
-            className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-amber-300"
+            className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-amber-600 dark:text-amber-300"
             title={t("unsavedHint")}
             aria-live="polite"
           >
@@ -99,8 +86,18 @@ export function EditorHeader() {
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <Button
             variant="ghost"
+            size="icon-sm"
+            onClick={undo}
+            disabled={!canUndo}
+            title={t("undo")}
+            aria-label={t("undo")}
+          >
+            <Undo2 className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
             size="sm"
-            onClick={() => router.push(`/flows/${flow.id}/runs`)}
+            onClick={() => mayLeave() && router.push(`/flows/${flow.id}/runs`)}
           >
             <History className="h-3.5 w-3.5" />
             {t("runs")}
@@ -110,12 +107,17 @@ export function EditorHeader() {
           </Button>
           <Button
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             onClick={() => void deleteFlow()}
-            className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
+            title={t("delete")}
+            aria-label={t("delete")}
+            className="text-muted-foreground hover:text-red-500"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            {t("delete")}
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setTesting(true)}>
+            <MessageCircle className="h-3.5 w-3.5" />
+            {t("test")}
           </Button>
           {state.status === "active" ? (
             <Button
@@ -160,6 +162,8 @@ export function EditorHeader() {
         </div>
       </div>
 
+      <TestChat open={testing} onClose={() => setTesting(false)} />
+
       {/* ---- description note (subtle, inline-editable) ---- */}
       <input
         value={state.description}
@@ -186,7 +190,7 @@ function StatusChip({ status }: { status: BuilderState["status"] }) {
       label: t("statusDraft"),
     },
     active: {
-      cls: "border-emerald-600/40 bg-emerald-500/10 text-emerald-300",
+      cls: "border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
       label: t("statusActive"),
     },
     archived: {

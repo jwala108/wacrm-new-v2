@@ -1,23 +1,8 @@
 "use client";
 
-/**
- * Reusable field components shared across every per-node form.
- *
- * `NodeKeySelect` — picks a node from the flow's node list, rendered
- * with the source node's icon so the dropdown reads as
- * "destination = ◇ menu" rather than an opaque slug.
- *
- * `NextNodeRow` — wraps NodeKeySelect with a label; the most common
- * per-node form row ("after this node, advance to…").
- *
- * `TextRow` — wraps Input or Textarea behind a label. Pure UI sugar
- * to keep per-node forms uncluttered.
- *
- * Lives in src/components/flows/forms/ so both the list view's
- * collapsed-card editor and the canvas view's side-panel editor
- * (introduced in this PR) mount the exact same form components.
- */
+/** Fields every step form is made of. */
 
+import type { ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -29,107 +14,154 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
-import { NODE_META, type BuilderNode } from "../shared";
+import { useFlowEditor } from "../flow-editor-state";
+import { truncate } from "../shared";
 
 export function TextRow({
   label,
   value,
   onChange,
   rows = 1,
+  placeholder,
+  maxLength,
+  answersBefore,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   rows?: number;
+  placeholder?: string;
+  maxLength?: number;
+  /** This step: offers the answers given before it to put into the text. */
+  answersBefore?: string;
 }) {
+  const t = useTranslations("Flows.builder.form");
+  const { steps } = useFlowEditor();
+  const questions = steps
+    .slice(0, Math.max(0, steps.findIndex((n) => n.node_key === answersBefore)))
+    .filter((n) => n.node_type === "collect_input" && n.config.var_key);
+  const Field = rows > 1 ? Textarea : Input;
   return (
     <div>
-      <label className="mb-1 block text-xs text-muted-foreground">{label}</label>
-      {rows > 1 ? (
-        <Textarea
+      <label className="block">
+        <span className="mb-1 block text-xs text-muted-foreground">{label}</span>
+        <Field
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          rows={rows}
+          rows={rows > 1 ? rows : undefined}
+          placeholder={placeholder}
+          maxLength={maxLength}
           className="bg-muted"
         />
-      ) : (
-        <Input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="bg-muted"
-        />
+      </label>
+      {questions.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          {t("insertAnswer")}
+          {questions.map((q) => (
+            <button
+              key={q.node_key}
+              type="button"
+              title={String(q.config.prompt_text ?? "")}
+              onClick={() =>
+                onChange(`${value}${value && !/\s$/.test(value) ? " " : ""}{{vars.${q.config.var_key}}}`)
+              }
+              className="rounded-md border border-border px-1.5 py-0.5 text-foreground transition-colors hover:bg-muted"
+            >
+              {truncate(String(q.config.prompt_text || q.config.var_key), 28)}
+            </button>
+          ))}
+        </div>
       )}
+    </div>
+  );
+}
+
+export function SelectRow({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder,
+  className,
+}: {
+  label: string;
+  value: string;
+  options: { value: string; label: ReactNode }[];
+  onChange: (v: string) => void;
+  placeholder?: string;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <span className="mb-1 block text-xs text-muted-foreground">{label}</span>
+      <Select value={value || null} onValueChange={(v) => onChange(String(v ?? ""))}>
+        <SelectTrigger aria-label={label} className="w-full bg-muted">
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
 
 export function NextNodeRow({
   value,
-  allNodes,
   currentKey,
   onChange,
   label,
 }: {
   value: string;
-  allNodes: BuilderNode[];
   currentKey: string;
   onChange: (v: string) => void;
   label: string;
 }) {
+  const t = useTranslations("Flows.builder.form");
   return (
     <div>
-      <label className="mb-1 block text-xs text-muted-foreground">{label}</label>
-      <NodeKeySelect
-        value={value || null}
-        nodes={allNodes}
-        excludeKey={currentKey}
-        onChange={(v) => onChange(v ?? "")}
-        placeholder={useTranslations("Flows.builder.form")("pickNextNode")}
-      />
+      <span className="mb-1 block text-xs text-muted-foreground">{label}</span>
+      <StepSelect value={value} excludeKey={currentKey} onChange={onChange} label={label} placeholder={t("pickNextNode")} />
     </div>
   );
 }
 
-export function NodeKeySelect({
+/** Pick a step by its number and words. */
+export function StepSelect({
   value,
-  nodes,
   excludeKey,
   onChange,
+  label,
   placeholder,
   className,
 }: {
-  value: string | null;
-  nodes: BuilderNode[];
-  excludeKey?: string;
-  onChange: (v: string | null) => void;
-  placeholder?: string;
+  value: string;
+  excludeKey: string;
+  onChange: (v: string) => void;
+  label: string;
+  placeholder: string;
   className?: string;
 }) {
   const t = useTranslations("Flows.builder.form");
-  const options = nodes.filter((n) => n.node_key !== excludeKey);
+  const { steps, stepName } = useFlowEditor();
   return (
-    <Select
-      value={value ?? "__none__"}
-      onValueChange={(v) => onChange(v === "__none__" ? null : v)}
-    >
-      <SelectTrigger className={cn("bg-muted", className)}>
-        <SelectValue placeholder={placeholder ?? "—"} />
+    <Select value={value || null} onValueChange={(v) => onChange(v === "__none__" ? "" : String(v ?? ""))}>
+      <SelectTrigger aria-label={label} className={cn("w-full min-w-0 bg-muted", className)}>
+        <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="__none__">{t("none")}</SelectItem>
-        {options.map((n) => {
-          const Icon = NODE_META[n.node_type].icon;
-          return (
+        {steps
+          .filter((n) => n.node_key !== excludeKey && n.node_type !== "start")
+          .map((n) => (
             <SelectItem key={n.node_key} value={n.node_key}>
-              <span className="inline-flex items-center gap-1.5">
-                <Icon
-                  className={cn("h-3 w-3", NODE_META[n.node_type].color)}
-                />
-                {n.node_key}
-              </span>
+              {stepName(n.node_key)}
             </SelectItem>
-          );
-        })}
+          ))}
       </SelectContent>
     </Select>
   );

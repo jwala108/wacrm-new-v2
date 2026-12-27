@@ -25,11 +25,8 @@
  *   - Canvas-view UI state (selected node id, side-sheet open) —
  *     those are canvas-only and stay in `flow-canvas.tsx`.
  *
- * `removeNode` does NOT auto-clean inbound edges. The list-view's
- * NodeKeySelect dropdowns and the validator both surface dangling
- * `next_node_key` references; that visibility is enough for v1. PR 2b
- * (canvas delete via keyboard) will revisit if the canvas adds an
- * implicit-delete affordance that's easier to trip accidentally.
+ * `addNode` wires the new step in (see `insertNode`); `removeNode` clears
+ * every connection to the removed one.
  */
 
 import {
@@ -51,9 +48,13 @@ import {
 } from "@/lib/flows/validate";
 import { useTranslations } from "next-intl";
 import { getT } from "@/lib/i18n/translate";
-import { unlinkNodeReferences } from "@/lib/flows/edges";
+import { useMembers, type Member } from "@/hooks/use-members";
+import { createClient } from "@/lib/supabase/client";
+import type { CustomField, Tag } from "@/types";
+import { insertNode, unlinkNodeReferences } from "@/lib/flows/edges";
+import { shouldAutoLayout, tidy } from "@/lib/flows/layout";
 import type { FlowNodeRow, FlowRow } from "@/lib/flows/types";
-import { NODE_META, slugify, type BuilderNode, type NodeType } from "./shared";
+import { NODE_META, slugify, useStepNames, type BuilderNode, type NodeType } from "./shared";
 
 // ============================================================
 // State shape
@@ -96,13 +97,25 @@ export interface FlowEditorContextValue {
   // (a NodeCard "Add" button or canvas "+" button) can scroll to /
   // focus / open the new node.
   addNode: (type: NodeType) => string;
-  updateNode: (key: string, patch: Partial<BuilderNode>) => void;
   updateNodeConfig: (key: string, patch: Record<string, unknown>) => void;
   updateNodePosition: (key: string, x: number, y: number) => void;
-  updateNodePositions: (
-    positions: Record<string, { x: number; y: number }>,
-  ) => void;
   removeNode: (key: string) => void;
+
+  /** The steps as a customer meets them. */
+  steps: BuilderNode[];
+  /** "2. Ask a question: Your name?" */
+  stepName: (key: string) => string;
+  tags: Tag[];
+  tagNames: ReadonlyMap<string, string>;
+  /** Own fields an answer can be saved in. */
+  fields: CustomField[];
+  members: Member[];
+
+  /** Takes back the last edit. */
+  undo: () => void;
+  canUndo: boolean;
+  /** Asks first when there are unsaved edits. True: go ahead. */
+  mayLeave: () => boolean;
 
   // Actions
   save: () => Promise<boolean>;
@@ -135,21 +148,27 @@ export function uniqueNodeKey(base: string, existing: BuilderNode[]): string {
   return `${base}_${i}`;
 }
 
+/** Two questions must not write over each other's answer. */
+export function uniqueAnswerKey(base: string, existing: BuilderNode[]): string {
+  const taken = new Set(existing.map((n) => n.config.var_key));
+  if (!taken.has(base)) return base;
+  let i = 2;
+  while (taken.has(`${base}_${i}`)) i += 1;
+  return `${base}_${i}`;
+}
+
 export function buildNewNode(type: NodeType, existing: BuilderNode[]): BuilderNode {
   const base = slugify(NODE_META[type].slugSeed, type);
-  return {
-    node_key: uniqueNodeKey(base, existing),
-    node_type: type,
-    config: defaultConfigFor(type),
-  };
+  const config = defaultConfigFor(type);
+  if (type === "collect_input") config.var_key = uniqueAnswerKey("answer", existing);
+  return { node_key: uniqueNodeKey(base, existing), node_type: type, config };
 }
 
 export function appendNode(state: BuilderState, node: BuilderNode): BuilderState {
   return {
     ...state,
-    nodes: [...state.nodes, node],
-    entry_node_id:
-      state.entry_node_id ?? (node.node_type === "start" ? node.node_key : null),
+    nodes: tidy(insertNode(state.nodes, state.entry_node_id, node)),
+    entry_node_id: state.entry_node_id ?? node.node_key,
   };
 }
 
@@ -211,21 +230,7 @@ export function defaultConfigFor(type: NodeType): Record<string, unknown> {
   }
 }
 
-export function applyNodePositions(
-  nodes: BuilderNode[],
-  positions: Record<string, { x: number; y: number }>,
-): BuilderNode[] {
-  return nodes.map((n) => {
-    const next = positions[n.node_key];
-    return next
-      ? {
-          ...n,
-          position_x: Math.round(next.x),
-          position_y: Math.round(next.y),
-        }
-      : n;
-  });
-}
+const placed = (nodes: BuilderNode[]) => (shouldAutoLayout(nodes) ? tidy(nodes) : nodes);
 
 // ============================================================
 // Context
@@ -268,29 +273,48 @@ export function FlowEditorProvider({
     trigger_config: initialFlow.trigger_config as Record<string, unknown>,
     entry_node_id: initialFlow.entry_node_id,
     status: initialFlow.status,
-    nodes: initialNodes.map((n) => ({
-      node_key: n.node_key,
-      node_type: n.node_type as NodeType,
-      config: n.config as Record<string, unknown>,
-      position_x: n.position_x,
-      position_y: n.position_y,
-    })),
+    nodes: placed(
+      initialNodes.map((n) => ({
+        node_key: n.node_key,
+        node_type: n.node_type as NodeType,
+        config: n.config as Record<string, unknown>,
+        position_x: n.position_x,
+        position_y: n.position_y,
+      })),
+    ),
   }));
 
   const [saving, setSaving] = useState(false);
-  const latestNodesRef = useRef(state.nodes);
+  const latest = useRef(state);
   useEffect(() => {
-    latestNodesRef.current = state.nodes;
-  }, [state.nodes]);
+    latest.current = state;
+  }, [state]);
   const [activating, setActivating] = useState(false);
   // dirty flips on user edits; status-only updates (after the activate
   // API succeeds) use setStateRaw so they don't falsely re-flag the
   // form as dirty.
   const [dirty, setDirty] = useState(false);
+  const [past, setPast] = useState<BuilderState[]>([]);
+  const lastEditAt = useRef(0);
   const setState = useCallback<typeof setStateRaw>((updaterOrValue) => {
+    // Typing is one edit until it pauses.
+    const now = Date.now();
+    if (now - lastEditAt.current > 800) {
+      const before = latest.current;
+      setPast((p) => [...p.slice(-49), before]);
+    }
+    lastEditAt.current = now;
     setDirty(true);
     setStateRaw(updaterOrValue);
   }, []);
+  const undo = useCallback(() => {
+    const before = past.at(-1);
+    if (!before) return;
+    lastEditAt.current = 0;
+    setPast(past.slice(0, -1));
+    setDirty(true);
+    setStateRaw((s) => ({ ...before, status: s.status }));
+  }, [past]);
 
   // Cross-view "look here" signal (see FlowEditorContextValue docs).
   // Tracked via a ref alongside state so a rapid second click on a
@@ -317,22 +341,32 @@ export function FlowEditorProvider({
     [],
   );
 
-  // Browser-level reload / tab-close / external-link guard. SPA
-  // navigation (sidebar links, back button) isn't covered — Next 16
-  // routes through the App Router and beforeunload doesn't fire on
-  // client-side route changes. That's a follow-up; this catches the
-  // accidental refresh / closed-window class of data loss.
+  const mayLeave = useCallback(
+    () => !dirty || window.confirm(t("leaveConfirm")),
+    [dirty, t],
+  );
+
+  // Closing the tab, and links inside the app (the side menu), which the
+  // browser does not ask about.
   useEffect(() => {
     if (!dirty) return;
-    const handler = (e: BeforeUnloadEvent) => {
+    const onUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
-      // Modern browsers ignore the return value but require something
-      // truthy to actually show the native prompt.
       e.returnValue = "";
     };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [dirty]);
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.("a[href]");
+      if (!link || link.getAttribute("target") === "_blank" || mayLeave()) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener("beforeunload", onUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [dirty, mayLeave]);
 
   // ---- Validation ----
   const issues = useMemo<ValidationIssue[]>(
@@ -443,19 +477,26 @@ export function FlowEditorProvider({
     }
   }, [initialFlow.id, router, state.name, t]);
 
-  // ---- Node mutations ----
-  const updateNode = useCallback(
-    (key: string, patch: Partial<BuilderNode>) => {
-      setState((s) => ({
-        ...s,
-        nodes: s.nodes.map((n) =>
-          n.node_key === key ? { ...n, ...patch } : n,
-        ),
-      }));
-    },
-    [setState],
-  );
+  // ---- What the forms choose from ----
+  const members = useMembers();
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [fields, setFields] = useState<CustomField[]>([]);
+  useEffect(() => {
+    const supabase = createClient();
+    void supabase.from("tags").select("*").order("name").then(({ data }) => setTags((data ?? []) as Tag[]));
+    // Free text does not fit a field with fixed choices or a date.
+    void supabase
+      .from("custom_fields")
+      .select("*")
+      .not("field_type", "in", "(choice,yes_no,date)")
+      .order("field_name")
+      .then(({ data }) => setFields((data ?? []) as CustomField[]));
+  }, []);
+  const tagNames = useMemo(() => new Map(tags.map((x) => [x.id, x.name])), [tags]);
 
+  const { steps, stepName } = useStepNames(state.nodes, state.entry_node_id, tagNames);
+
+  // ---- Node mutations ----
   const updateNodeConfig = useCallback(
     (key: string, configPatch: Record<string, unknown>) => {
       setState((s) => ({
@@ -484,24 +525,12 @@ export function FlowEditorProvider({
     [setState],
   );
 
-  const updateNodePositions = useCallback(
-    (positions: Record<string, { x: number; y: number }>) => {
-      // Initial Dagre layout hydration should not dirty the editor:
-      // opening a legacy all-zero flow must not enable Save or arm
-      // beforeunload before the user actually edits anything.
-      setStateRaw((s) => ({
-        ...s,
-        nodes: applyNodePositions(s.nodes, positions),
-      }));
-    },
-    [],
-  );
-
   const addNode = useCallback(
     (type: NodeType): string => {
-      const node = buildNewNode(type, latestNodesRef.current);
-      latestNodesRef.current = [...latestNodesRef.current, node];
-      setState((s) => appendNode(s, node));
+      const node = buildNewNode(type, latest.current.nodes);
+      const next = appendNode(latest.current, node);
+      setState(next);
+      latest.current = next;
       return node.node_key;
     },
     [setState],
@@ -513,14 +542,18 @@ export function FlowEditorProvider({
       // leave dangling arrows behind that the validator would flag.
       // Cleared refs become "" (the "no target picked" sentinel the
       // builder forms already use).
-      setState((s) => ({
-        ...s,
-        nodes: unlinkNodeReferences(
-          s.nodes.filter((n) => n.node_key !== key),
-          key,
-        ),
-        entry_node_id: s.entry_node_id === key ? null : s.entry_node_id,
-      }));
+      setState((s) => {
+        const next = s.nodes.find((n) => n.node_key === key)?.config.next_node_key;
+        return {
+          ...s,
+          nodes: unlinkNodeReferences(
+            s.nodes.filter((n) => n.node_key !== key),
+            key,
+          ),
+          entry_node_id:
+            s.entry_node_id === key ? (typeof next === "string" && next) || null : s.entry_node_id,
+        };
+      });
     },
     [setState],
   );
@@ -536,11 +569,18 @@ export function FlowEditorProvider({
       issues,
       canActivate,
       addNode,
-      updateNode,
       updateNodeConfig,
       updateNodePosition,
-      updateNodePositions,
       removeNode,
+      steps,
+      stepName,
+      tags,
+      tagNames,
+      fields,
+      members,
+      undo,
+      canUndo: past.length > 0,
+      mayLeave,
       save,
       setStatus,
       deleteFlow,
@@ -557,11 +597,18 @@ export function FlowEditorProvider({
       issues,
       canActivate,
       addNode,
-      updateNode,
       updateNodeConfig,
       updateNodePosition,
-      updateNodePositions,
       removeNode,
+      steps,
+      stepName,
+      tags,
+      tagNames,
+      fields,
+      members,
+      undo,
+      past.length,
+      mayLeave,
       save,
       setStatus,
       deleteFlow,

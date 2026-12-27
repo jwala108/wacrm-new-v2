@@ -13,8 +13,8 @@
  * customer input. Each tap or text reply wakes it back up.
  *
  * What lives here vs elsewhere:
- *   - Pure decision logic (which button matched, where to advance to,
- *     when to fallback) — here.
+ *   - Pure decision logic (which button matched, is the answer valid)
+ *     — `logic.ts`, shared with the editor's test chat.
  *   - DB shape (table reads/writes) — here.
  *   - Meta API calls — `meta-send.ts` (engineSendInteractive*).
  *   - Policy resolution (reprompt vs handoff vs end) — `fallback.ts`.
@@ -40,6 +40,20 @@ import {
   engineSendText,
 } from "./meta-send";
 import { decideFallback, resolveFallbackPolicy } from "./fallback";
+import {
+  evaluateConditionPredicate,
+  interpolateOptionalVars,
+  interpolateVars,
+  isValidAnswer,
+  matchReplyId,
+  matchTypedOption,
+  matchesKeywordTrigger,
+  retryText,
+} from "./logic";
+import { giveChatToTeam } from "@/lib/ai/give-chat";
+import { DEFAULT_PAUSE_HOURS } from "@/lib/ai/defaults";
+import { isPast, lastTeamMessageAt, takeBackIfQuiet } from "@/lib/ai/pause";
+import { getT } from "@/lib/i18n/translate";
 import { addContactTagAndDispatch } from "@/lib/contacts/tag-events";
 import { removeContactTag } from "@/lib/contacts/tag-write";
 import { checkRunTimeout, markRunTimedOut, type RunTimeoutCheck } from "./timeout";
@@ -58,6 +72,7 @@ import {
   type SendMessageNodeConfig,
   type SetTagNodeConfig,
   type StartNodeConfig,
+  type HandoffNodeConfig,
   type KeywordTriggerConfig,
   AUTO_ADVANCING_NODE_TYPES,
   MAX_NODES_PER_ADVANCE,
@@ -69,52 +84,6 @@ import {
 // ============================================================
 
 /**
- * Given a node + the customer's reply_id, return the next_node_key
- * to advance to, or `null` if no option matches.
- */
-export function matchReplyId(
-  node: { node_type: string; config: Record<string, unknown> },
-  reply_id: string,
-): string | null {
-  if (node.node_type === "send_buttons") {
-    const cfg = node.config as unknown as SendButtonsNodeConfig;
-    const hit = cfg.buttons?.find((b) => b.reply_id === reply_id);
-    return hit?.next_node_key ?? null;
-  }
-  if (node.node_type === "send_list") {
-    const cfg = node.config as unknown as SendListNodeConfig;
-    for (const section of cfg.sections ?? []) {
-      const hit = section.rows?.find((r) => r.reply_id === reply_id);
-      if (hit) return hit.next_node_key;
-    }
-    return null;
-  }
-  return null;
-}
-
-/**
- * Case-insensitive contains/exact match against a list of keywords.
- * Used by the trigger evaluator. Stable enough that the v3 builder
- * UI can preview matches by passing canned strings.
- */
-export function matchesKeywordTrigger(
-  text: string,
-  cfg: KeywordTriggerConfig,
-): boolean {
-  if (!text || !cfg.keywords?.length) return false;
-  const matchType = cfg.match_type ?? "contains";
-  const haystack = cfg.case_sensitive ? text : text.toLowerCase();
-  for (const raw of cfg.keywords) {
-    if (!raw) continue;
-    const needle = cfg.case_sensitive ? raw : raw.toLowerCase();
-    if (matchType === "exact" ? haystack === needle : haystack.includes(needle)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/**
  * The strings an inbound message offers to a flow's *entry* trigger.
  *
  * Typed text offers itself. A button / list tap offers two: the visible
@@ -123,11 +92,7 @@ export function matchesKeywordTrigger(
  * `interactive_reply` trigger routes on the id, so an author moving a
  * menu into a flow reaches for the same value.
  *
- * Matching the id does mean a keyword that happens to be a substring of
- * an id can fire (ids are author-controlled slugs, defaulting to
- * `btn_1`). That is the same substring semantic keyword triggers
- * already have for typed text, and the alternative — ignoring the id —
- * silently breaks the author who keyed on it.
+ * Ignoring the id would silently break the author who keyed on it.
  */
 export function entryTriggerTexts(message: ParsedInbound): string[] {
   if (message.kind === "text") return [message.text];
@@ -182,36 +147,6 @@ export function isSuspending(node_type: string): boolean {
 /** Nodes that end the run. */
 export function isTerminal(node_type: string): boolean {
   return node_type === "handoff" || node_type === "end";
-}
-
-/**
- * Evaluate a `condition` node's predicate against the current run
- * state. Exported pure for unit testing — the engine wraps it with a
- * DB lookup for `tag` / `contact_field` subjects.
- */
-export function evaluateConditionPredicate(args: {
-  operator: ConditionNodeConfig["operator"];
-  /**
-   * Resolved value of the subject. `undefined` means the subject is
-   * absent (no var with that key / no such tag / contact field is
-   * null). Pure function: caller does the DB lookup.
-   */
-  subjectValue: string | undefined;
-  /** The configured comparison value, when applicable. */
-  configValue: string | undefined;
-}): boolean {
-  switch (args.operator) {
-    case "present":
-      return args.subjectValue !== undefined && args.subjectValue !== "";
-    case "absent":
-      return args.subjectValue === undefined || args.subjectValue === "";
-    case "equals":
-      if (args.subjectValue === undefined) return false;
-      return args.subjectValue === (args.configValue ?? "");
-    case "contains":
-      if (args.subjectValue === undefined) return false;
-      return args.subjectValue.includes(args.configValue ?? "");
-  }
 }
 
 // ============================================================
@@ -391,7 +326,7 @@ async function findEntryFlow(
       // the inconsistent half.
       return flow;
     }
-    // 'manual' triggers do not auto-start from inbound messages.
+    // Nothing starts an old 'manual' flow.
   }
   return null;
 }
@@ -492,28 +427,151 @@ async function sendListAndSuspend(
   return { outcome: "advanced", node_key: node.node_key };
 }
 
+/** Is a person handling this chat? Then no flow may write in it. */
+async function personHasChat(
+  db: AdminClient,
+  accountId: string,
+  conversationId: string,
+  /** A run is under way: a pause or a person ends it at once. */
+  running: boolean,
+): Promise<boolean> {
+  const [{ data: conv, error }, { data: ai, error: aiError }] = await Promise.all([
+    db
+      .from("conversations")
+      .select("assigned_agent_id, ai_autoreply_disabled, ai_paused_at")
+      .eq("id", conversationId)
+      .maybeSingle(),
+    db
+      .from("ai_configs")
+      .select("is_active, auto_reply_enabled, resume_after_hours")
+      .eq("account_id", accountId)
+      .maybeSingle(),
+  ]);
+  if (error ?? aiError) throw new Error((error ?? aiError)!.message);
+  if (!conv) return false;
+  if (running) return Boolean(conv.ai_autoreply_disabled || conv.assigned_agent_id);
+
+  // The same waiting time as the AI agent, so both start again together.
+  const aiOn = Boolean(ai?.is_active && ai.auto_reply_enabled);
+  const hours = aiOn ? ai!.resume_after_hours : DEFAULT_PAUSE_HOURS;
+  if (conv.ai_autoreply_disabled) {
+    return !(await takeBackIfQuiet(db, conversationId, conv.ai_paused_at ?? null, hours));
+  }
+  if (conv.assigned_agent_id) return true;
+  // Without the AI agent a team reply does not pause the chat.
+  if (aiOn) return false;
+  const teamAt = await lastTeamMessageAt(db, conversationId);
+  return teamAt !== null && !isPast(teamAt, hours);
+}
+
+/**
+ * Pass the chat to the team: the bot falls silent, the note shows above
+ * the chat, and whoever gets it is told.
+ */
+async function handToTeam(
+  db: AdminClient,
+  run: FlowRunRow,
+  note: string,
+  assignTo?: string,
+): Promise<void> {
+  if (!run.conversation_id || !run.contact_id) return;
+  let person: string | null = null;
+  if (assignTo) {
+    // They may have left the team since the flow was made.
+    const { data } = await db
+      .from("profiles")
+      .select("user_id")
+      .eq("account_id", run.account_id)
+      .eq("user_id", assignTo)
+      .is("blocked_at", null)
+      .maybeSingle();
+    person = (data as { user_id: string } | null)?.user_id ?? null;
+  }
+  const { error } = await db
+    .from("conversations")
+    .update({
+      status: "pending",
+      ai_autoreply_disabled: true,
+      ai_handoff_summary: note || null,
+      updated_at: new Date().toISOString(),
+      ...(person ? { assigned_agent_id: person } : {}),
+    })
+    .eq("id", run.conversation_id);
+  if (error) {
+    // The team must hear of the chat even when it could not be marked.
+    await logEvent(db, run.id, "error", run.current_node_key, {
+      reason: "handoff_failed",
+      detail: error.message,
+    });
+  }
+  // Assigning someone tells them by itself.
+  if (person && !error) return;
+  const { data: ai } = await db
+    .from("ai_configs")
+    .select("handoff_agent_id")
+    .eq("account_id", run.account_id)
+    .maybeSingle();
+  await giveChatToTeam(db, {
+    accountId: run.account_id,
+    conversationId: run.conversation_id,
+    contactId: run.contact_id,
+    fallback: (ai as { handoff_agent_id: string | null } | null)?.handoff_agent_id ?? null,
+  });
+}
+
 async function executeHandoff(
   db: AdminClient,
   run: FlowRunRow,
   node: FlowNodeRow,
 ): Promise<void> {
-  const cfg = node.config as { assign_to?: string; note?: string };
-  const convUpdate: Record<string, unknown> = {
-    status: "pending",
-    updated_at: new Date().toISOString(),
-  };
-  if (cfg.assign_to) convUpdate.assigned_agent_id = cfg.assign_to;
-  if (run.conversation_id) {
-    await db
-      .from("conversations")
-      .update(convUpdate)
-      .eq("id", run.conversation_id);
-  }
+  const cfg = node.config as unknown as HandoffNodeConfig;
+  const note = interpolateVars(cfg.note ?? "", run.vars);
+  await handToTeam(db, run, note, cfg.assign_to);
   await logEvent(db, run.id, "handoff", node.node_key, {
-    note: cfg.note ?? null,
+    note: note || null,
     assigned_to: cfg.assign_to ?? null,
   });
   await endRun(db, run.id, "handed_off", "handoff_node");
+}
+
+/** Keep an answer on the lead. A failure is logged; the chat goes on. */
+async function saveAnswer(
+  db: AdminClient,
+  run: FlowRunRow,
+  nodeKey: string,
+  saveTo: string,
+  value: string,
+): Promise<void> {
+  try {
+    if (["name", "email", "company"].includes(saveTo)) {
+      const { error } = await db
+        .from("contacts")
+        .update({ [saveTo]: value })
+        .eq("id", run.contact_id!)
+        .eq("account_id", run.account_id);
+      if (error) throw error;
+      return;
+    }
+    // This client skips row security: the field must be this account's.
+    const { data: field, error: fieldError } = await db
+      .from("custom_fields")
+      .select("id")
+      .eq("id", saveTo.replace(/^custom:/, ""))
+      .eq("account_id", run.account_id)
+      .maybeSingle();
+    if (fieldError) throw fieldError;
+    if (!field) throw new Error("this field no longer exists");
+    const { error } = await db.from("contact_custom_values").upsert(
+      { contact_id: run.contact_id!, custom_field_id: field.id, value },
+      { onConflict: "contact_id,custom_field_id" },
+    );
+    if (error) throw error;
+  } catch (err) {
+    await logEvent(db, run.id, "error", nodeKey, {
+      reason: "save_answer_failed",
+      detail: (err as { message?: string }).message ?? String(err),
+    });
+  }
 }
 
 /**
@@ -569,41 +627,10 @@ async function evaluateConditionNode(
   });
 }
 
-/**
- * Tiny `{{vars.foo}}` interpolation. Used by send_message + collect_input
- * prompt text so a captured `name` can show up in the next prompt
- * ("Thanks {{vars.name}}, what's your email?"). Missing vars render as
- * empty string — the same behavior as the automations engine.
- */
-function interpolateVars(template: string, vars: Record<string, unknown>): string {
-  if (!template) return "";
-  return template.replace(/\{\{vars\.([a-zA-Z0-9_]+)\}\}/g, (_, key) => {
-    const v = vars[key];
-    return v === undefined || v === null ? "" : String(v);
-  });
-}
-
-/**
- * `interpolateVars` for optional config fields (header_text, footer_text,
- * list section titles, row descriptions). An absent field stays absent
- * — `interpolateVars(undefined)` would return "" and meta-api treats
- * header/footer/description by truthiness, so "" is harmless there, but
- * keeping `undefined` means the payload we log and send matches what
- * the author configured rather than sprouting empty strings.
- */
-function interpolateOptionalVars(
-  template: string | undefined,
-  vars: Record<string, unknown>,
-): string | undefined {
-  return template === undefined || template === null
-    ? undefined
-    : interpolateVars(template, vars);
-}
-
 async function endRun(
   db: AdminClient,
   runId: string,
-  status: "completed" | "handed_off" | "cancelled" | "failed",
+  status: "completed" | "handed_off" | "cancelled" | "failed" | "paused_by_agent",
   reason: string,
 ): Promise<void> {
   await db
@@ -1028,8 +1055,12 @@ export async function dispatchInboundToFlows(
         nodeKeys: nodes,
         now,
       });
+      if (!closure && (await personHasChat(db, input.accountId, input.conversationId, true))) {
+        await endRun(db, activeRun.id, "paused_by_agent", "person_has_chat");
+        return { consumed: false, outcome: "no_match" };
+      }
       if (!closure) {
-        return handleReplyForActiveRun(
+        return await handleReplyForActiveRun(
           db,
           activeRun,
           runFlow!,
@@ -1051,8 +1082,11 @@ export async function dispatchInboundToFlows(
     if (!flow || !flow.entry_node_id) {
       return { consumed: false, outcome: "no_match" };
     }
+    if (await personHasChat(db, input.accountId, input.conversationId, false)) {
+      return { consumed: false, outcome: "no_match" };
+    }
     const nodes = await loadAllNodes(db, flow.id);
-    return startNewRun(db, flow, input, nodes);
+    return await startNewRun(db, flow, input, nodes);
   } catch (err) {
     console.error(
       "[flows] dispatchInboundToFlows threw:",
@@ -1089,7 +1123,7 @@ async function handleReplyForActiveRun(
   const currentNode = nodes.get(run.current_node_key!)!;
 
   // Two ways a reply can advance:
-  //   1. Interactive button/list tap on a send_buttons/send_list node.
+  //   1. A tap on a send_buttons/send_list node, or its words typed.
   //   2. Text reply on a collect_input node — capture into vars.
   //
   // Everything else falls through to the fallback policy below.
@@ -1100,13 +1134,12 @@ async function handleReplyForActiveRun(
       currentNode.node_type === "send_list")
   ) {
     matched = matchReplyId(currentNode, message.reply_id);
-  } else if (
-    message.kind === "text" &&
-    currentNode.node_type === "collect_input"
-  ) {
+  } else if (message.kind === "text" && currentNode.node_type !== "collect_input") {
+    matched = matchTypedOption(currentNode, message.text);
+  } else if (message.kind === "text") {
     const cfg = currentNode.config as unknown as CollectInputNodeConfig;
     const captured = message.text.trim();
-    if (captured.length > 0 && cfg.var_key && cfg.next_node_key) {
+    if (captured && isValidAnswer(cfg.validation, captured) && cfg.var_key && cfg.next_node_key) {
       const newVars = { ...run.vars, [cfg.var_key]: captured };
       if (!(await claimReplyTransition(db, run, cfg.next_node_key, { vars: newVars }))) {
         return lostReplyRace(db, run, currentNode.node_key);
@@ -1116,6 +1149,9 @@ async function handleReplyForActiveRun(
         captured_key: cfg.var_key,
         captured_length: captured.length,
       });
+      if (cfg.save_to) {
+        await saveAnswer(db, run, currentNode.node_key, cfg.save_to, captured);
+      }
       const outcome = await advanceFromNodeKey(db, run, cfg.next_node_key, nodes);
       return { consumed: true, flow_run_id: run.id, outcome: outcome.outcome };
     }
@@ -1177,15 +1213,14 @@ async function handleReplyForActiveRun(
       } else if (currentNode.node_type === "send_list") {
         await sendListAndSuspend(db, run, currentNode);
       } else if (currentNode.node_type === "collect_input") {
-        // Customer typed something we couldn't accept (empty after trim,
-        // or var_key missing — rare). Re-send the prompt so they try again.
+        // Not an answer we can accept: say so and wait again.
         const cfg = currentNode.config as unknown as CollectInputNodeConfig;
         await engineSendText({
           accountId: run.account_id,
           userId: run.user_id,
           conversationId: run.conversation_id!,
           contactId: run.contact_id!,
-          text: interpolateVars(cfg.prompt_text, run.vars),
+          text: interpolateVars(retryText(cfg), run.vars),
         });
       }
     } catch (err) {
@@ -1197,14 +1232,11 @@ async function handleReplyForActiveRun(
     return { consumed: true, flow_run_id: run.id, outcome: "fallback_fired" };
   }
   if (action.type === "handoff") {
-    if (run.conversation_id) {
-      await db
-        .from("conversations")
-        .update({ status: "pending", updated_at: new Date().toISOString() })
-        .eq("id", run.conversation_id);
-    }
+    const note = getT("Flows.runtime")("notUnderstoodNote");
+    await handToTeam(db, run, note);
     await logEvent(db, run.id, "handoff", run.current_node_key, {
       reason: "fallback_exhausted",
+      note,
     });
     return { consumed: true, flow_run_id: run.id, outcome: "handed_off" };
   }

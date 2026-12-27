@@ -87,13 +87,17 @@ vi.mock("./meta-send", () => ({
 
 import {
   dispatchInboundToFlows,
-  matchReplyId,
-  matchesKeywordTrigger,
   isAutoAdvancing,
   isSuspending,
   isTerminal,
-  evaluateConditionPredicate,
 } from "./engine";
+import {
+  evaluateConditionPredicate,
+  isValidAnswer,
+  matchReplyId,
+  matchTypedOption,
+  matchesKeywordTrigger,
+} from "./logic";
 import type {
   engineSendInteractiveButtons,
   engineSendInteractiveList,
@@ -198,7 +202,21 @@ describe("matchesKeywordTrigger", () => {
     expect(matchesKeywordTrigger("anything", { keywords: [] })).toBe(false);
   });
 
-  it("default match_type='contains' does case-insensitive substring", () => {
+  it("matches whole words by default, in any script", () => {
+    const cfg = { keywords: ["hi", "दाम"] };
+    expect(matchesKeywordTrigger("Hi!", cfg)).toBe(true);
+    expect(matchesKeywordTrigger("nahi chahiye", cfg)).toBe(false);
+    expect(matchesKeywordTrigger("Delhi se hu", cfg)).toBe(false);
+    expect(matchesKeywordTrigger("इसका दाम क्या है", cfg)).toBe(true);
+    expect(matchesKeywordTrigger("दामाद", cfg)).toBe(false);
+  });
+
+  it("match_type='contains' also finds parts of words", () => {
+    const cfg = { keywords: ["price"], match_type: "contains" as const };
+    expect(matchesKeywordTrigger("prices?", cfg)).toBe(true);
+  });
+
+  it("ignores upper and lower case", () => {
     const cfg = { keywords: ["support"] };
     expect(matchesKeywordTrigger("I need SUPPORT please", cfg)).toBe(true);
     expect(matchesKeywordTrigger("Support is great", cfg)).toBe(true);
@@ -232,6 +250,30 @@ describe("matchesKeywordTrigger", () => {
     const cfg = { keywords: ["", "support", ""] };
     expect(matchesKeywordTrigger("support center", cfg)).toBe(true);
     expect(matchesKeywordTrigger("nope", cfg)).toBe(false);
+  });
+});
+
+describe("answers", () => {
+  it("checks what the question asks for", () => {
+    expect(isValidAnswer("email", "ravi@shop.in")).toBe(true);
+    expect(isValidAnswer("email", "ravi at shop")).toBe(false);
+    expect(isValidAnswer("phone", "+91 98765 43210")).toBe(true);
+    expect(isValidAnswer("phone", "12345")).toBe(false);
+    expect(isValidAnswer("phone", "call me 9876543210")).toBe(false);
+    expect(isValidAnswer("number", "1,50,000")).toBe(true);
+    expect(isValidAnswer("number", "two")).toBe(false);
+    expect(isValidAnswer(undefined, "")).toBe(false);
+    expect(isValidAnswer("any", "x")).toBe(true);
+  });
+
+  it("takes a typed option for a tap", () => {
+    const node = {
+      node_type: "send_list",
+      config: { sections: [{ rows: [{ reply_id: "r", title: "Prices", next_node_key: "p" }] }] },
+    };
+    expect(matchTypedOption(node, " prices ")).toBe("p");
+    expect(matchTypedOption(node, "what are the prices")).toBeNull();
+    expect(matchTypedOption({ node_type: "end", config: {} }, "x")).toBeNull();
   });
 });
 
@@ -335,7 +377,7 @@ describe("evaluateConditionPredicate", () => {
     ).toBe(false);
   });
 
-  it("equals: exact string comparison; case-sensitive", () => {
+  it("equals: same words, whatever the case", () => {
     expect(
       evaluateConditionPredicate({
         operator: "equals",
@@ -346,10 +388,10 @@ describe("evaluateConditionPredicate", () => {
     expect(
       evaluateConditionPredicate({
         operator: "equals",
-        subjectValue: "vip",
+        subjectValue: " vip",
         configValue: "VIP",
       }),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("equals: undefined subject never matches (even against empty)", () => {

@@ -6,7 +6,7 @@ export type AiNotificationType = 'ai_handover' | 'ai_failed'
 const COPY: Record<AiNotificationType, { title: string; body: string }> = {
   ai_handover: {
     title: 'A chat needs your team',
-    body: 'The AI agent passed a chat to the team',
+    body: 'A chat was passed to the team',
   },
   ai_failed: {
     title: 'The AI agent could not reply',

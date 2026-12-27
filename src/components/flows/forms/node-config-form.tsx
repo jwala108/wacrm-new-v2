@@ -1,30 +1,12 @@
 "use client";
 
 /**
- * Per-node configuration form, dispatched by node_type.
- *
- * One component, ten branches. Each branch renders the inputs that
- * map onto the node's `config` JSONB shape (text + buttons for
- * send_buttons, prompt + var_key for collect_input, etc.) and forwards
- * edits up via `onUpdateConfig`.
- *
- * Why this lives in src/components/flows/forms/ instead of next to
- * the list editor: PR 2 (canvas editing) needs to mount the same
- * form in a side panel when a user clicks a node on the canvas.
- * Keeping the per-node forms here means there's exactly one place
- * where each form's behaviour and validation lives — drift between
- * "what the list editor shows" and "what the canvas side panel
- * shows" becomes impossible.
- *
- * `showAdvanced` is the disclosure that surfaces internal
- * identifiers (node_key, button reply_id, list row reply_id) — owned
- * by the host (NodeCard / SideSheet) so the toggle is rendered
- * outside this form alongside whatever delete/cancel buttons that
- * host wants. The form just reads the boolean and conditionally
- * renders the advanced rows.
+ * The form of one step, by its type. The list and the map's side panel
+ * both show this one.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Loader2,
   Paperclip,
@@ -45,22 +27,45 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { canTakeLeads, memberName } from "@/hooks/use-members";
+import { retryText } from "@/lib/flows/logic";
+import type { CollectInputNodeConfig, HandoffNodeConfig } from "@/lib/flows/types";
 import { uploadAccountMedia, MEDIA_MAX_BYTES } from "@/lib/storage/upload-media";
-import { slugify, type BuilderNode } from "../shared";
-import { NextNodeRow, NodeKeySelect, TextRow } from "./fields";
+import { newTest, prompt } from "@/lib/flows/simulate";
+import { ChatBubble } from "../chat-bubble";
+import { useFlowEditor } from "../flow-editor-state";
+import { truncate, type BuilderNode } from "../shared";
+import { NextNodeRow, SelectRow, StepSelect, TextRow } from "./fields";
+
+/** An id no other option has, also after one was removed. */
+function freeId(prefix: string, taken: { reply_id: string }[]): string {
+  let i = taken.length + 1;
+  while (taken.some((o) => o.reply_id === `${prefix}_${i}`)) i += 1;
+  return `${prefix}_${i}`;
+}
 
 interface NodeConfigFormProps {
   node: BuilderNode;
-  allNodes: BuilderNode[];
-  showAdvanced: boolean;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
 }
 
-export function NodeConfigForm({
+export function NodeConfigForm(props: NodeConfigFormProps) {
+  const { steps } = useFlowEditor();
+  if (!props.node.node_type.startsWith("send_")) return <StepFields {...props} />;
+  // An answer shows as [name]: there is no customer yet.
+  const vars = Object.fromEntries(steps.map((n) => [n.config.var_key, `[${n.config.var_key}]`]));
+  return (
+    <>
+      <div className="rounded-lg bg-muted/60 p-3">
+        <ChatBubble message={prompt({ ...newTest(), vars }, props.node)} />
+      </div>
+      <StepFields {...props} />
+    </>
+  );
+}
+
+function StepFields({
   node,
-  allNodes,
-  showAdvanced,
   onUpdateConfig,
 }: NodeConfigFormProps) {
   const t = useTranslations("Flows.builder.form");
@@ -70,7 +75,6 @@ export function NodeConfigForm({
       return (
         <NextNodeRow
           value={(cfg as { next_node_key?: string }).next_node_key ?? ""}
-          allNodes={allNodes}
           currentKey={node.node_key}
           onChange={(v) => onUpdateConfig({ next_node_key: v })}
           label={t("advancesTo")}
@@ -85,10 +89,10 @@ export function NodeConfigForm({
             value={(cfg as { text?: string }).text ?? ""}
             onChange={(v) => onUpdateConfig({ text: v })}
             rows={3}
+            answersBefore={node.node_key}
           />
           <NextNodeRow
             value={(cfg as { next_node_key?: string }).next_node_key ?? ""}
-            allNodes={allNodes}
             currentKey={node.node_key}
             onChange={(v) => onUpdateConfig({ next_node_key: v })}
             label={t("advancesTo")}
@@ -100,10 +104,8 @@ export function NodeConfigForm({
       return (
         <SendButtonsForm
           cfg={cfg as SendButtonsCfg}
-          allNodes={allNodes}
           currentKey={node.node_key}
           onUpdateConfig={onUpdateConfig}
-          showAdvanced={showAdvanced}
           t={t}
         />
       );
@@ -112,10 +114,8 @@ export function NodeConfigForm({
       return (
         <SendListForm
           cfg={cfg as SendListCfg}
-          allNodes={allNodes}
           currentKey={node.node_key}
           onUpdateConfig={onUpdateConfig}
-          showAdvanced={showAdvanced}
           t={t}
         />
       );
@@ -124,7 +124,6 @@ export function NodeConfigForm({
       return (
         <SendMediaForm
           cfg={cfg as SendMediaCfg}
-          allNodes={allNodes}
           currentKey={node.node_key}
           onUpdateConfig={onUpdateConfig}
           t={t}
@@ -133,52 +132,18 @@ export function NodeConfigForm({
 
     case "collect_input":
       return (
-        <>
-          <TextRow
-            label={t("promptToCustomer")}
-            value={(cfg as { prompt_text?: string }).prompt_text ?? ""}
-            onChange={(v) => onUpdateConfig({ prompt_text: v })}
-            rows={2}
-          />
-          <div>
-            <label className="mb-1 block text-xs text-muted-foreground">
-              {t("varKeyLabel")}
-            </label>
-            <Input
-              value={(cfg as { var_key?: string }).var_key ?? ""}
-              onChange={(e) =>
-                onUpdateConfig({
-                  var_key: e.target.value.replace(/[^a-zA-Z0-9_]/g, ""),
-                })
-              }
-              placeholder={t("varKeyPlaceholder")}
-              className="bg-muted font-mono text-xs"
-            />
-            <p className="mt-1 text-[10px] text-muted-foreground">
-              {t("varKeyHelp")}{" "}
-              <code className="rounded bg-muted px-1">
-                {"{{vars."}
-                {(cfg as { var_key?: string }).var_key || "name"}
-                {"}}"}
-              </code>
-              .
-            </p>
-          </div>
-          <NextNodeRow
-            value={(cfg as { next_node_key?: string }).next_node_key ?? ""}
-            allNodes={allNodes}
-            currentKey={node.node_key}
-            onChange={(v) => onUpdateConfig({ next_node_key: v })}
-            label={t("advanceAfterCapture")}
-          />
-        </>
+        <CollectInputForm
+          cfg={cfg as Partial<CollectInputNodeConfig>}
+          currentKey={node.node_key}
+          onUpdateConfig={onUpdateConfig}
+          t={t}
+        />
       );
 
     case "condition":
       return (
         <ConditionForm
           cfg={cfg as ConditionCfg}
-          allNodes={allNodes}
           currentKey={node.node_key}
           onUpdateConfig={onUpdateConfig}
           t={t}
@@ -189,7 +154,6 @@ export function NodeConfigForm({
       return (
         <SetTagForm
           cfg={cfg as SetTagCfg}
-          allNodes={allNodes}
           currentKey={node.node_key}
           onUpdateConfig={onUpdateConfig}
           t={t}
@@ -198,11 +162,11 @@ export function NodeConfigForm({
 
     case "handoff":
       return (
-        <TextRow
-          label={t("internalNote")}
-          value={(cfg as { note?: string }).note ?? ""}
-          onChange={(v) => onUpdateConfig({ note: v })}
-          rows={2}
+        <HandoffForm
+          cfg={cfg as HandoffNodeConfig}
+          currentKey={node.node_key}
+          onUpdateConfig={onUpdateConfig}
+          t={t}
         />
       );
 
@@ -227,17 +191,13 @@ interface SendButtonsCfg {
 
 function SendButtonsForm({
   cfg,
-  allNodes,
   currentKey,
   onUpdateConfig,
-  showAdvanced,
   t,
 }: {
   cfg: SendButtonsCfg;
-  allNodes: BuilderNode[];
   currentKey: string;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
-  showAdvanced: boolean;
   t: ReturnType<typeof useTranslations>;
 }) {
   const buttons = cfg.buttons ?? [];
@@ -254,7 +214,7 @@ function SendButtonsForm({
       buttons: [
         ...buttons,
         {
-          reply_id: `btn_${buttons.length + 1}`,
+          reply_id: freeId("btn", buttons),
           title: t("defaultOptionTitle"),
           next_node_key: "",
         },
@@ -270,6 +230,7 @@ function SendButtonsForm({
         value={cfg.text ?? ""}
         onChange={(v) => onUpdateConfig({ text: v })}
         rows={3}
+        answersBefore={currentKey}
       />
       <TextRow
         label={t("footerText")}
@@ -286,25 +247,8 @@ function SendButtonsForm({
           {buttons.map((b, i) => (
             <div
               key={i}
-              className={cn(
-                "grid grid-cols-1 gap-2 rounded-md border border-border bg-muted/40 p-3",
-                showAdvanced
-                  ? "md:grid-cols-[1fr_2fr_2fr_auto]"
-                  : "md:grid-cols-[2fr_2fr_auto]",
-              )}
+              className="grid grid-cols-[1fr_auto] gap-2 rounded-md border border-border bg-muted/40 p-3"
             >
-              {showAdvanced && (
-                <Input
-                  value={b.reply_id}
-                  onChange={(e) =>
-                    updateButton(i, {
-                      reply_id: slugify(e.target.value, `btn_${i + 1}`),
-                    })
-                  }
-                  placeholder="reply_id"
-                  className="bg-muted font-mono text-xs"
-                />
-              )}
               <Input
                 value={b.title}
                 onChange={(e) => updateButton(i, { title: e.target.value })}
@@ -312,21 +256,23 @@ function SendButtonsForm({
                 className="bg-muted"
                 maxLength={20}
               />
-              <NodeKeySelect
-                value={b.next_node_key || null}
-                nodes={allNodes}
-                excludeKey={currentKey}
-                onChange={(v) => updateButton(i, { next_node_key: v ?? "" })}
-                placeholder={t("nextNodePlaceholder")}
-              />
               <Button
                 variant="ghost"
                 size="sm"
+                aria-label={t("removeOption")}
                 onClick={() => removeButton(i)}
                 className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
+              <StepSelect
+                value={b.next_node_key}
+                excludeKey={currentKey}
+                onChange={(v) => updateButton(i, { next_node_key: v })}
+                label={t("advancesTo")}
+                placeholder={t("nextNodePlaceholder")}
+                className="col-span-2"
+              />
             </div>
           ))}
         </div>
@@ -367,17 +313,13 @@ interface SendListCfg {
 
 function SendListForm({
   cfg,
-  allNodes,
   currentKey,
   onUpdateConfig,
-  showAdvanced,
   t,
 }: {
   cfg: SendListCfg;
-  allNodes: BuilderNode[];
   currentKey: string;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
-  showAdvanced: boolean;
   t: ReturnType<typeof useTranslations>;
 }) {
   const sections = cfg.sections ?? [];
@@ -401,7 +343,7 @@ function SendListForm({
           title: "",
           rows: [
             {
-              reply_id: `row_${totalRows + 1}`,
+              reply_id: freeId("row", sections.flatMap((x) => x.rows)),
               title: t("optionN", { n: totalRows + 1 }),
               next_node_key: "",
             },
@@ -438,7 +380,7 @@ function SendListForm({
               rows: [
                 ...s.rows,
                 {
-                  reply_id: `row_${totalRows + 1}`,
+                  reply_id: freeId("row", sections.flatMap((x) => x.rows)),
                   title: t("optionN", { n: totalRows + 1 }),
                   next_node_key: "",
                 },
@@ -461,6 +403,7 @@ function SendListForm({
         value={cfg.text ?? ""}
         onChange={(v) => onUpdateConfig({ text: v })}
         rows={3}
+        answersBefore={currentKey}
       />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <TextRow
@@ -508,28 +451,8 @@ function SendListForm({
             {section.rows.map((row, rIdx) => (
               <div
                 key={rIdx}
-                className={cn(
-                  "mb-2 grid grid-cols-1 gap-2",
-                  showAdvanced
-                    ? "md:grid-cols-[1fr_2fr_2fr_auto]"
-                    : "md:grid-cols-[2fr_2fr_auto]",
-                )}
+                className="mb-3 grid grid-cols-[1fr_auto] gap-2"
               >
-                {showAdvanced && (
-                  <Input
-                    value={row.reply_id}
-                    onChange={(e) =>
-                      updateRow(sIdx, rIdx, {
-                        reply_id: slugify(
-                          e.target.value,
-                          `row_${rIdx + 1}`,
-                        ),
-                      })
-                    }
-                    placeholder="reply_id"
-                    className="bg-muted font-mono text-xs"
-                  />
-                )}
                 <Input
                   value={row.title}
                   onChange={(e) =>
@@ -539,23 +462,23 @@ function SendListForm({
                   className="bg-muted"
                   maxLength={24}
                 />
-                <NodeKeySelect
-                  value={row.next_node_key || null}
-                  nodes={allNodes}
-                  excludeKey={currentKey}
-                  onChange={(v) =>
-                    updateRow(sIdx, rIdx, { next_node_key: v ?? "" })
-                  }
-                  placeholder={t("nextNodePlaceholder")}
-                />
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label={t("removeOption")}
                   onClick={() => removeRow(sIdx, rIdx)}
                   className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
+                <StepSelect
+                  value={row.next_node_key}
+                  excludeKey={currentKey}
+                  onChange={(v) => updateRow(sIdx, rIdx, { next_node_key: v })}
+                  label={t("advancesTo")}
+                  placeholder={t("nextNodePlaceholder")}
+                  className="col-span-2"
+                />
               </div>
             ))}
             {totalRows < 10 && (
@@ -598,159 +521,208 @@ interface ConditionCfg {
   false_next?: string;
 }
 
-interface UserTag {
-  id: string;
-  name: string;
-  color?: string;
-}
-
 function ConditionForm({
   cfg,
-  allNodes,
   currentKey,
   onUpdateConfig,
   t,
 }: {
   cfg: ConditionCfg;
-  allNodes: BuilderNode[];
   currentKey: string;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
   t: ReturnType<typeof useTranslations>;
 }) {
-  const tags = useUserTags();
-
+  const { tags, steps } = useFlowEditor();
   const tContact = useTranslations("Contacts.detailView");
-
   const subject = cfg.subject ?? "var";
   const operator = cfg.operator ?? "equals";
-  const showValue = operator === "equals" || operator === "contains";
+  const choices =
+    subject === "tag"
+      ? tags.map((x) => ({ value: x.id, label: x.name }))
+      : subject === "contact_field"
+        ? ["name", "email", "phone", "company"].map((f) => ({ value: f, label: tContact(f) }))
+        : steps
+            .filter((n) => n.node_type === "collect_input")
+            .map((n) => ({
+              value: String(n.config.var_key),
+              label: truncate(String(n.config.prompt_text || n.config.var_key), 50),
+            }));
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <div>
-          <label className="mb-1 block text-xs text-muted-foreground">{t("ifLabel")}</label>
-          <Select
-            value={subject}
-            onValueChange={(v) =>
-              onUpdateConfig({ subject: v as ConditionCfg["subject"] })
-            }
-          >
-            <SelectTrigger className="bg-muted">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="var">{t("capturedVariable")}</SelectItem>
-              <SelectItem value="tag">{t("contactHasTag")}</SelectItem>
-              <SelectItem value="contact_field">{t("contactField")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="md:col-span-2">
-          <label className="mb-1 block text-xs text-muted-foreground">
-            {subject === "var"
-              ? t("varName")
-              : subject === "tag"
-                ? t("tagLabel")
-                : t("fieldLabel")}
-          </label>
-          {subject === "tag" && tags.length > 0 ? (
-            <Select
-              value={cfg.subject_key ?? ""}
-              onValueChange={(v) => onUpdateConfig({ subject_key: v })}
-            >
-              <SelectTrigger className="bg-muted">
-                <SelectValue placeholder={t("pickTag")} />
-              </SelectTrigger>
-              <SelectContent>
-                {tags.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : subject === "contact_field" ? (
-            <Select
-              value={cfg.subject_key ?? ""}
-              onValueChange={(v) => onUpdateConfig({ subject_key: v })}
-            >
-              <SelectTrigger className="bg-muted">
-                <SelectValue placeholder={t("pickField")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="name">{tContact("name")}</SelectItem>
-                <SelectItem value="email">{tContact("email")}</SelectItem>
-                <SelectItem value="phone">{tContact("phone")}</SelectItem>
-                <SelectItem value="company">{tContact("company")}</SelectItem>
-              </SelectContent>
-            </Select>
-          ) : (
-            <Input
-              value={cfg.subject_key ?? ""}
-              onChange={(e) =>
-                onUpdateConfig({ subject_key: e.target.value })
-              }
-              placeholder={subject === "var" ? t("varKeyPlaceholder") : t("tagUuidPlaceholder")}
-              className="bg-muted font-mono text-xs"
-            />
-          )}
-        </div>
-      </div>
-
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-3",
-          showValue ? "md:grid-cols-2" : "",
-        )}
-      >
-        <div>
-          <label className="mb-1 block text-xs text-muted-foreground">{t("operatorLabel")}</label>
-          <Select
-            value={operator}
-            onValueChange={(v) =>
-              onUpdateConfig({ operator: v as ConditionCfg["operator"] })
-            }
-          >
-            <SelectTrigger className="bg-muted">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="present">{t("isPresent")}</SelectItem>
-              <SelectItem value="absent">{t("isAbsent")}</SelectItem>
-              <SelectItem value="equals">{t("equals")}</SelectItem>
-              <SelectItem value="contains">{t("contains")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        {showValue && (
-          <div>
-            <label className="mb-1 block text-xs text-muted-foreground">{t("valueLabel")}</label>
-            <Input
-              value={cfg.value ?? ""}
-              onChange={(e) => onUpdateConfig({ value: e.target.value })}
-              className="bg-muted"
-            />
-          </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <NextNodeRow
-          value={cfg.true_next ?? ""}
-          allNodes={allNodes}
-          currentKey={currentKey}
-          onChange={(v) => onUpdateConfig({ true_next: v })}
-          label={t("ifTrueAdvance")}
+      <SelectRow
+        label={t("ifLabel")}
+        value={subject}
+        options={[
+          { value: "var", label: t("capturedVariable") },
+          { value: "tag", label: t("contactHasTag") },
+          { value: "contact_field", label: t("contactField") },
+        ]}
+        onChange={(v) =>
+          onUpdateConfig({
+            subject: v,
+            subject_key: "",
+            // A lead has a tag or not; there is nothing to compare.
+            operator: v === "tag" ? "present" : operator,
+          })
+        }
+      />
+      <SelectRow
+        label={subject === "var" ? t("varName") : subject === "tag" ? t("tagLabel") : t("fieldLabel")}
+        value={cfg.subject_key ?? ""}
+        options={choices}
+        onChange={(v) => onUpdateConfig({ subject_key: v })}
+        placeholder={
+          choices.length === 0
+            ? t(subject === "tag" ? "noTags" : "noQuestions")
+            : t(subject === "tag" ? "pickTag" : "pickField")
+        }
+      />
+      {subject !== "tag" && (
+        <SelectRow
+          label={t("operatorLabel")}
+          value={operator}
+          options={[
+            { value: "equals", label: t("equals") },
+            { value: "contains", label: t("contains") },
+            { value: "present", label: t("isPresent") },
+            { value: "absent", label: t("isAbsent") },
+          ]}
+          onChange={(v) => onUpdateConfig({ operator: v })}
         />
-        <NextNodeRow
-          value={cfg.false_next ?? ""}
-          allNodes={allNodes}
-          currentKey={currentKey}
-          onChange={(v) => onUpdateConfig({ false_next: v })}
-          label={t("ifFalseAdvance")}
+      )}
+      {subject !== "tag" && (operator === "equals" || operator === "contains") && (
+        <TextRow
+          label={t("valueLabel")}
+          value={cfg.value ?? ""}
+          onChange={(v) => onUpdateConfig({ value: v })}
+        />
+      )}
+      <NextNodeRow
+        value={cfg.true_next ?? ""}
+        currentKey={currentKey}
+        onChange={(v) => onUpdateConfig({ true_next: v })}
+        label={t("ifTrueAdvance")}
+      />
+      <NextNodeRow
+        value={cfg.false_next ?? ""}
+        currentKey={currentKey}
+        onChange={(v) => onUpdateConfig({ false_next: v })}
+        label={t("ifFalseAdvance")}
+      />
+    </>
+  );
+}
+
+// ============================================================
+// collect_input
+// ============================================================
+
+function CollectInputForm({
+  cfg,
+  currentKey,
+  onUpdateConfig,
+  t,
+}: {
+  cfg: Partial<CollectInputNodeConfig>;
+  currentKey: string;
+  onUpdateConfig: (patch: Record<string, unknown>) => void;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const { fields } = useFlowEditor();
+  const tContact = useTranslations("Contacts.detailView");
+  const check = cfg.validation ?? "any";
+  return (
+    <>
+      <TextRow
+        label={t("promptToCustomer")}
+        value={cfg.prompt_text ?? ""}
+        onChange={(v) => onUpdateConfig({ prompt_text: v })}
+        rows={2}
+        answersBefore={currentKey}
+      />
+      <div className="grid grid-cols-2 gap-3">
+        <SelectRow
+          label={t("answerType")}
+          value={check}
+          options={(["any", "email", "phone", "number"] as const).map((v) => ({
+            value: v,
+            label: t(`answerTypes.${v}`),
+          }))}
+          onChange={(v) => onUpdateConfig({ validation: v })}
+        />
+        <SelectRow
+          label={t("saveTo")}
+          value={cfg.save_to || "none"}
+          options={[
+            { value: "none", label: t("saveNowhere") },
+            ...["name", "email", "company"].map((f) => ({ value: f, label: tContact(f) })),
+            ...fields.map((f) => ({ value: `custom:${f.id}`, label: f.field_name })),
+          ]}
+          onChange={(v) =>
+            onUpdateConfig({
+              save_to: v === "none" ? "" : v,
+              ...(v === "email" ? { validation: "email" } : {}),
+            })
+          }
         />
       </div>
+      {check !== "any" && (
+        <TextRow
+          label={t("retryLabel")}
+          value={cfg.retry_text ?? ""}
+          placeholder={retryText({ validation: check } as CollectInputNodeConfig)}
+          onChange={(v) => onUpdateConfig({ retry_text: v })}
+          rows={2}
+        />
+      )}
+      <NextNodeRow
+        value={cfg.next_node_key ?? ""}
+        currentKey={currentKey}
+        onChange={(v) => onUpdateConfig({ next_node_key: v })}
+        label={t("advanceAfterCapture")}
+      />
+    </>
+  );
+}
+
+// ============================================================
+// handoff
+// ============================================================
+
+function HandoffForm({
+  cfg,
+  currentKey,
+  onUpdateConfig,
+  t,
+}: {
+  cfg: HandoffNodeConfig;
+  currentKey: string;
+  onUpdateConfig: (patch: Record<string, unknown>) => void;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const { members } = useFlowEditor();
+  return (
+    <>
+      <SelectRow
+        label={t("giveTo")}
+        value={cfg.assign_to || "team"}
+        options={[
+          { value: "team", label: t("anyoneInTeam") },
+          ...members
+            .filter((m) => canTakeLeads(m) || m.user_id === cfg.assign_to)
+            .map((m) => ({ value: m.user_id, label: memberName(m) })),
+        ]}
+        onChange={(v) => onUpdateConfig({ assign_to: v === "team" ? undefined : v })}
+      />
+      <TextRow
+        label={t("internalNote")}
+        value={cfg.note ?? ""}
+        onChange={(v) => onUpdateConfig({ note: v })}
+        rows={2}
+        answersBefore={currentKey}
+      />
+      <p className="text-xs text-muted-foreground">{t("handoffHelp")}</p>
     </>
   );
 }
@@ -767,102 +739,49 @@ interface SetTagCfg {
 
 function SetTagForm({
   cfg,
-  allNodes,
   currentKey,
   onUpdateConfig,
   t,
 }: {
   cfg: SetTagCfg;
-  allNodes: BuilderNode[];
   currentKey: string;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
   t: ReturnType<typeof useTranslations>;
 }) {
-  const tags = useUserTags();
-
+  const { tags } = useFlowEditor();
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-xs text-muted-foreground">{t("actionLabel")}</label>
-          <Select
-            value={cfg.mode ?? "add"}
-            onValueChange={(v) =>
-              onUpdateConfig({ mode: v as SetTagCfg["mode"] })
-            }
-          >
-            <SelectTrigger className="bg-muted">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="add">{t("addTag")}</SelectItem>
-              <SelectItem value="remove">{t("removeTag")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <label className="mb-1 block text-xs text-muted-foreground">{t("tagLabel")}</label>
-          {tags.length > 0 ? (
-            <Select
-              value={cfg.tag_id ?? ""}
-              onValueChange={(v) => onUpdateConfig({ tag_id: v })}
-            >
-              <SelectTrigger className="bg-muted">
-                <SelectValue placeholder={t("pickTag")} />
-              </SelectTrigger>
-              <SelectContent>
-                {tags.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <Input
-              value={cfg.tag_id ?? ""}
-              onChange={(e) => onUpdateConfig({ tag_id: e.target.value })}
-              placeholder={t("tagUuidPlaceholder")}
-              className="bg-muted font-mono text-xs"
-            />
-          )}
-        </div>
+      <div className="grid grid-cols-2 gap-3">
+        <SelectRow
+          label={t("actionLabel")}
+          value={cfg.mode ?? "add"}
+          options={[
+            { value: "add", label: t("addTag") },
+            { value: "remove", label: t("removeTag") },
+          ]}
+          onChange={(v) => onUpdateConfig({ mode: v })}
+        />
+        <SelectRow
+          label={t("tagLabel")}
+          value={cfg.tag_id ?? ""}
+          options={tags.map((x) => ({ value: x.id, label: x.name }))}
+          onChange={(v) => onUpdateConfig({ tag_id: v })}
+          placeholder={t(tags.length === 0 ? "noTags" : "pickTag")}
+        />
       </div>
+      {tags.length === 0 && (
+        <Link href="/settings?tab=tags" className="text-xs text-primary hover:underline">
+          {t("makeTags")}
+        </Link>
+      )}
       <NextNodeRow
         value={cfg.next_node_key ?? ""}
-        allNodes={allNodes}
         currentKey={currentKey}
         onChange={(v) => onUpdateConfig({ next_node_key: v })}
         label={t("thenAdvanceTo")}
       />
     </>
   );
-}
-
-/**
- * Shared loader for both `condition` (subject=tag) and `set_tag`.
- * Falls back to raw UUID input if the endpoint is absent on older
- * deployments — the form remains authorable in that case.
- */
-function useUserTags(): UserTag[] {
-  const [tags, setTags] = useState<UserTag[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/tags").catch(() => null);
-        if (!res || !res.ok) return;
-        const json = (await res.json()) as { tags?: UserTag[] };
-        if (!cancelled) setTags(json.tags ?? []);
-      } catch {
-        // Tags endpoint absent — caller falls back to raw input.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return tags;
 }
 
 // ============================================================
@@ -892,13 +811,11 @@ const FLOW_MEDIA_BUCKET = "flow-media" as const;
 
 function SendMediaForm({
   cfg,
-  allNodes,
   currentKey,
   onUpdateConfig,
   t,
 }: {
   cfg: SendMediaCfg;
-  allNodes: BuilderNode[];
   currentKey: string;
   onUpdateConfig: (patch: Record<string, unknown>) => void;
   t: ReturnType<typeof useTranslations>;
@@ -1057,7 +974,6 @@ function SendMediaForm({
 
       <NextNodeRow
         value={cfg.next_node_key ?? ""}
-        allNodes={allNodes}
         currentKey={currentKey}
         onChange={(v) => onUpdateConfig({ next_node_key: v })}
         label={t("advanceAfterSending")}

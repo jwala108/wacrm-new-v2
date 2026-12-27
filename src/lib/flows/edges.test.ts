@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   applyEdgeConnection,
   deriveCanvasEdges,
+  insertNode,
   outgoingSlots,
   unlinkNodeReferences,
 } from "./edges";
@@ -587,5 +588,38 @@ describe("unlinkNodeReferences", () => {
     expect(after).toHaveLength(2);
     expect(after[0]).toBe(nodes[0]);
     expect(after[1]).toBe(nodes[1]);
+  });
+});
+
+describe("insertNode", () => {
+  const n = (node_key: string, node_type: BuilderNode["node_type"], config = {}): BuilderNode => ({
+    node_key,
+    node_type,
+    config,
+  });
+  const wires = (nodes: BuilderNode[]) =>
+    deriveCanvasEdges(nodes).map((e) => `${e.source}>${e.target}`);
+
+  it("goes in front of the handover, one after the other", () => {
+    let nodes = [n("start", "start", { next_node_key: "team" }), n("team", "handoff")];
+    nodes = insertNode(nodes, "start", n("a", "send_message", { text: "" }));
+    nodes = insertNode(nodes, "start", n("b", "collect_input", {}));
+    expect(wires(nodes).sort()).toEqual(["a>b", "b>team", "start>a"]);
+  });
+
+  it("fills the first button that leads nowhere", () => {
+    const menu = n("menu", "send_buttons", {
+      buttons: [
+        { reply_id: "x", title: "X", next_node_key: "team" },
+        { reply_id: "y", title: "Y", next_node_key: "" },
+      ],
+    });
+    const nodes = insertNode([menu, n("team", "handoff")], "menu", n("c", "end"));
+    expect(wires(nodes).sort()).toEqual(["menu>c", "menu>team"]);
+  });
+
+  it("leaves an end step unconnected when nothing is open", () => {
+    const nodes = [n("start", "start", { next_node_key: "team" }), n("team", "handoff")];
+    expect(wires(insertNode(nodes, "start", n("bye", "end")))).toEqual(["start>team"]);
   });
 });
