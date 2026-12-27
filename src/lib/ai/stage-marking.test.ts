@@ -47,6 +47,7 @@ function table(name: string) {
   const chain: Record<string, unknown> = {
     then: (ok: (v: unknown) => unknown) => Promise.resolve(result()).then(ok),
     maybeSingle: () => Promise.resolve(result()),
+    single: () => Promise.resolve({ data: { id: 'log-1' }, error: null }),
     update: (patch: Record<string, unknown>) => {
       kind = 'write'
       if (name === 'contacts') h.moves.push(patch)
@@ -99,7 +100,7 @@ const STAGES = [
     rule: 'says no',
   },
 ]
-const run = (deadline = Date.now() + 50_000) =>
+const run = () =>
   markLeadStage({
     db,
     config: { provider: 'openai', model: 'm', apiKey: 'k', baseUrl: null },
@@ -111,7 +112,6 @@ const run = (deadline = Date.now() + 50_000) =>
       { role: 'assistant', content: 'ok' },
       { role: 'user', content: 'nahi chahiye' },
     ],
-    deadline,
   })
 const decide = (stageId: string, quotes: string[]) =>
   h.analyzeChat.mockResolvedValue({
@@ -168,10 +168,25 @@ describe('markLeadStage', () => {
     expect(h.inserted).toEqual([])
   })
 
-  it('asks before changing a stage a person chose', async () => {
-    h.lastMove = { changed_by: 'user-1', changed_at: '2026-01-01T10:00:00Z' }
+  it('goes on by itself from an open stage a person chose', async () => {
+    h.lastMove = { changed_by: 'user-1', changed_at: '2026-01-01T10:00:00Z', from_stage_id: null }
+    expect(await run()).toBe('applied')
+  })
+
+  it('asks before it repeats a move a person took back', async () => {
+    h.lastMove = { changed_by: 'user-1', changed_at: '2026-01-01T10:00:00Z', from_stage_id: 'lost' }
     expect(await run()).toBe('pending')
     expect(h.moves).toEqual([])
+  })
+
+  it('asks before it takes a lead out of an end stage a person chose', async () => {
+    h.loadStages.mockResolvedValue(STAGES.map((s) => ({ ...s, mode: 'automatic' })))
+    h.contactStage = 'lost'
+    decide('good', ['haan chahiye'])
+    h.lastMove = { changed_by: 'user-1', changed_at: '2026-01-01T10:00:00Z', from_stage_id: 'new' }
+    expect(await run()).toBe('pending')
+    h.lastMove = { changed_by: null, changed_at: '2026-01-01T10:00:00Z', from_stage_id: 'new' }
+    expect(await run()).toBe('applied')
   })
 
   it('asks when the account wants to confirm events before they go to Meta', async () => {
@@ -217,19 +232,15 @@ describe('markLeadStage', () => {
     expect(await run()).toBe('pending')
   })
 
-  it('starts no call without rules or without time', async () => {
+  it('starts no call without rules', async () => {
     h.loadStages.mockResolvedValue(STAGES.map((s) => ({ ...s, rule: '' })))
     expect(await run()).toBe('none')
-    h.loadStages.mockResolvedValue(STAGES)
-    expect(await run(Date.now() + 1_000)).toBe('none')
     expect(h.analyzeChat).not.toHaveBeenCalled()
   })
 
-  it('never throws', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  it('throws when the model does not answer, so that the timer tries again', async () => {
     h.analyzeChat.mockRejectedValue(new Error('timeout'))
-    expect(await run()).toBe('none')
-    error.mockRestore()
+    await expect(run()).rejects.toThrow('timeout')
   })
 })
 

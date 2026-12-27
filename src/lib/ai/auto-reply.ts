@@ -9,7 +9,6 @@ import { generateFreshReply } from './generate'
 import { buildSystemPrompt } from './defaults'
 import { effectiveHandoffMessage, effectiveInstructions } from './instructions'
 import { buildHandoffSummary } from './handoff'
-import { markLeadStage } from './stage-marking'
 import { logAiUsage } from './usage'
 import { giveChatToTeam } from './give-chat'
 import { noteAiSilence } from '@/lib/inbox/nothing-to-answer'
@@ -234,18 +233,13 @@ export async function dispatchInboundToAiReply(
       usage,
     })
 
-    const markStage = () =>
-      markLeadStage({ db, config, accountId, conversationId, contactId, messages, deadline })
-
     if (silent) {
       if (inboundMessageId) await noteAiSilence(db, conversationId, inboundMessageId)
-      await markStage()
       return
     }
 
     if (handoff || !text) {
       await handOver(db, args, config, messages, replyCount)
-      await markStage()
       return
     }
 
@@ -299,9 +293,8 @@ export async function dispatchInboundToAiReply(
       })
     }
 
-    // After the send, so the customer never waits for either of these.
+    // After the send, so the customer never waits for it.
     await recordUnanswered(db, accountId, knowledge.sections, unanswered)
-    await markStage()
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
   }

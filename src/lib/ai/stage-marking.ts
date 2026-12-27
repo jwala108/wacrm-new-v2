@@ -2,18 +2,18 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { dispatchLeadStageEvent, previewLeadStageEvent } from '@/lib/capi/dispatch'
 import type { AiUsage, ChatMessage, ProviderConfig } from './types'
 import { analyzeChat, isRealQuote, normalizeQuote, secondCheck } from './stage-analysis'
-import { canMove, loadStagesWithRules, type StageWithRule } from './stage-rules'
+import { canMove, loadStagesWithRules, type LeadStage, type StageWithRule } from './stage-rules'
 import { logAiUsage } from './usage'
 
 // ============================================================
 // Mark a lead's stage after a customer message, only when it is clear.
 // Otherwise nothing happens: a wrong mark can reach Meta and teach the
-// ads the wrong thing, a missed one is picked up on the next message.
+// ads the wrong thing. Called by the timer, see stage-reader.ts.
 // ============================================================
 
-/** Not worth starting a provider call with less time than this. */
-const MIN_CALL_MS = 6_000
-const MAX_CALL_MS = 20_000
+const CALL_MS = 25_000
+/** After this long the timer sends the ad event, if the app stopped before it did. */
+const EVENT_LEASE_MS = 5 * 60_000
 /** The app's clock and the database's clock may differ a little. */
 const CLOCK_SLACK_MS = 60_000
 /** A lead leaving an end stage must have said something new. */
@@ -69,25 +69,13 @@ export interface MarkArgs {
   conversationId: string
   contactId: string
   messages: ChatMessage[]
-  /** Epoch ms after which no new provider call is started. */
-  deadline: number
 }
 
 export type MarkOutcome = 'none' | 'pending' | 'applied'
 
-/** Never throws: marking a stage must not affect the reply. */
+/** Throws when it could not finish, so that the chat is read again later. */
 export async function markLeadStage(args: MarkArgs): Promise<MarkOutcome> {
-  try {
-    return await mark(args)
-  } catch (err) {
-    console.error('[ai stages] check failed:', err)
-    return 'none'
-  }
-}
-
-async function mark(args: MarkArgs): Promise<MarkOutcome> {
-  const { db, config, accountId, conversationId, contactId, messages, deadline } = args
-  const callTime = () => Math.min(MAX_CALL_MS, deadline - Date.now())
+  const { db, config, accountId, conversationId, contactId, messages } = args
 
   const stages = await loadStagesWithRules(db, accountId)
   const { data: contact, error: contactError } = await db
@@ -96,12 +84,13 @@ async function mark(args: MarkArgs): Promise<MarkOutcome> {
     .eq('id', contactId)
     .eq('account_id', accountId)
     .maybeSingle()
-  if (contactError || !contact) return 'none'
+  if (contactError) throw contactError
+  if (!contact) return 'none'
   const currentId = (contact.lead_stage_id as string | null) ?? null
   const current = stages.find((s) => s.id === currentId) ?? null
 
   const candidates = stages.filter((s) => canMove(current, s))
-  if (candidates.length === 0 || callTime() < MIN_CALL_MS) return 'none'
+  if (candidates.length === 0) return 'none'
 
   const log = (usage: AiUsage | null) =>
     logAiUsage(db, {
@@ -118,7 +107,7 @@ async function mark(args: MarkArgs): Promise<MarkOutcome> {
     messages,
     stages: candidates,
     current,
-    timeoutMs: callTime(),
+    timeoutMs: CALL_MS,
   })
   await log(analysis.usage)
   const decision = analysis.decision
@@ -142,17 +131,16 @@ async function mark(args: MarkArgs): Promise<MarkOutcome> {
   if (past.some((p) => p.status === 'pending' && p.stage_id === stage.id)) return 'none'
   if (wasAlreadyRefused(past, stage.id, decision.quotes)) return 'none'
 
-  if (callTime() < MIN_CALL_MS) return 'none'
   const second = await secondCheck({
     config,
     messages,
     stage,
-    timeoutMs: callTime(),
+    timeoutMs: CALL_MS,
   })
   await log(second.usage)
   if (!second.agrees) return 'none'
 
-  const automatic = stage.mode === 'automatic' && (await mayActAlone(args, stage, past, currentId))
+  const automatic = stage.mode === 'automatic' && (await mayActAlone(args, stage, past, current))
   return automatic
     ? apply(args, stage, currentId, decision.quotes)
     : suggest(args, stage, currentId, decision.quotes)
@@ -162,17 +150,21 @@ async function mayActAlone(
   { db, accountId, contactId }: MarkArgs,
   stage: StageWithRule,
   past: PastSuggestion[],
-  currentId: string | null
+  current: LeadStage | null
 ): Promise<boolean> {
   const { data: lastMove, error } = await db
     .from('lead_stage_history')
-    .select('changed_by, changed_at')
+    .select('changed_by, changed_at, from_stage_id')
     .eq('contact_id', contactId)
     .order('changed_at', { ascending: false })
     .limit(1)
     .maybeSingle()
-  if (error) return false
-  if (wasSetByPerson(lastMove, past, currentId)) return false
+  if (error) throw error
+  // On from an open stage is what the rule is for. Out of an end stage that a
+  // person chose, or back to where they just took the lead away, is not.
+  const tookAway = lastMove?.changed_by && lastMove.from_stage_id === stage.id
+  if (tookAway) return false
+  if (current?.kind === 'closed' && wasSetByPerson(lastMove, past, current.id)) return false
 
   // "Confirm before sending to Meta" is the account's own rule and holds
   // for the agent too.
@@ -181,7 +173,7 @@ async function mayActAlone(
     accountId,
     contactId,
     stageId: stage.id,
-    previousStageId: currentId,
+    previousStageId: current?.id ?? null,
   })
   return !event?.confirm
 }
@@ -238,7 +230,7 @@ async function apply(
   if (!moved || moved.length === 0) return 'none'
 
   await closePending(args)
-  const { error: logError } = await db.from('ai_stage_suggestions').insert({
+  const { data: logged, error: logError } = await db.from('ai_stage_suggestions').insert({
     account_id: accountId,
     contact_id: contactId,
     conversation_id: args.conversationId,
@@ -247,7 +239,8 @@ async function apply(
     quotes,
     status: 'applied',
     resolved_at: new Date().toISOString(),
-  })
+    event_due_at: new Date(Date.now() + EVENT_LEASE_MS).toISOString(),
+  }).select('id').single()
   if (logError) console.error('[ai stages] could not log the change:', logError)
 
   await dispatchLeadStageEvent({
@@ -257,5 +250,6 @@ async function apply(
     stageId: stage.id,
     previousStageId,
   })
+  if (logged) await db.from('ai_stage_suggestions').update({ event_due_at: null }).eq('id', logged.id)
   return 'applied'
 }

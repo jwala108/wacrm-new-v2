@@ -87,11 +87,16 @@ card; admins edit the stages themselves.
 
 - **Purchase value:** _auto_ (the contact's deal value, else the latest
   open deal), _only the contact's deal value_, _only the latest open
-  deal_, or _a fixed amount_.
+  deal_, or _a fixed amount_. A lead without an amount sends the account's
+  usual amount (0 counts the sale without one); with none set, the event waits.
+- **Without a click:** AI Agent, Setup, Lead stages. An automatic stage is
+  marked when a message of ours contains its link, or when the customer's own
+  words meet its rule, also while a person has the chat.
 - **Ask before sending:** agents confirm before a stage change sends an
   event. The server enforces it: without the confirmation nothing changes.
 - **Don't send when a lead moves back** (on by default): moving a lead to
-  an earlier stage sends nothing.
+  an earlier stage sends nothing. Coming back from an end stage such as Lost
+  counts as moving on.
 
 Every stage change is kept in `lead_stage_history` (who, from, to, when)
 and shown under the stage picker in the contact panel. The _Recent

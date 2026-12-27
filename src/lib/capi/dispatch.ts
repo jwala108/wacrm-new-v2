@@ -66,6 +66,7 @@ export interface CapiLogRow {
 }
 
 const MAX_ERROR_LENGTH = 500;
+const MINUTE = 60_000;
 
 /**
  * Atomically take a FAILED (or abandoned pending) row for another send; the
@@ -135,10 +136,13 @@ export function asValueMode(value: unknown): ValueMode {
 
 /**
  * Value + currency for a Purchase, by the account's value mode:
- *   auto       lead value → latest open deal → 0
- *   lead_value lead value → 0
- *   deal       latest open deal → 0
- *   fixed      the configured fixed value
+ *   auto       lead value → latest open deal → the account's usual amount
+ *   lead_value lead value → usual amount
+ *   deal       latest open deal → usual amount
+ *   fixed      always the usual amount
+ * The usual amount (`fixed_value`) may be 0, "count it without an amount".
+ * Null when there is none: the Purchase then waits, because Meta would record
+ * a sale worth 0 that the once-per-click rule never lets us correct.
  */
 async function resolvePurchaseValue(
   db: SupabaseClient,
@@ -147,7 +151,7 @@ async function resolvePurchaseValue(
   leadValue: number | null,
   mode: ValueMode = 'auto',
   fixedValue: number | null = null
-): Promise<{ value: number; currency: string }> {
+): Promise<{ value: number | null; currency: string }> {
   const { data: account } = await db
     .from('accounts')
     .select('default_currency')
@@ -156,15 +160,13 @@ async function resolvePurchaseValue(
   const accountCurrency =
     (account?.default_currency as string | undefined) ?? 'USD';
 
-  if (mode === 'fixed') {
-    return { value: fixedValue && fixedValue > 0 ? fixedValue : 0, currency: accountCurrency };
-  }
+  const usual = { value: fixedValue, currency: accountCurrency };
+
+  if (mode === 'fixed') return usual;
   if (mode !== 'deal' && leadValue && leadValue > 0) {
     return { value: leadValue, currency: accountCurrency };
   }
-  if (mode === 'lead_value') {
-    return { value: 0, currency: accountCurrency };
-  }
+  if (mode === 'lead_value') return usual;
 
   const { data: deal } = await db
     .from('deals')
@@ -183,7 +185,7 @@ async function resolvePurchaseValue(
       currency: (deal.currency as string | null) ?? accountCurrency,
     };
   }
-  return { value: 0, currency: accountCurrency };
+  return usual;
 }
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -465,15 +467,6 @@ export interface DispatchInput {
   force?: boolean;
 }
 
-/**
- * A Purchase without an amount is not sent: Meta would record a sale worth
- * 0, and the once-per-click rule means it could never be corrected. A fixed
- * amount is the account's own choice, so 0 is respected there.
- */
-function lacksPurchaseValue(value: number, mode: ValueMode): boolean {
-  return mode !== 'fixed' && value <= 0;
-}
-
 interface SendingRules {
   is_enabled: boolean;
   dataset_id: string | null;
@@ -557,12 +550,15 @@ async function isBackwardMove(
 ): Promise<boolean> {
   const { data } = await db
     .from('lead_stages')
-    .select('id, position')
+    .select('id, position, kind, meta_event, is_default')
     .eq('account_id', accountId)
     .in('id', [fromStageId, toStageId]);
-  const rows = (data ?? []) as { id: string; position: number }[];
+  const rows = (data ?? []) as { id: string; position: number; kind?: string; meta_event?: string | null; is_default?: boolean }[];
   const from = rows.find((r) => r.id === fromStageId);
   const to = rows.find((r) => r.id === toStageId);
+  // Lost or Junk stands behind the others in the list, but a lead that comes
+  // back from there moves on.
+  if (from?.kind === 'closed' && from.meta_event !== 'Purchase' && !to?.is_default) return false;
   return Boolean(from && to && Number(to.position) < Number(from.position));
 }
 
@@ -610,7 +606,7 @@ export async function previewLeadStageEvent(
       rules.value_mode,
       rules.fixed_value
     );
-    needsValue = lacksPurchaseValue(value, rules.value_mode);
+    needsValue = value === null;
   }
   return { event: event.name, sale: event.sale, confirm: rules.confirm_before_send, needsValue };
 }
@@ -711,7 +707,7 @@ export async function dispatchLeadStageEvent(
       rules.value_mode,
       rules.fixed_value
     );
-    if (lacksPurchaseValue(resolved.value, rules.value_mode)) {
+    if (resolved.value === null) {
       return { result: 'needs_value' };
     }
     value = resolved.value;
@@ -763,6 +759,40 @@ export async function dispatchLeadStageEvent(
   }
 
   return deliverLoggedEvent(db, inserted as CapiLogRow);
+}
+
+/**
+ * The events of leads that were moved without anybody pressing a button:
+ * our message contained the link of a stage, or the app stopped right after
+ * the AI moved one (migration 195). Sending twice is prevented by the log.
+ */
+export async function runDueMoves(db: SupabaseClient, until: number): Promise<void> {
+  const now = Date.now();
+  const { data, error } = await db
+    .from('ai_stage_suggestions')
+    .update({ event_due_at: new Date(now + 10 * MINUTE).toISOString() })
+    .lte('event_due_at', new Date(now).toISOString())
+    .eq('status', 'applied')
+    .gte('resolved_at', new Date(now - 7 * 24 * 60 * MINUTE).toISOString())
+    .select('id, account_id, contact_id, stage_id, previous_stage_id');
+  if (error) throw new Error(error.message);
+  for (const move of data ?? []) {
+    if (Date.now() > until) break;
+    try {
+      const outcome = await dispatchLeadStageEvent({
+        db,
+        accountId: move.account_id,
+        contactId: move.contact_id,
+        stageId: move.stage_id,
+        previousStageId: move.previous_stage_id,
+      });
+      // Without a log row nothing else would try it again.
+      if (outcome.result === 'failed' && !outcome.logId) continue;
+      await db.from('ai_stage_suggestions').update({ event_due_at: null }).eq('id', move.id);
+    } catch (err) {
+      console.error('[capi] the event of a move failed:', err);
+    }
+  }
 }
 
 /** What the timer does: events that are due, and sends that died half way. */
