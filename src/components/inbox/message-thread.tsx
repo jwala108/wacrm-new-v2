@@ -151,6 +151,7 @@ interface MessageThreadProps {
   status?: RowStatus | null;
   now?: number;
   onCall?: (contact: Contact) => void;
+  onNoReplyNeeded?: () => void;
 }
 
 function formatDateSeparator(dateStr: string, t: ReturnType<typeof useTranslations>, locale: string): string {
@@ -207,6 +208,7 @@ export function MessageThread({
   status = null,
   now: statusNow = 0,
   onCall,
+  onNoReplyNeeded,
   jumpTo,
   onJumped,
 }: MessageThreadProps) {
@@ -1191,7 +1193,16 @@ export function MessageThread({
 
       {status && !blocked && (
         <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-1.5 text-xs text-muted-foreground sm:px-4">
-          <RowStatusText status={status} now={statusNow} />
+          <RowStatusText status={status} now={statusNow} className="mr-auto" />
+          {status.kind === "reply" && canSend && onNoReplyNeeded && (
+            <button
+              type="button"
+              onClick={onNoReplyNeeded}
+              className="shrink-0 rounded-md px-2 py-1 font-medium text-primary hover:bg-muted"
+            >
+              {t("noReplyNeeded")}
+            </button>
+          )}
           {shows("chat.date") && canSend && hasWhatsApp && status.kind !== "closed" && (
             <button
               type="button"

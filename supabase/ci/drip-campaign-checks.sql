@@ -33,7 +33,7 @@ CREATE FUNCTION pg_temp.go_on(p INTERVAL) RETURNS VOID LANGUAGE plpgsql AS $$
 BEGIN
   SET LOCAL session_replication_role = replica;
   UPDATE messages m SET created_at = m.created_at - p FROM conversations v WHERE v.id = m.conversation_id AND v.account_id = pg_temp.acct();
-  UPDATE conversations SET last_inbound_at = last_inbound_at - p, last_outbound_at = last_outbound_at - p, ai_paused_at = ai_paused_at - p WHERE account_id = pg_temp.acct();
+  UPDATE conversations SET last_inbound_at = last_inbound_at - p, last_outbound_at = last_outbound_at - p, ai_paused_at = ai_paused_at - p, team_promised_at = team_promised_at - p, nothing_to_answer_at = nothing_to_answer_at - p WHERE account_id = pg_temp.acct();
   UPDATE contacts SET created_at = created_at - p WHERE account_id = pg_temp.acct();
   UPDATE drip_campaigns SET turned_on_at = turned_on_at - p WHERE account_id = pg_temp.acct();
   UPDATE drip_enrollments SET next_at = next_at - p, started_at = started_at - p, ended_at = ended_at - p, claimed_at = claimed_at - p WHERE account_id = pg_temp.acct();
@@ -202,7 +202,7 @@ BEGIN
   c := pg_temp.lead('handover'); PERFORM pg_temp.say(c, 'customer'); PERFORM pg_temp.say(c, 'bot');
   UPDATE conversations SET ai_autoreply_disabled = TRUE, ai_handoff_summary = 's' WHERE contact_id = c;
   -- The trigger stamps now(), which stands still in this transaction.
-  UPDATE conversations SET ai_paused_at = clock_timestamp() WHERE contact_id = c;
+  UPDATE conversations SET ai_paused_at = clock_timestamp(), team_promised_at = clock_timestamp() WHERE contact_id = c;
   PERFORM pg_temp.go_on('25 hours'); PERFORM pg_temp.run();
   PERFORM pg_temp.eq('no campaign', pg_temp.state(c), NULL); PERFORM pg_temp.eq('handover', pg_temp.need(c), 'unanswered');
 

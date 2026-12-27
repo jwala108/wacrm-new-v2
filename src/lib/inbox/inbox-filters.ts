@@ -70,7 +70,7 @@ export function applyInboxFilter(
     case "failed":
       return conversations.filter((c) => needOf(c) === filter);
     case "expiring":
-      return conversations.filter((c) => isWindowClosing(c, now)).sort(byOldestInbound);
+      return conversations.filter((c) => waitingSince(c) !== null && isWindowClosing(c, now)).sort(byOldestInbound);
     case "unassigned":
       return conversations.filter((c) => c.status === "open" && !c.assigned_agent_id);
     default:

@@ -1,5 +1,5 @@
 -- ============================================================
--- Behaviour checks for migrations 090 and 101 (inbox_rows, save_call,
+-- Behaviour checks for migrations 090, 101 and 194 (inbox_rows, save_call,
 -- blocked people, QR codes). Runs in
 -- one transaction and rolls back.
 -- ============================================================
@@ -69,8 +69,29 @@ BEGIN
 
   -- ---- handover: "the team will reply" is no answer ----
   d := pg_temp.lead('handover'); PERFORM pg_temp.say(d, 'customer', '2 hours'); PERFORM pg_temp.say(d, 'bot', '119 minutes');
-  UPDATE conversations SET ai_autoreply_disabled = TRUE, ai_handoff_summary = 'x', ai_paused_at = now() - INTERVAL '119 minutes' WHERE contact_id = d;
+  UPDATE conversations SET ai_autoreply_disabled = TRUE, ai_handoff_summary = 'x', team_promised_at = now() - INTERVAL '119 minutes' WHERE contact_id = d;
   PERFORM pg_temp.eq('handover waits', pg_temp.waits(d), '02:00:00');
+
+  -- ---- the promise stays until a person answers ----
+  k := pg_temp.lead('promise'); PERFORM pg_temp.say(k, 'customer', '3 hours');
+  UPDATE conversations SET team_promised_at = now() - INTERVAL '3 hours 1 second' WHERE contact_id = k;
+  PERFORM pg_temp.say(k, 'bot', '179 minutes');
+  PERFORM pg_temp.eq('an alert before the message counts', pg_temp.r(k)->>'need', 'help');
+  PERFORM pg_temp.say(k, 'customer', '2 hours');
+  UPDATE conversations SET nothing_to_answer_at = last_inbound_at WHERE contact_id = k;
+  PERFORM pg_temp.eq('"ok" does not end it', pg_temp.r(k)->>'need', 'help');
+  PERFORM pg_temp.say(k, 'agent', '1 hour');
+  PERFORM pg_temp.eq('a person answered', pg_temp.waits(k), NULL);
+
+  -- ---- nothing to answer: only up to that message ----
+  k := pg_temp.lead('closing'); PERFORM pg_temp.say(k, 'agent', '6 hours'); PERFORM pg_temp.say(k, 'customer', '5 hours');
+  PERFORM raise_need(k, 'unanswered');
+  UPDATE conversations SET nothing_to_answer_at = last_inbound_at WHERE contact_id = k;
+  PERFORM pg_temp.eq('closing word', pg_temp.waits(k), NULL);
+  PERFORM pg_temp.eq('lead panel says the same', lead_waiting_since(k)::text, NULL);
+  PERFORM pg_temp.eq('off the needs list', (SELECT count(*) FROM needs_you WHERE contact_id = k AND resolved_at IS NULL)::text, '0');
+  PERFORM pg_temp.say(k, 'customer', '1 hour');
+  PERFORM pg_temp.eq('writes again', pg_temp.waits(k), '01:00:00');
 
   -- ---- source and Meta event ----
   UPDATE contacts SET lead_source = 'meta', referral_source = '{"source_type":"ad"}', capi_last_status = 'pending' WHERE id = d;

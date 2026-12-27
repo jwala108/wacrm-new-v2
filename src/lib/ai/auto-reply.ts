@@ -12,6 +12,7 @@ import { buildHandoffSummary } from './handoff'
 import { markLeadStage } from './stage-marking'
 import { logAiUsage } from './usage'
 import { giveChatToTeam } from './give-chat'
+import { noteAiSilence } from '@/lib/inbox/nothing-to-answer'
 import { notifyTeam } from './notify-team'
 import { currentReplyCount, isPast, lastAiMessageAt, takeBackIfQuiet } from './pause'
 import { recentCustomerText } from './query'
@@ -237,6 +238,7 @@ export async function dispatchInboundToAiReply(
       markLeadStage({ db, config, accountId, conversationId, contactId, messages, deadline })
 
     if (silent) {
+      if (inboundMessageId) await noteAiSilence(db, conversationId, inboundMessageId)
       await markStage()
       return
     }
@@ -326,6 +328,7 @@ async function handOver(
     .update({
       ai_autoreply_disabled: true,
       ai_handoff_summary: buildHandoffSummary({ messages, replyCount }),
+      team_promised_at: new Date().toISOString(),
     })
     .eq('id', args.conversationId)
     .eq('ai_autoreply_disabled', false)
@@ -365,6 +368,12 @@ async function tellAboutFailure(
   const { accountId, conversationId, contactId, inboundMessageId } = args
   // A newer message has its own run, which may well succeed.
   if (inboundMessageId && (await hasNewerInbound(db, conversationId, inboundMessageId))) return
+
+  const { error: promiseError } = await db
+    .from('conversations')
+    .update({ team_promised_at: new Date().toISOString() })
+    .eq('id', conversationId)
+  if (promiseError) console.error('[ai auto-reply] promise not saved:', promiseError)
 
   await notifyTeam(db, {
     type: 'ai_failed',

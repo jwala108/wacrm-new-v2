@@ -28,7 +28,7 @@ const h = vi.hoisted(() => ({
     updatePayload: null as Record<string, unknown> | null,
     updates: [] as { payload: Record<string, unknown>; isNull: string[] }[],
     rpcCalls: [] as { name: string; args: unknown }[],
-    latestInbound: [] as { message_id: string }[],
+    latestInbound: [] as { message_id: string; created_at?: string }[],
   },
 }))
 
@@ -530,7 +530,8 @@ describe('dispatchInboundToAiReply — when the provider fails', () => {
       expect.anything(),
       expect.objectContaining({ type: 'ai_failed', conversationId: 'conv-1' }),
     )
-    expect(h.state.updates).toHaveLength(0)
+    // Not paused; only the promise is kept.
+    expect(h.state.updates.map((u) => u.payload)).toEqual([{ team_promised_at: expect.any(String) }])
   })
 
   it('does not tell the customer the same thing twice in a row', async () => {
@@ -660,9 +661,10 @@ describe('dispatchInboundToAiReply — reading the chat right', () => {
 
   it('sends nothing, and hands nothing over, when no answer is needed', async () => {
     h.generateReply.mockResolvedValue({ text: '', handoff: false, silent: true, unanswered: [] })
+    h.state.latestInbound = [{ message_id: ARGS.inboundMessageId, created_at: '2026-12-27T10:00:00+00:00' }]
     await dispatchInboundToAiReply(ARGS)
     expect(h.engineSendText).not.toHaveBeenCalled()
-    expect(h.state.updatePayload).toBeNull()
+    expect(h.state.updatePayload).toEqual({ nothing_to_answer_at: '2026-12-27T10:00:00+00:00' })
     expect(h.markLeadStage).toHaveBeenCalledTimes(1)
   })
 

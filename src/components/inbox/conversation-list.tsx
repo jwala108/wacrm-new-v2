@@ -12,7 +12,7 @@ import { useDrafts } from "@/lib/inbox/drafts";
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
 import {
-  byUrgency,
+  byNewest,
   handledByAi,
   pinnedFirst,
   rowStatus,
@@ -24,7 +24,7 @@ import {
 import { fetchAiAccountStatus } from "@/lib/ai/account-status-cache";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
 import type { Channel, Contact, Conversation, Tag } from "@/types";
-import { Search, ChevronDown, X, SquarePen, Pin, PinOff, Mail, MailOpen } from "lucide-react";
+import { Search, ChevronDown, X, SquarePen, Pin, PinOff, Mail, MailOpen, CheckCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { CallButton } from "@/components/inbox/call-button";
@@ -75,6 +75,7 @@ interface ConversationListProps {
   now: number;
   onCall: (contact: Contact) => void;
   onMarkUnread: (conversation: Conversation, unread: boolean) => void;
+  onNoReplyNeeded: (conversation: Conversation) => void;
 }
 
 export function ConversationList({
@@ -90,6 +91,7 @@ export function ConversationList({
   now,
   onCall,
   onMarkUnread,
+  onNoReplyNeeded,
 }: ConversationListProps) {
   const t = useTranslations("Inbox.conversationList");
   const tGate = useTranslations("GatedButton");
@@ -269,10 +271,10 @@ export function ConversationList({
 
     // These two are already sorted by who waits longest.
     return pinnedFirst(
-      filter === "waiting" || filter === "expiring" ? result : [...result].sort(byUrgency(rows ?? {})),
+      filter === "waiting" || filter === "expiring" ? result : [...result].sort(byNewest),
       pins ?? new Set(),
     );
-  }, [byFilter, rows, filter, channel, search, selectedTagIds, selectedCompany, pins]);
+  }, [byFilter, filter, channel, search, selectedTagIds, selectedCompany, pins]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -574,6 +576,7 @@ export function ConversationList({
                 onSelect={handleSelect}
                 onPin={togglePin}
                 onMarkUnread={canSend ? onMarkUnread : undefined}
+                onNoReplyNeeded={canSend ? onNoReplyNeeded : undefined}
                 onHold={setMenuFor}
                 onCall={canSend ? onCall : undefined}
                 t={t}
@@ -601,6 +604,19 @@ export function ConversationList({
               {pins?.has(menuFor.id) ? <PinOff className="size-5" /> : <Pin className="size-5" />}
               {t(pins?.has(menuFor.id) ? "unpin" : "pin")}
             </button>}
+            {canSend && !menuFor.contact?.blocked_at && waitingSince(menuFor, rows?.[menuFor.id]) && (
+              <button
+                type="button"
+                className={MENU_ITEM}
+                onClick={() => {
+                  onNoReplyNeeded(menuFor);
+                  setMenuFor(null);
+                }}
+              >
+                <CheckCheck className="size-5" />
+                {t("noReplyNeeded")}
+              </button>
+            )}
             {canSend && (
               <button
                 type="button"
@@ -639,6 +655,7 @@ interface ConversationItemProps {
   onSelect: (conversation: Conversation) => void;
   onPin: (conversation: Conversation) => void;
   onMarkUnread?: (conversation: Conversation, unread: boolean) => void;
+  onNoReplyNeeded?: (conversation: Conversation) => void;
   onHold: (conversation: Conversation) => void;
   onCall?: (contact: Contact) => void;
   t: ReturnType<typeof useTranslations>;
@@ -656,6 +673,7 @@ function ConversationItem({
   onSelect,
   onPin,
   onMarkUnread,
+  onNoReplyNeeded,
   onHold,
   onCall,
   t,
@@ -758,6 +776,17 @@ function ConversationItem({
         </span>
       </button>
       <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 pointer-coarse:hidden">
+        {onNoReplyNeeded && !contact?.blocked_at && waitingSince(conversation, row) && (
+          <button
+            type="button"
+            onClick={() => onNoReplyNeeded(conversation)}
+            aria-label={t("noReplyNeeded")}
+            title={t("noReplyNeeded")}
+            className={ROW_ACTION}
+          >
+            <CheckCheck className="size-3.5" />
+          </button>
+        )}
         {onMarkUnread && (
           <button
             type="button"

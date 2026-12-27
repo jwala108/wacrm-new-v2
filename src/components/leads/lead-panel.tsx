@@ -85,6 +85,7 @@ export function LeadPanel({
   inChat = false,
   resyncToken = 0,
   onUpdated,
+  onNoReplyNeeded,
   onClose,
   className,
 }: {
@@ -94,6 +95,8 @@ export function LeadPanel({
   /** Increment to load everything again. */
   resyncToken?: number;
   onUpdated?: () => void;
+  /** Offered beside "Reply pending". */
+  onNoReplyNeeded?: () => void;
   onClose?: () => void;
   className?: string;
 }) {
@@ -334,6 +337,9 @@ export function LeadPanel({
             <div className="flex min-h-9 items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-400" data-testid="reply-pending">
               <span aria-hidden className="size-2 rounded-full bg-current" />
               <span className="flex-1">{tRow("reply", { age: shortAge(lead.waitingSince, now, locale) })}</span>
+              {canEdit && onNoReplyNeeded && (
+                <button type="button" onClick={onNoReplyNeeded} className="text-[13px] font-normal text-muted-foreground hover:text-primary">{t("noReplyNeeded")}</button>
+              )}
               {!inChat && lead.chatId && (
                 <Link href={`/inbox?c=${lead.chatId}`} className="text-[13px] font-normal text-muted-foreground hover:text-primary">{t("reply")}</Link>
               )}

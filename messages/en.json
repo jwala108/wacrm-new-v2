@@ -537,6 +537,9 @@
       "openConversationFailed": "Couldn't open the conversation. Refresh the inbox and try again.",
       "leadDetails": "Lead details",
       "markUnreadFailed": "The unread mark could not be saved",
+      "noReplyNeededDone": "Marked as no reply needed",
+      "noReplyNeededFailed": "This could not be saved",
+      "undo": "Undo",
       "resizeList": "Resize the chat list",
       "resizeLead": "Resize the lead details",
       "resizeHint": "Drag to resize, double-click to reset"
@@ -578,9 +581,11 @@
       "pinFailed": "The pin could not be saved",
       "markUnread": "Mark as unread",
       "markRead": "Mark as read",
+      "noReplyNeeded": "No reply needed",
       "draft": "Draft:"
     },
     "messageThread": {
+      "noReplyNeeded": "No reply needed",
       "backToConversations": "Back to conversations",
       "hideContactPanel": "Hide contact panel",
       "showContactPanel": "Show contact panel",
@@ -6339,6 +6344,7 @@
     }
   },
   "LeadPanel": {
+    "noReplyNeeded": "No reply needed",
     "title": "Lead details",
     "gone": "You can no longer see this lead.",
     "more": "More",

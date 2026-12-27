@@ -37,18 +37,9 @@ export function rowStatus(c: Conversation, row: InboxRow | undefined): RowStatus
   return since ? { kind: "reply", at: since } : (row?.next ?? { kind: "none" });
 }
 
-/** Who waits for an answer first, then what is late, then the newest chats. */
-export function byUrgency(rows: InboxRows) {
-  const rank = (c: Conversation) => {
-    const status = rowStatus(c, rows[c.id]);
-    if (status.kind === "reply") return { order: 0, at: Date.parse(status.at) };
-    if (status.kind === "late" || status.kind === "needs_you") return { order: 1, at: Date.parse(status.at) };
-    return { order: 2, at: -Date.parse(c.last_message_at ?? c.created_at) };
-  };
-  return (a: Conversation, b: Conversation) => {
-    const [x, y] = [rank(a), rank(b)];
-    return x.order - y.order || x.at - y.at;
-  };
+/** The chat with the newest message first, from either side. */
+export function byNewest(a: Conversation, b: Conversation): number {
+  return Date.parse(b.last_message_at ?? b.created_at) - Date.parse(a.last_message_at ?? a.created_at);
 }
 
 /** Pinned chats on top; both parts keep their order. */

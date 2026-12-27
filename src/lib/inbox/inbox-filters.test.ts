@@ -65,6 +65,12 @@ describe("isWindowClosing", () => {
 });
 
 describe("applyInboxFilter", () => {
+  it("leaves chats that need no answer out of the closing windows", () => {
+    const closing = [conv("a", { last_inbound_at: ago(23 * 60) })];
+    expect(applyInboxFilter(closing, "expiring", NOW)).toHaveLength(1);
+    expect(applyInboxFilter(closing, "expiring", NOW, () => null)).toHaveLength(0);
+  });
+
   const list = [
     conv("recent", { last_inbound_at: ago(5) }),
     conv("old", { last_inbound_at: ago(90), assigned_agent_id: "agent-1" }),

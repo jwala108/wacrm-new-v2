@@ -36,6 +36,7 @@ import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { planNamedDay } from '@/lib/drip/read-day'
 import { isPageDelivery, processPageDelivery } from '@/lib/channels/inbound'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import { noteClosingMessage } from '@/lib/inbox/nothing-to-answer'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { recordCharge, type MetaPricing } from '@/lib/billing/whatsapp-charges'
 import { isAccountBlocked } from '@/lib/admin/account-blocked'
@@ -956,6 +957,7 @@ async function processMessage(
   // update above so the write can be gated on the row's CURRENT status in
   // SQL — see the helper for why that matters.
   await reopenClosedConversation(supabaseAdmin(), conversation)
+  await noteClosingMessage(supabaseAdmin(), conversation.id, receivedAt)
 
   // If this contact was a recent broadcast recipient, flag the reply
   // so the broadcast's `replied_count` advances (via the aggregate

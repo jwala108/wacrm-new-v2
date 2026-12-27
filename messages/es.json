@@ -537,6 +537,9 @@
       "openConversationFailed": "No se pudo abrir la conversación. Actualiza la bandeja de entrada e inténtalo de nuevo.",
       "leadDetails": "Datos del lead",
       "markUnreadFailed": "No se pudo guardar la marca de no leída",
+      "noReplyNeededDone": "Marcado como sin respuesta necesaria",
+      "noReplyNeededFailed": "No se pudo guardar",
+      "undo": "Deshacer",
       "resizeList": "Cambiar el ancho de la lista de chats",
       "resizeLead": "Cambiar el ancho de los datos del lead",
       "resizeHint": "Arrastra para cambiar el ancho, doble clic para restablecer"
@@ -578,9 +581,11 @@
       "pinFailed": "No se pudo guardar",
       "markUnread": "Marcar como no leída",
       "markRead": "Marcar como leída",
+      "noReplyNeeded": "No requiere respuesta",
       "draft": "Borrador:"
     },
     "messageThread": {
+      "noReplyNeeded": "No requiere respuesta",
       "backToConversations": "Volver a las conversaciones",
       "hideContactPanel": "Ocultar panel del contacto",
       "showContactPanel": "Mostrar panel del contacto",
@@ -6339,6 +6344,7 @@
     }
   },
   "LeadPanel": {
+    "noReplyNeeded": "No requiere respuesta",
     "title": "Datos del lead",
     "gone": "Ya no puedes ver este lead.",
     "more": "Más",

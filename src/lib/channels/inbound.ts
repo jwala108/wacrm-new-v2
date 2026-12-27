@@ -5,6 +5,7 @@ import { after } from 'next/server'
 import { isAccountBlocked } from '@/lib/admin/account-blocked'
 import { metaToken } from '@/lib/ads/access'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import { noteClosingMessage } from '@/lib/inbox/nothing-to-answer'
 import { pauseForTeamReply } from '@/lib/ai/pause'
 import { resolveAuditUserId } from '@/lib/api/v1/contacts'
 import { OPTED_IN_REPLY, OPTED_OUT_REPLY, optOutIntent, setOptOut } from '@/lib/contacts/opt-out'
@@ -210,6 +211,7 @@ async function receive(desk: Desk, event: ChannelEvent): Promise<void> {
   })
   if (bumpError) console.error('[channels] conversation update failed:', bumpError.message)
   await reopenClosedConversation(db, conversation)
+  await noteClosingMessage(db, id, receivedAt)
   await db.from('tasks').update({ customer_replied_at: receivedAt }).eq('contact_id', contact.id).is('completed_at', null)
   if (blocked) return
 

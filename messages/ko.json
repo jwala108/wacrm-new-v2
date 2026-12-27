@@ -537,6 +537,9 @@
       "openConversationFailed": "대화를 열 수 없습니다. 받은편지함을 새로고침한 후 다시 시도하세요.",
       "leadDetails": "리드 정보",
       "markUnreadFailed": "읽지 않음 표시를 저장하지 못했습니다",
+      "noReplyNeededDone": "답장이 필요 없음으로 표시했습니다",
+      "noReplyNeededFailed": "저장하지 못했습니다",
+      "undo": "실행 취소",
       "resizeList": "대화 목록 너비 조절",
       "resizeLead": "리드 정보 너비 조절",
       "resizeHint": "드래그하여 너비 조절, 두 번 클릭하여 초기화"
@@ -578,9 +581,11 @@
       "pinFailed": "고정을 저장하지 못했습니다",
       "markUnread": "읽지 않음으로 표시",
       "markRead": "읽음으로 표시",
+      "noReplyNeeded": "답장 불필요",
       "draft": "작성 중:"
     },
     "messageThread": {
+      "noReplyNeeded": "답장 불필요",
       "backToConversations": "대화 목록으로 돌아가기",
       "hideContactPanel": "연락처 패널 숨기기",
       "showContactPanel": "연락처 패널 표시",
@@ -6339,6 +6344,7 @@
     }
   },
   "LeadPanel": {
+    "noReplyNeeded": "답장 불필요",
     "title": "리드 정보",
     "gone": "이 리드를 더 이상 볼 수 없습니다.",
     "more": "더보기",

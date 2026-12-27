@@ -12,12 +12,12 @@ const TAIL = '(?: (?:sir|ji|bhai|bro|mam|madam|h|hai|he|ha|then))*'
 
 /** Closes the chat, unless it answers a question we just asked. */
 const SOFT = new RegExp(
-  `^(?:o+k+(?:ay|ey|ie)?|k+|hm+|acc?ha|theek|thee?k|thik|sahi|done|ho ga?ya|no|nahi|nhi|ठीक|अच्छा|नहीं|हो गया)${TAIL}(?: है)?$`,
+  `^(?:(?:o+k+(?:ay|ey|ie)?)+|k+|hm+|acc?ha|theek|thee?k|thik|sahi|done|ho ga?ya|no|nahi|nhi|ठीक|अच्छा|नहीं|हो गया)${TAIL}(?: है)?$`,
 )
 
 /** Closes the chat, whatever we asked. */
 const FIRM = new RegExp(
-  `^(?:(?:ok(?:ay)? )?(?:thanks|thank you|thankyou|thnx|thx|dhanyavaa?d|shukriya|bye(?: bye)?)|no,? thanks|no thank you|(?:i am |i'm |im )?not int(?:e)?rest(?:e)?d|(?:mujhe )?(?:nahi|nhi|nahin) (?:chahiye|chaiye|chahie|karna|krna|karna mujhe|krna mujhe)|no need|नहीं चाहिए|धन्यवाद|शुक्रिया)${TAIL}$`,
+  `^(?:(?:ok(?:ay)? )?(?:thanks|thank ?(?:yo)?u|thnx|thx|dhanyavaa?d|shukriya|by+e?(?: by+e?)?)|no,? thanks|no thank you|(?:i am |i'm |im )?not int(?:e)?rest(?:e)?d|(?:mujhe )?(?:nahi|nhi|nahin) (?:chahiye|chaiye|chahie|karna|krna|karna mujhe|krna mujhe)|no need|नहीं चाहिए|धन्यवाद|शुक्रिया)${TAIL}$`,
 )
 
 /** After a link this is news ("I registered"), not the end of the chat. */
