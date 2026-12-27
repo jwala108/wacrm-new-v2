@@ -216,7 +216,7 @@ export function MessageThread({
   const tChannel = useTranslations("Inbox.channel");
   const tQuote = useTranslations("Inbox.replyQuote");
 
-  const { user, canManageMembers } = useAuth();
+  const { user, accountId, canManageMembers } = useAuth();
   const canTransfer = useCan("transfer");
   // What was just changed here, until the list is read again.
   const [justSet, setJustSet] = useState<{ contactId: string; blocked: boolean } | null>(null);
@@ -299,15 +299,14 @@ export function MessageThread({
     messageId: string;
   } | null>(null);
 
-  // Profiles are bounded by RLS to rows the current user is allowed to
-  // see — today that's just the current user, but the dropdown keeps the
-  // shape ready for shared-team workspaces without a refactor.
   useEffect(() => {
+    if (!accountId) return;
     let cancelled = false;
     const supabase = createClient();
     supabase
       .from("profiles")
       .select("*")
+      .eq("account_id", accountId)
       .order("full_name")
       .then(({ data, error }) => {
         if (cancelled) return;
@@ -320,7 +319,7 @@ export function MessageThread({
     return () => {
       cancelled = true;
     };
-  }, [profilesVersion]);
+  }, [profilesVersion, accountId]);
 
   const channel = conversation?.channel ?? "whatsapp";
   const onWhatsApp = channel === "whatsapp";

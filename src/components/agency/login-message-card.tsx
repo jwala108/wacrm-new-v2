@@ -32,7 +32,7 @@ export function LoginMessageCard({
   details: LoginDetails;
   onClose: () => void;
 }) {
-  const t = useTranslations('Admin');
+  const t = useTranslations('Agency');
   const message = buildLoginMessage(details);
 
   const copy = async () => {

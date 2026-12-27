@@ -105,13 +105,13 @@ interface SidebarProps {
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
-  /** Adds the Admin page to the profile menu. */
-  isPlatformAdmin: boolean;
+  /** Adds the agency's pages to the profile menu. */
+  showAgency: boolean;
 }
 
 import { useTranslations } from "next-intl";
 
-export function Sidebar({ open, onOpen, onClose, isPlatformAdmin }: SidebarProps) {
+export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
@@ -383,7 +383,7 @@ export function Sidebar({ open, onOpen, onClose, isPlatformAdmin }: SidebarProps
                 <Settings className="size-4" />
                 {t("menuSettings")}
               </DropdownMenuItem>
-              {isPlatformAdmin && (
+              {showAgency && (
                 <DropdownMenuItem
                   render={
                     <Link

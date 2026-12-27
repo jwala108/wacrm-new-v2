@@ -18,17 +18,19 @@ import { Label } from '@/components/ui/label';
 
 import type { LoginDetails } from './login-message-card';
 
-/** Name + email → POST /api/admin/clients → onCreated(login to send). */
-export function NewClientDialog({
+/** Name + email → POST → onCreated(login to send). For a client, or for another agency. */
+export function NewLoginDialog({
+  kind,
   open,
   onOpenChange,
   onCreated,
 }: {
+  kind: 'client' | 'agency';
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (details: LoginDetails) => void;
 }) {
-  const t = useTranslations('Admin');
+  const t = useTranslations('Agency');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [saving, setSaving] = useState(false);
@@ -45,7 +47,7 @@ export function NewClientDialog({
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/clients', {
+      const res = await fetch(kind === 'client' ? '/api/admin/clients' : '/api/admin/agencies', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email }),
@@ -77,9 +79,9 @@ export function NewClientDialog({
       <DialogContent className="border-border bg-popover text-popover-foreground sm:max-w-md">
         <form onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle className="text-popover-foreground">{t('newClientTitle')}</DialogTitle>
+            <DialogTitle className="text-popover-foreground">{t(kind === 'client' ? 'newClientTitle' : 'newAgencyTitle')}</DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              {t('newClientDesc')}
+              {t(kind === 'client' ? 'newClientDesc' : 'newAgencyDesc')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -130,7 +132,7 @@ export function NewClientDialog({
                   {t('creating')}
                 </>
               ) : (
-                t('create')
+                t(kind === 'client' ? 'create' : 'createAgency')
               )}
             </Button>
           </DialogFooter>

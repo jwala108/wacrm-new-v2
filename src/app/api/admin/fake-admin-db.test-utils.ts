@@ -305,12 +305,20 @@ export function createFakeAdminDb(opts: FakeDbOptions = {}) {
     },
   };
 
-  const client = { from, auth: { admin } };
+  /** Answers of the SQL functions, by name. */
+  const rpcs: Record<string, (args: Row) => unknown> = {
+    // Every account of the fake belongs to the caller's agency.
+    agency_access: (a) => (rowsOf("accounts").some((r) => r.id === a.p_account) ? "owner" : null),
+  };
+  const rpc = async (name: string, args: Row) => ({ data: rpcs[name]?.(args) ?? null, error: null });
+
+  const client = { from, rpc, auth: { admin } };
 
   return {
     client,
     tables,
     users,
+    rpcs,
     state,
     authMethods: () => state.authCalls.map((c) => c.method),
   };

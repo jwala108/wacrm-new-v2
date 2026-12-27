@@ -8,17 +8,21 @@ vi.mock('@/lib/auth/account', () => ({
     return {
       userId: 'u1',
       accountId: 'acc-1',
-      supabase: {
-        from: (table: string) => {
-          const data = table === 'ad_settings' ? h.settings : { access_token: 'enc' }
-          const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data, error: null }) }
-          return chain
-        },
-      },
+      supabase: {},
     }
   },
   getCurrentAccount: vi.fn(),
   toErrorResponse: () => new Response('{}', { status: 500 }),
+}))
+vi.mock('@/lib/flows/admin-client', () => ({
+  supabaseAdmin: () => ({
+    from: (table: string) => {
+      const data = table === 'ad_settings' ? h.settings : { access_token: 'enc' }
+      const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data, error: null }) }
+      return chain
+    },
+    rpc: async () => ({ data: null, error: null }),
+  }),
 }))
 vi.mock('@/lib/account/log-team', () => ({ logTeam: h.log }))
 vi.mock('@/lib/whatsapp/encryption', () => ({ decrypt: () => 'secret-token' }))

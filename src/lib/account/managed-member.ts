@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { withoutPlatformAdmins } from "@/lib/admin/clients";
+import { withoutProtected } from "@/lib/admin/clients";
 import { isUuid } from "@/lib/api/v1/pagination";
 import { requireRole, type AccountContext } from "@/lib/auth/account";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
@@ -38,7 +38,7 @@ export async function authorizeMemberLogin(
   if (error) return memberRpcError(error);
 
   const db = supabaseAdmin();
-  if ((await withoutPlatformAdmins(db, [userId])).length === 0) {
+  if ((await withoutProtected(db, [userId])).length === 0) {
     return NextResponse.json({ error: t("account.members.protected") }, { status: 403 });
   }
   const member = data as { email: string | null; full_name: string | null };

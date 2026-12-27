@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Ban } from "lucide-react";
+import { useAgency } from "@/components/agency/use-agency";
+import { useFollowVisit, VisitBar } from "@/components/agency/visit-bar";
 import { Button } from "@/components/ui/button";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -17,7 +19,7 @@ import { BrowserNotificationsListener } from "@/components/notifications/browser
 // client components can't export Next's metadata object.
 
 function DashboardShellInner({ children }: { children: React.ReactNode }) {
-  const { user, loading, accountStatus, signOut } = useAuth();
+  const { user, profile, loading, accountStatus, signOut } = useAuth();
   const router = useRouter();
   const t = useTranslations("DashboardShell");
   const tAccess = useTranslations("AccountAccess");
@@ -31,22 +33,10 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
     }
   }, [user, loading, router]);
 
-  // For the Admin link in both profile menus.
-  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
-  const userId = user?.id;
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    fetch("/api/admin/me")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled) setIsPlatformAdmin(data?.isPlatformAdmin === true);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
+  const access = useAgency(user?.id);
+  // Inside a client's CRM the bar above is the way back.
+  const showAgency = !profile?.visiting && Boolean(access?.agency || access?.isPlatformAdmin);
+  useFollowVisit();
 
   if (loading) {
     return (
@@ -85,16 +75,18 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-dvh flex-col bg-background">
+      <VisitBar />
+      <div className="flex min-h-0 flex-1 overflow-hidden">
       {/* Reports this tab's online/away presence once we know a user is
           signed in. Headless — renders nothing. */}
       <PresenceHeartbeat />
       {/* Desktop alerts for new customer messages (opt-in via Settings →
           Your profile). Headless — renders nothing. */}
       <BrowserNotificationsListener />
-      <Sidebar open={sidebarOpen} onOpen={() => setSidebarOpen(true)} onClose={closeSidebar} isPlatformAdmin={isPlatformAdmin} />
+      <Sidebar open={sidebarOpen} onOpen={() => setSidebarOpen(true)} onClose={closeSidebar} showAgency={showAgency} />
       <div className="flex flex-1 flex-col overflow-hidden">
-        <Header onOpenSidebar={() => setSidebarOpen(true)} isPlatformAdmin={isPlatformAdmin} />
+        <Header onOpenSidebar={() => setSidebarOpen(true)} showAgency={showAgency} />
         {/* Thinner horizontal padding on mobile so cards have room to breathe. */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6">
           {/* Above every page: writes are being rejected and here's why.
@@ -102,6 +94,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           <AccountAccessAlert />
           {children}
         </main>
+      </div>
       </div>
     </div>
   );

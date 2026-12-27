@@ -7,14 +7,10 @@ function input(overrides: Partial<ClientHealthInput> = {}): ClientHealthInput {
     disabledAt: null,
     mustChangePassword: false,
     whatsappStatus: null,
-    metaAppId: null,
     aiActive: false,
-    aiAutoReply: false,
-    aiRepliesThisMonth: 0,
     capiEnabled: false,
     lastCapiFailure: null,
     lastRegistrationError: null,
-    lastInboundAt: null,
     ...overrides,
   };
 }

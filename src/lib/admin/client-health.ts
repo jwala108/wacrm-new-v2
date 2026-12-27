@@ -7,14 +7,10 @@ export interface ClientHealthInput {
   disabledAt: string | null;
   mustChangePassword: boolean;
   whatsappStatus: string | null;
-  metaAppId: string | null;
   aiActive: boolean;
-  aiAutoReply: boolean;
-  aiRepliesThisMonth: number;
   capiEnabled: boolean;
   lastCapiFailure: string | null;
   lastRegistrationError: string | null;
-  lastInboundAt: string | null;
 }
 
 export interface ClientSummary {

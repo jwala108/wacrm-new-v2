@@ -124,17 +124,17 @@ export function DealForm({
 
   // Load supporting data once the sheet is open
   useEffect(() => {
-    if (!open) return;
+    if (!open || !accountId) return;
     let cancelled = false;
     (async () => {
-      const p = await supabase.from("profiles").select("*").order("full_name");
+      const p = await supabase.from("profiles").select("*").eq("account_id", accountId).order("full_name");
       if (cancelled) return;
       setProfiles((p.data ?? []) as Profile[]);
     })();
     return () => {
       cancelled = true;
     };
-  }, [open, supabase]);
+  }, [open, supabase, accountId]);
 
   useEffect(() => {
     if (!open || !accountId) return;

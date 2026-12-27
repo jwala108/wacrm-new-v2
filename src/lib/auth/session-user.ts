@@ -35,16 +35,16 @@ export async function getSessionUser(): Promise<
   return { ok: true, supabase, user };
 }
 
-/** The caller's account_id from their profile, or null if none. */
+/** The account the caller works in right now, or null if none or blocked. */
 export async function resolveProfileAccountId(
   supabase: ServerSupabase,
   userId: string
 ): Promise<string | null> {
   const { data, error } = await supabase
-    .from('profiles')
-    .select('account_id')
+    .from('my_membership')
+    .select('account_id, blocked_at')
     .eq('user_id', userId)
     .maybeSingle();
-  if (error || !data?.account_id) return null;
+  if (error || !data?.account_id || data.blocked_at) return null;
   return data.account_id as string;
 }

@@ -39,6 +39,8 @@ interface Profile {
   account_id: string | null;
   account_role: AccountRole | null;
   permissions: Permissions;
+  /** An agency has this client open: the account is not the person's own. */
+  visiting: boolean;
 }
 
 interface AccountSummary {
@@ -170,6 +172,7 @@ interface ProfileRow {
   account_role: string | null;
   permissions: Permissions | null;
   blocked_at: string | null;
+  visiting: boolean;
 }
 
 /**
@@ -211,9 +214,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let data: ProfileRow | null = null;
       for (let attempt = 1; ; attempt++) {
         const result = await supabase
-          .from("profiles")
+          .from("my_membership")
           .select(
-            "id, full_name, email, avatar_url, role, beta_features, account_id, account_role, permissions, blocked_at",
+            "id, full_name, email, avatar_url, role, beta_features, account_id, account_role, permissions, blocked_at, visiting",
           )
           .eq("user_id", userId)
           .maybeSingle();
@@ -278,8 +281,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               brand_name: account.brand_name,
               brand_logo_at: account.brand_logo_at,
             };
-            // The sign-in page shows this business's brand from now on.
-            document.cookie = `${BRAND_COOKIE}=${account.id}; path=/; max-age=31536000; samesite=lax`;
+            // The sign-in page shows this business's brand from now on, not a visited client's.
+            if (!data.visiting) document.cookie = `${BRAND_COOKIE}=${account.id}; path=/; max-age=31536000; samesite=lax`;
           }
         }
 
@@ -324,6 +327,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           account_id: data.account_id ?? null,
           account_role: accountRole,
           permissions: data.permissions ?? {},
+          visiting: data.visiting === true,
         });
         setAccount(accountRow);
         if (!data.account_id || !accountRole) {
@@ -430,6 +434,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const supabase = createClient();
     // This device must not go on showing one person's alerts to the next.
     await unsubscribeFromPush().catch(() => {});
+    // Ends an agency's visit, so the client's record shows until when.
+    await supabase.rpc("leave_client");
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);

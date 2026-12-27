@@ -93,6 +93,8 @@ export interface AccountContext {
   role: AccountRole;
   /** Switches that differ from the role's default, see memberAllows(). */
   permissions: Permissions;
+  /** An agency has this client open: the account is not the caller's own. */
+  visiting: boolean;
   /** Lightweight account meta — id + name. */
   account: { id: string; name: string };
 }
@@ -121,8 +123,8 @@ export async function getCurrentAccount(): Promise<AccountContext> {
   }
 
   const { data, error } = await supabase
-    .from("profiles")
-    .select("account_id, account_role, permissions, blocked_at")
+    .from("my_membership")
+    .select("account_id, account_role, permissions, blocked_at, visiting")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -179,6 +181,7 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     accountId: data.account_id,
     role: data.account_role,
     permissions: data.permissions ?? {},
+    visiting: data.visiting === true,
     account: { id: account.id, name: account.name },
   };
 }

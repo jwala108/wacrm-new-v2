@@ -1,4 +1,4 @@
-// POST /api/admin/clients/:accountId/password (platform admin only)
+// POST /api/admin/clients/:accountId/password (agency owner or admin)
 //
 // New temporary password for the account owner, forced change on next
 // login. → 200 { email, password, loginUrl }. Returned once, never

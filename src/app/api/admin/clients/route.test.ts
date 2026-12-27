@@ -14,9 +14,9 @@ vi.mock("@/lib/admin/platform-admin", async (importOriginal) => {
   const orig = await importOriginal<typeof import("@/lib/admin/platform-admin")>();
   return {
     ...orig,
-    requirePlatformAdmin: vi.fn(async () => {
+    requireAgency: vi.fn(async () => {
       if (h.deny) throw h.deny;
-      return { userId: U_ADMIN, email: "owner@example.com", db: h.db.client };
+      return { userId: U_ADMIN, agency: { id: "ag-1", name: "Agency", role: "owner" }, db: h.db.client };
     }),
   };
 });
@@ -63,28 +63,6 @@ function world() {
         { user_id: U_ADMIN, email: "owner@example.com", account_id: A_ADMIN, account_role: "owner" },
         { user_id: U_C1, email: "c1@example.com", account_id: A_C1, account_role: "owner" },
         { user_id: U_LEFT, email: "left@example.com", account_id: A_C1, account_role: "agent" },
-      ],
-      whatsapp_config: [
-        { account_id: A_C1, status: "connected", meta_app_id: "123456789", last_registration_error: null },
-      ],
-      conversations: [
-        { account_id: A_C1, last_inbound_at: "2026-12-10T09:00:00Z" },
-        { account_id: A_C1, last_inbound_at: "2026-12-14T09:00:00Z" },
-        { account_id: A_C1, last_inbound_at: null },
-        { account_id: A_ADMIN, last_inbound_at: "2026-12-15T08:00:00Z" },
-      ],
-      ai_configs: [{ account_id: A_C1, is_active: true, auto_reply_enabled: true }],
-      ai_usage_log: [
-        { account_id: A_C1, mode: "auto_reply", created_at: "2026-12-01T00:00:00.000Z" },
-        { account_id: A_C1, mode: "auto_reply", created_at: "2026-12-14T12:00:00Z" },
-        { account_id: A_C1, mode: "auto_reply", created_at: "2026-11-30T23:59:59Z" },
-        { account_id: A_C1, mode: "draft", created_at: "2026-12-14T12:00:00Z" },
-      ],
-      meta_capi_config: [{ account_id: A_C1, is_enabled: true }],
-      capi_events_log: [
-        { account_id: A_C1, status: "failed", error_message: "old failure", created_at: "2026-12-01T00:00:00Z" },
-        { account_id: A_C1, status: "failed", error_message: "Invalid dataset", created_at: "2026-12-12T00:00:00Z" },
-        { account_id: A_C1, status: "sent", error_message: null, created_at: "2026-12-13T00:00:00Z" },
       ],
     },
     users: [
@@ -134,55 +112,23 @@ describe("GET /api/admin/clients", () => {
     expect(res.status).toBe(429);
   });
 
-  it("lists accounts, leaving out leftover personal accounts and owner-less accounts", async () => {
-    const res = await GET();
-    expect(res.status).toBe(200);
-    const { clients } = await res.json();
-    expect(clients.map((c: { accountId: string }) => c.accountId)).toEqual([A_ADMIN, A_C1]);
-  });
-
-  it("marks the caller's own account isYou and platform-admin owned", async () => {
-    const { clients } = await (await GET()).json();
-    const mine = clients.find((c: { accountId: string }) => c.accountId === A_ADMIN);
-    expect(mine).toMatchObject({
-      isYou: true,
-      isPlatformAdmin: true,
-      ownerEmail: "owner@example.com",
-      lastLoginAt: "2026-12-15T07:00:00Z",
-      lastInboundAt: "2026-12-15T08:00:00Z",
-      teamSize: 1,
-      whatsappConnected: false,
-      ownMetaApp: false,
-      aiActive: false,
-      aiAutoReply: false,
-      aiRepliesThisMonth: 0,
-      capiEnabled: false,
-      status: "active",
-    });
-  });
-
-  it("builds the full health row for a client", async () => {
-    const { clients } = await (await GET()).json();
-    const c1 = clients.find((c: { accountId: string }) => c.accountId === A_C1);
-    expect(c1).toEqual({
-      accountId: A_C1,
-      name: "Client One",
-      ownerUserId: U_C1,
-      ownerEmail: "c1@example.com",
-      isYou: false,
-      isPlatformAdmin: false,
-      teamSize: 2,
-      lastLoginAt: null,
-      lastInboundAt: "2026-12-14T09:00:00Z",
-      whatsappConnected: true,
-      ownMetaApp: true,
-      aiActive: true,
-      aiAutoReply: true,
-      aiRepliesThisMonth: 2,
-      capiEnabled: true,
-      status: "password_pending",
-      checklist: { passwordChanged: false, whatsapp: true, ai: true, metaEvents: true },
-      lastError: "Invalid dataset",
+  it("turns the rows of agency_clients() into the list, with what is wrong", async () => {
+    const row = {
+      account_id: A_C1, name: "Client One", owner_user_id: U_C1, owner_email: "c1@example.com",
+      disabled_at: null, must_change_password: true, last_login_at: null, protected: false,
+      team_size: 2, leads: 10, leads_30: 4, waiting: 3, last_inbound_at: "2026-12-14T09:00:00Z",
+      whatsapp_status: "connected", meta_app_id: "123456789", registration_error: null,
+      whatsapp_alert: null, ai_active: true, ai_auto_reply: true, ai_replies: 2,
+      capi_enabled: true, capi_error: "Invalid dataset",
+    };
+    h.db.rpcs.agency_clients = (a) =>
+      a.p_user === U_ADMIN ? [{ ...row, account_id: A_ADMIN, protected: true }, row] : [];
+    const { clients, agency } = await (await GET()).json();
+    expect(agency.name).toBe("Agency");
+    expect(clients[0]).toMatchObject({ isYou: true, isProtected: true });
+    expect(clients[1]).toMatchObject({
+      accountId: A_C1, isYou: false, isProtected: false, newLeads: 4, waiting: 3,
+      whatsappConnected: true, ownMetaApp: true, status: "password_pending", lastError: "Invalid dataset",
     });
   });
 });
@@ -213,7 +159,7 @@ describe("POST /api/admin/clients", () => {
     expect(body.email).toBe("new@example.com");
     expect(body.loginUrl).toBe("https://crm.example.com/login");
     const account = h.db.tables.accounts.find((a) => a.id === body.accountId);
-    expect(account?.name).toBe("New Client");
+    expect(account).toMatchObject({ name: "New Client", agency_id: "ag-1" });
     expect(Object.keys(body).sort()).toEqual(["accountId", "email", "loginUrl", "password"]);
   });
 
