@@ -67,7 +67,7 @@ export function VisitBar() {
   const others = clients?.filter((c) => c.accountId !== accountId && !c.isYou && c.status !== 'blocked');
 
   return (
-    <div className="flex min-h-11 shrink-0 items-center gap-2 bg-primary px-3 text-sm text-primary-foreground sm:px-4">
+    <div className="flex h-11 shrink-0 items-center gap-2 bg-primary px-3 text-sm text-primary-foreground sm:px-4">
       <button
         type="button"
         disabled={busy}

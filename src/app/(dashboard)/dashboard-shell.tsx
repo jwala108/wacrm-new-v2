@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Ban } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useAgency } from "@/components/agency/use-agency";
 import { useFollowVisit, VisitBar } from "@/components/agency/visit-bar";
 import { Button } from "@/components/ui/button";
@@ -75,9 +76,10 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-dvh flex-col bg-background">
+    <div className={cn("flex h-dvh flex-col bg-background", profile?.visiting && "[--visit-bar:2.75rem]")}>
       <VisitBar />
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      {/* A transform makes the fixed menu start below the bar, not at the top of the window. */}
+      <div className={cn("flex min-h-0 flex-1 overflow-hidden", profile?.visiting && "transform-gpu")}>
       {/* Reports this tab's online/away presence once we know a user is
           signed in. Headless — renders nothing. */}
       <PresenceHeartbeat />
