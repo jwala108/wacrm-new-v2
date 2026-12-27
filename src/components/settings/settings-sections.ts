@@ -5,6 +5,7 @@ import {
   Megaphone,
   PlugZap,
   RadioTower,
+  ReceiptIndianRupee,
   User,
   UsersRound,
   type LucideIcon,
@@ -15,6 +16,7 @@ export const SETTINGS_SECTIONS = [
   'account',
   'members',
   'stages',
+  'billing',
   'whatsapp',
   'meta-pages',
   'ad-events',
@@ -23,7 +25,7 @@ export const SETTINGS_SECTIONS = [
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
-/** `connections` is only in the menu of the owner and admins. */
+/** `connections` and `billing` are only in the menu of the owner and admins. */
 export const SECTION_META: Record<
   SettingsSection,
   { icon: LucideIcon; group: 'top' | 'you' | 'business' | 'connections' }
@@ -32,6 +34,7 @@ export const SECTION_META: Record<
   account: { icon: User, group: 'you' },
   members: { icon: UsersRound, group: 'business' },
   stages: { icon: ListChecks, group: 'business' },
+  billing: { icon: ReceiptIndianRupee, group: 'business' },
   whatsapp: { icon: PlugZap, group: 'connections' },
   'meta-pages': { icon: Megaphone, group: 'connections' },
   'ad-events': { icon: RadioTower, group: 'connections' },
@@ -46,6 +49,9 @@ export const STAGE_VIEWS = ['stages', 'tags', 'fields'] as const;
 export type StageView = (typeof STAGE_VIEWS)[number];
 
 export const AD_EVENT_VIEWS = ['events', 'stages', 'list', 'connect'] as const;
+export const BILLING_VIEWS = ['overview', 'whatsapp', 'ai', 'calling'] as const;
+export type BillingView = (typeof BILLING_VIEWS)[number];
+
 export type AdEventView = (typeof AD_EVENT_VIEWS)[number];
 
 /** Pages that are now a part of another one; their links are saved in many places. */

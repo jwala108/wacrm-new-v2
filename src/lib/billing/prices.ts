@@ -1,0 +1,29 @@
+import type { AiUsage } from '@/lib/ai/types'
+
+// Prices in one place. shortcut: written here by hand (27 Dec 2026), change
+// them when Meta, an AI company or the dollar moves. Meta's own daily figures
+// and a cost told by the AI company are used first wherever there are any.
+
+/** Rupees for one dollar. */
+export const USD_INR = 92.9
+
+/** Meta's price of one delivered message to a number in India, in rupees. */
+export const INDIA_RATE: Record<string, number> = { marketing: 0.8631, utility: 0.115, authentication: 0.115, service: 0.115 }
+
+/** Dollars for a million tokens: read, wrote. */
+const AI_PRICE: Record<string, [number, number]> = {
+  'gemini-3.5-flash-lite': [0.3, 2.5],
+  'gemini-3.8-flash': [0.825, 4.125],
+  'gpt-6-luna': [0.1, 0.5],
+  'openrouter/free': [0, 0],
+}
+
+/** What one AI call cost, in rupees; null when nobody knows the price. */
+export function aiCost(model: string, usage: AiUsage): { cost_inr: number | null; cost_told: boolean } {
+  if (usage.costUsd !== undefined) return { cost_inr: usage.costUsd * USD_INR, cost_told: true }
+  const price = AI_PRICE[model] ?? AI_PRICE[model.replace(/^(models|google|openai|anthropic)\//, '')]
+  if (!price) return { cost_inr: null, cost_told: false }
+  // What the model thought is only in the total, and is paid like writing.
+  const wrote = Math.max(usage.totalTokens - usage.promptTokens, 0)
+  return { cost_inr: ((usage.promptTokens * price[0] + wrote * price[1]) / 1_000_000) * USD_INR, cost_told: false }
+}

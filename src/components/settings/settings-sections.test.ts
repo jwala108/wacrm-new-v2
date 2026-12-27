@@ -17,7 +17,7 @@ describe('resolveSection', () => {
     expect(resolveSection(tab)).toEqual({ section, view });
   });
 
-  it.each(['overview', 'account', 'members', 'stages', 'whatsapp', 'meta-pages', 'ad-events', 'api'])('opens %s', (tab) => {
+  it.each(['overview', 'account', 'members', 'stages', 'billing', 'whatsapp', 'meta-pages', 'ad-events', 'api'])('opens %s', (tab) => {
     expect(resolveSection(tab)).toEqual({ section: tab, view: null });
   });
 

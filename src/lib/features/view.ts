@@ -86,6 +86,7 @@ export function pageClosed(closed: Map<Part, Closed>, path: string): Closed | nu
 const SETTINGS: Record<string, Part[]> = {
   members: ['settings.members'],
   stages: ['settings.stages', 'settings.tags', 'settings.fields'],
+  billing: ['settings.billing'],
   whatsapp: ['settings.whatsapp'],
   'meta-pages': ['settings.pages'],
   'ad-events': ['settings.events'],

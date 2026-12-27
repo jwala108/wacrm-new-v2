@@ -4,6 +4,7 @@ import type { AiConfig } from './types'
 // Shared, hoisted mock state so the module mocks can close over it.
 const h = vi.hoisted(() => ({
   loadAiConfig: vi.fn(),
+  stoppedByLimit: vi.fn(),
   buildConversationContext: vi.fn(),
   buildKnowledgeBlock: vi.fn(),
   recordUnanswered: vi.fn(),
@@ -31,6 +32,7 @@ const h = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('@/lib/billing/stopped', () => ({ stoppedByLimit: h.stoppedByLimit }))
 vi.mock('./config', () => ({ loadAiConfig: h.loadAiConfig }))
 vi.mock('./context', async (original) => ({
   ...(await original<typeof import('./context')>()),
@@ -170,6 +172,7 @@ beforeEach(() => {
   h.state.updates = []
   h.state.rpcCalls = []
   h.state.latestInbound = [{ message_id: 'wamid.inbound-1' }]
+  h.stoppedByLimit.mockResolvedValue(new Set())
   h.loadAiConfig.mockResolvedValue(aiConfig())
   h.buildConversationContext.mockResolvedValue([{ role: 'user', content: 'hi' }])
   h.buildKnowledgeBlock.mockResolvedValue({ text: '', sections: [] })
@@ -233,6 +236,12 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(h.markLeadStage).toHaveBeenCalledTimes(1)
     const sent = h.engineSendText.mock.invocationCallOrder[0]
     expect(sent).toBeLessThan(h.markLeadStage.mock.invocationCallOrder[0])
+  })
+
+  it('stays silent once the AI has reached its own limit', async () => {
+    h.stoppedByLimit.mockResolvedValueOnce(new Set(['acct-1']))
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.generateReply).not.toHaveBeenCalled()
   })
 
   it('stands down when an active message-level automation exists', async () => {

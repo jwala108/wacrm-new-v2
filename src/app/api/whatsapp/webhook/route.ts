@@ -37,6 +37,7 @@ import { planNamedDay } from '@/lib/drip/read-day'
 import { isPageDelivery, processPageDelivery } from '@/lib/channels/inbound'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
+import { recordCharge, type MetaPricing } from '@/lib/billing/whatsapp-charges'
 import { isAccountBlocked } from '@/lib/admin/account-blocked'
 import {
   applyBroadcastRecipientStatus,
@@ -176,6 +177,7 @@ interface WhatsAppWebhookEntry {
          * explanation. See #535.
          */
         errors?: MetaError[]
+        pricing?: MetaPricing
       }>
     }
     field: string
@@ -477,6 +479,7 @@ async function handleStatusUpdate(
     timestamp: string
     recipient_id: string
     errors?: MetaError[]
+    pricing?: MetaPricing
   },
   accountId: string | null
 ) {
@@ -522,6 +525,8 @@ async function handleStatusUpdate(
     occurredAt: new Date(parseInt(status.timestamp) * 1000).toISOString(),
     failure,
   })
+
+  await recordCharge(supabaseAdmin(), accountId, status)
 
   // 3) Webhook fan-out for messages we store (inbox / API sends).
   //    Runs last so a slow subscriber can't delay the mirrors above.

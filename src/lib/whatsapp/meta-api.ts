@@ -157,6 +157,41 @@ export async function verifyPhoneNumber(
   return response.json()
 }
 
+export interface PricingPoint {
+  /** Unix seconds; a point is one of Meta's days. */
+  start: number
+  country?: string
+  pricing_type: 'REGULAR' | 'FREE_CUSTOMER_SERVICE' | 'FREE_ENTRY_POINT'
+  pricing_category: string
+  volume: number
+  /** In the currency of the WhatsApp account; absent when a partner pays Meta. */
+  cost?: number
+}
+
+/** What one number's delivered messages cost, day by day, as Meta counts them. */
+export async function getPricingAnalytics(args: {
+  wabaId: string
+  accessToken: string
+  phone: string
+  start: number
+  end: number
+}): Promise<{ points: PricingPoint[]; currency?: string }> {
+  const { wabaId, accessToken, phone, start, end } = args
+  const fields =
+    `currency,pricing_analytics.start(${start}).end(${end}).granularity(DAILY).phone_numbers([${phone}])` +
+    '.metric_types([COST,VOLUME]).dimensions([PRICING_CATEGORY,PRICING_TYPE,COUNTRY])'
+  const response = await fetch(`${META_API_BASE}/${wabaId}?${new URLSearchParams({ fields })}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    signal: AbortSignal.timeout(30_000),
+  })
+  if (!response.ok) await throwMetaError(response, `Meta API error: ${response.status}`)
+  const body = (await response.json()) as {
+    currency?: string
+    pricing_analytics?: { data?: { data_points?: PricingPoint[] }[] }
+  }
+  return { points: body.pricing_analytics?.data?.flatMap((d) => d.data_points ?? []) ?? [], currency: body.currency }
+}
+
 export type AppSecretOwnership = 'owner' | 'not_owner' | 'unknown'
 
 const APP_SECRET_CHECK_TIMEOUT_MS = 10_000

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { aiCost } from '@/lib/billing/prices'
 import type { AiProvider, AiUsage } from './types'
 import type { AiUsageMode } from './usage-modes'
 
@@ -42,6 +43,7 @@ export async function logAiUsage(
       prompt_tokens: args.usage.promptTokens,
       completion_tokens: args.usage.completionTokens,
       total_tokens: args.usage.totalTokens,
+      ...aiCost(args.model, args.usage),
     })
     if (error) {
       console.error('[ai usage] log insert failed:', error)
