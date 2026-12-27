@@ -2604,7 +2604,14 @@
         }
       },
       "technical": "Detalhes técnicos",
-      "registeredOn": "Registrado na Meta em {date}."
+      "registeredOn": "Registrado na Meta em {date}.",
+      "signup": {
+        "title": "Conectar com o Facebook",
+        "text": "Entre no Facebook e escolha seu número. Sem copiar ids ou tokens.",
+        "button": "Conectar WhatsApp",
+        "blocked": "Não foi possível carregar o Facebook. Desative o bloqueador de anúncios nesta página e tente de novo.",
+        "noNumber": "O Facebook não informou qual número você escolheu. Tente de novo até a última etapa."
+      }
     },
     "metaPages": {
       "title": "Facebook e Instagram",
@@ -4594,7 +4601,16 @@
       "loadFailed": "Falha ao carregar os clientes",
       "resetFailed": "Não foi possível redefinir a senha",
       "blockedInvalid": "'blocked' deve ser true ou false",
-      "blockFailed": "Não foi possível atualizar o bloqueio"
+      "blockFailed": "Não foi possível atualizar o bloqueio",
+      "memberRefused": "Você não pode alterar esta pessoa",
+      "packageNotFound": "Pacote não encontrado",
+      "packageNameTaken": "Você já tem um pacote com este nome",
+      "planFull": "Você tem todos os clientes que seu plano permite",
+      "planOverdue": "Seu plano não está pago, então você não pode adicionar clientes",
+      "planNotFound": "Plano não encontrado",
+      "planRunning": "Pare primeiro o pagamento mensal",
+      "paymentsNotReady": "O pagamento online ainda não está configurado",
+      "paymentFailed": "O Razorpay não respondeu como esperado. Tente de novo."
     }
   },
   "LeadStages": {
@@ -6207,7 +6223,11 @@
     "title": "Clientes",
     "tabs": {
       "clients": "Clientes",
-      "agencies": "Agências"
+      "agencies": "Agências",
+      "team": "Equipe",
+      "packages": "Pacotes",
+      "brand": "Marca",
+      "plan": "Plano"
     },
     "colNewLeads": "Leads, 30 dias",
     "colWaiting": "Conversas não lidas",
@@ -6264,6 +6284,107 @@
       "usePeople": "{count, plural, one {# pessoa} other {# pessoas}} esperando",
       "stopText": "Isso para agora. Nada é apagado. Transmissões e sequências continuam paradas quando você reativar o recurso, até alguém iniciá-las.",
       "stop": "Parar e salvar"
+    },
+    "team": {
+      "title": "Equipe da agência",
+      "text": "Quem trabalha com seus clientes.",
+      "add": "Adicionar pessoa",
+      "nobody": "Para adicionar alguém, convide primeiro para o seu CRM em Configurações, Equipe.",
+      "allClients": "Todos os clientes",
+      "someClients": "{count, plural, =0 {Nenhum cliente ainda} one {# cliente} other {# clientes}}",
+      "roles": {
+        "owner": "Proprietário",
+        "admin": "Administrador",
+        "staff": "Colaborador"
+      },
+      "does": {
+        "staff": "Abre só os clientes marcados abaixo, com acesso total dentro deles.",
+        "admin": "Abre todos os clientes, adiciona novos e altera os recursos deles."
+      },
+      "change": "Alterar",
+      "fromTeam": "As pessoas vêm da equipe do seu CRM e mantêm o login.",
+      "person": "Pessoa",
+      "role": "Função",
+      "clients": "Clientes que pode abrir",
+      "remove": "Remover da agência",
+      "saved": "Salvo",
+      "removed": "Removido da agência"
+    },
+    "packages": {
+      "title": "Pacotes",
+      "text": "Conjuntos de recursos prontos para seus clientes.",
+      "new": "Novo pacote",
+      "empty": "Nenhum pacote ainda.",
+      "off": "{count, plural, =0 {Tudo ativado} one {# recurso desativado} other {# recursos desativados}}",
+      "edit": "Editar",
+      "again": "Aplicar aos clientes",
+      "againHint": "Um pacote alterado só chega aos clientes quando você o aplica. Ele substitui mudanças feitas para um cliente.",
+      "name": "Nome do pacote",
+      "delete": "Excluir",
+      "deleteConfirm": "Excluir {name}? Os clientes mantêm os recursos que têm.",
+      "deleted": "Pacote excluído",
+      "saved": "Pacote salvo",
+      "failed": "Não foi possível aplicar o pacote. Tente de novo.",
+      "partly": "Feito para {done}, falhou para {failed}. Tente esses de novo.",
+      "given": "{count, plural, one {# cliente tem} other {# clientes têm}} agora o pacote",
+      "selected": "{count, plural, one {# cliente selecionado} other {# clientes selecionados}}",
+      "give": "Aplicar pacote",
+      "select": "Selecionar {name}"
+    },
+    "packageLabel": "Pacote",
+    "packageNone": "Todos os recursos",
+    "copyLabel": "Copiar configuração de",
+    "copyNone": "Começar vazio",
+    "copyNote": "Copia etapas, tags, campos, automações, campanhas de gotejamento, respostas rápidas e conhecimento da IA. Automações e campanhas chegam desativadas. Leads, conversas e logins nunca são copiados.",
+    "setupFailed": "O cliente foi criado, mas o pacote ou a configuração copiada não está completa. Ajuste em Recursos e nomes.",
+    "brand": {
+      "title": "Sua marca",
+      "text": "Os clientes veem isto onde não têm logo e nome próprios.",
+      "nameAndLogo": "Nome e logo",
+      "domainText": "Seus clientes abrem o CRM aqui. A página de login mostra seu nome e logo.",
+      "saved": "Marca salva"
+    },
+    "plan": {
+      "title": "Seu plano",
+      "none": "Sem plano",
+      "late": "Pagamento atrasado",
+      "clients": "Clientes",
+      "of": "{count} de {limit}",
+      "paidUntil": "Pago até",
+      "nothingToPay": "Nada a pagar",
+      "lateText": "Seu plano não está pago, então você não pode adicionar clientes. Seus clientes continuam funcionando.",
+      "fullText": "Você tem todos os clientes que seu plano permite.",
+      "halted": "Os últimos pagamentos falharam. Pague pelo link na mensagem do Razorpay ou escolha um plano de novo.",
+      "stop": "Parar pagamento mensal",
+      "stopConfirm": "Parar o pagamento mensal? Seu plano vale até o fim do mês pago.",
+      "stopped": "Pagamento mensal parado",
+      "stopFirst": "Para mudar de plano, pare primeiro o pagamento mensal.",
+      "plans": "Planos",
+      "notReady": "O pagamento online ainda não está configurado. Peça para mudarmos seu plano.",
+      "anyClients": "Qualquer número de clientes",
+      "month": "{price} por mês",
+      "pay": "Escolher e pagar"
+    },
+    "plans": {
+      "title": "Planos para agências",
+      "text": "O que as agências podem comprar de você, por mês.",
+      "new": "Novo plano",
+      "off": "Fora de venda",
+      "edit": "Editar",
+      "priceNote": "Um preço novo vale para agências que começarem depois.",
+      "price": "Rúpias por mês",
+      "limit": "Clientes",
+      "noLimit": "Sem limite",
+      "isOn": "À venda"
+    },
+    "byHand": {
+      "text": "O que esta agência pode ter. Defina à mão quando pagarem fora do CRM.",
+      "plan": "Plano",
+      "noPlan": "Sem plano",
+      "limit": "Limite de clientes",
+      "asPlan": "Conforme o plano",
+      "until": "Pago até",
+      "untilNote": "Vazio: nada a pagar. Uma semana após este dia não podem adicionar clientes."
     }
   },
   "Parts": {

@@ -2604,7 +2604,14 @@
         }
       },
       "technical": "Technical details",
-      "registeredOn": "Registered with Meta on {date}."
+      "registeredOn": "Registered with Meta on {date}.",
+      "signup": {
+        "title": "Connect with Facebook",
+        "text": "Sign in to Facebook and pick your number. No ids or tokens to copy.",
+        "button": "Connect WhatsApp",
+        "blocked": "Facebook could not be loaded. Turn off your ad blocker for this page and try again.",
+        "noNumber": "Facebook did not say which number you picked. Try again and go on to the last step."
+      }
     },
     "metaPages": {
       "title": "Facebook & Instagram",
@@ -4594,7 +4601,16 @@
       "loadFailed": "Failed to load clients",
       "resetFailed": "Could not reset the password",
       "blockedInvalid": "'blocked' must be true or false",
-      "blockFailed": "Could not update the block"
+      "blockFailed": "Could not update the block",
+      "memberRefused": "You may not change this person",
+      "packageNotFound": "Package not found",
+      "packageNameTaken": "You already have a package with this name",
+      "planFull": "You have as many clients as your plan allows",
+      "planOverdue": "Your plan is not paid, so you cannot add clients",
+      "planNotFound": "Plan not found",
+      "planRunning": "Stop your monthly payment first",
+      "paymentsNotReady": "Online payment is not set up yet",
+      "paymentFailed": "Razorpay did not answer as expected. Try again."
     }
   },
   "LeadStages": {
@@ -6207,7 +6223,11 @@
     "title": "Clients",
     "tabs": {
       "clients": "Clients",
-      "agencies": "Agencies"
+      "agencies": "Agencies",
+      "team": "Team",
+      "packages": "Packages",
+      "brand": "Brand",
+      "plan": "Plan"
     },
     "colNewLeads": "Leads, 30 days",
     "colWaiting": "Unread chats",
@@ -6264,6 +6284,107 @@
       "usePeople": "{count, plural, one {# person} other {# people}} waiting",
       "stopText": "This stops now. Nothing is deleted. Broadcasts and drip campaigns stay stopped when you switch the feature on again, until someone starts them.",
       "stop": "Stop and save"
+    },
+    "team": {
+      "title": "Agency team",
+      "text": "Who works with your clients.",
+      "add": "Add person",
+      "nobody": "To add someone, first invite them to your own CRM in Settings, Team.",
+      "allClients": "All clients",
+      "someClients": "{count, plural, =0 {No clients yet} one {# client} other {# clients}}",
+      "roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "staff": "Staff"
+      },
+      "does": {
+        "staff": "Opens only the clients ticked below, with full access inside them.",
+        "admin": "Opens all clients, adds new ones and changes their features."
+      },
+      "change": "Change",
+      "fromTeam": "People come from the team of your own CRM and keep their login.",
+      "person": "Person",
+      "role": "Role",
+      "clients": "Clients they may open",
+      "remove": "Remove from agency",
+      "saved": "Saved",
+      "removed": "Removed from the agency"
+    },
+    "packages": {
+      "title": "Packages",
+      "text": "Ready sets of features you give to clients.",
+      "new": "New package",
+      "empty": "No packages yet.",
+      "off": "{count, plural, =0 {Everything on} one {# feature off} other {# features off}}",
+      "edit": "Edit",
+      "again": "Apply to its clients",
+      "againHint": "A changed package reaches its clients only when you apply it. It replaces changes made for one client.",
+      "name": "Package name",
+      "delete": "Delete",
+      "deleteConfirm": "Delete {name}? Its clients keep the features they have.",
+      "deleted": "Package deleted",
+      "saved": "Package saved",
+      "failed": "Could not give the package. Try again.",
+      "partly": "Done for {done}, failed for {failed}. Try those again.",
+      "given": "{count, plural, one {# client has} other {# clients have}} the package now",
+      "selected": "{count, plural, one {# client selected} other {# clients selected}}",
+      "give": "Give package",
+      "select": "Select {name}"
+    },
+    "packageLabel": "Package",
+    "packageNone": "All features",
+    "copyLabel": "Copy setup from",
+    "copyNone": "Start empty",
+    "copyNote": "Copies stages, tags, fields, automations, drip campaigns, quick replies and AI knowledge. Automations and drip campaigns arrive switched off. Leads, chats and logins are never copied.",
+    "setupFailed": "The client was created, but the package or the copied setup is not complete. Set it in Features and names.",
+    "brand": {
+      "title": "Your brand",
+      "text": "Clients see this where they have no logo and name of their own.",
+      "nameAndLogo": "Name and logo",
+      "domainText": "Your clients open the CRM here. The sign-in page shows your name and logo.",
+      "saved": "Brand saved"
+    },
+    "plan": {
+      "title": "Your plan",
+      "none": "No plan",
+      "late": "Payment late",
+      "clients": "Clients",
+      "of": "{count} of {limit}",
+      "paidUntil": "Paid until",
+      "nothingToPay": "Nothing to pay",
+      "lateText": "Your plan is not paid, so you cannot add clients. Your clients keep working.",
+      "fullText": "You have as many clients as your plan allows.",
+      "halted": "The last payments failed. Pay from the link in Razorpay's message, or choose a plan again.",
+      "stop": "Stop monthly payment",
+      "stopConfirm": "Stop the monthly payment? Your plan holds until the end of the paid month.",
+      "stopped": "Monthly payment stopped",
+      "stopFirst": "To change your plan, stop the monthly payment first.",
+      "plans": "Plans",
+      "notReady": "Online payment is not set up yet. Ask us to change your plan.",
+      "anyClients": "Any number of clients",
+      "month": "{price} a month",
+      "pay": "Choose and pay"
+    },
+    "plans": {
+      "title": "Plans for agencies",
+      "text": "What agencies can buy from you, per month.",
+      "new": "New plan",
+      "off": "Not for sale",
+      "edit": "Edit",
+      "priceNote": "A new price holds for agencies that start after it.",
+      "price": "Rupees a month",
+      "limit": "Clients",
+      "noLimit": "No limit",
+      "isOn": "For sale"
+    },
+    "byHand": {
+      "text": "What this agency may have. Set it by hand when they pay you outside the CRM.",
+      "plan": "Plan",
+      "noPlan": "No plan",
+      "limit": "Client limit",
+      "asPlan": "As the plan says",
+      "until": "Paid until",
+      "untilNote": "Empty: nothing to pay. A week after this day they cannot add clients."
     }
   },
   "Parts": {

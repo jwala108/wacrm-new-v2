@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 
-import { isAccountId } from '@/lib/brand/brand';
+import { brandOwner } from '@/lib/brand/brand';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 
-/** A business's logo. Open to everyone: the sign-in page and phone alerts show it too. */
+/** The logo of a business or an agency. Open to everyone: the sign-in page and phone alerts show it too. */
 export async function GET(request: Request) {
-  const id = new URL(request.url).searchParams.get('a');
-  const { data } = isAccountId(id)
-    ? await supabaseAdmin().from('accounts').select('brand_logo').eq('id', id).maybeSingle()
+  const owner = brandOwner(request.url);
+  const { data } = owner
+    ? await supabaseAdmin().from(owner.table).select('brand_logo').eq('id', owner.id).maybeSingle()
     : { data: null };
   const base64 = (data?.brand_logo as string | null | undefined)?.split(',')[1];
   if (!base64) return NextResponse.redirect(new URL('/icons/icon-192.png', request.url));

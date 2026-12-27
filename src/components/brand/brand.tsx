@@ -16,8 +16,8 @@ export function BrandProvider({ brand, children }: { brand: Brand; children: Rea
 
 export function useBrand(): Brand {
   const found = useContext(BrandContext);
-  const { account } = useAuth();
-  return account ? brandOf(account) : found;
+  const { view } = useAuth();
+  return view?.brand === undefined ? found : brandOf(view.brand);
 }
 
 /** The business's logo, or the CRM's own mark. */

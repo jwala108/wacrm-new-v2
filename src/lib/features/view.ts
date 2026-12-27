@@ -1,11 +1,15 @@
 import type { AccountRole } from '@/lib/auth/roles';
 
+import type { RawBrand } from '@/lib/brand/brand';
+
 import type { Labels } from './names';
 import { ALL_PARTS, FEATURES, PARENT, partInfo, type Feature, type FeatureState, type Part } from './registry';
 
 /** What my_view() answers (migration 182). `hidden` is by scope: agency, a role, or a user id. */
 export interface RawView {
   labels: Labels;
+  /** Its own brand, else its agency's. */
+  brand?: RawBrand | null;
   features: Partial<Record<string, FeatureState>>;
   hidden: Partial<Record<string, string[]>>;
 }

@@ -14,6 +14,7 @@ import { useFollowUpSetup } from "@/components/drip/use-follow-up-setup";
 import { GatedButton } from "@/components/ui/gated-button";
 import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
+import { useFeature } from "@/hooks/use-view";
 import { STEP_WAITS, type DripCampaign } from "@/lib/drip/types";
 import { createClient } from "@/lib/supabase/client";
 
@@ -28,6 +29,9 @@ export default function DripCampaignsPage() {
   const router = useRouter();
   const { accountId } = useAuth();
   const canEdit = useCan("campaigns");
+  // The page stays while either of the two is there.
+  const drip = useFeature("drip");
+  const dateMessages = useFeature("date_messages");
   const { setup, failed, reload } = useFollowUpSetup();
   const [creating, setCreating] = useState(false);
   const [standsStill, setStandsStill] = useState(false);
@@ -84,13 +88,13 @@ export default function DripCampaignsPage() {
   return (
     <>
       <CampaignTabs>
-        <GatedButton canAct={canEdit} gateReason={tGate("reasons.sendMessages")} disabled={!setup || creating} onClick={() => void create()}>
+        {drip && <GatedButton canAct={canEdit} gateReason={tGate("reasons.sendMessages")} disabled={!setup || creating} onClick={() => void create()}>
           {creating ? <Loader2 className="animate-spin" /> : <Plus />}
           {t("new")}
-        </GatedButton>
+        </GatedButton>}
       </CampaignTabs>
       <div className="mx-auto max-w-4xl space-y-5">
-        <p className="text-sm text-muted-foreground">{t("text")}</p>
+        {drip && <p className="text-sm text-muted-foreground">{t("text")}</p>}
 
       {standsStill && (
         <p role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
@@ -105,10 +109,10 @@ export default function DripCampaignsPage() {
         <Loader2 className="mx-auto size-6 animate-spin text-primary" />
       ) : (
         <>
-          {setup.campaigns.length === 0 && (
+          {drip && setup.campaigns.length === 0 && (
             <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{t("none")}</p>
           )}
-          {setup.campaigns.map((campaign) => (
+          {drip && setup.campaigns.map((campaign) => (
             <Link
               key={campaign.id}
               href={`/drip-campaigns/${campaign.id}`}
@@ -125,7 +129,7 @@ export default function DripCampaignsPage() {
               <Pill tone={STATUS_TONE[campaign.status]}>{t(`status.${campaign.status}`)}</Pill>
             </Link>
           ))}
-          <DayMessage setup={setup} canEdit={canEdit} onSaved={reload} />
+          {dateMessages && <DayMessage setup={setup} canEdit={canEdit} onSaved={reload} />}
           <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <Link href="/tasks?tab=needs-you" className="text-primary hover:underline">{t("needsYou")}</Link>
             <Link href="/contacts?show=stopped" className="text-primary hover:underline">{t("stopped")}</Link>

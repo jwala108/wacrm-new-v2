@@ -14,7 +14,7 @@ const t = getT("Api");
 
 export async function GET() {
   try {
-    const auth = await authorizePlatform();
+    const auth = await authorizePlatform(true);
     if (auth instanceof Response) return auth;
     const { data, error } = await auth.db.rpc("agency_list");
     if (error) {

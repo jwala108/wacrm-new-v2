@@ -104,9 +104,9 @@ describe("GET /api/admin/clients", () => {
     expect(res.status).toBe(403);
   });
 
-  it("rate limits with adminAction keyed by the caller", async () => {
+  it("rate limits reading apart from changing, keyed by the caller", async () => {
     await GET();
-    expect(checkRateLimit).toHaveBeenCalledWith(`admin:${U_ADMIN}`, RATE_LIMITS.adminAction);
+    expect(checkRateLimit).toHaveBeenCalledWith(`admin-read:${U_ADMIN}`, RATE_LIMITS.adminRead);
     h.rateOk = false;
     const res = await GET();
     expect(res.status).toBe(429);
@@ -160,7 +160,27 @@ describe("POST /api/admin/clients", () => {
     expect(body.loginUrl).toBe("https://crm.example.com/login");
     const account = h.db.tables.accounts.find((a) => a.id === body.accountId);
     expect(account).toMatchObject({ name: "New Client", agency_id: "ag-1" });
-    expect(Object.keys(body).sort()).toEqual(["accountId", "email", "loginUrl", "password"]);
+    expect(Object.keys(body).sort()).toEqual(["accountId", "email", "loginUrl", "password", "setupFailed"]);
+  });
+
+  it("makes no login when the plan is full", async () => {
+    h.db.rpcs.agency_plan = () => ({ mayAdd: false, overdue: false });
+    const res = await POST(postReq({ name: "New", email: "new@example.com" }));
+    expect(res.status).toBe(409);
+    expect(h.db.authMethods()).toEqual([]);
+  });
+
+  it("copies the set-up first and gives the package after it", async () => {
+    const ran: string[] = [];
+    h.db.rpcs.copy_setup = (a) => ran.push(`copy ${a.p_from}`);
+    h.db.rpcs.set_account_features = (a) => ran.push(`features ${JSON.stringify(a.p_features)}`);
+    h.db.tables.agency_packages = [
+      { id: "pk-1", agency_id: "ag-1", name: "Basic", features: { drip: "off" }, hidden: [], labels: {}, created_at: "2026-01-01" },
+    ];
+    const res = await POST(postReq({ name: "New", email: "new@example.com", packageId: "pk-1", copyFrom: A_C1 }));
+    expect(await res.json()).toMatchObject({ setupFailed: false });
+    expect(ran).toEqual([`copy ${A_C1}`, 'features {"drip":"off"}']);
+    expect((await POST(postReq({ name: "New", email: "b@example.com", packageId: "pk-2" }))).status).toBe(404);
   });
 
   it("rate limits with adminAction keyed by the caller", async () => {

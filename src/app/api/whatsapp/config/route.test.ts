@@ -183,6 +183,9 @@ const meta = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/whatsapp/meta-api', () => meta)
 
+const signup = vi.hoisted(() => ({ signupSetup: vi.fn(() => ({}) as unknown), exchangeSignupCode: vi.fn(async () => 'client-token') }))
+vi.mock('@/lib/whatsapp/embedded-signup', () => signup)
+
 import { DELETE, GET, POST } from './route'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 
@@ -335,6 +338,28 @@ describe('POST /api/whatsapp/config registration state', () => {
     expect(body).toMatchObject({ success: true, registered: true, registration_skipped: false })
     expect(meta.registerPhoneNumber).not.toHaveBeenCalled()
     expect(configUpdates[0]).toMatchObject({ registered_at: REGISTERED_AT })
+  })
+})
+
+describe('POST /api/whatsapp/config from the Connect WhatsApp button', () => {
+  const connect = () => saveConfig({ access_token: undefined, pin: null, code: 'one-time' })
+
+  it("uses the client's token and registers a new number with a PIN of its own", async () => {
+    expect((await connect()).status).toBe(200)
+    expect(meta.verifyPhoneNumber).toHaveBeenCalledWith({ phoneNumberId: '111222333', accessToken: 'client-token' })
+    expect(meta.registerPhoneNumber).toHaveBeenCalledWith(expect.objectContaining({ pin: expect.stringMatching(/^\d{6}$/) }))
+  })
+
+  it('does not register again a number that already works here', async () => {
+    storedConfig = { ...STORED_CONFIG, phone_number_id: '111222333', registered_at: '2026-01-01T00:00:00.000Z' }
+    expect((await connect()).status).toBe(200)
+    expect(meta.registerPhoneNumber).not.toHaveBeenCalled()
+  })
+
+  it('refuses a code while the platform has not set the button up', async () => {
+    signup.signupSetup.mockReturnValueOnce(null)
+    expect((await connect()).status).toBe(400)
+    expect(metaCallCount()).toBe(0)
   })
 })
 

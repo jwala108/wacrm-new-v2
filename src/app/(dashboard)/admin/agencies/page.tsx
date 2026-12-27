@@ -6,17 +6,21 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { useAgencyAccess } from '@/components/agency/agency-context';
-import { postJson } from '@/components/agency/post-json';
+import { AgencyPlanDialog } from '@/components/agency/agency-plan-dialog';
 import { NewLoginDialog } from '@/components/agency/new-login-dialog';
+import { PlansBox, type PlanRow } from '@/components/agency/plans-box';
+import { postJson } from '@/components/agency/post-json';
 import { useLoginCard } from '@/components/agency/use-login-card';
+import { Pill } from '@/components/drip/parts';
 import { Button } from '@/components/ui/button';
+import type { AgencyPlan } from '@/lib/admin/clients';
 
-interface AgencyRow {
+interface AgencyRow extends AgencyPlan {
   id: string;
   name: string;
   disabledAt: string | null;
   owner: string | null;
-  clients: number;
+  ownLimit: number | null;
 }
 
 /** For the platform's owner: the agencies that use this CRM. Their clients stay theirs. */
@@ -25,12 +29,14 @@ export default function AgenciesPage() {
   const { agency: mine } = useAgencyAccess();
   const [agencies, setAgencies] = useState<AgencyRow[] | null>(null);
   const [newOpen, setNewOpen] = useState(false);
+  const [plans, setPlans] = useState<PlanRow[]>([]);
+  const [planOf, setPlanOf] = useState<AgencyRow | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const login = useLoginCard();
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/agencies').catch(() => null);
-    const data = await res?.json().catch(() => null);
+    const [data, list] = await Promise.all(['/api/admin/agencies', '/api/admin/plans'].map((url) => fetch(url).then((res) => res.json()).catch(() => null)));
+    if (Array.isArray(list?.plans)) setPlans(list.plans);
     if (Array.isArray(data?.agencies)) setAgencies(data.agencies);
     else toast.error(t('actionFailed'));
   }, [t]);
@@ -77,7 +83,11 @@ export default function AgenciesPage() {
                   {row.disabledAt ? t('problem.blocked') : row.owner}
                 </p>
               </div>
-              <span className="text-sm text-muted-foreground">{t('clientCount', { count: row.clients })}</span>
+              <span className="text-sm text-muted-foreground">
+                {row.limit === null ? t('clientCount', { count: row.clients }) : t('plan.of', { count: row.clients, limit: row.limit })}
+              </span>
+              {row.overdue && <Pill tone="todo">{t('plan.late')}</Pill>}
+              <Button type="button" variant="outline" onClick={() => setPlanOf(row)}>{row.plan ?? t('tabs.plan')}</Button>
               {row.id !== mine?.id && (
                 <Button type="button" variant="outline" disabled={busy === row.id} onClick={() => block(row)}>
                   {t(row.disabledAt ? 'unblock' : 'block')}
@@ -87,6 +97,8 @@ export default function AgenciesPage() {
           ))}
         </ul>
       )}
+      <PlansBox plans={plans} onSaved={load} />
+      {planOf && <AgencyPlanDialog row={planOf} plans={plans} onClose={() => setPlanOf(null)} onSaved={load} />}
       <NewLoginDialog
         kind="agency"
         open={newOpen}

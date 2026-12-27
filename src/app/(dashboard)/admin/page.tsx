@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Loader2, Plus, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -8,16 +9,24 @@ import { useAgencyAccess } from '@/components/agency/agency-context';
 import { clientProblem, ClientsTable } from '@/components/agency/clients-table';
 import { NewLoginDialog } from '@/components/agency/new-login-dialog';
 import { useLoginCard } from '@/components/agency/use-login-card';
+import { Hint } from '@/components/drip/parts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { AdminClientRow } from '@/lib/admin/clients';
+import type { AdminClientRow, AgencyPlan } from '@/lib/admin/clients';
 import { cn } from '@/lib/utils';
+
+interface ForManagers {
+  plan: AgencyPlan;
+  packages: { id: string; name: string }[];
+  packageOf: Record<string, string>;
+}
 
 /** The agency's home: all its clients, how they are doing, and the way into each. */
 export default function ClientsPage() {
   const t = useTranslations('Agency');
   const { agency } = useAgencyAccess();
   const [clients, setClients] = useState<AdminClientRow[] | null>(null);
+  const [more, setMore] = useState<ForManagers | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -30,7 +39,10 @@ export default function ClientsPage() {
       const res = await fetch('/api/admin/clients');
       const data = await res.json().catch(() => ({}));
       setLoadError(!res.ok || !Array.isArray(data?.clients));
-      if (Array.isArray(data?.clients)) setClients(data.clients);
+      if (Array.isArray(data?.clients)) {
+        setClients(data.clients);
+        setMore(data.plan ? data : null);
+      }
     } catch {
       setLoadError(true);
     }
@@ -68,6 +80,7 @@ export default function ClientsPage() {
           <Button
             type="button"
             className="min-h-10"
+            disabled={more?.plan.mayAdd === false}
             onClick={() => {
               if (login.mayReplace()) setNewOpen(true);
             }}
@@ -77,6 +90,13 @@ export default function ClientsPage() {
           </Button>
         )}
       </div>
+
+      {more?.plan.mayAdd === false && (
+        <Hint>
+          {t(more.plan.overdue ? 'plan.lateText' : 'plan.fullText')}{' '}
+          <Link href="/admin/plan" className="font-medium underline">{t('tabs.plan')}</Link>
+        </Hint>
+      )}
 
       {login.card}
 
@@ -121,6 +141,8 @@ export default function ClientsPage() {
         <ClientsTable
           clients={shown}
           canManage={canManage}
+          packages={more?.packages ?? []}
+          packageOf={more?.packageOf ?? {}}
           onChanged={load}
           onLoginDetails={login.show}
           mayReplaceLogin={login.mayReplace}
@@ -129,6 +151,8 @@ export default function ClientsPage() {
 
       <NewLoginDialog
         kind="client"
+        packages={more?.packages}
+        copyFrom={clients}
         open={newOpen}
         onOpenChange={setNewOpen}
         onCreated={(details) => {

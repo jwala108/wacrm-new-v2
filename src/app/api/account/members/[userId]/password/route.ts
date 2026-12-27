@@ -11,6 +11,7 @@ import { NextResponse } from "next/server";
 
 import { logTeam } from "@/lib/account/log-team";
 import { authorizeMemberLogin } from "@/lib/account/managed-member";
+import { crmUrl } from "@/lib/admin/crm-url";
 import { generateTempPassword } from "@/lib/admin/temp-password";
 import { toErrorResponse } from "@/lib/auth/account";
 import { getT } from "@/lib/i18n/translate";
@@ -43,9 +44,8 @@ export async function POST(
     }
     await logTeam(auth.ctx.accountId, auth.ctx.userId, "Access", "password", { member: auth.name });
 
-    const base = siteBaseUrl(request);
     if (way === "temp") {
-      return NextResponse.json({ password, loginUrl: `${base}/login` });
+      return NextResponse.json({ password, loginUrl: `${await crmUrl(request, auth.db, auth.ctx.accountId)}/login` });
     }
 
     // Not the caller's cookie client: that one ties the link to the
@@ -56,7 +56,7 @@ export async function POST(
       { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false } },
     );
     const sent = await plain.auth.resetPasswordForEmail(auth.email, {
-      redirectTo: `${base}/reset-password`,
+      redirectTo: `${siteBaseUrl(request)}/reset-password`,
     });
     if (sent.error) {
       console.error("[reset member password] email error:", sent.error.message);

@@ -38,6 +38,22 @@ export type AdminClientRow = {
   capiEnabled: boolean;
 } & ClientSummary;
 
+/** What agency_plan() answers (migration 183). */
+export interface AgencyPlan {
+  plan: string | null;
+  planId: string | null;
+  /** Null: as many clients as they like. */
+  limit: number | null;
+  clients: number;
+  /** Null: nothing to pay. */
+  paidUntil: string | null;
+  /** Razorpay's word, or 'ending' after they stopped it. */
+  status: string | null;
+  /** More than a week late. */
+  overdue: boolean;
+  mayAdd: boolean;
+}
+
 export interface ClientOwner {
   userId: string;
   email: string;
@@ -54,6 +70,9 @@ function check<T>(res: { data: T; error: unknown }, what: string): T {
   return res.data;
 }
 
+const adminLimit = (userId: string, read: boolean) =>
+  read ? checkRateLimit(`admin-read:${userId}`, RATE_LIMITS.adminRead) : checkRateLimit(`admin:${userId}`, RATE_LIMITS.adminAction);
+
 /**
  * Agency owner or admin + rate limit for the /api/admin/clients routes.
  * Throws Unauthorized/Forbidden (map with toErrorResponse); returns a 429
@@ -61,16 +80,17 @@ function check<T>(res: { data: T; error: unknown }, what: string): T {
  */
 export async function authorizeAgency(
   manage = true,
+  read = false,
 ): Promise<NextResponse | { userId: string; db: SupabaseClient; agency: Agency }> {
   const auth = await requireAgency(manage);
-  const limit = await checkRateLimit(`admin:${auth.userId}`, RATE_LIMITS.adminAction);
+  const limit = await adminLimit(auth.userId, read);
   return limit.success ? auth : rateLimitResponse(limit);
 }
 
 /** Platform admin + the same rate limit, for the agencies. */
-export async function authorizePlatform(): Promise<NextResponse | { userId: string; db: SupabaseClient }> {
+export async function authorizePlatform(read = false): Promise<NextResponse | { userId: string; db: SupabaseClient }> {
   const auth = await requirePlatformAdmin();
-  const limit = await checkRateLimit(`admin:${auth.userId}`, RATE_LIMITS.adminAction);
+  const limit = await adminLimit(auth.userId, read);
   return limit.success ? auth : rateLimitResponse(limit);
 }
 

@@ -8,27 +8,17 @@ import { toast } from 'sonner';
 import { FeaturesEditor, type FeatureStates } from '@/components/features/features-editor';
 import { NamesEditor } from '@/components/features/names-editor';
 import { PartsEditor } from '@/components/features/parts-editor';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Segments } from '@/components/ui/segments';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import type { AdminClientRow } from '@/lib/admin/clients';
 import { openClient } from '@/lib/admin/visit';
 import type { Labels } from '@/lib/features/names';
-import { AGENCY_PARTS, FEATURES, type Feature, type Part } from '@/lib/features/registry';
+import { AGENCY_PARTS, FEATURES, type Part } from '@/lib/features/registry';
 
 import { postJson } from './post-json';
+import { StopDialog, type Use } from './stop-dialog';
 
-type Use = Partial<Record<Feature, { on?: number; people?: number }>>;
 export interface ClientSetup {
   features: FeatureStates;
   hidden: Part[];
@@ -43,7 +33,7 @@ export function SetupEditor({ setup, disabled, onChange }: { setup: ClientSetup;
   const [tab, setTab] = useState<Tab>('features');
   return (
     <div className="space-y-4">
-      <Segments label={t('tabs.label')} value={tab} onPick={setTab} options={TABS.map((value) => ({ value, label: t(`tabs.${value}`) }))} />
+      <Segments label={t('tabs.label')} value={tab} onPick={setTab} className="max-sm:[&>button]:text-xs" options={TABS.map((value) => ({ value, label: t(`tabs.${value}`) }))} />
       {tab === 'features' ? (
         <FeaturesEditor features={setup.features} disabled={disabled} onChange={(features) => onChange({ ...setup, features })} />
       ) : tab === 'names' ? (
@@ -69,10 +59,9 @@ export function SetupEditor({ setup, disabled, onChange }: { setup: ClientSetup;
 /** What one client has, sees, and calls things. */
 export function ClientFeatures({ row, onClose }: { row: AdminClientRow; onClose: () => void }) {
   const t = useTranslations('Agency.setup');
-  const tFeatures = useTranslations('Features.names');
   const [saved, setSaved] = useState<(ClientSetup & { use: Use }) | null>(null);
   const [setup, setSetup] = useState<ClientSetup | null>(null);
-  const [warn, setWarn] = useState<Feature[] | null>(null);
+  const [warn, setWarn] = useState<Use | null>(null);
   const [busy, setBusy] = useState(false);
   const url = `/api/admin/clients/${encodeURIComponent(row.accountId)}/features`;
 
@@ -108,7 +97,7 @@ export function ClientFeatures({ row, onClose }: { row: AdminClientRow; onClose:
   };
   const ask = () => {
     const stopping = FEATURES.filter((f) => setup?.features[f] === 'off' && saved?.features[f] !== 'off' && saved?.use[f]);
-    if (stopping.length) setWarn(stopping);
+    if (stopping.length) setWarn(Object.fromEntries(stopping.map((f) => [f, saved!.use[f]])));
     else void save();
   };
   const changed = setup && saved && JSON.stringify(setup) !== JSON.stringify({ features: saved.features, hidden: saved.hidden, labels: saved.labels });
@@ -139,31 +128,7 @@ export function ClientFeatures({ row, onClose }: { row: AdminClientRow; onClose:
             {t('save')}
           </Button>
         </div>
-        <AlertDialog open={!!warn} onOpenChange={(open) => !open && setWarn(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t('stopTitle')}</AlertDialogTitle>
-              <AlertDialogDescription render={<div />}>
-                <ul className="space-y-1">
-                  {warn?.map((f) => (
-                    <li key={f}>
-                      <b className="font-medium text-foreground">{tFeatures(f)}</b>:{' '}
-                      {[
-                        saved?.use[f]?.on ? t('useOn', { count: saved.use[f]!.on! }) : null,
-                        saved?.use[f]?.people ? t('usePeople', { count: saved.use[f]!.people! }) : null,
-                      ].filter(Boolean).join(', ')}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3">{t('stopText')}</p>
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={() => void save()}>{t('stop')}</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <StopDialog use={warn} onStop={() => void save()} onClose={() => setWarn(null)} />
       </SheetContent>
     </Sheet>
   );

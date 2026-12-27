@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 
-import { isAccountId, NO_BRAND } from '@/lib/brand/brand';
-import { readBrand } from '@/lib/brand/server';
+import { brandOwner, NO_BRAND } from '@/lib/brand/brand';
+import { accountBrand, agencyBrand } from '@/lib/brand/server';
 
 /** Lets the CRM be put on the home screen; iPhones need that for push. */
 export async function GET(request: Request) {
   // In the address, because browsers ask for this file without cookies.
-  const id = new URL(request.url).searchParams.get('a');
-  const { name, logo } = isAccountId(id) ? await readBrand(id) : NO_BRAND;
+  const owner = brandOwner(request.url);
+  const { name, logo } = !owner ? NO_BRAND : await (owner.table === 'accounts' ? accountBrand : agencyBrand)(owner.id);
   return NextResponse.json(
     {
       name,

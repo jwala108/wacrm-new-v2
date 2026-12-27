@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
+import { Pick } from '@/components/drip/parts';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -21,11 +23,16 @@ import type { LoginDetails } from './login-message-card';
 /** Name + email → POST → onCreated(login to send). For a client, or for another agency. */
 export function NewLoginDialog({
   kind,
+  packages = [],
+  copyFrom = [],
   open,
   onOpenChange,
   onCreated,
 }: {
   kind: 'client' | 'agency';
+  packages?: { id: string; name: string }[];
+  /** Clients whose stages, tags, automations and so on can be copied. */
+  copyFrom?: { accountId: string; name: string }[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (details: LoginDetails) => void;
@@ -33,12 +40,16 @@ export function NewLoginDialog({
   const t = useTranslations('Agency');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [packageId, setPackageId] = useState('');
+  const [from, setFrom] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const reset = () => {
     setName('');
     setEmail('');
+    setPackageId('');
+    setFrom('');
     setError(null);
   };
 
@@ -50,13 +61,14 @@ export function NewLoginDialog({
       const res = await fetch(kind === 'client' ? '/api/admin/clients' : '/api/admin/agencies', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email }),
+        body: JSON.stringify({ name, email, ...(packageId && { packageId }), ...(from && { copyFrom: from }) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(typeof data?.error === 'string' ? data.error : t('actionFailed'));
         return;
       }
+      if (data.setupFailed) toast.error(t('setupFailed'), { duration: 12000 });
       reset();
       onOpenChange(false);
       onCreated({ email: data.email, password: data.password, loginUrl: data.loginUrl });
@@ -108,6 +120,25 @@ export function NewLoginDialog({
               required
             />
           </div>
+          {packages.length > 0 && (
+            <div className="space-y-2">
+              <Label htmlFor="new-client-package">{t('packageLabel')}</Label>
+              <Pick id="new-client-package" className="h-10 w-full" value={packageId} onChange={(e) => setPackageId(e.target.value)}>
+                <option value="">{t('packageNone')}</option>
+                {packages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </Pick>
+            </div>
+          )}
+          {copyFrom.length > 0 && (
+            <div className="space-y-2">
+              <Label htmlFor="new-client-from">{t('copyLabel')}</Label>
+              <Pick id="new-client-from" className="h-10 w-full" value={from} onChange={(e) => setFrom(e.target.value)}>
+                <option value="">{t('copyNone')}</option>
+                {copyFrom.map((c) => <option key={c.accountId} value={c.accountId}>{c.name}</option>)}
+              </Pick>
+              {from && <p className="text-xs text-muted-foreground">{t('copyNote')}</p>}
+            </div>
+          )}
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

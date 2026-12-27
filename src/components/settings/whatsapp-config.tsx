@@ -30,6 +30,7 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from '@/components/ui/accordion';
+import { ConnectWhatsApp } from '@/components/settings/connect-whatsapp';
 import type { WhatsAppConfig as WhatsAppConfigType } from '@/types';
 import { wabaOnOtherAppWithoutAppId } from '@/lib/whatsapp/waba-pairing';
 
@@ -287,6 +288,78 @@ export function WhatsAppConfig() {
     }
   }
 
+  /** What /api/whatsapp/config said to the form or to the Connect WhatsApp button. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async function showAnswer(ok: boolean, data: any) {
+    if (!ok) {
+      // The route names the failing step and which field to check
+      // (issue #505). Keep the details on screen — a toast is too
+      // short-lived to copy a trace id out of.
+      setSaveFailure({
+        message: data.error || t('saveFailed'),
+        meta: data.meta ?? null,
+      });
+      toast.error(data.error || t('saveFailed'), { duration: 10000 });
+      return;
+    }
+    setSaveFailure(null);
+    setMetaAppSecret('');
+    const webhookSetup = data.webhook_setup as
+      | ({ ok: true } | ({ ok: false } & WebhookSetupFailure))
+      | undefined;
+    setWebhookSetupFailure(
+      webhookSetup && webhookSetup.ok === false
+        ? {
+            error: webhookSetup.error,
+            callback_url: webhookSetup.callback_url,
+            verify_token: webhookSetup.verify_token,
+          }
+        : null,
+    );
+    if (webhookSetup && webhookSetup.ok === false) {
+      toast.error(t('appWebhookFailedToast'), { duration: 12000 });
+    }
+
+    // The route now returns a structured outcome:
+    //   * registered=true   → number is live, events will flow
+    //   * registered=false  → credentials saved but /register
+    //                         failed; UI shows the specific error
+    //                         and a retry path. registration_error
+    //                         is human-readable from Meta.
+    if (data.registered === false && data.registration_error) {
+      setSaveFailure({
+        message: t('savedButRegistrationFailed', { error: data.registration_error }),
+        meta: data.meta ?? null,
+      });
+      toast.error(
+        t('savedButRegistrationFailed', { error: data.registration_error }),
+        { duration: 12000 },
+      );
+    } else if (data.registration_skipped) {
+      // Credentials saved + verified, but /register was skipped
+      // because no PIN was supplied (e.g. a Meta test number).
+      // Don't claim the number is "Live" — point at the
+      // Registration status banner instead.
+      toast.success(
+        t('savedRegistrationSkipped'),
+        { duration: 10000 },
+      );
+      setPin('');
+    } else {
+      toast.success(
+        data.phone_info?.verified_name
+          ? t('liveWithName', { name: data.phone_info.verified_name })
+          : t('connectedGeneric'),
+      );
+      // Clear the PIN so subsequent saves don't accidentally
+      // re-register (which would void the active subscription if
+      // the PIN became stale).
+      setPin('');
+    }
+
+    if (accountId) await fetchConfig(accountId);
+  }
+
   async function handleSave() {
     if (!phoneNumberId.trim()) {
       toast.error(t('phoneNumberIdRequired'));
@@ -362,76 +435,7 @@ export function WhatsAppConfig() {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        // The route names the failing step and which field to check
-        // (issue #505). Keep the details on screen — a toast is too
-        // short-lived to copy a trace id out of.
-        setSaveFailure({
-          message: data.error || t('saveFailed'),
-          meta: data.meta ?? null,
-        });
-        toast.error(data.error || t('saveFailed'), { duration: 10000 });
-        setSaving(false);
-        return;
-      }
-      setSaveFailure(null);
-      setMetaAppSecret('');
-      const webhookSetup = data.webhook_setup as
-        | ({ ok: true } | ({ ok: false } & WebhookSetupFailure))
-        | undefined;
-      setWebhookSetupFailure(
-        webhookSetup && webhookSetup.ok === false
-          ? {
-              error: webhookSetup.error,
-              callback_url: webhookSetup.callback_url,
-              verify_token: webhookSetup.verify_token,
-            }
-          : null,
-      );
-      if (webhookSetup && webhookSetup.ok === false) {
-        toast.error(t('appWebhookFailedToast'), { duration: 12000 });
-      }
-
-      // The route now returns a structured outcome:
-      //   * registered=true   → number is live, events will flow
-      //   * registered=false  → credentials saved but /register
-      //                         failed; UI shows the specific error
-      //                         and a retry path. registration_error
-      //                         is human-readable from Meta.
-      if (data.registered === false && data.registration_error) {
-        setSaveFailure({
-          message: t('savedButRegistrationFailed', { error: data.registration_error }),
-          meta: data.meta ?? null,
-        });
-        toast.error(
-          t('savedButRegistrationFailed', { error: data.registration_error }),
-          { duration: 12000 },
-        );
-      } else if (data.registration_skipped) {
-        // Credentials saved + verified, but /register was skipped
-        // because no PIN was supplied (e.g. a Meta test number).
-        // Don't claim the number is "Live" — point at the
-        // Registration status banner instead.
-        toast.success(
-          t('savedRegistrationSkipped'),
-          { duration: 10000 },
-        );
-        setPin('');
-      } else {
-        toast.success(
-          data.phone_info?.verified_name
-            ? t('liveWithName', { name: data.phone_info.verified_name })
-            : t('connectedGeneric'),
-        );
-        // Clear the PIN so subsequent saves don't accidentally
-        // re-register (which would void the active subscription if
-        // the PIN became stale).
-        setPin('');
-      }
-
-      if (accountId) await fetchConfig(accountId);
+      await showAnswer(res.ok, await res.json());
     } catch (err) {
       console.error('Save error:', err);
       toast.error(t('saveFailed'));
@@ -733,6 +737,8 @@ export function WhatsAppConfig() {
             )}
           </div>
         )}
+
+        {canEditSettings && <ConnectWhatsApp pin={pin} onDone={({ ok, data }) => showAnswer(ok, data)} />}
 
         {canEditSettings && (
         <Fold title={t('apiCredentialsTitle')} open={!config}>

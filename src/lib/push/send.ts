@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { generateVAPIDKeys, sendNotification } from 'web-push'
 
-import { brandOf } from '@/lib/brand/brand'
+import { brandOf, type RawBrand } from '@/lib/brand/brand'
 import { getT } from '@/lib/i18n/translate'
 import { isPageNews, notificationText } from '@/lib/notifications/notification-text'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
@@ -111,8 +111,8 @@ export async function sendPush(
   const { publicKey, privateKey, subject } = await vapidKeys(db)
   // The people of one alert are all in one account.
   const { data: person } = await db.from('profiles').select('account_id').eq('user_id', userIds[0]).maybeSingle()
-  const { data: account } = await db.from('accounts').select('id, brand_name, brand_logo_at').eq('id', person?.account_id ?? '').maybeSingle()
-  const icon = brandOf(account).logo
+  const { data: brand } = await db.rpc('account_brand', { p_account: person?.account_id })
+  const icon = brandOf(brand as RawBrand | null).logo
   const payload = JSON.stringify({ ...message, ...(icon && { icon }) })
   const results = await Promise.all(
     targets.map(async (device) => {
