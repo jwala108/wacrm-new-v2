@@ -11,6 +11,7 @@ export interface ClientSpend {
   isYou: boolean
   whatsapp: number
   ai: number
+  calling: number
   limit: number | null
   /** Something is paused because its own limit is reached. */
   stopped: boolean
@@ -31,7 +32,7 @@ export async function GET() {
       db.from('spend_limits').select('account_id, total, whatsapp_stopped, ai_stopped').in('account_id', ids),
     ])
     if (totals.error || limits.error) throw totals.error ?? limits.error
-    const totalOf = new Map((totals.data as { account_id: string; whatsapp: number; ai: number }[]).map((r) => [r.account_id, r]))
+    const totalOf = new Map((totals.data as { account_id: string; whatsapp: number; ai: number; calling: number }[]).map((r) => [r.account_id, r]))
     const answer: ClientSpend[] = clients.map(({ accountId, name, isYou }) => {
       const limit = limits.data.find((l) => l.account_id === accountId)
       const spent = totalOf.get(accountId)
@@ -41,6 +42,7 @@ export async function GET() {
         isYou,
         whatsapp: spent?.whatsapp ?? 0,
         ai: spent?.ai ?? 0,
+        calling: spent?.calling ?? 0,
         limit: limit?.total ?? null,
         stopped: Boolean(limit?.whatsapp_stopped || limit?.ai_stopped),
       }

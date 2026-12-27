@@ -9,6 +9,7 @@ import {
   Gauge,
   MessageCircle,
   MessageSquareText,
+  PhoneCall,
   Plug,
   UserCheck,
   Users,
@@ -296,7 +297,7 @@ export function ReadyReplies({ onOpen }: Pick<HomeProps, 'onOpen'>) {
   const t = useTranslations('Agents.setup.home');
   const router = useRouter();
   const shows = useShows();
-  const { accountId } = useAuth();
+  const { accountId, canEditSettings } = useAuth();
   const [counts, setCounts] = useState<number[] | null>(null);
 
   useEffect(() => {
@@ -335,6 +336,12 @@ export function ReadyReplies({ onOpen }: Pick<HomeProps, 'onOpen'>) {
         title={t('flows')}
         status={counts ? t('active', { count: counts[2] }) : ' '}
         onClick={() => router.push('/flows')}
+      />}
+      {canEditSettings && shows('ai.calling') && <HomeCard
+        icon={PhoneCall}
+        title={t('calling')}
+        status={t('callingText')}
+        onClick={() => router.push('/agents/calling')}
       />}
     </Group>
   );

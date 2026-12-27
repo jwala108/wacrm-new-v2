@@ -21,8 +21,8 @@ export default function AgencyUsagePage() {
   const { data, failed, load } = useLoad<{ from: string; clients: ClientSpend[] }>('/api/admin/usage');
   if (!data) return <Waiting failed={failed} onRetry={load} />;
 
-  const rows = data.clients.map((c) => ({ ...c, total: c.whatsapp + c.ai })).sort((a, b) => b.total - a.total);
-  const sum = (key: 'whatsapp' | 'ai' | 'total') => rows.reduce((n, c) => n + c[key], 0);
+  const rows = data.clients.map((c) => ({ ...c, total: c.whatsapp + c.ai + c.calling })).sort((a, b) => b.total - a.total);
+  const sum = (key: 'whatsapp' | 'ai' | 'calling' | 'total') => rows.reduce((n, c) => n + c[key], 0);
   const used = (c: (typeof rows)[number]) => (c.limit ? Math.floor((c.total / c.limit) * 100) : null);
   const open = async (id: string) => {
     if (!(await openClient(id))) toast.error(tAgency('actionFailed'));
@@ -40,8 +40,8 @@ export default function AgencyUsagePage() {
         <Button
           variant="outline"
           onClick={() => downloadCsv(`client-usage-${data.from.slice(0, 7)}.csv`, [
-            [t('client'), `${t('whatsapp')} (INR)`, `${t('ai')} (INR)`, `${t('total')} (INR)`, `${t('limit')} (INR)`],
-            ...rows.map((c) => [c.name, c.whatsapp.toFixed(2), c.ai.toFixed(2), c.total.toFixed(2), c.limit === null ? '' : String(c.limit)]),
+            [t('client'), `${t('whatsapp')} (INR)`, `${t('ai')} (INR)`, `${t('calling')} (INR)`, `${t('total')} (INR)`, `${t('limit')} (INR)`],
+            ...rows.map((c) => [c.name, c.whatsapp.toFixed(2), c.ai.toFixed(2), c.calling.toFixed(2), c.total.toFixed(2), c.limit === null ? '' : String(c.limit)]),
           ])}
         >
           <Download className="size-4" />
@@ -53,17 +53,17 @@ export default function AgencyUsagePage() {
           { label: t('all'), value: rupees(sum('total')) },
           { label: t('whatsapp'), value: rupees(sum('whatsapp')) },
           { label: t('ai'), value: rupees(sum('ai')) },
-          { label: t('calling'), value: t('callingOff') },
+          { label: t('calling'), value: rupees(sum('calling')) },
         ]}
       />
       <SpendTable
-        head={[t('client'), t('whatsapp'), t('ai'), t('total'), t('limit')]}
+        head={[t('client'), t('whatsapp'), t('ai'), t('calling'), t('total'), t('limit')]}
         empty={t('empty')}
         lines={rows.map((c) => ({
           key: c.accountId,
           name: c.isYou ? c.name : <button type="button" onClick={() => void open(c.accountId)} className="text-left font-medium text-primary hover:underline">{c.name}</button>,
           note: c.isYou ? tAgency('you') : undefined,
-          cells: [rupees(c.whatsapp), rupees(c.ai), <b key="total" className="font-semibold">{rupees(c.total)}</b>, <span key="limit">{status(c)}</span>],
+          cells: [rupees(c.whatsapp), rupees(c.ai), rupees(c.calling), <b key="total" className="font-semibold">{rupees(c.total)}</b>, <span key="limit">{status(c)}</span>],
         }))}
       />
     </div>

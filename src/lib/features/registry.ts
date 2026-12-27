@@ -5,7 +5,7 @@
  * (migration 182), which stops a feature that is off.
  */
 export const FEATURE_GROUPS = {
-  ai: ['ai_replies', 'lead_qualifier', 'lead_score'],
+  ai: ['ai_replies', 'lead_qualifier', 'lead_score', 'ai_calling'],
   automatic: ['automations', 'flows'],
   sending: ['broadcasts', 'drip', 'date_messages'],
   ads: ['ads', 'ad_reports', 'audiences', 'ad_rules', 'landing_pages'],
@@ -54,6 +54,7 @@ export const PARTS = {
     source: {},
     followup: {},
     care: {},
+    calls: { needs: ['ai_calling'] },
     notes: {},
     origin: {},
     form: {},
@@ -94,7 +95,7 @@ export const PARTS = {
   campaigns: { broadcasts: { needs: ['broadcasts'] }, drip: { needs: ['drip', 'date_messages'] }, templates: {} },
   ai: {
     knowledge: {}, talks: {}, stages: { needs: ['lead_qualifier'] }, score: { needs: ['lead_score'] }, handover: {},
-    connection: {}, quick: {}, automations: { needs: ['automations'] }, flows: { needs: ['flows'] }, test: {}, usage: {},
+    connection: {}, quick: {}, automations: { needs: ['automations'] }, flows: { needs: ['flows'] }, calling: { needs: ['ai_calling'] }, test: {}, usage: {},
   },
   settings: {
     appearance: {},

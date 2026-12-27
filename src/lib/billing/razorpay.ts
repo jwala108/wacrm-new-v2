@@ -1,9 +1,10 @@
-// The few Razorpay calls behind an agency's monthly plan.
-// https://razorpay.com/docs/api/payments/subscriptions/
+// The few Razorpay calls behind an agency's monthly plan and the calling balance.
+// https://razorpay.com/docs/api/payments/subscriptions/ and /payment-links/
 
 import { createHmac } from 'node:crypto'
 
 import { timingSafeHexEqual } from '@/lib/api-keys/keys'
+import { isUuid } from '@/lib/api/v1/pagination'
 
 /** True when the platform has set up its Razorpay account. */
 export const paymentsReady = () =>
@@ -57,4 +58,30 @@ export function readNews(event: unknown): { id: string; status: string; until: s
     // Only a payment moves the paid time.
     until: name === 'subscription.charged' && typeof sub.current_end === 'number' ? new Date(sub.current_end * 1000).toISOString() : null,
   }
+}
+
+/** A page where somebody pays once. `id` comes back with the payment. */
+export const createPaymentLink = (id: string, rupees: number, description: string, backUrl: string) =>
+  call<{ id: string; short_url: string }>('payment_links', {
+    amount: rupees * 100,
+    currency: 'INR',
+    reference_id: id,
+    description,
+    callback_url: backUrl,
+    callback_method: 'get',
+  })
+
+/** What one webhook says about such a page, or null when it is about something else. */
+export function readPaid(event: unknown): { id: string; payment: string; paise: number } | null {
+  const { event: name, payload } = (event ?? {}) as {
+    event?: unknown
+    payload?: {
+      payment_link?: { entity?: { reference_id?: unknown; amount_paid?: unknown } }
+      payment?: { entity?: { id?: unknown } }
+    }
+  }
+  const link = payload?.payment_link?.entity
+  const payment = payload?.payment?.entity?.id
+  if (name !== 'payment_link.paid' || !isUuid(link?.reference_id) || typeof link?.amount_paid !== 'number' || typeof payment !== 'string') return null
+  return { id: link.reference_id as string, payment, paise: link.amount_paid }
 }

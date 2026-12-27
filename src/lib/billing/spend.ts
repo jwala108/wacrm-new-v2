@@ -4,8 +4,8 @@
 export interface SpendRow {
   account_id: string
   day: string
-  part: 'whatsapp' | 'ai'
-  /** WhatsApp: marketing, utility, … AI: what it was used for. */
+  part: 'whatsapp' | 'ai' | 'calling'
+  /** WhatsApp: marketing, utility, … AI: what it was used for. Calling: the model; it counts minutes. */
   kind: string
   free: boolean
   count: number

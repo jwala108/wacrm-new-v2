@@ -22,6 +22,7 @@ import {
 import { toast } from "sonner";
 
 import { useShows } from "@/hooks/use-view";
+import { LeadAiCalls } from "@/components/calling/lead-ai-calls";
 import { ContactCare } from "@/components/contacts/contact-care";
 import { CustomFieldInput } from "@/components/contacts/custom-field-input";
 import { DeleteLead } from "@/components/contacts/delete-lead";
@@ -342,6 +343,7 @@ export function LeadPanel({
           <LeadStageControl contactId={contactId} version={version} onChanged={changed} />
           {shows("lead.followup") && <NextFollowUpRow contact={contact} version={version} onChanged={changed} />}
           {shows("lead.care") && <ContactCare contactId={contactId} version={version} onChanged={changed} />}
+          {shows("lead.calls") && <LeadAiCalls contactId={contactId} name={name} hasPhone={Boolean(contact.phone)} canEdit={canEdit} version={version} />}
         </div>
 
         {shows("lead.notes") && <Notes contactId={contactId} notes={notes} onChanged={reload} />}
