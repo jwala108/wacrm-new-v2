@@ -32,6 +32,7 @@ export function normalizeUsage(raw: {
   prompt?: unknown
   completion?: unknown
   total?: unknown
+  cost?: unknown
 }): AiUsage | null {
   const num = (v: unknown): number =>
     typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0
@@ -42,7 +43,8 @@ export function normalizeUsage(raw: {
   if (promptTokens === 0 && completionTokens === 0 && totalTokens === 0) {
     return null
   }
-  return { promptTokens, completionTokens, totalTokens }
+  const told = typeof raw.cost === 'number' && Number.isFinite(raw.cost) && raw.cost >= 0
+  return { promptTokens, completionTokens, totalTokens, ...(told && { costUsd: raw.cost as number }) }
 }
 
 /** Map a fetch rejection (timeout / DNS / offline) to a typed AiError. */

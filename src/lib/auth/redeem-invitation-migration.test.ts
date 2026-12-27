@@ -73,6 +73,11 @@ const tablesWithoutDomainData = new Set([
   // 103: Pages need a whatsapp_config row, form leads a contact.
   "meta_pages",
   "form_leads",
+  // 192: costs only exist next to a whatsapp_config row, already guarded; a
+  // limit is a setting.
+  "whatsapp_charges",
+  "whatsapp_meta_costs",
+  "spend_limits",
   // 105: made by an admin of a set-up account.
   "landing_pages",
   // 106 and 107: the event list is starter rows, the Google connection a

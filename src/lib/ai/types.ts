@@ -61,6 +61,8 @@ export interface AiUsage {
   promptTokens: number
   completionTokens: number
   totalTokens: number
+  /** In dollars, from the providers that say it (OpenRouter). */
+  costUsd?: number
 }
 
 /** Raw text + usage a provider adapter returns before handoff parsing. */

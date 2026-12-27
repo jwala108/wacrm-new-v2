@@ -1,3 +1,4 @@
+import { stoppedByLimit } from '@/lib/billing/stopped'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { loadAiConfig } from './config'
 import { messageText } from './context'
@@ -118,6 +119,7 @@ export async function scoreDueLeads(db: SupabaseClient): Promise<void> {
       setups.set(
         accountId,
         (async () => {
+          if ((await stoppedByLimit(db, 'ai', [accountId])).size) return null
           const [config, settings] = await Promise.all([loadAiConfig(db, accountId), loadScoreSettings(db, accountId)])
           return config && { accountId, config, settings, services: await loadGoals(db, accountId, settings) }
         })(),

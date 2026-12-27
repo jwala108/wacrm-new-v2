@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { blockedAccountIds } from '@/lib/admin/account-blocked'
+import { stoppedByLimit } from '@/lib/billing/stopped'
 import {
   BroadcastError,
   deliverToRecipient,
@@ -151,11 +152,9 @@ export async function runDueBroadcasts(db: SupabaseClient): Promise<number> {
     .order('updated_at')
     .limit(100)
 
-  const blocked = await blockedAccountIds(
-    db,
-    [...(scheduled ?? []), ...(unfinished ?? [])].map((b) => b.account_id as string),
-  )
-  const open = (b: { account_id: string }) => !blocked.has(b.account_id)
+  const accounts = [...(scheduled ?? []), ...(unfinished ?? [])].map((b) => b.account_id as string)
+  const [blocked, stopped] = await Promise.all([blockedAccountIds(db, accounts), stoppedByLimit(db, 'whatsapp', accounts)])
+  const open = (b: { account_id: string }) => !blocked.has(b.account_id) && !stopped.has(b.account_id)
 
   const due = (scheduled ?? []).filter(open)
   if (due.length > 0) {

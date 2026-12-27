@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { parseISO } from 'date-fns';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -9,6 +10,7 @@ import { BarChart } from '@/components/tremor/bar-chart';
 import { Button } from '@/components/ui/button';
 import { Segments } from '@/components/ui/segments';
 import { useAuth } from '@/hooks/use-auth';
+import { useView } from '@/hooks/use-view';
 import { AI_USAGE_MODES, type AiUsageMode } from '@/lib/ai/usage-modes';
 import { formatCompactNumber } from '@/lib/currency';
 
@@ -38,6 +40,7 @@ const NUMBER = 'px-3 py-2.5 text-right tabular-nums whitespace-nowrap';
 export function AiUsage() {
   const t = useTranslations('Agents.usage');
   const { accountId } = useAuth();
+  const { closed } = useView();
   const [days, setDays] = useState<(typeof WINDOWS)[number]>('30');
   const [data, setData] = useState<UsageResponse | null>(null);
   const [failed, setFailed] = useState(false);
@@ -71,6 +74,9 @@ export function AiUsage() {
         options={WINDOWS.map((value) => ({ value, label: t('window', { days: value }) }))}
         className="max-w-md"
       />
+      {closed.has('settings.billing') ? null : (
+        <Link href="/settings?tab=billing&view=ai" className="inline-block text-sm font-medium text-primary hover:underline">{t('costLink')}</Link>
+      )}
       {failed ? (
         <div className={`${CARD} flex flex-col items-center gap-3 px-4 py-10 text-sm text-muted-foreground`}>
           {t('loadFailed')}

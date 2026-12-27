@@ -176,6 +176,8 @@ export default function NotificationsPage() {
         router.push(n.ad_alert === "event_failed" ? "/settings?tab=ad-events" : "/ads");
       } else if (n.template_alert) {
         router.push("/broadcasts/templates");
+      } else if (n.spend_alert) {
+        router.push("/settings?tab=billing");
       } else if (n.type === "needs_you") {
         router.push("/tasks?tab=needs-you");
       } else if (n.type === "features_changed") {

@@ -1,3 +1,4 @@
+import { stoppedByLimit } from '@/lib/billing/stopped'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { loadAiConfig } from '@/lib/ai/config'
@@ -103,7 +104,7 @@ export async function planNamedDay(
       .eq('account_id', accountId)
       .maybeSingle()
     if (error) throw error
-    if (!settings?.enabled) return null
+    if (!settings?.enabled || (await stoppedByLimit(db, 'ai', [accountId])).size) return null
 
     const [config, messages, { data: hoursData, error: hoursError }] = await Promise.all([
       loadAiConfig(db, accountId),

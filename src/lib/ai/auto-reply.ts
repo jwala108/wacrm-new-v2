@@ -1,3 +1,4 @@
+import { stoppedByLimit } from '@/lib/billing/stopped'
 import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
 import { alreadyAskedToWrite, buildConversationContext, newestCustomerLast } from './context'
@@ -93,6 +94,7 @@ export async function dispatchInboundToAiReply(
 
     const config = await loadAiConfig(db, accountId)
     if (!config || !config.autoReplyEnabled) return
+    if ((await stoppedByLimit(db, 'ai', [accountId])).size) return
 
     // Deterministic, user-configured responders win over the LLM — the
     // caller already excludes messages a Flow consumed. Message-level

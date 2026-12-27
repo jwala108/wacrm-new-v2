@@ -104,6 +104,7 @@ export const PARTS = {
     stages: { agency: true },
     tags: { agency: true },
     fields: { agency: true },
+    billing: { agency: true },
     whatsapp: { agency: true },
     pages: { needs: ['lead_forms', 'messenger', 'instagram', 'comments'], agency: true },
     events: { needs: ['capi', 'google_ads'], agency: true },

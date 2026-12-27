@@ -29,6 +29,8 @@ describe('logAiUsage', () => {
       prompt_tokens: 30,
       completion_tokens: 6,
       total_tokens: 36,
+      cost_inr: null,
+      cost_told: false,
     })
   })
 

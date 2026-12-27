@@ -12,6 +12,7 @@ import { settingsClosed } from '@/lib/features/view';
 import { AccountPanel, useAccountViews } from '@/components/settings/account-panel';
 import { AdEventsPanel } from '@/components/settings/ad-events/ad-events-panel';
 import { ApiKeysSettings } from '@/components/settings/api-keys-settings';
+import { BillingPanel } from '@/components/settings/billing/billing-panel';
 import { MembersTab } from '@/components/settings/members-tab';
 import { MetaPagesPanel } from '@/components/settings/meta-pages-panel';
 import { SettingsOverview } from '@/components/settings/settings-overview';
@@ -20,6 +21,7 @@ import { StagesAndTagsPanel, useStageViews } from '@/components/settings/stages-
 import { WhatsAppPanel } from '@/components/settings/whatsapp-panel';
 import {
   AD_EVENT_VIEWS,
+  BILLING_VIEWS,
   LEFT_SETTINGS,
   pickView,
   resolveSection,
@@ -69,6 +71,9 @@ function SettingsPageInner() {
     stages: (
       <StagesAndTagsPanel view={pickView(stageViews, view)} onPick={(v) => go('stages', v)} />
     ),
+    billing: canEdit
+      ? <BillingPanel view={pickView(BILLING_VIEWS, view)} onPick={(v) => go('billing', v)} />
+      : <ClosedNotice why="owner" />,
     whatsapp: <WhatsAppPanel />,
     'meta-pages': <MetaPagesPanel />,
     'ad-events': (

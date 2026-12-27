@@ -22,6 +22,7 @@
 //               "total_recipients", "accepted", "rejected" } }
 // ============================================================
 
+import { stoppedByLimit } from '@/lib/billing/stopped';
 import { after } from 'next/server';
 
 import { requireApiKey } from '@/lib/auth/api-context';
@@ -58,6 +59,10 @@ export async function POST(request: Request) {
     const templateName =
       typeof body.template_name === 'string' ? body.template_name : '';
     const recipients = Array.isArray(body.recipients) ? body.recipients : [];
+
+    if ((await stoppedByLimit(ctx.supabase, 'whatsapp', [ctx.accountId])).size) {
+      return fail('limit_reached', 'Broadcasts are paused: the monthly WhatsApp limit of this account is reached', 409);
+    }
 
     const auditUserId = await resolveAuditUserId(ctx.supabase, ctx.accountId);
 

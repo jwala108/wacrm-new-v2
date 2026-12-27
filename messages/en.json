@@ -3501,6 +3501,7 @@
       "account": "My account",
       "members": "Team",
       "stages": "Stage and Tag",
+      "billing": "Billing and usage",
       "whatsapp": "WhatsApp",
       "meta-pages": "Facebook & Instagram",
       "ad-events": "Ad events",
@@ -3802,6 +3803,14 @@
       "disabled": "Meta switched a template off",
       "marketing": "Meta made a template an offer, it costs more now",
       "utility": "Meta made a template an update, it costs less now"
+    },
+    "spendAlert": {
+      "total": "{percent}% of your monthly limit is used",
+      "whatsapp": "{percent}% of your WhatsApp limit is used",
+      "ai": "{percent}% of your AI chatbot limit is used",
+      "spent": "{spent} of {limit} this month.",
+      "whatsappStopped": "Broadcasts and drip campaigns are paused.",
+      "aiStopped": "The AI does not answer customers now, your team does."
     }
   },
   "Agents": {
@@ -4123,7 +4132,8 @@
           "name": "Test chat",
           "text": "Your own trials. Nothing goes to customers"
         }
-      }
+      },
+      "costLink": "See what it cost in Billing and usage"
     }
   },
   "Interactive": {
@@ -4679,7 +4689,8 @@
       "alreadyRunning": "A delivery pass is already running for this broadcast. Wait for it to finish before resuming again.",
       "badScheduleTime": "Choose a time in the future, at most a year ahead.",
       "alreadyStarted": "This broadcast has already gone out or was cancelled.",
-      "nothingToCancel": "This broadcast is already finished."
+      "nothingToCancel": "This broadcast is already finished.",
+      "limitReached": "Broadcasts are paused: the monthly WhatsApp limit is reached. Raise it in Settings, Billing and usage."
     },
     "whatsappConfig": {
       "fetchFailed": "Failed to fetch configuration",
@@ -4777,6 +4788,9 @@
       "planRunning": "Stop your monthly payment first",
       "paymentsNotReady": "Online payment is not set up yet",
       "paymentFailed": "Razorpay did not answer as expected. Try again."
+    },
+    "billing": {
+      "badLimit": "A limit must be 1 or more."
     }
   },
   "LeadStages": {
@@ -6389,6 +6403,7 @@
     "title": "Clients",
     "tabs": {
       "clients": "Clients",
+      "usage": "Usage",
       "agencies": "Agencies",
       "team": "Team",
       "packages": "Packages",
@@ -6551,6 +6566,24 @@
       "asPlan": "As the plan says",
       "until": "Paid until",
       "untilNote": "Empty: nothing to pay. A week after this day they cannot add clients."
+    },
+    "usage": {
+      "title": "What your clients spent in {month}",
+      "text": "Each client pays Meta and the AI company directly. Amounts are before tax.",
+      "download": "Download",
+      "client": "Client",
+      "whatsapp": "WhatsApp",
+      "ai": "AI chatbot",
+      "calling": "AI calling",
+      "callingOff": "Not connected",
+      "total": "Total",
+      "limit": "Limit",
+      "all": "All clients",
+      "noLimit": "No limit",
+      "used": "{percent}% used",
+      "over": "{percent}% used, over the limit",
+      "stopped": "Paused by its limit",
+      "empty": "No clients yet."
     }
   },
   "Parts": {
@@ -6751,6 +6784,7 @@
         "stages": "Stages",
         "tags": "Tags",
         "fields": "Fields",
+        "billing": "Billing and usage",
         "whatsapp": "WhatsApp",
         "pages": "Facebook & Instagram",
         "events": "Ad events",
@@ -6799,6 +6833,200 @@
       "export": "Export",
       "api_keys": "API keys and webhooks",
       "branding": "Own logo and name"
+    }
+  },
+  "Billing": {
+    "title": "Billing and usage",
+    "description": "What WhatsApp messages and the AI chatbot cost you.",
+    "period": "Period",
+    "periods": {
+      "month": "This month",
+      "last": "Last month",
+      "week": "Last 7 days"
+    },
+    "download": "Download",
+    "tabs": {
+      "overview": "Overview",
+      "whatsapp": "WhatsApp",
+      "ai": "AI chatbot",
+      "calling": "AI calling"
+    },
+    "beforeTax": "All amounts are before tax. Dollar prices are turned into rupees at a fixed rate, so your bill can differ a little.",
+    "spent": {
+      "month": "Spent in {month} so far",
+      "last": "Spent in {month}",
+      "week": "Spent in the last 7 days"
+    },
+    "more": "{percent}% more than {from} to {to}",
+    "less": "{percent}% less than {from} to {to}",
+    "range": "{from} to {to}",
+    "average": "Average in a day",
+    "ofLimit": "{percent}% of your {limit} limit",
+    "noLimit": "No monthly limit yet",
+    "setLimit": "Set a limit",
+    "changeLimit": "Change limit",
+    "pace": "At this pace, {month} ends near {amount}.",
+    "delivered": "{count, plural, one {# message delivered} other {# messages delivered}}",
+    "replies": "{count, plural, one {# reply to customers} other {# replies to customers}}",
+    "calling": {
+      "title": "AI calling is not connected",
+      "text": "Once calling is on, this page shows every call, its minutes and its cost.",
+      "off": "Not connected",
+      "short": "Costs show here once calling is on"
+    },
+    "stopped": {
+      "whatsapp": "Broadcasts and drip campaigns are paused: the WhatsApp limit is reached. They go on next month, or when you raise the limit.",
+      "ai": "The AI does not answer customers now: its limit is reached. It goes on next month, or when you raise the limit."
+    },
+    "unpriced": {
+      "whatsapp": "{count, plural, one {The price of # message is not known, so it is not in the total.} other {The price of # messages is not known, so they are not in the total.}}",
+      "ai": "{count, plural, one {The price of # AI use is not known, so it is not in the total.} other {The price of # AI uses is not known, so they are not in the total.}}"
+    },
+    "perDay": "Spend per day",
+    "asList": "Show as a list",
+    "asChart": "Show the chart",
+    "topTitle": "What cost the most",
+    "allAiWork": "All work of the AI",
+    "otherWhatsapp": "Other WhatsApp messages",
+    "otherWhatsappText": "Replies, automations, and all from before the CRM kept costs",
+    "bill": {
+      "title": "Who sends the bill",
+      "text": "You pay these companies directly. The CRM only shows the amount.",
+      "meta": {
+        "name": "Meta",
+        "text": "WhatsApp messages",
+        "open": "Open Meta billing"
+      },
+      "ai": {
+        "name": "Your AI company",
+        "text": "AI chatbot, on your own key",
+        "open": "Open AI billing"
+      }
+    },
+    "notChecked": "Not checked with Meta yet. Until then the WhatsApp cost is counted from delivery reports, with Meta’s list price for India.",
+    "spentLabel": "Spent",
+    "deliveredLabel": "Delivered",
+    "freeLabel": "Of them free",
+    "checked": {
+      "label": "Checked with Meta",
+      "no": "Not yet",
+      "yesText": "Past days are Meta’s own figures",
+      "noText": "Counted from delivery reports"
+    },
+    "byType": "By type of message",
+    "byTypeText": "Meta charges only when a message is delivered.",
+    "type": "Type",
+    "part": "Part",
+    "count": "Count",
+    "free": "Free",
+    "yes": "Yes",
+    "no": "No",
+    "charged": "Charged",
+    "priceEach": "Price each",
+    "cost": "Cost",
+    "total": "Total",
+    "day": "Day",
+    "name": "Name",
+    "unknown": "Not known",
+    "kinds": {
+      "marketing": {
+        "name": "Marketing",
+        "text": "Offers and promotions"
+      },
+      "utility": {
+        "name": "Utility",
+        "text": "Reminders and updates"
+      },
+      "authentication": {
+        "name": "Authentication",
+        "text": "One-time codes"
+      },
+      "service": {
+        "name": "Replies",
+        "text": "Normal chat by the AI or your team"
+      },
+      "ads": {
+        "name": "Chats from ads",
+        "text": "Free for up to 7 days after an ad click"
+      },
+      "other": {
+        "name": "Other",
+        "text": "Types Meta added later"
+      }
+    },
+    "notConnected": "WhatsApp is not connected.",
+    "emptyWhatsapp": "No messages delivered in this period.",
+    "freeReplies": {
+      "title": "Free replies",
+      "used": "{used} of {of} used",
+      "text": "Meta gives each number 1,000 free replies a month. After that, each one costs {price} in India."
+    },
+    "bySource": "By where it was sent from",
+    "bySourceText": "Counted by the CRM itself, from the day it began to keep costs.",
+    "sentFrom": "Sent from",
+    "emptySources": "Nothing counted in this period yet.",
+    "sources": {
+      "broadcast": {
+        "one": "Broadcast",
+        "many": "Broadcasts"
+      },
+      "drip": {
+        "one": "Drip campaign",
+        "many": "Drip campaigns"
+      },
+      "date": {
+        "many": "Date messages"
+      },
+      "ai": {
+        "many": "AI replies"
+      },
+      "team": {
+        "many": "Team replies"
+      },
+      "auto": {
+        "many": "Automations, flows and others"
+      }
+    },
+    "repliesLabel": "Replies to customers",
+    "oneReply": "Cost of one reply",
+    "oneChat": "Cost of one chat",
+    "byJob": "By job",
+    "byJobText": "What the AI was doing when it spent the money.",
+    "job": "Job",
+    "timesUsed": "Times used",
+    "costEach": "Cost each",
+    "emptyAi": "The AI was not used in this period.",
+    "byModel": "By AI model",
+    "model": "Model",
+    "tokens": "Tokens",
+    "howTold": "Cost told by the AI company",
+    "howListed": "Tokens times the price list",
+    "howUnknown": "We do not have the price of this model",
+    "limit": {
+      "title": "Monthly limit",
+      "total": "Most you want to spend in a month (₹)",
+      "none": "No limit",
+      "tellMe": "Tell me when I reach",
+      "tellMeText": "The owner and admins hear it in the CRM and on their phone, within 5 minutes.",
+      "parts": "Limit for one part, if you want",
+      "partsText": "Your team can always reply to customers, also over a limit.",
+      "onlyTell": "Only tell me",
+      "whatsapp": {
+        "name": "WhatsApp",
+        "amount": "WhatsApp limit (₹)",
+        "then": "When WhatsApp reaches it",
+        "stop": "Pause broadcasts and drip"
+      },
+      "ai": {
+        "name": "AI chatbot",
+        "amount": "AI chatbot limit (₹)",
+        "then": "When the chatbot reaches it",
+        "stop": "Stop AI, team replies"
+      },
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Limit saved",
+      "failed": "Could not save the limit"
     }
   }
 }

@@ -182,6 +182,8 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
         ? notification.ad_alert === 'event_failed' ? '/settings?tab=ad-events' : '/ads'
       : notification.template_alert
         ? '/broadcasts/templates'
+      : notification.spend_alert
+        ? '/settings?tab=billing'
       : notification.type === 'needs_you'
         ? '/tasks?tab=needs-you'
       : notification.type === 'drip_problem'

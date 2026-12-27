@@ -14,6 +14,7 @@
 // public API's create endpoint.
 // ============================================================
 
+import { stoppedByLimit } from '@/lib/billing/stopped';
 import { NextResponse } from 'next/server';
 import { after } from 'next/server';
 
@@ -67,6 +68,10 @@ export async function POST(
     const scope: ResumeScope = RESUME_SCOPES.includes(body?.scope)
       ? body.scope
       : 'pending';
+
+    if ((await stoppedByLimit(supabaseAdmin(), 'whatsapp', [accountId])).size) {
+      return NextResponse.json({ error: t('broadcast.limitReached') }, { status: 409 });
+    }
 
     // Claim BEFORE planning. Two clicks on Resume, or a click while an
     // earlier pass is still running, would otherwise both build a plan

@@ -3501,6 +3501,7 @@
       "account": "내 계정",
       "members": "팀",
       "stages": "단계 및 태그",
+      "billing": "요금 및 사용량",
       "whatsapp": "WhatsApp",
       "meta-pages": "Facebook 및 Instagram",
       "ad-events": "광고 이벤트",
@@ -3802,6 +3803,14 @@
       "disabled": "Meta가 템플릿을 사용 중지했습니다",
       "marketing": "Meta가 템플릿을 광고로 바꿔 비용이 올랐습니다",
       "utility": "Meta가 템플릿을 안내로 바꿔 비용이 내려갔습니다"
+    },
+    "spendAlert": {
+      "total": "월 한도의 {percent}%를 사용했습니다",
+      "whatsapp": "WhatsApp 한도의 {percent}%를 사용했습니다",
+      "ai": "AI 챗봇 한도의 {percent}%를 사용했습니다",
+      "spent": "이번 달 {limit} 중 {spent}.",
+      "whatsappStopped": "단체 메시지와 드립 캠페인이 일시 중지되었습니다.",
+      "aiStopped": "지금은 AI 대신 팀이 고객에게 답합니다."
     }
   },
   "Agents": {
@@ -4123,7 +4132,8 @@
           "name": "테스트 채팅",
           "text": "직접 해 본 테스트. 고객에게 전송되지 않음"
         }
-      }
+      },
+      "costLink": "요금 및 사용량에서 비용 보기"
     }
   },
   "Interactive": {
@@ -4679,7 +4689,8 @@
       "alreadyRunning": "이 브로드캐스트의 발송이 이미 진행 중입니다. 완료될 때까지 기다린 후 다시 재개하세요.",
       "badScheduleTime": "앞으로 1년 이내의 미래 시간을 선택하세요.",
       "alreadyStarted": "이미 발송되었거나 취소된 브로드캐스트입니다.",
-      "nothingToCancel": "이미 완료된 브로드캐스트입니다."
+      "nothingToCancel": "이미 완료된 브로드캐스트입니다.",
+      "limitReached": "월 WhatsApp 한도에 도달해 단체 메시지가 일시 중지되었습니다. 설정의 요금 및 사용량에서 한도를 올리세요."
     },
     "whatsappConfig": {
       "fetchFailed": "설정을 가져오지 못했습니다",
@@ -4777,6 +4788,9 @@
       "planRunning": "먼저 월 결제를 중지하세요",
       "paymentsNotReady": "온라인 결제가 아직 설정되지 않았습니다",
       "paymentFailed": "Razorpay가 정상적으로 응답하지 않았습니다. 다시 시도하세요."
+    },
+    "billing": {
+      "badLimit": "한도는 1 이상이어야 합니다."
     }
   },
   "LeadStages": {
@@ -6389,6 +6403,7 @@
     "title": "고객사",
     "tabs": {
       "clients": "고객사",
+      "usage": "사용량",
       "agencies": "에이전시",
       "team": "팀",
       "packages": "패키지",
@@ -6551,6 +6566,24 @@
       "asPlan": "요금제 기준",
       "until": "결제 완료 기간",
       "untilNote": "비워 두면 결제할 금액이 없습니다. 이 날짜에서 일주일이 지나면 고객을 추가할 수 없습니다."
+    },
+    "usage": {
+      "title": "{month} 고객사 사용액",
+      "text": "각 고객사가 Meta와 AI 회사에 직접 결제합니다. 세전 금액입니다.",
+      "download": "다운로드",
+      "client": "고객사",
+      "whatsapp": "WhatsApp",
+      "ai": "AI 챗봇",
+      "calling": "AI 통화",
+      "callingOff": "연결 안 됨",
+      "total": "합계",
+      "limit": "한도",
+      "all": "전체 고객사",
+      "noLimit": "한도 없음",
+      "used": "{percent}% 사용",
+      "over": "{percent}% 사용, 한도 초과",
+      "stopped": "한도로 일시 중지",
+      "empty": "아직 고객사가 없습니다."
     }
   },
   "Parts": {
@@ -6751,6 +6784,7 @@
         "stages": "단계",
         "tags": "태그",
         "fields": "필드",
+        "billing": "요금 및 사용량",
         "whatsapp": "WhatsApp",
         "pages": "Facebook 및 Instagram",
         "events": "광고 이벤트",
@@ -6799,6 +6833,200 @@
       "export": "내보내기",
       "api_keys": "API 키 및 웹훅",
       "branding": "자체 로고 및 이름"
+    }
+  },
+  "Billing": {
+    "title": "요금 및 사용량",
+    "description": "WhatsApp 메시지와 AI 챗봇에 든 비용입니다.",
+    "period": "기간",
+    "periods": {
+      "month": "이번 달",
+      "last": "지난달",
+      "week": "최근 7일"
+    },
+    "download": "다운로드",
+    "tabs": {
+      "overview": "개요",
+      "whatsapp": "WhatsApp",
+      "ai": "AI 챗봇",
+      "calling": "AI 통화"
+    },
+    "beforeTax": "모든 금액은 세전입니다. 달러 가격은 고정 환율로 루피로 바꾸므로 실제 청구서와 조금 다를 수 있습니다.",
+    "spent": {
+      "month": "{month} 현재까지 사용액",
+      "last": "{month} 사용액",
+      "week": "최근 7일 사용액"
+    },
+    "more": "{from}~{to}보다 {percent}% 많음",
+    "less": "{from}~{to}보다 {percent}% 적음",
+    "range": "{from}~{to}",
+    "average": "하루 평균",
+    "ofLimit": "한도 {limit}의 {percent}%",
+    "noLimit": "아직 월 한도가 없습니다",
+    "setLimit": "한도 설정",
+    "changeLimit": "한도 변경",
+    "pace": "이 속도라면 {month}은 약 {amount}로 끝납니다.",
+    "delivered": "전달된 메시지 {count}개",
+    "replies": "고객 답변 {count}개",
+    "calling": {
+      "title": "AI 통화가 연결되지 않았습니다",
+      "text": "통화 기능을 켜면 모든 통화와 통화 시간, 비용이 여기에 표시됩니다.",
+      "off": "연결 안 됨",
+      "short": "통화를 켜면 비용이 표시됩니다"
+    },
+    "stopped": {
+      "whatsapp": "WhatsApp 한도에 도달해 단체 메시지와 드립 캠페인이 일시 중지되었습니다. 다음 달이 되거나 한도를 올리면 다시 시작됩니다.",
+      "ai": "AI 한도에 도달해 지금은 고객에게 답하지 않습니다. 다음 달이 되거나 한도를 올리면 다시 시작됩니다."
+    },
+    "unpriced": {
+      "whatsapp": "메시지 {count}개는 가격을 알 수 없어 합계에 포함되지 않았습니다.",
+      "ai": "AI 사용 {count}회는 가격을 알 수 없어 합계에 포함되지 않았습니다."
+    },
+    "perDay": "일별 사용액",
+    "asList": "목록으로 보기",
+    "asChart": "차트 보기",
+    "topTitle": "가장 많이 든 항목",
+    "allAiWork": "AI가 한 모든 작업",
+    "otherWhatsapp": "기타 WhatsApp 메시지",
+    "otherWhatsappText": "답변, 자동화 및 CRM이 비용을 기록하기 전의 모든 메시지",
+    "bill": {
+      "title": "청구하는 곳",
+      "text": "이 회사들에 직접 결제합니다. CRM은 금액만 보여 줍니다.",
+      "meta": {
+        "name": "Meta",
+        "text": "WhatsApp 메시지",
+        "open": "Meta 결제 열기"
+      },
+      "ai": {
+        "name": "AI 회사",
+        "text": "내 키로 쓰는 AI 챗봇",
+        "open": "AI 결제 열기"
+      }
+    },
+    "notChecked": "아직 Meta와 대조하지 않았습니다. 그때까지 WhatsApp 비용은 전달 보고와 Meta의 인도 정가로 계산합니다.",
+    "spentLabel": "사용액",
+    "deliveredLabel": "전달됨",
+    "freeLabel": "그중 무료",
+    "checked": {
+      "label": "Meta와 대조",
+      "no": "아직 안 함",
+      "yesText": "지난 날짜는 Meta의 수치입니다",
+      "noText": "전달 보고로 계산"
+    },
+    "byType": "메시지 유형별",
+    "byTypeText": "Meta는 메시지가 전달될 때만 요금을 받습니다.",
+    "type": "유형",
+    "part": "구분",
+    "count": "개수",
+    "free": "무료",
+    "yes": "예",
+    "no": "아니요",
+    "charged": "유료",
+    "priceEach": "개당 가격",
+    "cost": "비용",
+    "total": "합계",
+    "day": "날짜",
+    "name": "이름",
+    "unknown": "알 수 없음",
+    "kinds": {
+      "marketing": {
+        "name": "마케팅",
+        "text": "할인과 프로모션"
+      },
+      "utility": {
+        "name": "유틸리티",
+        "text": "알림과 안내"
+      },
+      "authentication": {
+        "name": "인증",
+        "text": "일회용 코드"
+      },
+      "service": {
+        "name": "답변",
+        "text": "AI나 팀의 일반 대화"
+      },
+      "ads": {
+        "name": "광고에서 온 대화",
+        "text": "광고 클릭 후 최대 7일간 무료"
+      },
+      "other": {
+        "name": "기타",
+        "text": "Meta가 나중에 추가한 유형"
+      }
+    },
+    "notConnected": "WhatsApp이 연결되지 않았습니다.",
+    "emptyWhatsapp": "이 기간에 전달된 메시지가 없습니다.",
+    "freeReplies": {
+      "title": "무료 답변",
+      "used": "{of}개 중 {used}개 사용",
+      "text": "Meta는 번호마다 매월 1,000개의 무료 답변을 제공합니다. 그 이후에는 인도에서 개당 {price}입니다."
+    },
+    "bySource": "보낸 곳별",
+    "bySourceText": "CRM이 비용을 기록하기 시작한 날부터 직접 집계합니다.",
+    "sentFrom": "보낸 곳",
+    "emptySources": "이 기간에 집계된 내용이 아직 없습니다.",
+    "sources": {
+      "broadcast": {
+        "one": "단체 메시지",
+        "many": "단체 메시지"
+      },
+      "drip": {
+        "one": "드립 캠페인",
+        "many": "드립 캠페인"
+      },
+      "date": {
+        "many": "날짜 메시지"
+      },
+      "ai": {
+        "many": "AI 답변"
+      },
+      "team": {
+        "many": "팀 답변"
+      },
+      "auto": {
+        "many": "자동화, 플로우 및 기타"
+      }
+    },
+    "repliesLabel": "고객 답변",
+    "oneReply": "답변 1개 비용",
+    "oneChat": "대화 1건 비용",
+    "byJob": "작업별",
+    "byJobText": "AI가 어떤 일에 비용을 썼는지 보여 줍니다.",
+    "job": "작업",
+    "timesUsed": "사용 횟수",
+    "costEach": "회당 비용",
+    "emptyAi": "이 기간에 AI를 사용하지 않았습니다.",
+    "byModel": "AI 모델별",
+    "model": "모델",
+    "tokens": "토큰",
+    "howTold": "AI 회사가 알려 준 비용",
+    "howListed": "토큰 × 가격표",
+    "howUnknown": "이 모델의 가격 정보가 없습니다",
+    "limit": {
+      "title": "월 한도",
+      "total": "한 달에 쓸 최대 금액 (₹)",
+      "none": "한도 없음",
+      "tellMe": "다음에 도달하면 알림",
+      "tellMeText": "소유자와 관리자에게 5분 안에 CRM과 휴대폰으로 알립니다.",
+      "parts": "항목별 한도 (선택)",
+      "partsText": "한도를 넘어도 팀은 언제든 고객에게 답할 수 있습니다.",
+      "onlyTell": "알림만 받기",
+      "whatsapp": {
+        "name": "WhatsApp",
+        "amount": "WhatsApp 한도 (₹)",
+        "then": "WhatsApp 한도 도달 시",
+        "stop": "단체 메시지와 드립 일시 중지"
+      },
+      "ai": {
+        "name": "AI 챗봇",
+        "amount": "AI 챗봇 한도 (₹)",
+        "then": "챗봇 한도 도달 시",
+        "stop": "AI 중지, 팀이 답변"
+      },
+      "cancel": "취소",
+      "save": "저장",
+      "saved": "한도를 저장했습니다",
+      "failed": "한도를 저장하지 못했습니다"
     }
   }
 }

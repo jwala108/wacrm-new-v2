@@ -30,7 +30,7 @@ export function SettingsRail({
 }: {
   active: SettingsSection;
   onSelect: (section: SettingsSection) => void;
-  /** Show the Connections group. */
+  /** Show the Connections group, and Billing and usage. */
   connections: boolean;
   open: (section: SettingsSection) => boolean;
 }) {
@@ -60,7 +60,7 @@ export function SettingsRail({
     >
       {RAIL_GROUPS.filter((group) => connections || group !== 'connections').map((group) => {
         const items = SETTINGS_SECTIONS.filter(
-          (s) => SECTION_META[s].group === group && open(s),
+          (s) => SECTION_META[s].group === group && open(s) && (connections || s !== 'billing'),
         );
         return (
           <div

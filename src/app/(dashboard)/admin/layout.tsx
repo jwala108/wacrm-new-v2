@@ -37,7 +37,7 @@ export default function AgencyLayout({ children }: { children: React.ReactNode }
   const tabs = [
     ...(access.agency ? [{ href: '/admin', name: t('tabs.clients') }] : []),
     ...(access.agency && access.agency.role !== 'staff'
-      ? (['team', 'packages', 'brand', 'plan'] as const).map((page) => ({ href: `/admin/${page}`, name: t(`tabs.${page}`) }))
+      ? (['usage', 'team', 'packages', 'brand', 'plan'] as const).map((page) => ({ href: `/admin/${page}`, name: t(`tabs.${page}`) }))
       : []),
     ...(access.isPlatformAdmin ? [{ href: '/admin/agencies', name: t('tabs.agencies') }] : []),
   ];

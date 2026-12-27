@@ -97,6 +97,7 @@ interface OpenAiCompatibleResponse {
     prompt_tokens?: number
     completion_tokens?: number
     total_tokens?: number
+    cost?: number
   }
 }
 
@@ -180,6 +181,8 @@ export async function generateOpenAiCompatible(
       prompt: data?.usage?.prompt_tokens,
       completion: data?.usage?.completion_tokens,
       total: data?.usage?.total_tokens,
+      // Only OpenRouter's is known to be in dollars.
+      cost: new URL(endpoint).hostname === 'openrouter.ai' ? data?.usage?.cost : undefined,
     }),
   }
 }

@@ -3501,6 +3501,7 @@
       "account": "Minha conta",
       "members": "Equipe",
       "stages": "Etapas e tags",
+      "billing": "Cobrança e uso",
       "whatsapp": "WhatsApp",
       "meta-pages": "Facebook e Instagram",
       "ad-events": "Eventos de anúncios",
@@ -3802,6 +3803,14 @@
       "disabled": "A Meta desativou um modelo",
       "marketing": "A Meta transformou um modelo em oferta, agora custa mais",
       "utility": "A Meta transformou um modelo em aviso, agora custa menos"
+    },
+    "spendAlert": {
+      "total": "{percent}% do seu limite mensal foi usado",
+      "whatsapp": "{percent}% do seu limite do WhatsApp foi usado",
+      "ai": "{percent}% do seu limite do chatbot com IA foi usado",
+      "spent": "{spent} de {limit} neste mês.",
+      "whatsappStopped": "Transmissões e campanhas de gotejamento estão pausadas.",
+      "aiStopped": "A IA não responde aos clientes agora; sua equipe responde."
     }
   },
   "Agents": {
@@ -4123,7 +4132,8 @@
           "name": "Chat de teste",
           "text": "Seus próprios testes. Nada vai aos clientes"
         }
-      }
+      },
+      "costLink": "Ver quanto custou em Cobrança e uso"
     }
   },
   "Interactive": {
@@ -4679,7 +4689,8 @@
       "alreadyRunning": "Já há um envio em andamento para este disparo. Aguarde a conclusão antes de retomar novamente.",
       "badScheduleTime": "Escolha uma hora no futuro, no máximo daqui a um ano.",
       "alreadyStarted": "Esta transmissão já foi enviada ou foi cancelada.",
-      "nothingToCancel": "Esta transmissão já terminou."
+      "nothingToCancel": "Esta transmissão já terminou.",
+      "limitReached": "As transmissões estão pausadas: o limite mensal do WhatsApp foi atingido. Aumente em Configurações, Cobrança e uso."
     },
     "whatsappConfig": {
       "fetchFailed": "Falha ao buscar a configuração",
@@ -4777,6 +4788,9 @@
       "planRunning": "Pare primeiro o pagamento mensal",
       "paymentsNotReady": "O pagamento online ainda não está configurado",
       "paymentFailed": "O Razorpay não respondeu como esperado. Tente de novo."
+    },
+    "billing": {
+      "badLimit": "Um limite deve ser 1 ou mais."
     }
   },
   "LeadStages": {
@@ -6389,6 +6403,7 @@
     "title": "Clientes",
     "tabs": {
       "clients": "Clientes",
+      "usage": "Uso",
       "agencies": "Agências",
       "team": "Equipe",
       "packages": "Pacotes",
@@ -6551,6 +6566,24 @@
       "asPlan": "Conforme o plano",
       "until": "Pago até",
       "untilNote": "Vazio: nada a pagar. Uma semana após este dia não podem adicionar clientes."
+    },
+    "usage": {
+      "title": "O que seus clientes gastaram em {month}",
+      "text": "Cada cliente paga diretamente à Meta e à empresa de IA. Valores sem impostos.",
+      "download": "Baixar",
+      "client": "Cliente",
+      "whatsapp": "WhatsApp",
+      "ai": "Chatbot com IA",
+      "calling": "Ligações com IA",
+      "callingOff": "Não conectado",
+      "total": "Total",
+      "limit": "Limite",
+      "all": "Todos os clientes",
+      "noLimit": "Sem limite",
+      "used": "{percent}% usado",
+      "over": "{percent}% usado, acima do limite",
+      "stopped": "Pausado pelo limite",
+      "empty": "Ainda não há clientes."
     }
   },
   "Parts": {
@@ -6751,6 +6784,7 @@
         "stages": "Etapas",
         "tags": "Etiquetas",
         "fields": "Campos",
+        "billing": "Cobrança e uso",
         "whatsapp": "WhatsApp",
         "pages": "Facebook e Instagram",
         "events": "Eventos de anúncios",
@@ -6799,6 +6833,200 @@
       "export": "Exportar",
       "api_keys": "Chaves de API e webhooks",
       "branding": "Logo e nome próprios"
+    }
+  },
+  "Billing": {
+    "title": "Cobrança e uso",
+    "description": "Quanto custam as mensagens do WhatsApp e o chatbot com IA.",
+    "period": "Período",
+    "periods": {
+      "month": "Este mês",
+      "last": "Mês passado",
+      "week": "Últimos 7 dias"
+    },
+    "download": "Baixar",
+    "tabs": {
+      "overview": "Visão geral",
+      "whatsapp": "WhatsApp",
+      "ai": "Chatbot com IA",
+      "calling": "Ligações com IA"
+    },
+    "beforeTax": "Todos os valores são sem impostos. Preços em dólar são convertidos em rupias a uma taxa fixa, então sua fatura pode variar um pouco.",
+    "spent": {
+      "month": "Gasto em {month} até agora",
+      "last": "Gasto em {month}",
+      "week": "Gasto nos últimos 7 dias"
+    },
+    "more": "{percent}% a mais que de {from} a {to}",
+    "less": "{percent}% a menos que de {from} a {to}",
+    "range": "De {from} a {to}",
+    "average": "Média por dia",
+    "ofLimit": "{percent}% do seu limite de {limit}",
+    "noLimit": "Ainda não há limite mensal",
+    "setLimit": "Definir limite",
+    "changeLimit": "Alterar limite",
+    "pace": "Nesse ritmo, {month} termina perto de {amount}.",
+    "delivered": "{count, plural, one {# mensagem entregue} other {# mensagens entregues}}",
+    "replies": "{count, plural, one {# resposta a clientes} other {# respostas a clientes}}",
+    "calling": {
+      "title": "As ligações com IA não estão conectadas",
+      "text": "Quando as ligações estiverem ativas, esta página mostrará cada ligação, seus minutos e seu custo.",
+      "off": "Não conectado",
+      "short": "Os custos aparecem aqui quando for ativado"
+    },
+    "stopped": {
+      "whatsapp": "Transmissões e campanhas de gotejamento estão pausadas: o limite do WhatsApp foi atingido. Voltam no próximo mês ou quando você aumentar o limite.",
+      "ai": "A IA não responde aos clientes agora: o limite foi atingido. Volta no próximo mês ou quando você aumentar o limite."
+    },
+    "unpriced": {
+      "whatsapp": "{count, plural, one {O preço de # mensagem não é conhecido, então não está no total.} other {O preço de # mensagens não é conhecido, então não estão no total.}}",
+      "ai": "{count, plural, one {O preço de # uso da IA não é conhecido, então não está no total.} other {O preço de # usos da IA não é conhecido, então não estão no total.}}"
+    },
+    "perDay": "Gasto por dia",
+    "asList": "Ver como lista",
+    "asChart": "Ver o gráfico",
+    "topTitle": "O que mais custou",
+    "allAiWork": "Todo o trabalho da IA",
+    "otherWhatsapp": "Outras mensagens do WhatsApp",
+    "otherWhatsappText": "Respostas, automações e tudo de antes de o CRM guardar custos",
+    "bill": {
+      "title": "Quem envia a fatura",
+      "text": "Você paga diretamente a essas empresas. O CRM só mostra o valor.",
+      "meta": {
+        "name": "Meta",
+        "text": "Mensagens do WhatsApp",
+        "open": "Abrir a cobrança da Meta"
+      },
+      "ai": {
+        "name": "Sua empresa de IA",
+        "text": "Chatbot com IA, com sua própria chave",
+        "open": "Abrir a cobrança da IA"
+      }
+    },
+    "notChecked": "Ainda não conferido com a Meta. Até lá, o custo do WhatsApp é calculado pelos relatórios de entrega e pelo preço de tabela da Meta para a Índia.",
+    "spentLabel": "Gasto",
+    "deliveredLabel": "Entregues",
+    "freeLabel": "Deles, grátis",
+    "checked": {
+      "label": "Conferido com a Meta",
+      "no": "Ainda não",
+      "yesText": "Os dias passados são números da Meta",
+      "noText": "Calculado pelos relatórios de entrega"
+    },
+    "byType": "Por tipo de mensagem",
+    "byTypeText": "A Meta só cobra quando a mensagem é entregue.",
+    "type": "Tipo",
+    "part": "Parte",
+    "count": "Quantidade",
+    "free": "Grátis",
+    "yes": "Sim",
+    "no": "Não",
+    "charged": "Cobradas",
+    "priceEach": "Preço por mensagem",
+    "cost": "Custo",
+    "total": "Total",
+    "day": "Dia",
+    "name": "Nome",
+    "unknown": "Desconhecido",
+    "kinds": {
+      "marketing": {
+        "name": "Marketing",
+        "text": "Ofertas e promoções"
+      },
+      "utility": {
+        "name": "Utilidade",
+        "text": "Lembretes e avisos"
+      },
+      "authentication": {
+        "name": "Autenticação",
+        "text": "Códigos de uso único"
+      },
+      "service": {
+        "name": "Respostas",
+        "text": "Conversa normal da IA ou da sua equipe"
+      },
+      "ads": {
+        "name": "Conversas de anúncios",
+        "text": "Grátis por até 7 dias após o clique no anúncio"
+      },
+      "other": {
+        "name": "Outras",
+        "text": "Tipos que a Meta adicionou depois"
+      }
+    },
+    "notConnected": "O WhatsApp não está conectado.",
+    "emptyWhatsapp": "Nenhuma mensagem entregue neste período.",
+    "freeReplies": {
+      "title": "Respostas grátis",
+      "used": "{used} de {of} usadas",
+      "text": "A Meta dá a cada número 1.000 respostas grátis por mês. Depois disso, cada uma custa {price} na Índia."
+    },
+    "bySource": "Por origem do envio",
+    "bySourceText": "Contado pelo próprio CRM, desde o dia em que começou a guardar custos.",
+    "sentFrom": "Enviado de",
+    "emptySources": "Nada contado neste período ainda.",
+    "sources": {
+      "broadcast": {
+        "one": "Transmissão",
+        "many": "Transmissões"
+      },
+      "drip": {
+        "one": "Campanha de gotejamento",
+        "many": "Campanhas de gotejamento"
+      },
+      "date": {
+        "many": "Mensagens por data"
+      },
+      "ai": {
+        "many": "Respostas da IA"
+      },
+      "team": {
+        "many": "Respostas da equipe"
+      },
+      "auto": {
+        "many": "Automações, fluxos e outros"
+      }
+    },
+    "repliesLabel": "Respostas a clientes",
+    "oneReply": "Custo de uma resposta",
+    "oneChat": "Custo de uma conversa",
+    "byJob": "Por tarefa",
+    "byJobText": "O que a IA estava fazendo quando gastou.",
+    "job": "Tarefa",
+    "timesUsed": "Vezes usada",
+    "costEach": "Custo por uso",
+    "emptyAi": "A IA não foi usada neste período.",
+    "byModel": "Por modelo de IA",
+    "model": "Modelo",
+    "tokens": "Tokens",
+    "howTold": "Custo informado pela empresa de IA",
+    "howListed": "Tokens vezes o preço de tabela",
+    "howUnknown": "Não temos o preço deste modelo",
+    "limit": {
+      "title": "Limite mensal",
+      "total": "O máximo que você quer gastar por mês (₹)",
+      "none": "Sem limite",
+      "tellMe": "Avise-me quando eu chegar a",
+      "tellMeText": "O proprietário e os administradores recebem no CRM e no celular, em até 5 minutos.",
+      "parts": "Limite para uma parte, se quiser",
+      "partsText": "Sua equipe sempre pode responder aos clientes, mesmo acima do limite.",
+      "onlyTell": "Só me avisar",
+      "whatsapp": {
+        "name": "WhatsApp",
+        "amount": "Limite do WhatsApp (₹)",
+        "then": "Quando o WhatsApp atingir",
+        "stop": "Pausar transmissões e gotejamento"
+      },
+      "ai": {
+        "name": "Chatbot com IA",
+        "amount": "Limite do chatbot com IA (₹)",
+        "then": "Quando o chatbot atingir",
+        "stop": "Parar a IA, a equipe responde"
+      },
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "saved": "Limite salvo",
+      "failed": "Não foi possível salvar o limite"
     }
   }
 }
