@@ -36,6 +36,7 @@ export interface StageRow {
   is_default: boolean;
   mode: StageMode;
   rule: string;
+  sent_text: string;
 }
 
 export interface SuggestionRow {

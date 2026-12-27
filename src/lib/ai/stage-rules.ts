@@ -33,6 +33,9 @@ export interface StageWithRule extends LeadStage {
   mode: StageMode
   /** Empty = no rule yet, so the agent never marks this stage. */
   rule: string
+  /** Links or words, one per line: our message with one of them marks the
+   *  stage at once (trigger in migration 195), without the model. */
+  sent_text: string
 }
 
 /** The event a move into this stage tells Meta, null when it tells nothing. */
@@ -84,7 +87,7 @@ export async function loadStagesWithRules(
       .select('id, name, color, position, meta_event, meta_event_enabled, is_default, kind')
       .eq('account_id', accountId)
       .order('position', { ascending: true }),
-    db.from('ai_stage_rules').select('lead_stage_id, mode, rule').eq('account_id', accountId),
+    db.from('ai_stage_rules').select('lead_stage_id, mode, rule, sent_text').eq('account_id', accountId),
   ])
   if (stages.error) throw stages.error
   if (rules.error) throw rules.error
@@ -95,6 +98,7 @@ export async function loadStagesWithRules(
         lead_stage_id: string
         mode: StageMode
         rule: string
+        sent_text: string
       }[]
     ).map((r) => [r.lead_stage_id, r])
   )
@@ -105,6 +109,7 @@ export async function loadStagesWithRules(
       meta_event_enabled: stage.meta_event_enabled !== false,
       mode: rule?.mode ?? defaultStageMode(stage),
       rule: rule?.rule ?? '',
+      sent_text: rule?.sent_text ?? '',
     }
   })
 }

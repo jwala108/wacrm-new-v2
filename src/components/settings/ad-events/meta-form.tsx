@@ -148,21 +148,25 @@ export function MetaForm({ config, stages, onSaved }: {
               </option>
             ))}
           </select>
-          {valueMode === 'fixed' ? (
-            <Input
-              type="number"
-              min={0}
-              step="0.01"
-              inputMode="decimal"
-              aria-label={t('fixedValue')}
-              placeholder={t('fixedValue')}
-              value={fixedValue}
-              onChange={(e) => setFixedValue(e.target.value)}
-              className="h-9 max-w-40"
-            />
-          ) : null}
         </div>
-        <p className="text-xs text-muted-foreground">{t('valueModeHint')}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Label htmlFor="usual-value" className="font-normal">
+            {t(valueMode === 'fixed' ? 'fixedValue' : 'usualValue')}
+          </Label>
+          <Input
+            id="usual-value"
+            type="number"
+            min={0}
+            step="0.01"
+            inputMode="decimal"
+            value={fixedValue}
+            onChange={(e) => setFixedValue(e.target.value)}
+            className="h-9 max-w-40"
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t(valueMode === 'fixed' ? 'valueModeHint' : 'usualValueHint')}
+        </p>
       </div>
 
       <div className="flex items-center gap-3">

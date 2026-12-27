@@ -38,6 +38,7 @@ import {
   hasSentPurchase,
   previewLeadStageEvent,
   runDueEvents,
+  runDueMoves,
 } from './dispatch';
 
 // ---- tiny in-memory PostgREST fake --------------------------------
@@ -101,6 +102,7 @@ function fakeDb(tables: Tables) {
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), b),
       neq: (c: string, v: unknown) => (filters.push((r) => r[c] !== v), b),
       gt: (c: string, v: number) => (filters.push((r) => Number(r[c]) > v), b),
+      gte: (c: string, v: string) => (filters.push((r) => r[c] != null && String(r[c]) >= v), b),
       lte: (c: string, v: string) => (filters.push((r) => r[c] != null && String(r[c]) <= v), b),
       lt: (c: string, v: string) => (filters.push((r) => String(r[c]) < v), b),
       order: (col: string, o?: { ascending?: boolean }) => ((orderBy = { col, asc: o?.ascending !== false }), b),
@@ -267,6 +269,42 @@ describe('dispatchLeadStageEvent', () => {
     expect(
       (await dispatchLeadStageEvent({ db: fakeDb(forced), accountId: ACCOUNT, contactId: CONTACT, stageId: 'st-q', previousStageId: 'st-c', force: true })).result,
     ).toBe('sent');
+  });
+
+  it('sends when a lead comes back from Lost, which stands last in the list', async () => {
+    const t = seed();
+    t.lead_stages.push({ id: 'st-lost', account_id: ACCOUNT, name: 'Lost', meta_event: null, position: 9, kind: 'closed' });
+    const out = await dispatchLeadStageEvent({
+      db: fakeDb(t), accountId: ACCOUNT, contactId: CONTACT, stageId: 'st-q', previousStageId: 'st-lost',
+    });
+    expect(out.result).toBe('sent');
+  });
+
+  it('sends the event of a move nobody pressed a button for, once', async () => {
+    const t = seed();
+    const at = new Date(Date.now() - 1000).toISOString();
+    const move = { account_id: ACCOUNT, contact_id: CONTACT, stage_id: 'st-q', previous_stage_id: null, resolved_at: at, event_due_at: at };
+    t.ai_stage_suggestions = [{ ...move, id: 'm-1', status: 'applied' }, { ...move, id: 'm-2', status: 'undone' }];
+    await runDueMoves(fakeDb(t), Date.now() + 1000);
+    await runDueMoves(fakeDb(t), Date.now() + 1000);
+    expect(sendConversionEvents).toHaveBeenCalledTimes(1);
+    expect(t.ai_stage_suggestions[0].event_due_at).toBeNull();
+  });
+
+  it.each([
+    [null, 0, 0],
+    [null, 300, 300],
+    [7500, 300, 7500],
+    [null, null, undefined],
+  ])('a lead worth %s with the usual amount %s sends %s', async (lead, usual, sent) => {
+    const t = seed({
+      meta_capi_config: [{ account_id: ACCOUNT, dataset_id: '999999', is_enabled: true, value_mode: 'auto', fixed_value: usual }],
+      contacts: [{ id: CONTACT, account_id: ACCOUNT, ctwa_clid: 'RAWCLID', lead_value: lead }],
+      deals: [],
+    });
+    const out = await go(fakeDb(t), 'st-c');
+    expect(out.result).toBe(sent === undefined ? 'needs_value' : 'sent');
+    if (sent !== undefined) expect(sendConversionEvents.mock.calls[0][0].events[0].custom_data.value).toBe(sent);
   });
 
   it('uses the fixed value in fixed mode', async () => {

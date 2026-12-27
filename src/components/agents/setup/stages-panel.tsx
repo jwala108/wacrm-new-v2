@@ -97,8 +97,14 @@ export function StagesPanel({
                         ? t('stages.startsHere')
                         : stage.mode === 'manual'
                           ? t('stages.onlyYou')
-                          : stage.rule || t('stages.noRule')}
+                          : stage.rule ||
+                            (!stage.sent_text && t('stages.noRule'))}
                     </p>
+                    {stage.mode === 'automatic' && stage.sent_text && (
+                      <p className="text-muted-foreground mt-1 break-all whitespace-pre-wrap">
+                        {t('stages.sentShown', { text: stage.sent_text })}
+                      </p>
+                    )}
                   </div>
                   {!stage.is_default && canEdit && (
                     <Button
@@ -213,12 +219,20 @@ function RuleForm({
   const t = useTranslations('Agents.setup');
   const [mode, setMode] = useState<StageMode>(stage.mode);
   const [rule, setRule] = useState(stage.rule);
+  const [sentText, setSentText] = useState(stage.sent_text);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
-    onDirty(mode !== stage.mode || rule.trim() !== stage.rule.trim());
+    onDirty(
+      mode !== stage.mode ||
+        rule.trim() !== stage.rule.trim() ||
+        sentText.trim() !== stage.sent_text.trim()
+    );
     return () => onDirty(false);
-  }, [mode, rule, stage.mode, stage.rule, onDirty]);
-  const needsRule = mode !== 'manual' && !rule.trim();
+  }, [mode, rule, sentText, stage.mode, stage.rule, stage.sent_text, onDirty]);
+  const needsRule =
+    mode !== 'manual' &&
+    !rule.trim() &&
+    !(mode === 'automatic' && sentText.trim());
 
   const save = async () => {
     setSaving(true);
@@ -227,6 +241,7 @@ function RuleForm({
         stage_id: stage.id,
         mode,
         rule,
+        sent_text: sentText,
       });
       await reload();
       toast.success(t('saved'));
@@ -258,6 +273,23 @@ function RuleForm({
           </SelectContent>
         </Select>
       </div>
+      {mode === 'automatic' && (
+        <div className="space-y-1.5">
+          <Label htmlFor={`sent-${stage.id}`}>{t('stages.sent')}</Label>
+          <Textarea
+            id={`sent-${stage.id}`}
+            value={sentText}
+            rows={2}
+            maxLength={1000}
+            onChange={(e) => setSentText(e.target.value)}
+            placeholder="https://"
+            aria-describedby={`sent-hint-${stage.id}`}
+          />
+          <p id={`sent-hint-${stage.id}`} className="text-muted-foreground">
+            {t('stages.sentHint')}
+          </p>
+        </div>
+      )}
       {mode !== 'manual' && (
         <div className="space-y-1.5">
           <Label htmlFor={`rule-${stage.id}`}>{t('stages.when')}</Label>
@@ -345,11 +377,11 @@ export function SuggestionItem({
               : stage.name}
           </span>
         </p>
-        {row.quotes.length > 0 && (
-          <p className="text-muted-foreground mt-0.5 break-words">
-            {row.quotes.map((q) => `“${q}”`).join(', ')}
-          </p>
-        )}
+        <p className="text-muted-foreground mt-0.5 break-words">
+          {row.quotes.length > 0
+            ? row.quotes.map((q) => `“${q}”`).join(', ')
+            : t('stages.bySent')}
+        </p>
         {row.status === 'pending' && stage.meta_event && (
           <p className="text-muted-foreground mt-0.5 text-xs">
             {t('stages.acceptTells', { event: stage.meta_event })}

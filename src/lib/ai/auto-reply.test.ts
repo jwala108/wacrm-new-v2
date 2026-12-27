@@ -9,7 +9,6 @@ const h = vi.hoisted(() => ({
   buildKnowledgeBlock: vi.fn(),
   recordUnanswered: vi.fn(),
   loadCustomerContext: vi.fn(),
-  markLeadStage: vi.fn(),
   generateReply: vi.fn(),
   engineSendText: vi.fn(),
   loadAccountMetaCredentials: vi.fn(),
@@ -51,7 +50,6 @@ vi.mock('./sections', () => ({
   recordUnanswered: h.recordUnanswered,
 }))
 vi.mock('./customer', () => ({ loadCustomerContext: h.loadCustomerContext }))
-vi.mock('./stage-marking', () => ({ markLeadStage: h.markLeadStage }))
 vi.mock('./generate', () => ({ generateFreshReply: h.generateReply }))
 vi.mock('@/lib/flows/meta-send', () => ({
   engineSendText: h.engineSendText,
@@ -177,7 +175,6 @@ beforeEach(() => {
   h.buildConversationContext.mockResolvedValue([{ role: 'user', content: 'hi' }])
   h.buildKnowledgeBlock.mockResolvedValue({ text: '', sections: [] })
   h.loadCustomerContext.mockResolvedValue('')
-  h.markLeadStage.mockResolvedValue('none')
   h.recordUnanswered.mockResolvedValue(undefined)
   h.generateReply.mockResolvedValue({ text: 'Hello!', handoff: false, unanswered: [] })
   h.engineSendText.mockResolvedValue({ whatsapp_message_id: 'm1' })
@@ -228,14 +225,11 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(systemPrompt).not.toContain(READY_MADE_INSTRUCTIONS)
   })
 
-  it('keeps unanswered questions and checks the lead stage after the send', async () => {
+  it('keeps unanswered questions', async () => {
     const unanswered = [{ question: 'EMI?', section: 'Solar' }]
     h.generateReply.mockResolvedValue({ text: 'I will check.', handoff: false, unanswered })
     await dispatchInboundToAiReply(ARGS)
     expect(h.recordUnanswered).toHaveBeenCalledWith(expect.anything(), 'acct-1', [], unanswered)
-    expect(h.markLeadStage).toHaveBeenCalledTimes(1)
-    const sent = h.engineSendText.mock.invocationCallOrder[0]
-    expect(sent).toBeLessThan(h.markLeadStage.mock.invocationCallOrder[0])
   })
 
   it('stays silent once the AI has reached its own limit', async () => {
@@ -296,7 +290,6 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     })
     await dispatchInboundToAiReply({ ...ARGS, accountId: 'acct-parts' })
     expect(h.engineSendText).toHaveBeenCalledTimes(1)
-    expect(h.markLeadStage).toHaveBeenCalledTimes(1)
   })
 
   it('skips when AI is off / not configured', async () => {
@@ -665,7 +658,6 @@ describe('dispatchInboundToAiReply — reading the chat right', () => {
     await dispatchInboundToAiReply(ARGS)
     expect(h.engineSendText).not.toHaveBeenCalled()
     expect(h.state.updatePayload).toEqual({ nothing_to_answer_at: '2026-12-27T10:00:00+00:00' })
-    expect(h.markLeadStage).toHaveBeenCalledTimes(1)
   })
 
   it('offers silence only in a running chat', async () => {

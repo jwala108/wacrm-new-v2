@@ -13,6 +13,7 @@ function stage(id: string, position: number, over: Partial<StageWithRule> = {}):
     kind: 'open',
     mode: 'ask',
     rule: 'a rule',
+    sent_text: '',
     ...over,
   }
 }
