@@ -177,9 +177,10 @@ export async function getPricingAnalytics(args: {
   end: number
 }): Promise<{ points: PricingPoint[]; currency?: string }> {
   const { wabaId, accessToken, phone, start, end } = args
+  // The names need quotes: Meta answers [COST] with "must be an array".
   const fields =
-    `currency,pricing_analytics.start(${start}).end(${end}).granularity(DAILY).phone_numbers([${phone}])` +
-    '.metric_types([COST,VOLUME]).dimensions([PRICING_CATEGORY,PRICING_TYPE,COUNTRY])'
+    `currency,pricing_analytics.start(${start}).end(${end}).granularity(DAILY).phone_numbers(["${phone}"])` +
+    '.metric_types(["COST","VOLUME"]).dimensions(["PRICING_CATEGORY","PRICING_TYPE","COUNTRY"])'
   const response = await fetch(`${META_API_BASE}/${wabaId}?${new URLSearchParams({ fields })}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
     signal: AbortSignal.timeout(30_000),

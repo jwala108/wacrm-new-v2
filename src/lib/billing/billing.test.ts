@@ -5,6 +5,7 @@ import { costRows } from './meta-costs'
 import { aiCost, USD_INR } from './prices'
 import { daysBetween, periodDays, readLimits, rupees } from './spend'
 import { recordCharge } from './whatsapp-charges'
+import { getPricingAnalytics } from '@/lib/whatsapp/meta-api'
 
 describe('periodDays', () => {
   it('compares with the same days of a shorter month', () => {
@@ -76,5 +77,18 @@ describe('limits and money', () => {
     expect(rupees(0.004)).toBe('< ₹0.01')
     expect(rupees(0)).toBe('₹0.00')
     expect(rupees(123456.5)).toBe('₹1,23,456.50')
+  })
+})
+
+describe('getPricingAnalytics', () => {
+  it('sends its lists with quotes, which Meta insists on', async () => {
+    const fetched = vi.fn<typeof fetch>(async () => Response.json({ currency: 'INR' }))
+    vi.stubGlobal('fetch', fetched)
+    await getPricingAnalytics({ wabaId: '1', accessToken: 't', phone: '919876543210', start: 1, end: 2 })
+    vi.unstubAllGlobals()
+    const fields = new URL(String(fetched.mock.calls[0][0])).searchParams.get('fields')!
+    expect([...fields.matchAll(/\((\[.*?\])\)/g)].map((m) => JSON.parse(m[1]))).toEqual([
+      ['919876543210'], ['COST', 'VOLUME'], ['PRICING_CATEGORY', 'PRICING_TYPE', 'COUNTRY'],
+    ])
   })
 })
