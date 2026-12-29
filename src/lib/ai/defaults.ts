@@ -53,12 +53,14 @@ export function aiContextMessageLimit(): number {
 /** Marker the model adds when it lacked a fact: question | section. */
 export const UNANSWERED_TAG = '[[UNANSWERED:'
 
+const TWO_MESSAGES = 'two separate messages, one clearly shorter than the other.'
+
 /** The form of one reply, drawn here because models are poor at being random. */
 export function replyShape(draw = Math.random()): string {
   if (draw < 0.35) return 'one very short message, about 1 to 6 words.'
   if (draw < 0.6) return 'one message of normal length with a single thought.'
   if (draw < 0.8) return 'one message that joins both thoughts, without an empty line.'
-  return 'two separate messages, one clearly shorter than the other.'
+  return TWO_MESSAGES
 }
 
 /**
@@ -124,7 +126,7 @@ export function buildSystemPrompt(args: {
   if (mode === 'auto_reply') {
     parts.push(
       'People on WhatsApp send short separate messages. When your reply holds two thoughts, such as an answer and a question, put one empty line between them: each part is then sent as its own message. Never more than two parts, and a single thought stays one message. ' +
-        `If the instructions ask you to vary the length and number of messages, the CRM has drawn this shape for this reply: ${replyShape()} Then the draw replaces the empty-line rule above. Only leave the shape when it would cut off a fact, a link or an answer the customer needs.`,
+        `If the instructions ask you to vary the length and number of messages, the CRM has drawn this shape for this reply: ${chatStarted ? replyShape() : TWO_MESSAGES} Then the draw replaces the empty-line rule above. Only leave the shape when it would cut off a fact, a link or an answer the customer needs, or when the instructions fix the number of messages for this reply.`,
     )
     parts.push(
       'You are replying automatically with no human in the loop. Control markers are available; the customer never sees them.\n' +

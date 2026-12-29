@@ -7,8 +7,13 @@ describe('reply shape', () => {
   })
 
   it('is drawn for automatic replies only', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.9)
-    expect(buildSystemPrompt({ userPrompt: null, mode: 'auto_reply' })).toContain(replyShape(0.9))
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    expect(buildSystemPrompt({ userPrompt: null, mode: 'auto_reply', chatStarted: true })).toContain(replyShape(0))
     expect(buildSystemPrompt({ userPrompt: null, mode: 'draft' })).not.toContain('drawn this shape')
+  })
+
+  it('is always two messages for the first reply of a chat', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    expect(buildSystemPrompt({ userPrompt: null, mode: 'auto_reply' })).toContain(replyShape(0.9))
   })
 })
