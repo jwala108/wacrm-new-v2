@@ -53,6 +53,14 @@ export function aiContextMessageLimit(): number {
 /** Marker the model adds when it lacked a fact: question | section. */
 export const UNANSWERED_TAG = '[[UNANSWERED:'
 
+/** The form of one reply, drawn here because models are poor at being random. */
+export function replyShape(draw = Math.random()): string {
+  if (draw < 0.35) return 'one very short message, about 1 to 6 words.'
+  if (draw < 0.6) return 'one message of normal length with a single thought.'
+  if (draw < 0.8) return 'one message that joins both thoughts, without an empty line.'
+  return 'two separate messages, one clearly shorter than the other.'
+}
+
 /**
  * Build the system prompt shared by draft + auto-reply.
  *
@@ -115,14 +123,15 @@ export function buildSystemPrompt(args: {
 
   if (mode === 'auto_reply') {
     parts.push(
-      'People on WhatsApp send short separate messages. When your reply holds two thoughts, such as an answer and a question, put one empty line between them: each part is then sent as its own message. Never more than two parts, and a single thought stays one message.',
+      'People on WhatsApp send short separate messages. When your reply holds two thoughts, such as an answer and a question, put one empty line between them: each part is then sent as its own message. Never more than two parts, and a single thought stays one message. ' +
+        `If the instructions ask you to vary the length and number of messages, the CRM has drawn this shape for this reply: ${replyShape()} Then the draw replaces the empty-line rule above. Only leave the shape when it would cut off a fact, a link or an answer the customer needs.`,
     )
     parts.push(
       'You are replying automatically with no human in the loop. Control markers are available; the customer never sees them.\n' +
         `1. To pass the chat to the team, reply with exactly ${HANDOFF_SENTINEL} and nothing else. Do this when the instructions tell you to, and whenever the customer asks for a human or you cannot safely help. The customer is told automatically that the team will reply.\n` +
         `2. When the customer asks for a fact about the business that is in neither the instructions nor the knowledge base, do not guess. Tell them you will check with the team, and add on a new last line ${UNANSWERED_TAG} their question in a few general words | the section name it belongs to]]. Leave personal details such as names, numbers and addresses out of the question. If the same question is already listed under "Waiting for an answer", copy that wording. Use this only for missing facts, never for small talk.` +
         (chatStarted
-          ? `\n3. When the newest message needs no answer, reply with exactly ${SILENT_SENTINEL} and nothing else, and the customer gets no message. Do this for emojis, insults, and an "ok" or "thanks" when the last message of the business already closed the chat. Never do it when they ask something, want something, or answer a question or offer of the business.`
+          ? `\n3. When the newest message needs no answer, reply with exactly ${SILENT_SENTINEL} and nothing else, and the customer gets no message. Do this for emojis, insults, and an "ok" or "thanks" when the last message of the business already closed the chat. Never do it when they ask something, want something, or answer a question or offer of the business, unless the instructions say to send nothing in that case.`
           : ''),
     )
   } else {
@@ -138,7 +147,7 @@ export function buildSystemPrompt(args: {
       (chatStarted
         ? '1. This chat is already running: the business has written to this customer before. Any greeting, introduction or opening message in the instructions was for the first contact and is over, also when the customer only says "hi" again. Do not send it again and do not repeat an earlier message. If the newest message is only a greeting, greet back in a word or two and ask what they need, without explaining anything; otherwise continue from where the chat stands.\n'
         : '1. This is the first message of the business in this chat. An opening message in the instructions applies now.\n') +
-      "2. Reply in the language and script of the customer's newest message: English to English, Hindi to Hindi, Hinglish to Hinglish, and the same for any other language. A default language in the instructions, the language they are written in and the language of earlier business messages do not count. Only when the newest message has no language of its own, such as \"hi\", \"ok\", a name or a mark, keep the language the customer used before, or else the default of the instructions.",
+      "2. Reply in the language and script of the customer's newest message: English to English, Hindi to Hindi, Hinglish to Hinglish, and the same for any other language. A default language in the instructions, the language they are written in and the language of earlier business messages do not count. Only when the newest message has no language of its own, such as \"hi\", \"ok\", a name or a mark, keep the language the customer used before, or else the default of the instructions. One exception: when the instructions say in which language every chat starts, use that one from the first reply until the customer writes in another language after a message of the business. The text that opened the chat does not count, because an ad often fills it in.",
   )
 
   return parts.join('\n\n')

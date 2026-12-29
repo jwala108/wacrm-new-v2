@@ -1,3 +1,4 @@
+import { SILENT_SENTINEL } from './defaults'
 import type { ChatMessage } from './types'
 
 /** Longest answer to a message that only closes the chat. */
@@ -64,4 +65,5 @@ export function closingKind(messages: ChatMessage[]): 'silent' | 'short' | null 
 export const isClosingLength = (text: string) => wordCount(text) <= MAX_CLOSING_WORDS
 
 export const CLOSING_NOTE =
-  'The newest customer message only closes this part of the chat. Answer with one or two everyday words in their language, such as "Okay", "Theek hai" or "No problem", and nothing else: no question, no offer, no "message me anytime".'
+  'The newest customer message only closes this part of the chat. Answer with one or two everyday words in their language, such as "Okay", "Theek hai" or "No problem", and nothing else: no question, no offer, no "message me anytime". ' +
+  `If the instructions say to send nothing here, reply with exactly ${SILENT_SENTINEL} instead.`
