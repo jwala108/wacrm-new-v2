@@ -16,6 +16,7 @@ import type { ScoreSettings } from '@/lib/ai/lead-score';
 import type { KnowledgeSection } from '@/lib/ai/sections';
 
 import { ConnectionPanel } from './connection-panel';
+import { FirstReplyPanel } from './first-reply-panel';
 import { FirstVisit } from './first-visit';
 import { HandoverPanel } from './handover-panel';
 import { QuickRepliesPanel } from './quick-replies-panel';
@@ -34,13 +35,13 @@ import {
 } from './shared';
 
 export const SETUP_VIEWS = [
-  'home', 'knowledge', 'talks', 'connection', 'stages', 'score', 'handover', 'quick-replies',
+  'home', 'knowledge', 'talks', 'connection', 'stages', 'score', 'handover', 'first-reply', 'quick-replies',
 ] as const;
 export type SetupView = (typeof SETUP_VIEWS)[number];
 /** What the owner or the agency can hide of it. */
 export const SETUP_PARTS: Partial<Record<SetupView, Part>> = {
   knowledge: 'ai.knowledge', talks: 'ai.talks', connection: 'ai.connection', stages: 'ai.stages',
-  score: 'ai.score', handover: 'ai.handover', 'quick-replies': 'ai.quick',
+  score: 'ai.score', handover: 'ai.handover', 'first-reply': 'ai.first', 'quick-replies': 'ai.quick',
 };
 
 /** One overview, one screen per feature. The address of the page says which. */
@@ -91,6 +92,7 @@ export function AgentSetup({
   const home = () => setView('home');
   // Needs nothing of the agent itself.
   if (view === 'quick-replies') return <QuickRepliesPanel onBack={home} />;
+  if (view === 'first-reply') return <FirstReplyPanel onBack={home} onConnect={() => setView('connection')} />;
   if (!data || profileLoading) {
     return failed ? (
       <div className="text-muted-foreground flex flex-col items-center gap-3 py-16 text-sm">

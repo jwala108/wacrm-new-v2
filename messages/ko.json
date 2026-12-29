@@ -3816,7 +3816,8 @@
       "spent": "이번 달 {limit} 중 {spent}.",
       "whatsappStopped": "단체 메시지와 드립 캠페인이 일시 중지되었습니다.",
       "aiStopped": "지금은 AI 대신 팀이 고객에게 답합니다."
-    }
+    },
+    "firstReplyProblemTitle": "첫 답장이 발송되지 않고 있습니다"
   },
   "Agents": {
     "title": "AI 에이전트",
@@ -4081,7 +4082,73 @@
         "fromNext": "새 규칙은 각 고객의 다음 메시지부터 적용됩니다.",
         "invalid": "모든 규칙과 숫자를 입력하세요. 보통은 높음보다 낮아야 합니다."
       },
-      "testIt": "테스트하기"
+      "testIt": "테스트하기",
+      "firstReply": {
+        "title": "첫 답장",
+        "description": "고객의 답장이 끊기면 메시지 하나가 자동으로 발송됩니다.",
+        "status": "{count, plural, =0 {꺼짐} other {#개 단계에서 켜짐}}",
+        "campaigns": "캠페인",
+        "add": "새 캠페인",
+        "none": "아직 캠페인이 없습니다. 후속 연락이 필요한 단계마다 하나씩 만드세요.",
+        "allUsed": "모든 단계에 이미 캠페인이 있습니다.",
+        "summary": "마지막 메시지 {count}{unit, select, hours {시간} other {분}} 후, {from}~{to} 사이",
+        "problem": "발송되지 않음: {reason}",
+        "switchLabel": "{stage} 첫 답장",
+        "on": "켜짐",
+        "off": "꺼짐",
+        "stage": "대상 리드 단계",
+        "sendIt": "발송 시점",
+        "waitLabel": "대기 시간",
+        "unitLabel": "분 또는 시간",
+        "minutes": "분",
+        "hours": "시간",
+        "afterLast": "고객의 마지막 메시지 이후",
+        "between": "발송 가능 시간",
+        "from": "발송 시작",
+        "to": "발송 종료",
+        "and": "~",
+        "example": "예: 월요일 {noon}에 메시지를 보낸 고객은 {first, select, same {같은 날 {firstAt}에 받습니다} next {다음 날 {firstAt}에 받습니다} other {받지 않습니다}}. {five}에 보낸 고객은 {second, select, same {같은 날 {secondAt}에 받습니다} next {다음 날 {secondAt}에 받습니다} other {받지 않습니다}}.",
+        "message": "메시지",
+        "kind": {
+          "text": "직접 작성",
+          "ai": "AI가 작성",
+          "template": "템플릿"
+        },
+        "placeholder": "고객이 받을 메시지를 작성하세요",
+        "nameHint": "{name}은(는) 고객 이름으로 바뀝니다.",
+        "hintLabel": "AI가 무엇을 말해야 하나요?",
+        "hintPlaceholder": "왜 멈췄는지 친절하게 묻고 다음 단계를 도와주겠다고 하세요",
+        "aiHint": "AI가 대화를 읽고 고객의 언어로 작성합니다.",
+        "connect": "AI 연결",
+        "templateHint": "WhatsApp에서 승인된 템플릿입니다.",
+        "more": "추가 옵션",
+        "less": "옵션 접기",
+        "days": "요일",
+        "buttons": "답장 버튼",
+        "button": "버튼 {number}",
+        "preview": "미리보기",
+        "sampleName": "민수",
+        "aiExample": "민수님, 링크 받으셨나요? 막히는 부분이 있으면 말씀해 주세요. 도와드릴게요.",
+        "aiPreview": "예시입니다. AI가 대화마다 새로 작성합니다.",
+        "rule": "마지막 메시지 후 24시간 이내에 한 번만 발송되며, 고객이 다시 메시지를 보내거나 단계가 바뀌거나 수신을 거부하면 발송되지 않습니다.",
+        "cancel": "취소",
+        "save": "저장",
+        "remove": "삭제",
+        "removeAsk": "{stage} 첫 답장을 삭제할까요?",
+        "savedOn": "저장했습니다. 켜져 있습니다.",
+        "savedOff": "저장했습니다. 아직 꺼져 있습니다.",
+        "needTemplate": "이 템플릿은 지금 발송할 수 없습니다. 캠페인을 열어 다른 템플릿을 선택하세요.",
+        "wrong": {
+          "wait": "대기 시간을 입력하세요.",
+          "tooLong": "23시간 이하로 설정하세요. 그 이후 메시지는 드립 캠페인을 사용하세요.",
+          "hours": "발송 종료는 발송 시작보다 늦어야 합니다.",
+          "days": "요일을 하나 이상 선택하세요.",
+          "empty": "메시지를 먼저 작성하세요.",
+          "buttons": "버튼마다 다른 문구가 필요합니다.",
+          "template": "승인된 템플릿을 선택하고 빈칸을 채우세요.",
+          "ai": "AI가 아직 연결되지 않았습니다."
+        }
+      }
     },
     "testText": "고객처럼 써 보세요. 아무에게도 전송되지 않습니다.",
     "usage": {
@@ -4142,6 +4209,10 @@
         "test_chat": {
           "name": "테스트 채팅",
           "text": "직접 해 본 테스트. 고객에게 전송되지 않음"
+        },
+        "first_reply": {
+          "name": "첫 답장",
+          "text": "답장이 끊긴 고객에게 메시지 작성"
         }
       },
       "costLink": "요금 및 사용량에서 비용 보기"
@@ -6822,7 +6893,8 @@
         "flows": "플로우",
         "test": "테스트 채팅",
         "usage": "사용량",
-        "calling": "AI 통화"
+        "calling": "AI 통화",
+        "first": "첫 답장"
       },
       "settings": {
         "appearance": "화면 모드",

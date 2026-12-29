@@ -122,6 +122,9 @@ export function notificationText(
   if (notification.type === 'drip_problem') {
     return { title: t('dripProblemTitle'), body: notification.body };
   }
+  if (notification.type === 'first_reply_problem') {
+    return { title: t('firstReplyProblemTitle'), body: notification.body };
+  }
   return {
     title: t('assignedTitle'),
     body: t('assignedBody', {

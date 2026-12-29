@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import {
   BookOpen,
   ChevronRight,
+  Clock,
   Gauge,
   MessageCircle,
   MessageSquareText,
@@ -199,6 +200,7 @@ export function SetupHome({
       </Group>
 
       <Group title={t('home.leads')}>
+        {shows('ai.first') && <FirstReplyCard onClick={() => onOpen('first-reply')} />}
         {shows('ai.stages') && <HomeCard
           icon={UserCheck}
           title={t('stages.title')}
@@ -345,6 +347,30 @@ export function ReadyReplies({ onOpen }: Pick<HomeProps, 'onOpen'>) {
       />}
     </Group>
   );
+}
+
+function FirstReplyCard({ onClick }: { onClick: () => void }) {
+  const t = useTranslations('Agents.setup.firstReply');
+  const { accountId } = useAuth();
+  const [on, setOn] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!accountId) return;
+    let gone = false;
+    void createClient()
+      .from('first_replies')
+      .select('id', { count: 'exact', head: true })
+      .eq('account_id', accountId)
+      .eq('is_on', true)
+      .then(({ count }) => {
+        if (!gone) setOn(count ?? 0);
+      });
+    return () => {
+      gone = true;
+    };
+  }, [accountId]);
+
+  return <HomeCard icon={Clock} title={t('title')} status={on === null ? ' ' : t('status', { count: on })} onClick={onClick} />;
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {

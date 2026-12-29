@@ -3816,7 +3816,8 @@
       "spent": "{spent} de {limit} este mes.",
       "whatsappStopped": "Las difusiones y campañas de goteo están en pausa.",
       "aiStopped": "La IA no responde ahora a los clientes; responde tu equipo."
-    }
+    },
+    "firstReplyProblemTitle": "Una primera respuesta no se está enviando"
   },
   "Agents": {
     "title": "Agente de IA",
@@ -4081,7 +4082,73 @@
         "fromNext": "Las reglas nuevas cuentan desde el próximo mensaje de cada cliente.",
         "invalid": "Completa cada regla y número. Tibio debe ser menor que caliente."
       },
-      "testIt": "Probar"
+      "testIt": "Probar",
+      "firstReply": {
+        "title": "Primera respuesta",
+        "description": "Cuando un cliente deja de escribir, sale un mensaje automáticamente.",
+        "status": "{count, plural, =0 {Desactivada} one {Activa en # etapa} other {Activa en # etapas}}",
+        "campaigns": "Campañas",
+        "add": "Nueva campaña",
+        "none": "Aún no hay campañas. Crea una para cada etapa que quieras seguir.",
+        "allUsed": "Todas las etapas ya tienen una campaña.",
+        "summary": "{count} {unit, select, hours {{count, plural, one {hora} other {horas}}} other {{count, plural, one {minuto} other {minutos}}}} después de su último mensaje, entre las {from} y las {to}",
+        "problem": "No se envía: {reason}",
+        "switchLabel": "Primera respuesta para {stage}",
+        "on": "Activa",
+        "off": "Desactivada",
+        "stage": "Para clientes potenciales en la etapa",
+        "sendIt": "Enviar",
+        "waitLabel": "Cuánto esperar",
+        "unitLabel": "Minutos u horas",
+        "minutes": "minutos",
+        "hours": "horas",
+        "afterLast": "después de su último mensaje",
+        "between": "Solo entre",
+        "from": "Enviar desde",
+        "to": "Enviar hasta",
+        "and": "y",
+        "example": "Ejemplo: un cliente que escribe el lunes a las {noon} {first, select, same {lo recibe el mismo día a las {firstAt}} next {lo recibe al día siguiente a las {firstAt}} other {no lo recibe}}. Uno que escribe a las {five} {second, select, same {lo recibe el mismo día a las {secondAt}} next {lo recibe al día siguiente a las {secondAt}} other {no lo recibe}}.",
+        "message": "Mensaje",
+        "kind": {
+          "text": "Mi texto",
+          "ai": "Lo escribe la IA",
+          "template": "Plantilla"
+        },
+        "placeholder": "Escribe el mensaje que recibirá tu cliente",
+        "nameHint": "{name} se convierte en el nombre del cliente.",
+        "hintLabel": "¿Qué debe decir la IA?",
+        "hintPlaceholder": "Pregunta con amabilidad por qué se detuvo y ofrece ayuda con el siguiente paso",
+        "aiHint": "La IA lee el chat y escribe en el idioma del cliente.",
+        "connect": "Conectar la IA",
+        "templateHint": "Tus plantillas aprobadas por WhatsApp.",
+        "more": "Más opciones",
+        "less": "Menos opciones",
+        "days": "Días",
+        "buttons": "Botones de respuesta",
+        "button": "Botón {number}",
+        "preview": "Vista previa",
+        "sampleName": "Carlos",
+        "aiExample": "Hola Carlos, ¿te llegó el enlace? Si te atascaste en algo, dímelo y te ayudo.",
+        "aiPreview": "Un ejemplo. La IA escribe uno nuevo para cada chat.",
+        "rule": "Sale una sola vez, dentro de las 24 horas de su último mensaje, y no sale si vuelve a escribir, cambia de etapa o pide que no le escriban.",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "remove": "Eliminar",
+        "removeAsk": "¿Eliminar la primera respuesta para {stage}?",
+        "savedOn": "Guardado. Está activa.",
+        "savedOff": "Guardado. Sigue desactivada.",
+        "needTemplate": "Esta plantilla no se puede enviar ahora. Abre la campaña y elige otra.",
+        "wrong": {
+          "wait": "Indica cuánto esperar.",
+          "tooLong": "Como máximo 23 horas. Para mensajes posteriores usa una campaña de goteo.",
+          "hours": "«Enviar hasta» debe ser posterior a «Enviar desde».",
+          "days": "Elige al menos un día.",
+          "empty": "Primero escribe el mensaje.",
+          "buttons": "Cada botón necesita un texto distinto.",
+          "template": "Elige una plantilla aprobada y completa sus espacios.",
+          "ai": "La IA aún no está conectada."
+        }
+      }
     },
     "testText": "Escribe como un cliente. No se envía nada a nadie.",
     "usage": {
@@ -4142,6 +4209,10 @@
         "test_chat": {
           "name": "Chat de prueba",
           "text": "Tus propias pruebas. Nada va a los clientes"
+        },
+        "first_reply": {
+          "name": "Primera respuesta",
+          "text": "Escribir a clientes que dejaron de responder"
         }
       },
       "costLink": "Ver cuánto costó en Facturación y uso"
@@ -6822,7 +6893,8 @@
         "flows": "Flujos",
         "test": "Chat de prueba",
         "usage": "Uso",
-        "calling": "Llamadas con IA"
+        "calling": "Llamadas con IA",
+        "first": "Primera respuesta"
       },
       "settings": {
         "appearance": "Apariencia",

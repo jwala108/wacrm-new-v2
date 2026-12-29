@@ -262,6 +262,7 @@ export type NotificationType =
   | 'task_assigned'
   | 'needs_you'
   | 'drip_problem'
+  | 'first_reply_problem'
   /** `body`: the score. */
   | 'hot_lead'
   /** `body`: the lead and the reason; for several at once, how many. */

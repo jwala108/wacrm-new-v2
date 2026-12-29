@@ -3816,7 +3816,8 @@
       "spent": "{spent} of {limit} this month.",
       "whatsappStopped": "Broadcasts and drip campaigns are paused.",
       "aiStopped": "The AI does not answer customers now, your team does."
-    }
+    },
+    "firstReplyProblemTitle": "A first reply is not sending"
   },
   "Agents": {
     "title": "AI Agent",
@@ -4081,7 +4082,73 @@
         "fromNext": "New rules count from the next message of each customer.",
         "invalid": "Fill in every rule and number. Warm must be below hot."
       },
-      "testIt": "Test it"
+      "testIt": "Test it",
+      "firstReply": {
+        "title": "First reply",
+        "description": "When a customer goes quiet, one message goes by itself.",
+        "status": "{count, plural, =0 {Off} one {On for # stage} other {On for # stages}}",
+        "campaigns": "Campaigns",
+        "add": "New campaign",
+        "none": "No campaign yet. Make one for each stage you want to follow up.",
+        "allUsed": "Every stage already has a campaign.",
+        "summary": "{count} {unit, select, hours {{count, plural, one {hour} other {hours}}} other {{count, plural, one {minute} other {minutes}}}} after their last message, between {from} and {to}",
+        "problem": "Not sending: {reason}",
+        "switchLabel": "First reply for {stage}",
+        "on": "On",
+        "off": "Off",
+        "stage": "For leads in stage",
+        "sendIt": "Send it",
+        "waitLabel": "How long to wait",
+        "unitLabel": "Minutes or hours",
+        "minutes": "minutes",
+        "hours": "hours",
+        "afterLast": "after their last message",
+        "between": "Only between",
+        "from": "Send from",
+        "to": "Send until",
+        "and": "and",
+        "example": "Example: a customer who writes on Monday at {noon} {first, select, same {gets it the same day at {firstAt}} next {gets it the next day at {firstAt}} other {does not get it}}. One who writes at {five} {second, select, same {gets it the same day at {secondAt}} next {gets it the next day at {secondAt}} other {does not get it}}.",
+        "message": "Message",
+        "kind": {
+          "text": "My text",
+          "ai": "AI writes it",
+          "template": "Template"
+        },
+        "placeholder": "Write the message your customer gets",
+        "nameHint": "{name} becomes the customer's name.",
+        "hintLabel": "What should the AI say?",
+        "hintPlaceholder": "Ask kindly why they stopped, and offer help with the next step",
+        "aiHint": "The AI reads the chat and writes in the customer's language.",
+        "connect": "Connect the AI",
+        "templateHint": "Your templates approved by WhatsApp.",
+        "more": "More options",
+        "less": "Fewer options",
+        "days": "Days",
+        "buttons": "Reply buttons",
+        "button": "Button {number}",
+        "preview": "Preview",
+        "sampleName": "Rahul",
+        "aiExample": "Hi Rahul, did you get the link? If you got stuck anywhere, tell me and I will help you.",
+        "aiPreview": "An example. The AI writes a new one for each chat.",
+        "rule": "It goes once, inside 24 hours of their last message, and not if they write again, move to another stage or ask to stop.",
+        "cancel": "Cancel",
+        "save": "Save",
+        "remove": "Delete",
+        "removeAsk": "Delete the first reply for {stage}?",
+        "savedOn": "Saved. It is on.",
+        "savedOff": "Saved. It is still off.",
+        "needTemplate": "This template cannot be sent now. Open the campaign and pick another.",
+        "wrong": {
+          "wait": "Fill in how long to wait.",
+          "tooLong": "Keep it to 23 hours or less. For later messages, use a drip campaign.",
+          "hours": "Send until must be later than Send from.",
+          "days": "Pick at least one day.",
+          "empty": "Write the message first.",
+          "buttons": "Each button needs different words.",
+          "template": "Pick an approved template and fill its blanks.",
+          "ai": "The AI is not connected yet."
+        }
+      }
     },
     "testText": "Write as a customer. Nothing is sent to anyone.",
     "usage": {
@@ -4142,6 +4209,10 @@
         "test_chat": {
           "name": "Test chat",
           "text": "Your own trials. Nothing goes to customers"
+        },
+        "first_reply": {
+          "name": "First reply",
+          "text": "Writing to customers who went quiet"
         }
       },
       "costLink": "See what it cost in Billing and usage"
@@ -6822,7 +6893,8 @@
         "flows": "Flows",
         "test": "Test chat",
         "usage": "Usage",
-        "calling": "AI calling"
+        "calling": "AI calling",
+        "first": "First reply"
       },
       "settings": {
         "appearance": "Appearance",

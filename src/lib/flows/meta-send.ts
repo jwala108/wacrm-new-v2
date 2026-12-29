@@ -52,6 +52,8 @@ interface EngineSendTargetArgs {
   accountId: string
   conversationId: string
   contactId: string
+  /** Runs once WhatsApp has the message, also when saving it here fails. */
+  onAccepted?: (whatsappMessageId: string) => void
 }
 
 /** Resolve recipient → load credentials → send with phone variants → persist. */
@@ -80,6 +82,7 @@ async function engineSendBase(
       return r.messageId
     },
   )
+  args.onAccepted?.(waMessageId)
 
   await persistBotMessage(db, {
     accountId: args.accountId,
@@ -106,6 +109,7 @@ interface SendTextEngineArgs {
    *  badges it as an AI reply. Only the auto-reply bot sets this;
    *  deterministic Flow/automation sends leave it false. */
   aiGenerated?: boolean
+  onAccepted?: EngineSendTargetArgs['onAccepted']
 }
 
 /**
@@ -205,6 +209,7 @@ interface SendInteractiveButtonsEngineArgs {
   buttons: InteractiveButton[]
   headerText?: string
   footerText?: string
+  onAccepted?: EngineSendTargetArgs['onAccepted']
 }
 
 interface SendInteractiveListEngineArgs {
