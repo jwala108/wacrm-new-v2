@@ -22,7 +22,6 @@ export interface DueFirstReply {
   contact_id: string
   conversation_id: string
   user_id: string
-  last_inbound_at: string
   kind: FirstReplyKind
   body: string
   buttons: string[]
@@ -30,7 +29,7 @@ export interface DueFirstReply {
   template: DripMessage | null
 }
 
-type FirstReplySent = Omit<Sent, 'outcome'> & { outcome: Sent['outcome'] | 'wrote_again' }
+type FirstReplySent = Omit<Sent, 'outcome'> & { outcome: Sent['outcome'] | 'no_longer_due' }
 
 export async function sendFirstReply(db: SupabaseClient, due: DueFirstReply): Promise<FirstReplySent> {
   let wamid: string | null = null
@@ -52,16 +51,11 @@ export async function sendFirstReply(db: SupabaseClient, due: DueFirstReply): Pr
       if (!text) return { outcome: 'failed', wamid, error: MISSING_VALUE }
     }
 
-    // Writing takes the AI a while; a message of theirs gets its own answer.
-    const { data: chat, error } = await db
-      .from('conversations')
-      .select('last_inbound_at')
-      .eq('id', due.conversation_id)
-      .single()
+    // Writing takes the AI a while. They may have written again, or the
+    // campaign was switched off, the lead moved or somebody answered.
+    const { data: still, error } = await db.rpc('first_replies_due', { p_send_id: due.send_id })
     if (error) throw new Error(error.message)
-    if (Date.parse(chat.last_inbound_at) !== Date.parse(due.last_inbound_at)) {
-      return { outcome: 'wrote_again', wamid, error: null }
-    }
+    if (still.length === 0) return { outcome: 'no_longer_due', wamid, error: null }
 
     if (due.kind === 'template') {
       if (!due.template) return { outcome: 'blocked', wamid, error: 'No template is chosen' }

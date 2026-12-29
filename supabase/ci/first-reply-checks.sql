@@ -98,7 +98,15 @@ BEGIN
   SELECT send_id INTO s FROM take_due_first_replies(50) WHERE contact_id = c;
   IF s IS NULL THEN RAISE EXCEPTION 'not handed out'; END IF;
   PERFORM pg_temp.eq('not handed out twice', (SELECT count(*) FROM take_due_first_replies(50))::text, '0');
-  PERFORM settle_first_reply(s, 'wrote_again', NULL, NULL);
+  -- Looked at again just before it goes.
+  PERFORM pg_temp.eq('still wanted', (SELECT count(*) FROM first_replies_due(s))::text, '1');
+  UPDATE first_replies SET is_on = FALSE WHERE id = k; PERFORM pg_temp.eq('switched off meanwhile', (SELECT count(*) FROM first_replies_due(s))::text, '0');
+  UPDATE first_replies SET is_on = TRUE WHERE id = k; UPDATE first_replies SET turned_on_at = now() - INTERVAL '10 days' WHERE id = k;
+  UPDATE contacts SET lead_stage_id = pg_temp.stage('New') WHERE id = c; PERFORM pg_temp.eq('moved meanwhile', (SELECT count(*) FROM first_replies_due(s))::text, '0');
+  UPDATE contacts SET lead_stage_id = pg_temp.stage('Interested') WHERE id = c;
+  UPDATE conversations SET last_outbound_at = now() WHERE id = v; PERFORM pg_temp.eq('answered meanwhile', (SELECT count(*) FROM first_replies_due(s))::text, '0');
+  UPDATE conversations SET last_outbound_at = now() - INTERVAL '4 hours' WHERE id = v;
+  PERFORM settle_first_reply(s, 'no_longer_due', NULL, NULL);
   PERFORM pg_temp.eq('may still go', pg_temp.due(c), 'true');
 
   SELECT send_id INTO s FROM take_due_first_replies(50) WHERE contact_id = c;

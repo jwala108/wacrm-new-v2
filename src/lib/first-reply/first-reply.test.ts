@@ -38,24 +38,20 @@ it('writes the name, or leaves it out neatly', () => {
 describe('sendFirstReply', () => {
   const due: DueFirstReply = {
     send_id: 's', account_id: 'a', contact_id: 'c', conversation_id: 'v', user_id: 'u',
-    last_inbound_at: '2026-12-28T06:30:00+00:00', kind: 'text', body: 'Hi {name}', buttons: [], hint: '', template: null,
+    kind: 'text', body: 'Hi {name}', buttons: [], hint: '', template: null,
   }
-  let lastInbound = due.last_inbound_at
+  let stillDue = true
   const db = {
-    from: (table: string) => {
-      const query = {
-        select: () => query,
-        eq: () => query,
-        single: async () => ({ data: table === 'contacts' ? { name: 'Rahul' } : { last_inbound_at: lastInbound }, error: null }),
-      }
+    from: () => {
+      const query = { select: () => query, eq: () => query, single: async () => ({ data: { name: 'Rahul' }, error: null }) }
       return query
     },
+    rpc: async () => ({ data: stillDue ? [{}] : [], error: null }),
   } as never
 
   beforeEach(() => {
     vi.clearAllMocks()
-    // The same moment, written in another way.
-    lastInbound = '2026-12-28T06:30:00.000Z'
+    stillDue = true
     h.text.mockImplementation(async (args) => args.onAccepted('w1'))
     h.buttons.mockImplementation(async (args) => args.onAccepted('w2'))
   })
@@ -67,9 +63,9 @@ describe('sendFirstReply', () => {
     expect(h.buttons.mock.calls[0][0].buttons).toEqual([{ id: 'first_reply_1', title: 'Yes' }, { id: 'first_reply_2', title: 'No' }])
   })
 
-  it('sends nothing when the customer was faster', async () => {
-    lastInbound = '2026-12-28T06:31:00Z'
-    expect((await sendFirstReply(db, due)).outcome).toBe('wrote_again')
+  it('sends nothing when it is no longer wanted', async () => {
+    stillDue = false
+    expect((await sendFirstReply(db, due)).outcome).toBe('no_longer_due')
     expect(h.text).not.toHaveBeenCalled()
   })
 

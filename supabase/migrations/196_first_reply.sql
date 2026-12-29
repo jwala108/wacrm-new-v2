@@ -150,7 +150,8 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.first_replies_due()
+-- With p_send_id: that one message, already handed out, if it is still wanted.
+CREATE OR REPLACE FUNCTION public.first_replies_due(p_send_id UUID DEFAULT NULL)
 RETURNS TABLE (first_reply_id UUID, account_id UUID, contact_id UUID, conversation_id UUID, last_inbound_at TIMESTAMPTZ)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
 AS $$
@@ -162,7 +163,8 @@ AS $$
     AND (c.phone <> '' OR c.wa_user_id IS NOT NULL)
   JOIN conversations v ON v.contact_id = c.id AND v.account_id = k.account_id
     AND v.channel = 'whatsapp' AND v.trashed_at IS NULL AND v.status <> 'closed'
-  WHERE k.is_on AND (k.retry_at IS NULL OR k.retry_at <= now())
+  WHERE (p_send_id IS NULL OR (k.id, c.id) = (SELECT o.first_reply_id, o.contact_id FROM first_reply_sends o WHERE o.id = p_send_id))
+    AND k.is_on AND (k.retry_at IS NULL OR k.retry_at <= now())
     AND v.last_inbound_at >= k.turned_on_at
     -- A quarter of an hour spare, so it cannot arrive too late.
     AND v.last_inbound_at > now() - INTERVAL '23 hours 45 minutes'
@@ -174,7 +176,8 @@ AS $$
     AND NOT chat_waits_for_us(v)
     -- Once to a person, and one for each time they go quiet, also after a move to another stage.
     AND NOT EXISTS (SELECT 1 FROM first_reply_sends s
-                    WHERE s.contact_id = c.id AND (s.first_reply_id = k.id OR s.created_at > v.last_inbound_at))
+                    WHERE s.contact_id = c.id AND s.id IS DISTINCT FROM p_send_id
+                      AND (s.first_reply_id = k.id OR s.created_at > v.last_inbound_at))
     -- Something else is planned for them.
     AND NOT EXISTS (SELECT 1 FROM follow_ups f WHERE f.contact_id = c.id AND f.status IN ('waiting', 'sending'))
     AND NOT EXISTS (SELECT 1 FROM needs_you n WHERE n.contact_id = c.id AND n.resolved_at IS NULL)
@@ -207,8 +210,8 @@ AS $$
   JOIN accounts a ON a.id = d.account_id;
 $$;
 
--- p_outcome as in settle_drip_send(), and 'wrote_again': the customer was
--- faster, so it was not sent and may go another time.
+-- p_outcome as in settle_drip_send(), and 'no_longer_due': something
+-- changed before it went, so it was not sent and may go another time.
 CREATE OR REPLACE FUNCTION public.settle_first_reply(p_send_id UUID, p_outcome TEXT, p_wamid TEXT, p_error TEXT)
 RETURNS VOID
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
@@ -233,7 +236,7 @@ BEGIN
   IF p_outcome = 'sent' THEN
     UPDATE first_reply_sends SET wamid = p_wamid WHERE id = d.id;
     UPDATE first_replies SET problem = NULL, retry_at = NULL WHERE id = k.id AND problem IS NOT NULL;
-  ELSIF p_outcome = 'wrote_again' THEN
+  ELSIF p_outcome = 'no_longer_due' THEN
     DELETE FROM first_reply_sends WHERE id = d.id;
   ELSIF p_outcome = 'blocked' THEN
     -- Nothing goes out for anyone. Tried again as long as the 24 hours last.
@@ -265,7 +268,7 @@ $$;
 DO $$
 DECLARE f TEXT;
 BEGIN
-  FOREACH f IN ARRAY ARRAY['first_replies_due()', 'take_due_first_replies(INTEGER)', 'run_first_replies()',
+  FOREACH f IN ARRAY ARRAY['first_replies_due(UUID)', 'take_due_first_replies(INTEGER)', 'run_first_replies()',
                            'settle_first_reply(UUID, TEXT, TEXT, TEXT)'] LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC, anon, authenticated', f);
     EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO service_role', f);
