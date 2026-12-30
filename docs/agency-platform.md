@@ -47,7 +47,7 @@ into a model's name either.
    paste" in the model's form. Add the input variables `customer_name`,
    `business_name`, `script`, `knowledge` and the output variables `summary`,
    `interest`, `do_not_call`. Set the longest call to the same minutes as in
-   the CRM: only that many are held from the balance.
+   the CRM.
 2. Get a phone number and its connection there (needs KYC). Calls made by an AI
    must be declared to the telecom company, and sales calls to people who did
    not ask need a 140 number.
@@ -61,12 +61,46 @@ into a model's name either.
 permission to resell. Until "allowed me in writing" is ticked, a model works
 only in your own CRM.
 
-**Balance.** Every call is paid from the client's balance, and for other
-agencies also from the agency's balance with you. Clients of your own agency
-and other agencies pay online through a Razorpay payment page: the same keys as
-above, and `payment_link.paid` ticked in the webhook. Without Razorpay, money is
-added by hand. Prices are before tax: GST and invoices are not made by the CRM.
+**Paying.** Calls go on the monthly bill, see below. A result that never comes
+is given up after a while and costs nothing.
 
-A result that never comes is given up after a while and its money is free
-again. A model that is switched off stops new calls; the client must choose
+A model that is switched off stops new calls; the client must choose
 another one, because another one may cost more.
+
+## AI models for chat and Exam
+
+Under Agency, AI models, by the platform's owner:
+
+1. Add a connection: the company and its API key. The key is checked first.
+2. Add models: your own name for each, what it costs you and what clients pay,
+   per million tokens, for text read and text written apart. Clients and
+   agencies see only your name and your price.
+3. Tick one model as the one that marks exams. A strong one marks best.
+
+A client then picks one of these models under AI Agent. Clients who have a key
+of their own keep it, and are not billed for it.
+
+**Own keys.** Two switches: one for the whole platform, and one for each
+agency. When both are on, the agency adds its own keys and models under Agency,
+AI models; its clients move to them and get no chatbot bill from the platform.
+
+## Exam
+
+AI Agent, Test, Exam, for owners and admins. Questions are written from the
+knowledge base. While the agent answers customers, changes to "How it talks",
+the knowledge base and the model are kept as a draft; Go live opens when an exam
+on exactly that draft has 90% right. Exams run on the server every minute, so
+the page may be closed.
+
+## Monthly bills
+
+Chatbot, Exam and calling in one month (India time) make one bill, written on
+the 1st after 3 in the morning. Clients of your own agency, and other agencies
+for all of their clients, get theirs from you; an agency's clients get theirs
+from that agency. Money left on an old calling balance is taken off first.
+
+- Paying online uses the Razorpay keys from above, with `payment_link.paid`
+  ticked in the webhook. An agency marks its clients' bills as paid by hand.
+- "Stop the AI when a bill is not paid" is under Agency, AI models. It is on
+  Never until you choose a number of days.
+- Prices are before tax: GST and invoices are not made by the CRM.

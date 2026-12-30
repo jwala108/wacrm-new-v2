@@ -1,7 +1,7 @@
 -- ============================================================
--- Behaviour checks for migration 193: who gets which model at what price,
--- every rule before a call, the held money, the account after it, recharges,
--- and who may read. One transaction, rolled back.
+-- Behaviour checks for migrations 193 and 200: who gets which model at what
+-- price, every rule before a call, what goes on the monthly bill, old balances
+-- and recharges, and who may read. One transaction, rolled back.
 -- ============================================================
 BEGIN;
 
@@ -59,42 +59,39 @@ BEGIN
   UPDATE call_settings SET call_from = '00:00', call_to = '00:00:01' WHERE account_id = a;
   PERFORM pg_temp.eq('closed', start_ai_call(a, c, o)->>'error', 'closed');
   UPDATE call_settings SET call_to = '24:00' WHERE account_id = a;
-  PERFORM pg_temp.eq('client balance', start_ai_call(a, c, o)->>'need', '45.00');
-  PERFORM add_call_money(a, NULL, 60, o);
-  PERFORM pg_temp.eq('agency balance', start_ai_call(a, c, o)->>'error', 'agency_balance');
-  PERFORM add_call_money(NULL, ag, 1000, o);
 
-  -- Held, paid, and only once.
+  -- No balance is asked for: what a call costs stands on the bill, and only once.
   k := start_ai_call(a, c, o);
   PERFORM pg_temp.eq('starts', k->>'phone' || (k->>'number') || (k->>'agentVersion'), '+919800000001+9179000000012');
-  PERFORM pg_temp.eq('held', (SELECT balance || ' ' || held FROM call_balances(ARRAY[a], '{}')), '60.00 45.00');
   PERFORM pg_temp.eq('running', start_ai_call(a, c, o)->>'error', 'running');
-  PERFORM pg_temp.eq('held money is gone', start_ai_call(a, c3, o)->>'error', 'no_balance');
   -- A price of today is not the price of this call.
   UPDATE agency_call_models SET price = 20 WHERE model_id = m;
   PERFORM pg_temp.eq('wrong key', finish_ai_call((k->>'call')::uuid, gen_random_uuid(), '{"status":"connected"}')::text, NULL);
   PERFORM finish_ai_call((k->>'call')::uuid, (k->>'key')::uuid, '{"status":"connected","seconds":60.4,"summary":"Wants a demo","interaction":"d/1"}');
   PERFORM pg_temp.eq('61 seconds are 2 minutes', (SELECT minutes || ' ' || charge || ' ' || agency_charge FROM ai_calls WHERE id = (k->>'call')::uuid), '2 18.00 12.00');
   PERFORM pg_temp.eq('told twice', finish_ai_call((k->>'call')::uuid, (k->>'key')::uuid, '{"status":"connected","seconds":600}')::text, 'false');
-  PERFORM pg_temp.eq('balances', (SELECT string_agg(balance || '/' || held, ' ' ORDER BY balance) FROM call_balances(ARRAY[a], ARRAY[ag])), '42.00/0 988.00/0');
   UPDATE agency_call_models SET price = 9 WHERE model_id = m;
-  PERFORM add_call_money(a, NULL, 100, o);
 
-  -- Nobody answered: free. A result after we gave up still counts. Never below zero.
+  -- Nobody answered: free. A result after we gave up still counts.
   k := start_ai_call(a, c, o);
   PERFORM finish_ai_call((k->>'call')::uuid, (k->>'key')::uuid, '{"status":"no_answer"}');
-  PERFORM pg_temp.eq('free', (SELECT balance::text FROM call_balances(ARRAY[a], '{}')), '142.00');
+  PERFORM pg_temp.eq('free', (SELECT charge::text FROM ai_calls WHERE id = (k->>'call')::uuid), '0.00');
   k := start_ai_call(a, c, o);
   UPDATE ai_calls SET created_at = now() - interval '3 hours' WHERE id = (k->>'call')::uuid;
   PERFORM drop_lost_ai_calls();
-  PERFORM pg_temp.eq('lost', (SELECT status || ' ' || held FROM ai_calls x, call_balances(ARRAY[a], '{}') WHERE x.id = (k->>'call')::uuid), 'lost 0');
-  PERFORM finish_ai_call((k->>'call')::uuid, (k->>'key')::uuid, '{"status":"connected","seconds":6000}');
-  PERFORM pg_temp.eq('not below zero', (SELECT balance || ' ' || charge FROM ai_calls x, call_balances(ARRAY[a], '{}') WHERE x.id = (k->>'call')::uuid), '0.00 142.00');
-  PERFORM add_call_money(a, NULL, 500, o);
+  PERFORM pg_temp.eq('lost', (SELECT status FROM ai_calls WHERE id = (k->>'call')::uuid), 'lost');
+  PERFORM finish_ai_call((k->>'call')::uuid, (k->>'key')::uuid, '{"status":"connected","seconds":600}');
+  PERFORM pg_temp.eq('late result', (SELECT status || ' ' || charge FROM ai_calls WHERE id = (k->>'call')::uuid), 'connected 90.00');
   PERFORM pg_temp.eq('three a day', start_ai_call(a, c, o)->>'error', 'too_many');
 
-  -- The books: a wallet is the sum of its lines.
-  PERFORM pg_temp.eq('books', (SELECT string_agg((w.balance - (SELECT sum(l.amount) FROM call_money l WHERE l.wallet_id = w.id))::text, ',') FROM call_wallets w WHERE w.account_id = a OR w.agency_id = ag), '0.00,0.00');
+  -- A call from before there were bills pays from its balance, never below zero.
+  PERFORM add_call_money(a, NULL, 20, o);
+  k := start_ai_call(a, c3, o);
+  UPDATE ai_calls SET billed = FALSE WHERE id = (k->>'call')::uuid;
+  PERFORM pg_temp.eq('held', (SELECT balance || ' ' || held FROM call_balances(ARRAY[a], '{}')), '20.00 45.00');
+  PERFORM finish_ai_call((k->>'call')::uuid, (k->>'key')::uuid, '{"status":"connected","seconds":600}');
+  PERFORM pg_temp.eq('not below zero', (SELECT balance || ' ' || charge FROM ai_calls x, call_balances(ARRAY[a], '{}') WHERE x.id = (k->>'call')::uuid), '0.00 20.00');
+  PERFORM pg_temp.eq('books', (SELECT (w.balance - (SELECT sum(l.amount) FROM call_money l WHERE l.wallet_id = w.id))::text FROM call_wallets w WHERE w.account_id = a), '0.00');
 
   -- Two at once; a yes is kept; a no on the call holds from then on.
   k := start_ai_call(a, c3, o);
@@ -126,8 +123,8 @@ BEGIN
   PERFORM pg_temp.eq('no more than there is', add_call_money(a, NULL, -501, o)::text, 'false');
 
   -- In Billing and usage.
-  PERFORM pg_temp.eq('billing', (SELECT calling::text FROM spend_totals(ARRAY[a], current_date - 2, current_date + 1)), '169.00');
-  PERFORM pg_temp.eq('totals', (SELECT calls || ' ' || minutes || ' ' || charge FROM call_totals(ag, now() - interval '1 day')), '4 103 169.00');
+  PERFORM pg_temp.eq('billing', (SELECT calling::text FROM spend_totals(ARRAY[a], current_date - 2, current_date + 1)), '137.00');
+  PERFORM pg_temp.eq('totals', (SELECT calls || ' ' || minutes || ' ' || charge FROM call_totals(ag, now() - interval '1 day')), '5 23 137.00');
 
   FOREACH t IN ARRAY ARRAY['call_connections', 'call_models', 'agency_call_models', 'call_numbers', 'call_settings', 'call_consents',
                            'call_wallets', 'call_recharges', 'ai_calls', 'call_money'] LOOP

@@ -90,6 +90,13 @@ const tablesWithoutDomainData = new Set([
   // supabase/ci/first-reply-checks.sql); a send belongs to a contact.
   "first_replies",
   "first_reply_sends",
+  // 199: only meaningful next to an ai_configs row, already guarded.
+  "exam_settings",
+  "exam_questions",
+  "exam_runs",
+  // 200: guarded by a line that 200 adds in place (checked in
+  // supabase/ci/exam-checks.sql).
+  "ai_bills",
   // 105: made by an admin of a set-up account.
   "landing_pages",
   // 106 and 107: the event list is starter rows, the Google connection a

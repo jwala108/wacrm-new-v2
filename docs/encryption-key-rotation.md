@@ -53,7 +53,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    npm run secrets:reencrypt
    ```
 
-   It walks `whatsapp_config`, `ai_configs` and `webhook_endpoints` in
+   It walks `whatsapp_config`, `ai_configs`, `ai_model_keys` and `webhook_endpoints` in
    batches (`--batch-size=200` by default, up to 1000) and prints counts
    per table: scanned, already current, rotated, failed, and conflicts
    (a value that changed while the script ran; the newer value is kept,

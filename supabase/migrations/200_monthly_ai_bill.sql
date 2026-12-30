@@ -359,3 +359,15 @@ BEGIN
     EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO service_role', x);
   END LOOP;
 END $$;
+
+-- Joining another account deletes the old one, which must not take its bills with it.
+DO $$
+DECLARE
+  v_def  TEXT := pg_get_functiondef('public.redeem_invitation(text)'::regprocedure);
+  v_last TEXT := 'UNION ALL SELECT 1 FROM drip_campaigns WHERE account_id = v_old_account_id';
+  v_new  TEXT := 'UNION ALL SELECT 1 FROM ai_bills WHERE account_id = v_old_account_id';
+BEGIN
+  IF position(v_new IN v_def) > 0 THEN RETURN; END IF;
+  IF position(v_last IN v_def) = 0 THEN RAISE EXCEPTION 'redeem_invitation() is not as expected'; END IF;
+  EXECUTE replace(v_def, v_last, v_last || E'\n    ' || v_new);
+END $$;
