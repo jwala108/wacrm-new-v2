@@ -1197,6 +1197,18 @@ export async function sendInteractiveButtons(
   })
 }
 
+/** Any other interactive message, already in Meta's own shape (Store: items, bills, address). */
+export async function sendInteractiveObject(args: {
+  phoneNumberId: string
+  accessToken: string
+  to: string
+  interactive: Record<string, unknown>
+  contextMessageId?: string
+}): Promise<MetaSendResult> {
+  const { interactive, ...rest } = args
+  return postMessage({ ...rest, type: 'interactive', payload: interactive })
+}
+
 export interface InteractiveListRow {
   /** Stable id sent back in the webhook when tapped (≤ 200 chars). */
   id: string

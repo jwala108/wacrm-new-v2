@@ -1,4 +1,5 @@
 import {
+  sendInteractiveObject,
   sendInteractiveButtons,
   sendInteractiveList,
   sendMediaMessage,
@@ -93,6 +94,33 @@ async function engineSendBase(
   return { whatsapp_message_id: waMessageId }
 }
 
+/** An interactive message in Meta's own shape, and how the inbox shows it. */
+export async function engineSendInteractive(
+  args: EngineSendTargetArgs & {
+    interactive: Record<string, unknown>
+    shown: InteractiveMessagePayload
+    /** Quotes this message, so the customer finds it again. */
+    contextMessageId?: string
+    aiGenerated?: boolean
+  },
+): Promise<{ whatsapp_message_id: string }> {
+  return engineSendBase(
+    args,
+    (creds, phone) => sendInteractiveObject({ ...creds, to: phone, interactive: args.interactive, contextMessageId: args.contextMessageId }),
+    (waMessageId) => ({
+      row: {
+        content_type: 'interactive',
+        content_text: args.shown.body,
+        interactive_payload: args.shown,
+        message_id: waMessageId,
+        status: 'sent',
+        ai_generated: args.aiGenerated ?? false,
+      },
+      lastMessageText: args.shown.body,
+    }),
+  )
+}
+
 interface SendTextEngineArgs {
   /** Account-level tenancy key. Drives contact + whatsapp_config
    *  lookups so a flow authored by user A still sends through the
@@ -109,6 +137,8 @@ interface SendTextEngineArgs {
    *  badges it as an AI reply. Only the auto-reply bot sets this;
    *  deterministic Flow/automation sends leave it false. */
   aiGenerated?: boolean
+  /** Quotes this message (Meta's id). */
+  contextMessageId?: string
   onAccepted?: EngineSendTargetArgs['onAccepted']
 }
 
@@ -132,6 +162,7 @@ export async function engineSendText(
         accessToken,
         to: phone,
         text: args.text,
+        contextMessageId: args.contextMessageId,
       }),
     (waMessageId) => ({
       row: {

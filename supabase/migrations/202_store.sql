@@ -99,6 +99,9 @@ CREATE TABLE IF NOT EXISTS store_orders (
   refunding_paise BIGINT NOT NULL DEFAULT 0,
   refund_failed   BOOLEAN NOT NULL DEFAULT FALSE,
   bill_status     TEXT,
+  -- Still to pay, and paid too much; the same rules as src/lib/store/money.ts.
+  due_paise       BIGINT GENERATED ALWAYS AS (CASE WHEN status = 'cancelled' THEN 0 ELSE greatest(0, total_paise - paid_paise) END) STORED,
+  owed_paise      BIGINT GENERATED ALWAYS AS (greatest(0, paid_paise - refunded_paise - refunding_paise - CASE WHEN status = 'cancelled' THEN 0 ELSE total_paise END)) STORED,
   address         JSONB,
   address_wamid   TEXT,
   note            TEXT NOT NULL DEFAULT '' CHECK (length(note) <= 1000),
@@ -336,6 +339,34 @@ BEGIN
   END IF;
 END $$;
 
+-- To the one who has the chat or the lead, else to the owner.
+CREATE OR REPLACE FUNCTION public.store_notify(p_order UUID, p_type TEXT, p_body TEXT) RETURNS VOID
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  INSERT INTO notifications (account_id, user_id, type, contact_id, conversation_id, title, body)
+  SELECT o.account_id, coalesce(v.assigned_agent_id, c.owner_id, a.owner_user_id), p_type, o.contact_id, v.id, '#' || o.number, left(p_body, 200)
+  FROM store_orders o JOIN accounts a ON a.id = o.account_id LEFT JOIN contacts c ON c.id = o.contact_id
+  LEFT JOIN LATERAL (SELECT x.id, x.assigned_agent_id FROM conversations x WHERE x.contact_id = o.contact_id ORDER BY x.last_message_at DESC NULLS LAST LIMIT 1) v ON TRUE
+  WHERE o.id = p_order;
+$$;
+
+-- Everything that follows money coming in, however it came.
+CREATE OR REPLACE FUNCTION public.after_store_payment(p_order UUID, p_amount BIGINT, p_tell BOOLEAN, p_by_hand BOOLEAN) RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE o store_orders;
+BEGIN
+  SELECT * INTO o FROM store_orders WHERE id = p_order;
+  IF p_tell THEN INSERT INTO store_sends (account_id, order_id, kind, detail) VALUES (o.account_id, o.id, 'paid', p_amount::text); END IF;
+  IF NOT p_by_hand THEN PERFORM store_notify(o.id, 'store_paid', o.customer->>'name'); END IF;
+  IF o.paid_paise >= o.total_paise THEN
+    UPDATE store_sends SET status = 'dropped' WHERE order_id = o.id AND kind = 'pay_reminder' AND status = 'waiting';
+  END IF;
+  IF o.status = 'cancelled' OR o.paid_paise - o.refunded_paise - o.refunding_paise > o.total_paise THEN
+    PERFORM raise_need(o.contact_id, 'refund_due', '#' || o.number);
+  ELSIF o.status = 'open' AND o.paid_paise >= o.total_paise THEN
+    PERFORM move_store_order(o.id, NULL, TRUE, NULL);
+  END IF;
+END $$;
+
 -- p_lines: [{item_id, option_id, name, quantity, net_paise, total_paise, gst_percent, documents}], sums as
 -- worked out by src/lib/store/money.ts. The same source_key twice is the same order.
 CREATE OR REPLACE FUNCTION public.make_store_order(p_account UUID, p_contact UUID, p_order JSONB, p_lines JSONB)
@@ -363,6 +394,7 @@ BEGIN
   IF v_order.id IS NULL THEN RAISE EXCEPTION 'no_lead' USING ERRCODE = '22023'; END IF;
   PERFORM store_lines(v_order.id, p_lines);
   INSERT INTO store_events (order_id, kind, detail, actor) VALUES (v_order.id, 'made', jsonb_build_object('source', v_order.source), v_order.created_by);
+  IF v_order.source <> 'team' THEN PERFORM store_notify(v_order.id, 'store_order', v_order.customer->>'name'); END IF;
   -- They bought: no campaign runs on beside it.
   UPDATE drip_enrollments SET status = 'ended', end_reason = 'taken_out', ended_at = now(), claimed_at = NULL
   WHERE contact_id = p_contact AND status = 'waiting';
@@ -448,7 +480,8 @@ BEGIN
   INSERT INTO store_events (order_id, kind, detail, actor) VALUES (o.id, 'step', jsonb_build_object('name', s.name), p_actor);
   -- An older step's message that has not gone yet would be wrong now.
   UPDATE store_sends SET status = 'dropped' WHERE order_id = o.id AND kind = 'step' AND status = 'waiting';
-  IF p_tell AND s.message_on AND btrim(s.message) <> '' THEN
+  IF p_tell AND s.message_on AND btrim(s.message) <> '' AND (NOT s.asks_documents
+     OR EXISTS (SELECT 1 FROM store_documents d WHERE d.order_id = o.id AND d.status IN ('missing', 'again'))) THEN
     INSERT INTO store_sends (account_id, order_id, kind, step_id) VALUES (o.account_id, o.id, 'step', s.id);
   END IF;
   IF s.asks_documents THEN PERFORM plan_store_reminders(o.id, 'document_reminder'); END IF;
@@ -560,10 +593,9 @@ BEGIN
     IF b.status = 'expired' THEN INSERT INTO store_events (order_id, kind) VALUES (o.id, 'bill_expired'); END IF;
   END IF;
 
+  IF v_new THEN PERFORM after_store_payment(o.id, (p_seen->>'amount_paise')::bigint, o.status <> 'cancelled', FALSE); END IF;
+  IF v_failed THEN PERFORM raise_need(o.contact_id, 'refund_due', '#' || o.number); END IF;
   SELECT * INTO o FROM store_orders WHERE id = o.id;
-  IF o.paid_paise >= o.total_paise THEN
-    UPDATE store_sends SET status = 'dropped' WHERE order_id = o.id AND kind = 'pay_reminder' AND status = 'waiting';
-  END IF;
   RETURN jsonb_build_object('paid_now', v_new, 'full_now', v_new AND o.paid_paise >= o.total_paise AND v_was < o.total_paise,
     'refund_failed', v_failed, 'status', (SELECT status FROM store_bills WHERE id = b.id));
 END $$;
@@ -581,7 +613,7 @@ BEGIN
 END $$;
 
 -- Cash, bank, or anything that did not come through the bill.
-CREATE OR REPLACE FUNCTION public.take_store_payment(p_order UUID, p_amount BIGINT, p_method TEXT, p_note TEXT, p_actor UUID) RETURNS JSONB
+CREATE OR REPLACE FUNCTION public.take_store_payment(p_order UUID, p_amount BIGINT, p_method TEXT, p_note TEXT, p_tell BOOLEAN, p_actor UUID) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE o store_orders; v_was BIGINT;
 BEGIN
@@ -590,9 +622,7 @@ BEGIN
   v_was := o.paid_paise;
   INSERT INTO store_payments (order_id, account_id, method, amount_paise, note, taken_by) VALUES (o.id, o.account_id, p_method, p_amount, coalesce(p_note, ''), p_actor);
   INSERT INTO store_events (order_id, kind, detail, actor) VALUES (o.id, 'paid', jsonb_build_object('amount', p_amount, 'method', p_method), p_actor);
-  IF v_was + p_amount >= o.total_paise THEN
-    UPDATE store_sends SET status = 'dropped' WHERE order_id = o.id AND kind = 'pay_reminder' AND status = 'waiting';
-  END IF;
+  PERFORM after_store_payment(o.id, p_amount, p_tell, TRUE);
   RETURN jsonb_build_object('paid_now', TRUE, 'full_now', v_was < o.total_paise AND v_was + p_amount >= o.total_paise);
 END $$;
 
@@ -661,7 +691,7 @@ BEGIN
 END $$;
 
 -- A file came in for one document. 5 for each: front, back, more pages.
-CREATE OR REPLACE FUNCTION public.receive_store_file(p_document UUID, p_account UUID, p_file JSONB) RETURNS JSONB
+CREATE OR REPLACE FUNCTION public.receive_store_file(p_document UUID, p_account UUID, p_file JSONB) RETURNS VOID
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE d store_documents; o store_orders;
 BEGIN
@@ -675,9 +705,8 @@ BEGIN
   INSERT INTO store_events (order_id, kind, detail) VALUES (o.id, 'file', jsonb_build_object('name', d.name));
   IF NOT EXISTS (SELECT 1 FROM store_documents WHERE order_id = o.id AND status IN ('missing', 'again')) THEN
     UPDATE store_sends SET status = 'dropped' WHERE order_id = o.id AND kind = 'document_reminder' AND status = 'waiting';
-    RETURN jsonb_build_object('all_in', d.status IN ('missing', 'again'));
+    IF d.status IN ('missing', 'again') THEN PERFORM raise_need(o.contact_id, 'documents_in', '#' || o.number); END IF;
   END IF;
-  RETURN jsonb_build_object('all_in', FALSE);
 END $$;
 
 -- p_ok FALSE: what was sent is deleted and asked for again.
@@ -747,16 +776,17 @@ BEGIN
 END $$;
 
 -- again: WhatsApp was not reachable, so a reminder tries later, 3 times in all.
+-- dropped: not wanted any more, seen at the last moment.
 CREATE OR REPLACE FUNCTION public.settle_store_send(p_send BIGINT, p_outcome TEXT, p_wamid TEXT, p_problem TEXT) RETURNS VOID
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE x store_sends; v_contact UUID; v_number INTEGER;
 BEGIN
   UPDATE store_sends SET
-    status = CASE WHEN p_outcome = 'sent' THEN 'sent' WHEN p_outcome = 'again' AND tries < 3 THEN 'waiting' ELSE 'failed' END,
+    status = CASE WHEN p_outcome IN ('sent', 'dropped') THEN p_outcome WHEN p_outcome = 'again' AND tries < 3 THEN 'waiting' ELSE 'failed' END,
     send_at = CASE WHEN p_outcome = 'again' AND tries < 3 THEN now() + interval '30 minutes' ELSE send_at END,
     wamid = p_wamid, problem = left(p_problem, 300)
   WHERE id = p_send AND status = 'sending' RETURNING * INTO x;
-  IF NOT FOUND OR x.status = 'waiting' THEN RETURN; END IF;
+  IF NOT FOUND OR x.status IN ('waiting', 'dropped') THEN RETURN; END IF;
   SELECT contact_id, number INTO v_contact, v_number FROM store_orders WHERE id = x.order_id;
   INSERT INTO store_events (order_id, kind, detail)
   VALUES (x.order_id, CASE x.status WHEN 'sent' THEN 'message' ELSE 'message_failed' END, jsonb_build_object('what', x.kind, 'problem', x.problem));
@@ -814,7 +844,7 @@ BEGIN
     'start_store(UUID, TEXT, UUID)', 'make_store_order(UUID, UUID, JSONB, JSONB)', 'store_lines(UUID, JSONB)', 'change_store_order(UUID, JSONB, JSONB, UUID)',
     'store_reminder_at(UUID, INTEGER)', 'plan_store_reminders(UUID, TEXT, UUID)', 'move_store_order(UUID, UUID, BOOLEAN, UUID)', 'cancel_store_order(UUID, BOOLEAN, UUID)',
     'open_store_bill(UUID, TEXT, TEXT, UUID)', 'settle_store_bill(UUID, TEXT, TEXT)', 'sync_store_bill(UUID, JSONB)', 'end_store_bill(UUID, TEXT, TEXT, UUID)',
-    'take_store_payment(UUID, BIGINT, TEXT, TEXT, UUID)', 'undo_store_payment(UUID, UUID)', 'start_store_refund(UUID, BIGINT, BOOLEAN, UUID)',
+    'take_store_payment(UUID, BIGINT, TEXT, TEXT, BOOLEAN, UUID)', 'store_notify(UUID, TEXT, TEXT)', 'after_store_payment(UUID, BIGINT, BOOLEAN, BOOLEAN)', 'undo_store_payment(UUID, UUID)', 'start_store_refund(UUID, BIGINT, BOOLEAN, UUID)',
     'settle_store_refund(UUID, TEXT, TEXT, TEXT)', 'take_store_checks(INTEGER)', 'receive_store_file(UUID, UUID, JSONB)', 'check_store_document(UUID, BOOLEAN, TEXT, UUID)',
     'delete_store_files(UUID, UUID)', 'store_send_state(store_sends)', 'take_store_sends(INTEGER, UUID)', 'settle_store_send(BIGINT, TEXT, TEXT, TEXT)', 'run_store()'] LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC, anon, authenticated', x);
@@ -825,6 +855,22 @@ DROP POLICY IF EXISTS store_orders_select ON store_orders;
 -- The lead's own policy decides. An order whose lead is gone: owner and admins.
 CREATE POLICY store_orders_select ON store_orders FOR SELECT USING (
   is_account_member(account_id) AND (EXISTS (SELECT 1 FROM contacts c WHERE c.id = contact_id) OR (contact_id IS NULL AND is_account_member(account_id, 'admin'))));
+
+-- The three sums on top of Payments, of the leads this person may see.
+CREATE OR REPLACE FUNCTION public.store_money(p_account UUID) RETURNS JSONB
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path = public AS $$
+  SELECT jsonb_build_object(
+    'received', (SELECT coalesce(sum(amount_paise), 0) FROM store_payments WHERE account_id = p_account AND created_at >= m.at)
+              - (SELECT coalesce(sum(amount_paise), 0) FROM store_refunds WHERE account_id = p_account AND status = 'done' AND done_at >= m.at),
+    'due', (SELECT coalesce(sum(due_paise), 0) FROM store_orders WHERE account_id = p_account AND status <> 'cancelled'),
+    'owed', (SELECT coalesce(sum(owed_paise), 0) FROM store_orders WHERE account_id = p_account)
+          + (SELECT coalesce(sum(amount_paise), 0) FROM store_refunds WHERE account_id = p_account AND status = 'failed'
+             AND NOT EXISTS (SELECT 1 FROM store_orders o WHERE o.id = order_id AND o.owed_paise > 0)))
+  -- Rupees only, so the month of India.
+  FROM (SELECT date_trunc('month', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' AS at) m;
+$$;
+REVOKE ALL ON FUNCTION public.store_money(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.store_money(UUID) TO authenticated, service_role;
 
 -- 8. What the rest of the CRM must know -----------------------
 ALTER TABLE needs_you DROP CONSTRAINT IF EXISTS needs_you_reason_check;

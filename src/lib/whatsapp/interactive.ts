@@ -40,6 +40,8 @@ export interface InteractiveButtonsPayload {
   footer?: string
   /** 1–3 buttons. */
   buttons: InteractiveButton[]
+  /** Photo above the text (Store items). Shown in the inbox only. */
+  image?: string
 }
 
 export interface InteractiveListRow {

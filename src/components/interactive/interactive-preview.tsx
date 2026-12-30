@@ -44,6 +44,10 @@ export function InteractivePreview({
         className,
       )}
     >
+      {payload.kind === "buttons" && payload.image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- behind our own login, no fixed size
+        <img src={payload.image} alt="" className="max-h-44 w-full object-cover" />
+      ) : null}
       <div className="px-3 py-2">
         {payload.header ? (
           <p className="mb-1 break-words text-sm font-semibold">
