@@ -5,7 +5,6 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { formatKnowledge, loadKnowledgeSections } from '@/lib/ai/sections'
 import { zonedDayKey } from '@/lib/ai/usage-days'
-import { createPaymentLink } from '@/lib/billing/razorpay'
 import { periodDays } from '@/lib/billing/spend'
 import { getT } from '@/lib/i18n/translate'
 import { decrypt } from '@/lib/whatsapp/encryption'
@@ -64,14 +63,12 @@ export async function loadCalling(db: SupabaseClient, accountId: string): Promis
   }
 }
 
-export interface Balance { balance: number; held: number }
-export async function balancesOf(db: SupabaseClient, accounts: string[], agencies: string[] = []): Promise<Map<string, Balance>> {
+/** What is left of a balance paid before there were monthly bills, by account or agency. */
+export async function balancesOf(db: SupabaseClient, accounts: string[], agencies: string[] = []): Promise<Map<string, number>> {
   const { data, error } = await db.rpc('call_balances', { p_accounts: accounts, p_agencies: agencies })
   if (error) throw error
-  return new Map((data as (Balance & { account_id: string | null; agency_id: string | null })[])
-    .map((b) => [(b.account_id ?? b.agency_id)!, { balance: b.balance, held: b.held }]))
+  return new Map((data as { account_id: string | null; agency_id: string | null; balance: number }[]).map((b) => [(b.account_id ?? b.agency_id)!, b.balance]))
 }
-export const EMPTY: Balance = { balance: 0, held: 0 }
 
 export async function isPlatformAgency(db: SupabaseClient, agencyId: string | null): Promise<boolean> {
   const { data, error } = await db.rpc('is_platform_agency', { p_agency: agencyId })
@@ -93,7 +90,7 @@ export async function callLead(
   if (data.error) {
     return { code: data.error, error: t(data.error, { from: data.from?.slice(0, 5) ?? '', to: data.to?.slice(0, 5) ?? '', need: data.need ?? 0 }) }
   }
-  // From here on money is held: whatever happens, the call gets an end.
+  // From here on the call counts as running: whatever happens, it gets an end.
   const order = data as CallOrder
   let failure: { failure: string; sure: boolean }
   try {
@@ -110,7 +107,7 @@ export async function callLead(
     failure = { failure: err instanceof Error ? err.message : 'unknown', sure: true }
   }
   console.error('[calling] not started:', order.call, failure.failure)
-  // 'lost' gives the money back but still takes a result, should the phone have rung.
+  // 'lost' costs nothing but still takes a result, should the phone have rung.
   const { error: ended } = await finish(db, order.call, order.key, { status: failure.sure ? 'failed' : 'lost', failure: failure.failure })
   if (ended) throw ended
   return { code: 'failed', error: t('failed') }
@@ -125,18 +122,6 @@ export async function saveResult(db: SupabaseClient, call: string, key: string, 
   const { error: failed } = await finish(db, call, key, result)
   if (failed) throw failed
   return true
-}
-
-/** A page where somebody fills a balance. */
-export async function openRecharge(
-  db: SupabaseClient,
-  { accountId = null, agencyId = null, amount, userId, backUrl }: { accountId?: string | null; agencyId?: string | null; amount: number; userId: string; backUrl: string },
-): Promise<string> {
-  const wallet = await db.rpc('call_wallet', { p_account: accountId, p_agency: agencyId })
-  if (wallet.error) throw wallet.error
-  const { data, error } = await db.from('call_recharges').insert({ wallet_id: wallet.data, amount, created_by: userId }).select('id').single()
-  if (error) throw error
-  return (await createPaymentLink(data.id, amount, getT('Api.calling')('payFor'), backUrl)).short_url
 }
 
 /** Midnight in India at the start of this month. */

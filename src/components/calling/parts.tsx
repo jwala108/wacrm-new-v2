@@ -1,18 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Loader2, Play, Square } from 'lucide-react';
+import { Play, Square } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { postJson } from '@/components/agency/post-json';
-import { Chip } from '@/components/drip/parts';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { wholeRupees } from '@/lib/billing/spend';
-import { RECHARGE } from '@/lib/calling/calls';
 
 /** How a model sounds. */
 export function Listen({ model, name }: { model: string; name: string }) {
@@ -64,63 +59,4 @@ export function useSend() {
     return ok ? (data as { url?: string }) : null;
   };
   return { busy, send };
-}
-
-/** An amount, then Razorpay's page. */
-export function RechargeDialog({ url, onClose }: { url: string; onClose: () => void }) {
-  const t = useTranslations('Calling');
-  const { busy, send } = useSend();
-  const [amount, setAmount] = useState('1000');
-  const pay = async () => {
-    const answer = await send(url, { amount: Number(amount) });
-    if (answer?.url) window.location.assign(answer.url);
-  };
-  return (
-    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void pay(); }}>
-          <DialogHeader>
-            <DialogTitle>{t('addMoney')}</DialogTitle>
-            <DialogDescription>{t('addMoneyText')}</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-wrap gap-2">
-            {RECHARGE.usual.map((n) => <Chip key={n} pressed={amount === String(n)} onClick={() => setAmount(String(n))}>{wholeRupees(n)}</Chip>)}
-          </div>
-          <Field id="recharge" label={t('amount')}>
-            <Input id="recharge" className="h-10" type="number" inputMode="numeric" required min={RECHARGE.min} max={RECHARGE.max} step={1} value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </Field>
-          <DialogFooter><Button type="submit" disabled={busy}>{busy && <Loader2 className="animate-spin" />}{t('pay')}</Button></DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/** Money that came another way, written down by hand. */
-export function HandMoneyDialog({ url, who, name, onClose, onSaved }: { url: string; who: Record<string, string>; name: string; onClose: () => void; onSaved: () => Promise<void> }) {
-  const t = useTranslations('Calling');
-  const { busy, send } = useSend();
-  const [amount, setAmount] = useState('');
-  const save = async () => {
-    if (!(await send(url, { ...who, amount: Number(amount) }))) return;
-    toast.success(t('saved'));
-    onClose();
-    await onSaved();
-  };
-  return (
-    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-          <DialogHeader>
-            <DialogTitle>{t('handTitle', { name })}</DialogTitle>
-            <DialogDescription>{t('handText')}</DialogDescription>
-          </DialogHeader>
-          <Field id="hand" label={t('amount')} hint={t('handMinus')}>
-            <Input id="hand" className="h-10" type="number" required min={-500000} max={500000} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </Field>
-          <DialogFooter><Button type="submit" disabled={busy}>{busy && <Loader2 className="animate-spin" />}{t('addToBalance')}</Button></DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
 }

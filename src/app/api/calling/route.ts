@@ -5,9 +5,8 @@
 import { NextResponse } from 'next/server'
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
-import { paymentsReady } from '@/lib/billing/razorpay'
 import { readSettings, type CallingAnswer, type CallSettings } from '@/lib/calling/calls'
-import { balancesOf, callTotals, EMPTY, isPlatformAgency, listCalls, loadCalling } from '@/lib/calling/server'
+import { balancesOf, callTotals, listCalls, loadCalling } from '@/lib/calling/server'
 import { requireFeature } from '@/lib/features/server'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
@@ -18,27 +17,20 @@ export async function GET() {
     const db = supabaseAdmin()
     const { data: account, error } = await db.from('accounts').select('agency_id').eq('id', accountId).single()
     if (error) throw error
-    const [calling, balances, calls, totals, ours, money] = await Promise.all([
+    const [calling, balances, calls, totals] = await Promise.all([
       loadCalling(db, accountId),
       balancesOf(db, [accountId]),
       listCalls(db, accountId),
       callTotals(db, account.agency_id),
-      isPlatformAgency(db, account.agency_id),
-      db.from('call_money').select('id, amount, kind, created_at, wallet:call_wallets!inner(account_id)')
-        .eq('wallet.account_id', accountId).neq('kind', 'call').order('created_at', { ascending: false }).limit(10),
     ])
-    if (money.error) throw money.error
     const month = totals.find((x) => x.account_id === accountId)
     return NextResponse.json({
       models: calling.models,
       settings: calling.settings,
       number: calling.number,
-      ...(balances.get(accountId) ?? EMPTY),
+      balance: balances.get(accountId) ?? 0,
       month: { minutes: month?.minutes ?? 0, charge: month?.charge ?? 0 },
       calls,
-      money: money.data.map(({ id, amount, kind, created_at }) => ({ id, amount, kind, created_at })),
-      // Online the money comes to the platform; other agencies take it in their own way.
-      canPay: ours && paymentsReady(),
     } satisfies CallingAnswer)
   } catch (err) {
     return toErrorResponse(err)

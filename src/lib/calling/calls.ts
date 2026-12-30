@@ -42,13 +42,10 @@ export interface CallingAnswer {
   models: CallModel[]
   settings: CallSettings
   number: string | null
+  /** Paid before there were monthly bills; comes off the next one. */
   balance: number
-  held: number
   month: { minutes: number; charge: number }
   calls: CallRow[]
-  money: { id: number; amount: number; kind: 'online' | 'hand'; created_at: string }[]
-  /** They can fill the balance by themselves. */
-  canPay: boolean
 }
 
 export interface LeadCalls {
@@ -60,11 +57,6 @@ export interface LeadCalls {
   price: number
   calls: CallRow[]
 }
-
-/** Whole rupees somebody may pay in one go; the same as in call_recharges. */
-export const RECHARGE = { min: 100, max: 500_000, usual: [500, 1000, 2000, 5000] }
-export const readRecharge = (amount: unknown): number | null =>
-  Number.isInteger(amount) && (amount as number) >= RECHARGE.min && (amount as number) <= RECHARGE.max ? (amount as number) : null
 
 /** Rupees with at most two decimals, or null. */
 export const readRupees = (value: unknown, min: number, max: number): number | null =>

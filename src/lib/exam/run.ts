@@ -20,7 +20,8 @@ const AT_ONCE = 8
 /** The function may run 300 s; what is left is for the last answers. */
 const WORK_MS = 200_000
 const JUDGE_MS = 45_000
-const JUDGE_TOKENS = 1_500
+// Room for a model that thinks first; only what is written is paid.
+const JUDGE_TOKENS = 4_000
 /** take_exam_answers() gives an answer out again after 4 minutes; this many seconds sooner after a failure. */
 const AGAIN_IN_S = 20
 
@@ -220,7 +221,7 @@ async function answerOne(db: SupabaseClient, work: Work, run: RunSetup): Promise
     return { ...reply, handoff: reply.handoff || (!reply.text && !reply.silent) }
   }
   const writer = async (systemPrompt: string, content: string) => {
-    const said = await callProvider({ config: run.examiner, systemPrompt, messages: [{ role: 'user', content }], maxTokens: 700, timeoutMs: JUDGE_MS })
+    const said = await callProvider({ config: run.examiner, systemPrompt, messages: [{ role: 'user', content }], maxTokens: JUDGE_TOKENS, timeoutMs: JUDGE_MS })
     await paid(run.examiner, said.usage)
     return said.text.trim().replace(/^"([\s\S]*)"$/, '$1')
   }

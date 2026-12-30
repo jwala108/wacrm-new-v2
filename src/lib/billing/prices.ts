@@ -18,6 +18,12 @@ const AI_PRICE: Record<string, [number, number]> = {
   'openrouter/free': [0, 0],
 }
 
+/** The price list in rupees for a million tokens, when the model is on it. */
+export function listPrice(model: string): { read: number; wrote: number } | null {
+  const price = AI_PRICE[model] ?? AI_PRICE[model.replace(/^(models|google|openai|anthropic)\//, '')]
+  return price ? { read: price[0] * USD_INR, wrote: price[1] * USD_INR } : null
+}
+
 /** `rate` is for a million tokens. */
 export function byRate(rate: { read: number; wrote: number }, usage: Pick<AiUsage, 'promptTokens' | 'totalTokens'>): number {
   // What the model thought is only in the total, and is paid like writing.
@@ -37,7 +43,6 @@ export function soldCost(sold: SoldModel, usage: AiUsage): { cost_inr: number; c
 /** What one AI call cost, in rupees; null when nobody knows the price. */
 export function aiCost(model: string, usage: AiUsage): { cost_inr: number | null; cost_told: boolean } {
   if (usage.costUsd !== undefined) return { cost_inr: usage.costUsd * USD_INR, cost_told: true }
-  const price = AI_PRICE[model] ?? AI_PRICE[model.replace(/^(models|google|openai|anthropic)\//, '')]
-  if (!price) return { cost_inr: null, cost_told: false }
-  return { cost_inr: byRate({ read: price[0], wrote: price[1] }, usage) * USD_INR, cost_told: false }
+  const price = listPrice(model)
+  return { cost_inr: price && byRate(price, usage), cost_told: false }
 }

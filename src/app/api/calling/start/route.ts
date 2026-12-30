@@ -1,5 +1,5 @@
 // POST { contactId, saidYes } → { callId }: the AI calls this lead now.
-// 409 { error, code } when a rule or the balance stops it.
+// 409 { error, code } when a rule stops it.
 
 import { NextResponse } from 'next/server'
 

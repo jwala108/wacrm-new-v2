@@ -85,6 +85,9 @@ BEGIN
   FOR o IN
     SELECT a.id AS account, NULL::uuid AS agency, (date_trunc('month', (p_now - interval '3 hours') AT TIME ZONE spend_zone(a.id)) - interval '1 month')::date AS month
     FROM accounts a
+    -- Nobody sends a bill to themselves; what an agency uses stands on its own bill.
+    WHERE NOT EXISTS (SELECT 1 FROM platform_admins x WHERE x.user_id = a.owner_user_id)
+      AND NOT EXISTS (SELECT 1 FROM agency_members x WHERE x.user_id = a.owner_user_id AND x.agency_id = a.agency_id AND x.role = 'owner')
     UNION ALL
     SELECT NULL, g.id, (date_trunc('month', p_now - interval '15 hours', 'UTC') AT TIME ZONE 'UTC' - interval '1 month')::date
     FROM agencies g WHERE NOT is_platform_agency(g.id)

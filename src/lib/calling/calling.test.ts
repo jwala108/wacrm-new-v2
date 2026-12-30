@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { readRecharge, readRupees, readSettings } from './calls'
+import { readRupees, readSettings } from './calls'
 import { PROVIDERS, type CallOrder } from './provider'
 import { openingLine, sarvam } from './sarvam'
 
@@ -68,7 +68,6 @@ describe('the result of a call', () => {
 
 describe('what people type', () => {
   it('takes money that makes sense', () => {
-    expect([100, 99, 500_001, 100.5, '100'].map(readRecharge)).toEqual([100, null, null, null, null])
     expect([7.25, 0.1 + 0.2, 7.255, 0, NaN, '7'].map((x) => readRupees(x, 0.01, 1000))).toEqual([7.25, 0.1 + 0.2, null, null, null, null])
   })
   it('takes only the settings that were sent', () => {

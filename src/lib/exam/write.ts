@@ -8,7 +8,7 @@ import type { ProviderConfig } from '@/lib/ai/types'
 import { ATTACKS, MAX_QUESTIONS, OWN_RULE, isAttack, type ExamQuestion, type ExamSettings } from './types'
 import { examText, loadExamSettings, loadQuestions } from './run'
 
-const WRITE_TOKENS = 6_000
+const WRITE_TOKENS = 12_000
 const WRITE_MS = 90_000
 const SAMPLE = 20
 

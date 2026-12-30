@@ -1,54 +1,45 @@
 'use client';
 
 import { useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import type { AgencyCalling } from '@/app/api/admin/calling/route';
 import { PageHead, Waiting } from '@/components/agency/page-parts';
 import { useLoad } from '@/components/agency/use-load';
-import { HandMoneyDialog, Listen, RechargeDialog, useSend } from '@/components/calling/parts';
-import { Box, Hint, Pick } from '@/components/drip/parts';
+import { Listen, useSend } from '@/components/calling/parts';
+import { Box, Pick } from '@/components/drip/parts';
 import { Figures, Part, SpendTable } from '@/components/settings/billing/parts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { rupees } from '@/lib/billing/spend';
 
-/** What the agency sells: models at its own price, numbers and balances of its clients. */
+/** What the agency sells: models at its own price, and the numbers of its clients. */
 export default function AgencyCallingPage() {
   const t = useTranslations('Calling.agency');
   const tCalling = useTranslations('Calling');
   const { data, failed, load } = useLoad<AgencyCalling>('/api/admin/calling');
   const { busy, send } = useSend();
-  const paid = useSearchParams().get('paid');
-  const [paying, setPaying] = useState(false);
-  const [filling, setFilling] = useState<{ accountId: string; name: string } | null>(null);
   if (!data) return <Waiting failed={failed} onRetry={load} />;
-  const { models, clients, numbers, wallet } = data;
+  const { models, clients, numbers, pays } = data;
   const sum = (key: 'minutes' | 'paid' | 'youPaid') => clients.reduce((n, c) => n + c[key], 0);
 
   return (
     <div className="space-y-5">
-      <PageHead title={tCalling('title')} text={t('text')}>
-        {wallet && data.canPay ? <Button className="min-h-10" onClick={() => setPaying(true)}>{tCalling('addMoney')}</Button> : null}
-      </PageHead>
-      {paid ? <p className="text-sm text-emerald-700 dark:text-emerald-300">{tCalling('paid')}</p> : null}
+      <PageHead title={tCalling('title')} text={t('text')} />
       <Figures
         items={[
-          ...(wallet ? [{ label: t('yourBalance'), value: rupees(wallet.balance), note: data.canPay ? undefined : t('askPlatform') }] : []),
           { label: t('minutesMonth'), value: sum('minutes') },
           { label: t('clientsPaid'), value: rupees(sum('paid')) },
-          ...(wallet ? [{ label: t('youKeep'), value: rupees(sum('paid') - sum('youPaid')) }] : []),
+          ...(pays ? [{ label: t('youKeep'), value: rupees(sum('paid') - sum('youPaid')) }] : []),
         ]}
       />
-      {wallet && !wallet.balance && models.length ? <Hint>{t('emptyBalance')}</Hint> : null}
 
       <Box title={tCalling('models')} text={t('modelsText')}>
         {models.length ? (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {/* The key: after a save the row shows what the server kept. */}
-            {models.map((m) => <ModelRow key={`${m.id} ${m.price} ${m.isOn} ${m.youPay}`} model={m} pays={!!wallet} onSaved={load} />)}
+            {models.map((m) => <ModelRow key={`${m.id} ${m.price} ${m.isOn} ${m.youPay}`} model={m} pays={pays} onSaved={load} />)}
           </ul>
         ) : <p className="text-sm text-muted-foreground">{t('noModels')}</p>}
       </Box>
@@ -79,20 +70,16 @@ export default function AgencyCallingPage() {
 
       <Part title={t('clients')} text={t('clientsText')}>
         <SpendTable
-          head={[t('client'), tCalling('balance'), t('minutesMonth'), t('paidMonth'), ' ']}
+          head={[t('client'), t('minutesMonth'), t('paidMonth')]}
           empty={t('noClients')}
           lines={clients.map((c) => ({
             key: c.accountId,
             name: c.name,
-            cells: [
-              rupees(c.balance), c.minutes, rupees(c.paid),
-              <Button key="add" size="sm" variant="outline" aria-label={tCalling('handTitle', { name: c.name })} onClick={() => setFilling(c)}>{tCalling('addToBalance')}</Button>,
-            ],
+            note: c.balance ? tCalling('oldBalance', { amount: rupees(c.balance) }) : undefined,
+            cells: [c.minutes, rupees(c.paid)],
           }))}
         />
       </Part>
-      {paying ? <RechargeDialog url="/api/admin/calling/recharge" onClose={() => setPaying(false)} /> : null}
-      {filling ? <HandMoneyDialog url="/api/admin/calling/money" who={{ accountId: filling.accountId }} name={filling.name} onClose={() => setFilling(null)} onSaved={load} /> : null}
     </div>
   );
 }
