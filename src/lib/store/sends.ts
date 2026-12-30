@@ -11,6 +11,7 @@ import { chatOf } from './chat'
 import { documentLink } from './links'
 import { dueOf, rupees } from './money'
 import { checkBill, dropLostRefunds, openBillOf, orderOf } from './orders'
+import { STORE_TEMPLATES } from './templates'
 import { cancelledText, documentsText, fillText, itemsText, paidText, payReminderText, refundedText } from './text'
 import type { StoreBill, StoreDocument, StoreStep } from './types'
 
@@ -19,9 +20,6 @@ import type { StoreBill, StoreDocument, StoreStep } from './types'
 
 const BATCH = 20
 const TIME_BUDGET_MS = 200_000
-
-/** For after 24 hours. Made under these names by the button in Store > Settings. */
-export const STORE_TEMPLATES = { update: 'store_order_update', payment: 'store_payment_reminder', documents: 'store_documents' } as const
 
 interface Send {
   id: number

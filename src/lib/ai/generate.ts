@@ -14,6 +14,7 @@ import { generateOpenAiCompatible } from './providers/openai-compatible'
 import { generateAnthropic } from './providers/anthropic'
 import { mergeConsecutive } from './providers/shared'
 import { getT } from '@/lib/i18n/translate'
+import { readShopMarkers } from '@/lib/store/markers'
 
 const t = getT('LibErrors')
 
@@ -236,7 +237,8 @@ export function parseGeneration(
   usage: AiUsage | null = null,
 ): GenerateResult {
   const unanswered: UnansweredQuestion[] = []
-  const withoutQuestions = raw.replace(UNANSWERED_PATTERN, (_match, body: string) => {
+  const { text: words, shop } = readShopMarkers(raw)
+  const withoutQuestions = words.replace(UNANSWERED_PATTERN, (_match, body: string) => {
     const [question, section] = body.split('|').map((part) => part.trim())
     if (question) {
       unanswered.push({
@@ -253,6 +255,6 @@ export function parseGeneration(
     .split(SILENT_SENTINEL)
     .join('')
     .trim()
-  const silent = !handoff && !text && withoutQuestions.includes(SILENT_SENTINEL)
-  return { text, handoff, silent, unanswered, usage }
+  const silent = !handoff && !text && !shop && withoutQuestions.includes(SILENT_SENTINEL)
+  return { text, handoff, silent, unanswered, usage, ...(shop ? { shop } : {}) }
 }

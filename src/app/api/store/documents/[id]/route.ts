@@ -1,5 +1,4 @@
 // One document of an order: the owner, the admins and whoever the lead belongs to.
-// GET → { files: [{ id, name, mime, size }] }
 // POST { ok, reason? } → { ok }: right, or needed again (then what was sent is deleted)
 // PUT (a file as the body, its name in ?name=) → { ok }: put in by the team
 import { NextResponse } from 'next/server'
@@ -20,15 +19,6 @@ async function mine(ctx: AccountContext, params: Params['params']): Promise<stri
   const order = data ? await visibleOrder(ctx, data.order_id) : null
   return order && (await mayOpenFiles(ctx, order.contact_id)) ? id : null
 }
-
-export const GET = (_: Request, { params }: Params) =>
-  storeRoute('agent', async (ctx) => {
-    const id = await mine(ctx, params)
-    if (!id) return notFound()
-    const { data, error } = await supabaseAdmin().from('store_files').select('id, name, mime, size').eq('document_id', id).eq('account_id', ctx.accountId).order('created_at')
-    if (error) throw new Error(error.message)
-    return NextResponse.json({ files: data })
-  }, 'read')
 
 export const POST = (request: Request, { params }: Params) =>
   storeRoute('agent', async (ctx) => {

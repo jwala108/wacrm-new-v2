@@ -10,8 +10,10 @@ import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { badRequest, storeRoute } from '@/lib/store/api'
 import { StoreError } from '@/lib/store/errors'
 import { appUrl } from '@/lib/store/links'
+import { configurationStatus } from '@/lib/store/meta'
 import { isStoreKind, readSettings, readSteps } from '@/lib/store/settings'
 import { storeState } from '@/lib/store/state'
+import { decrypt } from '@/lib/whatsapp/encryption'
 
 const answer = async (accountId: string, manages: boolean) => {
   const db = supabaseAdmin()
@@ -43,10 +45,16 @@ export const PATCH = (request: Request) =>
       const { error } = await db.rpc('start_store', { p_account: ctx.accountId, p_kind: settings.kind, p_user: ctx.userId })
       if (error) throw new Error(error.message)
     }
-    // Another name is another try with Razorpay.
-    const { error } = await db.from('store_settings')
-      .update({ ...settings, ...('configuration' in settings || settings.payment_on ? { payment_problem: null } : {}) }).eq('account_id', ctx.accountId)
+    const { data: now, error } = await db.from('store_settings').update(settings).eq('account_id', ctx.accountId).select('configuration, payment_on').maybeSingle()
     if (error) throw new Error(error.message)
+    if ('configuration' in settings || settings.payment_on) {
+      // Meta knows whether bills with this name can be paid; asked again each time it is saved.
+      const { data: config } = now?.configuration && now.payment_on
+        ? await db.from('whatsapp_config').select('waba_id, access_token').eq('account_id', ctx.accountId).maybeSingle()
+        : { data: null }
+      const status = config?.waba_id ? await configurationStatus(config.waba_id, now!.configuration, decrypt(config.access_token)) : null
+      await db.from('store_settings').update({ payment_problem: status === null || status === 'Active' ? null : status }).eq('account_id', ctx.accountId)
+    }
     return answer(ctx.accountId, true)
   })
 

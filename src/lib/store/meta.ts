@@ -34,3 +34,18 @@ export async function refundBill(
   const data = (await response.json()) as { id?: string; status?: string }
   return { id: data.id ?? null, status: data.status === 'completed' ? 'done' : data.status === 'failed' ? 'failed' : 'pending' }
 }
+
+/** How a payment configuration stands in WhatsApp Manager: "Active", or what is still to do there. Null: Meta did not say. */
+export async function configurationStatus(wabaId: string, name: string, accessToken: string): Promise<string | null> {
+  const response = await fetch(`${META_API_BASE}/${wabaId}/payment_configuration/${encodeURIComponent(name)}`, {
+    headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(15_000),
+  }).catch(() => null)
+  if (!response) return null
+  const body = (await response.json().catch(() => null)) as { data?: Named | Named[]; error?: { code?: number } } | null
+  // 190: the token of WhatsApp does not work, which is told elsewhere.
+  if (!response.ok) return response.status < 500 && body?.error?.code !== 190 ? 'Not found' : null
+  const found = [body?.data ?? []].flat().flatMap((d) => d.payment_configurations ?? d).find((d) => d.configuration_name === name)
+  return found?.status?.replace(/_/g, ' ') ?? 'Not found'
+}
+
+interface Named { configuration_name?: string; status?: string; payment_configurations?: Named[] }

@@ -6,7 +6,7 @@ import { toPaise } from './money'
 import { goOn, linesFor, makeOrder, need, say, storeOf, type Wanted } from './orders'
 import { runSends } from './sends'
 import { readTap, retailerId } from './tap'
-import type { StoreItem, StoreOrder } from './types'
+import { billIsOut, type StoreItem, type StoreOrder, type StoreSettings } from './types'
 
 export interface CartItem {
   product_retailer_id?: string
@@ -38,38 +38,9 @@ export async function handleStoreInbound(db: SupabaseClient, accountId: string, 
   try {
     const store = await storeOf(db, accountId)
     if (!store) return false
-    if (tap) await onTap(tap)
+    if (tap) await orderOnce(db, store, contactId, { ...tap, quantity: 1 }, 'chat', `wa:${message.wamid}`)
     else if (message.cart) await onCart(message.cart.product_items ?? [], message.cart.text ?? '')
     else if (message.address) return await onAddress(db, accountId, contactId, message.address, message.contextId)
-
-    async function start(lines: Awaited<ReturnType<typeof linesFor>>, source: 'chat' | 'cart', more: { problem?: string; note?: string } = {}) {
-      const order = await makeOrder(db, store!, contactId, lines, {
-        source, sourceKey: `wa:${message.wamid}`, address: lines.some((l) => l.kind === 'product') ? await lastAddress(db, contactId) : null, ...more,
-      })
-      await goOn(db, store!, order.id)
-      if (order.problem) await say(db, accountId, contactId, `Thank you. Your order #${order.number} is with our team, who will confirm it here.`)
-      await runSends(db, order.id)
-    }
-
-    async function onTap({ itemId, optionId }: { itemId: string; optionId: string | null }) {
-      const { data } = await db.from('store_items').select('*').eq('account_id', accountId).eq('id', itemId).maybeSingle()
-      const item = data as StoreItem | null
-      const options = item?.options.filter((o) => o.in_stock) ?? []
-      if (!item || !item.is_on || !item.in_stock || (item.options.length > 0 && (options.length === 0 || (optionId && !options.some((o) => o.id === optionId))))) {
-        await say(db, accountId, contactId, 'Sorry, this is not available right now. We will help you here in a moment.')
-        return
-      }
-      if (item.options.length > 0 && !optionId) return askOption(db, accountId, contactId, item)
-      const same = await openOrderWith(db, contactId, itemId, optionId)
-      if (same) {
-        // Tapped twice, or came back: the same order, with a bill that can be paid.
-        if (['open', 'checking', 'sending'].includes(same.bill_status ?? '')) {
-          await say(db, accountId, contactId, `Your order #${same.number} for this is open already. You can pay it with the bill above.`)
-        } else await goOn(db, store!, same.id)
-        return
-      }
-      await start(await linesFor(db, accountId, [{ item_id: itemId, option_id: optionId, quantity: 1 }]), 'chat')
-    }
 
     async function onCart(cart: CartItem[], note: string) {
       const { data } = await db.from('store_items').select('*').eq('account_id', accountId)
@@ -79,7 +50,7 @@ export async function handleStoreInbound(db: SupabaseClient, accountId: string, 
         await say(db, accountId, contactId, 'Thank you for your order. Our team will confirm it here.')
         return
       }
-      await start(await linesFor(db, accountId, wanted), 'cart', { note: note.slice(0, 1000), ...(problems.length ? { problem: problems.join(', ').slice(0, 300) } : {}) })
+      await start(db, store!, contactId, await linesFor(db, accountId, wanted), 'cart', `wa:${message.wamid}`, { note: note.slice(0, 1000), ...(problems.length ? { problem: problems.join(', ').slice(0, 300) } : {}) })
     }
   } catch (err) {
     console.error('[store] inbound failed:', err instanceof Error ? err.message : err)
@@ -87,6 +58,42 @@ export async function handleStoreInbound(db: SupabaseClient, accountId: string, 
     if (error) console.error('[store] raise_need failed:', error.message)
   }
   return true
+}
+
+async function start(
+  db: SupabaseClient, store: StoreSettings, contactId: string, lines: Awaited<ReturnType<typeof linesFor>>, source: 'chat' | 'cart' | 'ai', key: string,
+  more: { problem?: string; note?: string } = {},
+) {
+  const address = lines.some((l) => l.kind === 'product') ? await lastAddress(db, contactId) : null
+  const order = await makeOrder(db, store, contactId, lines, { source, sourceKey: key, address, ...more })
+  await goOn(db, store, order.id)
+  if (order.problem) await say(db, store.account_id, contactId, `Thank you. Your order #${order.number} is with our team, who will confirm it here.`)
+  await runSends(db, order.id)
+}
+
+/** "I want this one", by the button or through the AI agent: asks for the size, goes on with the order that is open, or makes one. */
+export async function orderOnce(
+  db: SupabaseClient, store: StoreSettings, contactId: string, want: { itemId: string; optionId: string | null; quantity: number }, source: 'chat' | 'ai', key: string,
+): Promise<void> {
+  const accountId = store.account_id
+  const { data } = await db.from('store_items').select('*').eq('account_id', accountId).eq('id', want.itemId).maybeSingle()
+  const item = data as StoreItem | null
+  const options = item?.options.filter((o) => o.in_stock) ?? []
+  if (!item || !item.is_on || !item.in_stock || (item.options.length > 0 && (options.length === 0 || (want.optionId && !options.some((o) => o.id === want.optionId))))) {
+    await say(db, accountId, contactId, 'Sorry, this is not available right now. We will help you here in a moment.')
+    const { error } = await db.rpc('raise_need', { p_contact_id: contactId, p_reason: 'order_check', p_detail: `They want ${item?.name ?? 'an item'}, which is not on sale` })
+    if (error) console.error('[store] raise_need failed:', error.message)
+    return
+  }
+  if (item.options.length > 0 && !want.optionId) return askOption(db, accountId, contactId, item)
+  const same = await openOrderWith(db, contactId, want)
+  if (!same) return start(db, store, contactId, await linesFor(db, accountId, [{ item_id: item.id, option_id: want.optionId, quantity: want.quantity }]), source, key)
+  // Tapped twice, or came back: the same order, with a bill that can be paid.
+  if (billIsOut(same.bill_status)) await say(db, accountId, contactId, `Your order #${same.number} for this is open already. You can pay it with the bill above.`)
+  else {
+    await goOn(db, store, same.id)
+    await runSends(db, same.id)
+  }
 }
 
 /** A cart in our own list's words. The price is always ours; another one in the catalog is a problem to look at. */
@@ -118,11 +125,12 @@ export function readCart(items: StoreItem[], cart: CartItem[]): { wanted: Wanted
   return { wanted, problems }
 }
 
-async function openOrderWith(db: SupabaseClient, contactId: string, itemId: string, optionId: string | null): Promise<StoreOrder | null> {
-  const { data } = await db.from('store_orders').select('*, lines:store_order_items!inner(item_id, option_id)')
-    .eq('contact_id', contactId).eq('status', 'open').eq('paid_paise', 0).in('source', ['chat', 'ai']).eq('lines.item_id', itemId)
+async function openOrderWith(db: SupabaseClient, contactId: string, want: { itemId: string; optionId: string | null; quantity: number }): Promise<StoreOrder | null> {
+  const { data } = await db.from('store_orders').select('*, lines:store_order_items!inner(item_id, option_id, quantity)')
+    .eq('contact_id', contactId).eq('status', 'open').eq('paid_paise', 0).in('source', ['chat', 'ai']).eq('lines.item_id', want.itemId)
     .gt('created_at', new Date(Date.now() - 24 * 3_600_000).toISOString()).order('created_at', { ascending: false }).limit(5)
-  return ((data ?? []) as (StoreOrder & { lines: { option_id: string | null }[] })[]).find((o) => o.lines.some((l) => l.option_id === optionId)) ?? null
+  return ((data ?? []) as (StoreOrder & { lines: { option_id: string | null; quantity: number }[] })[])
+    .find((o) => o.lines.some((l) => l.option_id === want.optionId && l.quantity === want.quantity)) ?? null
 }
 
 /** Where the last parcel went. The bill shows it, so a wrong one is seen before paying. */

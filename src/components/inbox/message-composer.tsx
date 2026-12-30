@@ -23,7 +23,10 @@ import {
   Plus,
   MessageSquareDashed,
   Zap,
+  ShoppingBag,
 } from "lucide-react";
+import { SendItem } from "@/components/store/send-item";
+import { useStoreOn } from "@/components/store/parts";
 import { useShows } from "@/hooks/use-view";
 import { Button } from "@/components/ui/button";
 import { GatedButton } from "@/components/ui/gated-button";
@@ -117,6 +120,7 @@ interface MediaDraft {
 
 interface MessageComposerProps {
   conversationId: string;
+  contactId: string;
   channel: Channel;
   /** False: known only from Instagram or Messenger, so no templates. */
   hasWhatsApp: boolean;
@@ -149,6 +153,7 @@ const WAV_ENCODER_PATH = "/opus/waveWorker.min.js";
 
 export function MessageComposer({
   conversationId,
+  contactId,
   channel,
   hasWhatsApp,
   comment,
@@ -169,8 +174,10 @@ export function MessageComposer({
   const maxSeconds = inWav ? MAX_WAV_SECONDS : MAX_RECORDING_SECONDS;
 
   // The thread gives each chat its own composer (key), so this runs per chat.
-  const { user } = useAuth();
+  const { user, accountId } = useAuth();
   const shows = useShows();
+  const sells = useStoreOn(accountId, !comment && shows("composer.item"));
+  const [pickingItem, setPickingItem] = useState(false);
   const [text, setText] = useState(() => getDraft(user?.id, conversationId));
   useEffect(() => saveDraft(user?.id, conversationId, text), [user?.id, conversationId, text]);
   const [sending, setSending] = useState(false);
@@ -759,7 +766,7 @@ export function MessageComposer({
 
           {/* + menu — interactive messages + quick replies. Gated on the
               24h window like free-form text (interactive requires it). */}
-          {(shows("composer.quick") || (channel === "whatsapp" && shows("composer.interactive"))) && <DropdownMenu>
+          {(sells || shows("composer.quick") || (channel === "whatsapp" && shows("composer.interactive"))) && <DropdownMenu>
             <DropdownMenuTrigger
               disabled={inputsDisabled}
               title={
@@ -781,6 +788,10 @@ export function MessageComposer({
               {shows("composer.quick") && <DropdownMenuItem onClick={() => setQuickReplyOpen(true)}>
                 <Zap className="mr-2 h-4 w-4" />
                 {t("quickReplies")}
+              </DropdownMenuItem>}
+              {sells && <DropdownMenuItem onClick={() => setPickingItem(true)}>
+                <ShoppingBag className="mr-2 h-4 w-4" />
+                {t("sendItem")}
               </DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>}
@@ -920,6 +931,8 @@ export function MessageComposer({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {pickingItem && <SendItem contactId={contactId} onClose={() => setPickingItem(false)} />}
 
       {/* Quick-reply picker. */}
       <QuickReplyPicker

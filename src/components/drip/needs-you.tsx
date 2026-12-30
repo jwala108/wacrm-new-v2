@@ -23,6 +23,7 @@ export function useNeedText() {
   return ({ reason, detail }: Pick<Need, "reason" | "detail">) => {
     const text = t(`reason.${reason}`);
     if (reason === "other_date" && detail) return `${text} ${t("theySaid", { words: detail })}`;
+    if (detail && ["payment_due", "documents_due", "documents_in", "refund_due", "order_check"].includes(reason)) return `${text} ${detail}`;
     if (reason !== "not_delivered" || !detail) return text;
     if (detail === "missing_value") return t("missingValue");
     if (detail === "uncertain") return t("uncertain");

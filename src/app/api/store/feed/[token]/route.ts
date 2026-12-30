@@ -1,8 +1,10 @@
 // The product file for Meta's Commerce Manager, which reads it every day.
 import { supabaseAdmin } from '@/lib/flows/admin-client'
+import { loadAccountMetaCredentials } from '@/lib/flows/meta-send'
 import { parseMediaUrl } from '@/lib/storage/media-ref'
 import { feedCsv } from '@/lib/store/list'
 import { allItems } from '@/lib/store/orders'
+import { verifyPhoneNumber } from '@/lib/whatsapp/meta-api'
 
 const WEEK_S = 7 * 24 * 3600
 
@@ -26,8 +28,9 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
     const { data } = await db.storage.from(bucket).createSignedUrls(here.map((p) => p.ref.path), WEEK_S)
     data?.forEach((signed, n) => signed.signedUrl && photos.set(here[n].id, signed.signedUrl))
   }
-  const { data: phone } = await db.from('whatsapp_phone_status').select('display_phone_number').eq('account_id', store.account_id).maybeSingle()
-  const number = String(phone?.display_phone_number ?? '').replace(/\D/g, '')
+  // A tap on a product outside WhatsApp opens the chat with the business.
+  const number = await loadAccountMetaCredentials(db, store.account_id)
+    .then((c) => verifyPhoneNumber(c)).then((p) => p.display_phone_number.replace(/\D/g, '')).catch(() => '')
   return new Response(feedCsv(items, store.seller?.name || account.brand_name || account.name, number ? `https://wa.me/${number}` : '', photos), {
     headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store' },
   })

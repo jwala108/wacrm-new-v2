@@ -60,6 +60,7 @@ const PAGES: [string, Part][] = [
   ['/inbox', 'menu.inbox'],
   ['/contacts', 'menu.contacts'],
   ['/tasks', 'menu.tasks'],
+  ['/store', 'menu.store'],
   ['/ads/reports', 'ads.reports'],
   ['/ads/audiences', 'ads.audiences'],
   ['/ads/rules', 'ads.rules'],

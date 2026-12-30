@@ -279,7 +279,12 @@ export type NotificationType =
   | 'leads_unmessaged'
   | 'message_failed'
   /** `body`: JSON of what the agency switched, { on: [], off: [] }. */
-  | 'features_changed';
+  | 'features_changed'
+  /** `title`: the number of the order, `body`: who. */
+  | 'store_order'
+  | 'store_paid'
+  /** `title`: the payment configuration, `body`: Meta's word for what is wrong. */
+  | 'store_problem';
 
 export interface Notification {
   id: string;

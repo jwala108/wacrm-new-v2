@@ -1,4 +1,6 @@
-// One order. POST { do, … } → { ok, … }. Agents, for leads they see; giving money back
+// One order.
+// GET → { files: [{ id, document_id, name, mime, size }] | null }: null when this person may not open them
+// POST { do, … } → { ok, … }. Agents, for leads they see; giving money back
 // and taking a written-down payment out again: owner and admins.
 import { NextResponse } from 'next/server'
 
@@ -16,11 +18,22 @@ import { readForm, readTypedAddress } from '@/lib/store/read'
 import { runSends } from '@/lib/store/sends'
 
 export const maxDuration = 60
-const t = getT('Api')
+const t = getT('LibErrors.auth')
 
 const adminOnly = (ctx: AccountContext) => {
-  if (!hasMinRole(ctx.role, 'admin')) throw new ForbiddenError(t('common.requiresRole', { min: t('common.roleNames.admin') }))
+  if (!hasMinRole(ctx.role, 'admin')) throw new ForbiddenError(t('requiresRole', { min: t('roleNames.admin') }))
 }
+
+export const GET = (_: Request, { params }: { params: Promise<{ id: string }> }) =>
+  storeRoute('viewer', async (ctx) => {
+    const order = await visibleOrder(ctx, (await params).id)
+    if (!order) return notFound()
+    if (!(await mayOpenFiles(ctx, order.contact_id))) return NextResponse.json({ files: null })
+    const { data, error } = await supabaseAdmin().from('store_files').select('id, document_id, name, mime, size, document:store_documents!inner(order_id)')
+      .eq('account_id', ctx.accountId).eq('document.order_id', order.id).order('created_at')
+    if (error) throw new Error(error.message)
+    return NextResponse.json({ files: data.map(({ id, document_id, name, mime, size }) => ({ id, document_id, name, mime, size })) })
+  }, 'read')
 
 export const POST = (request: Request, { params }: { params: Promise<{ id: string }> }) =>
   storeRoute('agent', async (ctx) => {

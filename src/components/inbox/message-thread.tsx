@@ -1361,6 +1361,7 @@ export function MessageThread({
       ) : <MessageComposer
         key={conversation.id}
         conversationId={conversation.id}
+        contactId={contact.id}
         channel={channel}
         hasWhatsApp={hasWhatsApp}
         comment={answersComment ? { privately, onChange: setPrivately } : undefined}

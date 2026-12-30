@@ -53,7 +53,7 @@ const TEMPLATE_WEBHOOK_FIELDS = new Set([
 ])
 
 /** Fields a client's own Meta App subscribes to (see subscribeAppWebhook). */
-export const META_WEBHOOK_FIELDS: readonly string[] = ['messages', ...TEMPLATE_WEBHOOK_FIELDS]
+export const META_WEBHOOK_FIELDS: readonly string[] = ['messages', 'payment_configuration_update', ...TEMPLATE_WEBHOOK_FIELDS]
 
 export function isTemplateWebhookField(field: string): boolean {
   return TEMPLATE_WEBHOOK_FIELDS.has(field)

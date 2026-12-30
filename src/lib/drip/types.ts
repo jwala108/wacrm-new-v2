@@ -47,6 +47,11 @@ export type NeedReason =
   | 'date_no_reply'
   | 'already_chatting'
   | 'other_date'
+  | 'payment_due'
+  | 'documents_due'
+  | 'documents_in'
+  | 'refund_due'
+  | 'order_check'
 
 export interface Need {
   id: string

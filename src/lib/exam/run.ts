@@ -7,6 +7,7 @@ import { buildSystemPrompt } from '@/lib/ai/defaults'
 import { callProvider, generateFreshReply } from '@/lib/ai/generate'
 import { effectiveHandoffMessage, effectiveInstructions } from '@/lib/ai/instructions'
 import { recentCustomerText } from '@/lib/ai/query'
+import { withPriceList } from '@/lib/store/ai'
 import { formatKnowledge, knowledgeText, loadKnowledgeSections, withExcerpts } from '@/lib/ai/sections'
 import { AiError, type AiUsage, type ChatMessage, type ProviderConfig } from '@/lib/ai/types'
 import { callCost, logAiUsage } from '@/lib/ai/usage'
@@ -188,7 +189,7 @@ async function loadRun(db: SupabaseClient, runId: string, accountId: string): Pr
 type Keys = Pick<RunSetup, 'embeddingsApiKey'>
 
 export const knowledgeFor = async (db: SupabaseClient, accountId: string, keys: Keys, text: ExamText, query: string) =>
-  text.search ? withExcerpts(db, accountId, keys, text.knowledge, query) : text.knowledge
+  (await withPriceList(accountId, text.search ? await withExcerpts(db, accountId, keys, text.knowledge, query) : text.knowledge, query)).text
 
 /** What the agent says next, made as for a customer. Nothing is sent. Lab uses it too. */
 export async function agentReply(db: SupabaseClient, accountId: string, config: ProviderConfig, text: ExamText, keys: Keys, messages: ChatMessage[]) {

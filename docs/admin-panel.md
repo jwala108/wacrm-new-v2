@@ -128,7 +128,7 @@ Send them these steps.
    your Meta App"**, it also shows a **Callback URL** and a **verify
    token**. Copy both into Meta App → **WhatsApp** → **Configuration**
    → **Webhook**, then subscribe to the `messages` field and the
-   `message_template_status_update`, `message_template_quality_update`
+   `payment_configuration_update` (for Store), `message_template_status_update`, `message_template_quality_update`
    and `message_template_components_update` fields.
 5. **Turn on AI.** Go to **AI Agents** → **Setup**. Choose **Google
    Gemini**, paste a key from Google AI Studio, and click **Save**.

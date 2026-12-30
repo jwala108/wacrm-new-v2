@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto'
-
 import { csvLine } from '@/lib/contacts/export-csv'
 import { isSendableMediaUrl, parseMediaUrl } from '@/lib/storage/media-ref'
 import { readCsv } from '@/lib/exam/file'
@@ -33,7 +31,7 @@ export function readItem(body: unknown): ItemInput | null {
     if (options.some((o) => o.name.toLowerCase() === option.toLowerCase())) return null
     options.push({
       // The Meta catalog and buttons already sent know it by this, so it stays.
-      id: typeof raw.id === 'string' && /^[a-z0-9]{8}$/.test(raw.id) ? raw.id : randomUUID().slice(0, 8),
+      id: typeof raw.id === 'string' && /^[a-z0-9]{8}$/.test(raw.id) ? raw.id : crypto.randomUUID().slice(0, 8),
       name: option,
       price_paise: (raw.price_paise as number | null | undefined) ?? null,
       in_stock: raw.in_stock !== false,

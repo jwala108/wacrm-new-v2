@@ -5,6 +5,8 @@ export const ENCRYPTED_COLUMNS = [
   { table: 'ai_configs', columns: ['api_key', 'embeddings_api_key'] },
   { table: 'ai_model_keys', columns: ['api_key'] },
   { table: 'webhook_endpoints', columns: ['secret'] },
+  // The key of each document in Store; the documents themselves stay as they are.
+  { table: 'store_files', columns: ['file_key'] },
 ] as const
 
 export type EncryptedTable = {

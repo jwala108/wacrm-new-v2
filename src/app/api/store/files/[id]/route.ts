@@ -23,7 +23,6 @@ export const GET = (_: Request, { params }: { params: Promise<{ id: string }> })
         'Content-Type': data.mime,
         'Content-Disposition': `inline; filename="document.${data.mime.split('/')[1]}"`,
         'Cache-Control': 'no-store',
-        'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
       },
     })
   }, 'read')

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { STORE_TEMPLATES } from './sends'
+import { STORE_TEMPLATES } from './templates'
 import type { StoreSettings, StoreStep } from './types'
 
 /** What the Store page starts with. The link of the product file only for who may change it. */

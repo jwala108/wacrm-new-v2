@@ -46,7 +46,8 @@
     "ads": "Ads",
     "campaigns": "Campaigns",
     "openMenu": "Open menu",
-    "narrowMenu": "Show icons only"
+    "narrowMenu": "Show icons only",
+    "store": "Store"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -685,7 +686,8 @@
       "answerPrivate": "Private message",
       "publicHint": "Everyone can see it.",
       "privateHint": "Meta allows one per comment, within 7 days.",
-      "answerUntil": "You can answer until {at}. Meta gives 7 days after their last message."
+      "answerUntil": "You can answer until {at}. Meta gives 7 days after their last message.",
+      "sendItem": "Send item"
     },
     "bubble": {
       "photo": "Photo",
@@ -3819,7 +3821,11 @@
       "bill": "Your AI bill is ready",
       "billText": "{amount} is due. Open Billing and usage to see it."
     },
-    "firstReplyProblemTitle": "A first reply is not sending"
+    "firstReplyProblemTitle": "A first reply is not sending",
+    "storeOrderTitle": "New order {number}",
+    "storePaidTitle": "Order {number} is paid",
+    "storeProblemTitle": "Payment in WhatsApp has a problem",
+    "storeProblemBody": "\"{name}\" is not active at Meta: {status}. Bills cannot be paid until it is."
   },
   "Agents": {
     "title": "AI Agent",
@@ -4987,6 +4993,40 @@
       "hidesNobody": "Leave the maker of the voice out of the name and the line: agencies and clients read them",
       "badNumber": "Enter the number with + and country code",
       "unpaid": "The AI is paused because a bill is not paid. See Billing and usage."
+    },
+    "store": {
+      "notFound": "This is not here any more.",
+      "listFull": "The price list is full: {max} items at most.",
+      "codeTaken": "Two items cannot have the same code.",
+      "fileHead": "The first line of the file needs the columns name and price. Download the example to see how.",
+      "linkOver": "This link has run out.",
+      "errors": {
+        "store_off": "Store is off for this account.",
+        "no_lead": "This lead is not here any more.",
+        "no_item": "An item is not on sale or out of stock.",
+        "order_ended": "This order is closed.",
+        "already_paid": "This order is paid already.",
+        "just_paid": "The customer paid a moment ago, so nothing was changed.",
+        "bill_open": "A bill is still open for this order.",
+        "checking": "A payment is under way. Try again in a few minutes.",
+        "window": "The customer has not written in the last 24 hours, so WhatsApp does not allow this now.",
+        "no_whatsapp": "This lead has no WhatsApp chat.",
+        "number": "WhatsApp payment works only with an Indian number (+91).",
+        "payment_off": "Payment in WhatsApp is not on. An admin can switch it on in Store > Settings.",
+        "seller": "The seller address is missing in Store > Settings.",
+        "address": "The delivery address is missing.",
+        "check_first": "Check this order first, then send the bill.",
+        "not_sent": "WhatsApp did not take the message.",
+        "no_step": "This step is not here any more.",
+        "too_much": "This is more than what was paid.",
+        "cannot_undo": "This payment cannot be taken out.",
+        "too_many": "There are too many files for this document.",
+        "nothing_due": "Nothing is left to pay.",
+        "too_big": "The file is empty or bigger than 4 MB.",
+        "file_type": "Only photos (JPG, PNG, WebP) and PDF files work.",
+        "step_in_use": "Open orders are on a step you removed. Move them first.",
+        "file_gone": "The file is not in the chat any more. Please ask for it again."
+      }
     }
   },
   "LeadStages": {
@@ -5298,7 +5338,12 @@
         "no_contact": "No contact for 14 days.",
         "date_no_reply": "Got the message on their day and did not reply.",
         "already_chatting": "Their follow-up is today and they are already writing to you, so no message went out.",
-        "other_date": "You set a date, but they named another one."
+        "other_date": "You set a date, but they named another one.",
+        "payment_due": "Got all payment reminders and has not paid.",
+        "documents_due": "Got all reminders and has not sent the documents.",
+        "documents_in": "Sent all documents. Please check them.",
+        "refund_due": "Money has to go back.",
+        "order_check": "An order needs a look."
       }
     },
     "dayMessage": {
@@ -6869,7 +6914,8 @@
         "tasks": "Tasks",
         "ads": "Ads",
         "campaigns": "Campaigns",
-        "ai": "AI Agent"
+        "ai": "AI Agent",
+        "store": "Store"
       },
       "list": {
         "quick": "Quick filters",
@@ -6898,7 +6944,8 @@
         "quick": "Quick replies",
         "file": "Photos and files",
         "voice": "Voice message",
-        "interactive": "Message with buttons"
+        "interactive": "Message with buttons",
+        "item": "Send item"
       },
       "lead": {
         "score": "Lead score",
@@ -6912,7 +6959,8 @@
         "details": "Details",
         "deals": "Deals",
         "history": "History",
-        "calls": "AI calls"
+        "calls": "AI calls",
+        "orders": "Orders"
       },
       "column": {
         "added": "Added",
@@ -6954,7 +7002,8 @@
         "sources": "Sources",
         "score": "Lead score",
         "plan": "Plan for the days ahead",
-        "ads": "Ad report"
+        "ads": "Ad report",
+        "store": "Store"
       },
       "ads": {
         "now": "Running ads",
@@ -7009,7 +7058,8 @@
       "ads": "Ads",
       "events": "Ad events",
       "channels": "Facebook & Instagram",
-      "team": "Team and data"
+      "team": "Team and data",
+      "store": "Store"
     },
     "states": {
       "on": "On",
@@ -7042,7 +7092,10 @@
       "export": "Export",
       "api_keys": "API keys and webhooks",
       "branding": "Own logo and name",
-      "ai_calling": "AI calling"
+      "ai_calling": "AI calling",
+      "store": "Store",
+      "store_payments": "Payment in WhatsApp",
+      "store_documents": "Collect documents"
     }
   },
   "Billing": {
@@ -8169,5 +8222,569 @@
     "fromChatDone": "“{name}” is a test customer in Lab now",
     "openLab": "Open Lab",
     "costOwnUnknown": "We do not know what your own model costs at your AI company."
+  },
+  "Store": {
+    "title": "Store",
+    "newOrder": "New order",
+    "cancelled": "Cancelled",
+    "noStep": "No step",
+    "noName": "No name",
+    "toCheck": "To check",
+    "documentsMissing": "{count, plural, one {# document missing} other {# documents missing}}",
+    "search": "Name or order number",
+    "nothingFound": "No order found",
+    "noOrders": "No open orders",
+    "noneHere": "Nothing here",
+    "noOrdersText": "Orders come in when a customer taps Order in a chat, sends a cart, or when you write one down.",
+    "noItemsText": "Start with your price list. Then you can send items in a chat and take orders.",
+    "openList": "Open price list",
+    "more": "Show more",
+    "tabs": {
+      "orders": "Orders",
+      "list": "Price list",
+      "documents": "Documents",
+      "payments": "Payments",
+      "settings": "Settings"
+    },
+    "filters": {
+      "open": "Open",
+      "money": "Money due",
+      "done": "Closed"
+    },
+    "pay": {
+      "due": "Not paid",
+      "part": "Part paid",
+      "checking": "Payment under way",
+      "paid": "Paid",
+      "extra": "Paid too much",
+      "refund_due": "Refund due",
+      "refunding": "Refund under way",
+      "refunded": "Refunded",
+      "part_refunded": "Part refunded",
+      "none": "Not paid"
+    },
+    "refund": {
+      "pending": "Refund under way",
+      "done": "Refunded",
+      "failed": "Refund failed"
+    },
+    "methods": {
+      "cash": "Cash",
+      "upi": "UPI",
+      "bank": "Bank transfer",
+      "card": "Card",
+      "credit_card": "Credit card",
+      "debit_card": "Debit card",
+      "netbanking": "Net banking",
+      "wallet": "Wallet",
+      "online": "Online",
+      "other": "Other"
+    },
+    "start": {
+      "title": "What do you sell?",
+      "text": "You can change this later.",
+      "askAdmin": "Store is not set up yet. Ask an owner or admin to start it.",
+      "kinds": {
+        "services": {
+          "name": "I offer services",
+          "text": "Price list, work steps, documents and payment."
+        },
+        "products": {
+          "name": "I sell products",
+          "text": "Items with sizes and stock, address, delivery and payment."
+        },
+        "both": {
+          "name": "Both",
+          "text": "Services and products side by side."
+        }
+      },
+      "rules": "I do not sell anything that <link>WhatsApp forbids</link>, such as alcohol, tobacco, medicine, weapons, animals or financial products.",
+      "start": "Start Store"
+    },
+    "sums": {
+      "subtotal": "Items without GST",
+      "tax": "GST",
+      "delivery": "Delivery",
+      "discount": "Discount",
+      "total": "Total"
+    },
+    "address": {
+      "name": "Name",
+      "phone": "Phone (optional)",
+      "address_line1": "House and street",
+      "address_line2": "Area or landmark (optional)",
+      "city": "City",
+      "state": "State",
+      "postal_code": "PIN code"
+    },
+    "form": {
+      "title": "New order",
+      "for": "For {name}",
+      "text": "Pick the customer and what they want.",
+      "customer": "Customer",
+      "items": "Items",
+      "item": "Item",
+      "pickItem": "Pick an item",
+      "out": "out of stock",
+      "removeItem": "Remove item",
+      "option": "Option",
+      "pickOption": "Pick one",
+      "quantity": "Quantity",
+      "price": "Price each",
+      "gstIn": "{rate}% GST is in this price",
+      "gstOnTop": "{rate}% GST comes on top",
+      "addItem": "Add item",
+      "emptyList": "The price list is empty. Add an item there first.",
+      "discount": "Discount",
+      "delivery": "Delivery charge",
+      "address": "Delivery address",
+      "askInChat": "Ask the customer in the chat instead",
+      "addressLater": "The customer is asked for the address in the chat.",
+      "typeAddress": "Type the address",
+      "note": "Note",
+      "noteHint": "Only your team sees this.",
+      "next": {
+        "label": "After saving",
+        "bill": "Send the bill in WhatsApp",
+        "message": "Tell the customer the order is in",
+        "none": "Send nothing"
+      },
+      "cancel": "Cancel",
+      "save": "Save",
+      "notRight": "Check the items, quantities and prices.",
+      "noLead": "Pick the customer first.",
+      "made": "Order #{number} is saved",
+      "madeBut": "Order #{number} is saved, but no message went out. {problem}",
+      "went": {
+        "bill": "Order #{number}: the bill is sent",
+        "address": "Order #{number}: the customer is asked for the address, then gets the bill"
+      },
+      "changed": "Saved",
+      "billGoes": "The open bill is cancelled first. Send a new one after saving."
+    },
+    "list": {
+      "search": "Search the price list",
+      "file": "Excel file",
+      "fileIn": "Upload a CSV file",
+      "fileOut": "Download the price list",
+      "fileExample": "Download an example",
+      "fileDone": "{added} added, {changed} changed",
+      "fileWrong": "{added} added, {changed} changed. These lines could not be read: {lines}",
+      "add": "Add item",
+      "empty": "The price list is empty",
+      "emptyText": "Add your first item, or upload a list from Excel saved as CSV.",
+      "emptyAsk": "An owner or admin can add items.",
+      "notFound": "Nothing found",
+      "service": "Service",
+      "product": "Product",
+      "documents": "{count, plural, one {# document} other {# documents}}",
+      "hidden": "Hidden",
+      "plusGst": "+ {rate}% GST",
+      "inStock": "In stock",
+      "outOfStock": "Out of stock",
+      "available": "Offered",
+      "notAvailable": "Paused",
+      "stockOf": "{name} can be ordered",
+      "more": "Show more",
+      "example": {
+        "service": "GST registration",
+        "serviceText": "New GST number, filed in 3 working days.",
+        "product": "Cotton T-shirt",
+        "productText": "100% cotton, regular fit."
+      }
+    },
+    "item": {
+      "add": "Add item",
+      "edit": "Edit item",
+      "kind": "Kind",
+      "service": "Service",
+      "product": "Product",
+      "name": "Name",
+      "price": "Price",
+      "gst": "GST %",
+      "gstHow": "GST",
+      "gstIn": "GST is in the price",
+      "gstTop": "GST comes on top",
+      "description": "Description",
+      "descriptionHint": "The customer and the AI agent read this.",
+      "photoAdd": "Add photo",
+      "photoChange": "Change photo",
+      "photoRemove": "Remove photo",
+      "photoWrong": "Use a JPG or PNG photo up to 5 MB.",
+      "options": "Sizes, colours or plans",
+      "optionsHint": "The customer picks one. Leave the price empty when it is the same.",
+      "optionName": "Name",
+      "optionPrice": "Own price",
+      "samePrice": "Same",
+      "optionRemove": "Remove option",
+      "optionAdd": "Add option",
+      "optionTwice": "Two options have the same name.",
+      "inStock": "In stock",
+      "outOfStock": "Out of stock",
+      "documents": "Documents you need for it",
+      "documentsHint": "One on each line. For Aadhaar, ask for the masked copy.",
+      "documentsExample": "PAN card\nMasked Aadhaar\nAddress proof",
+      "sku": "Code (optional)",
+      "skuHint": "Your own item code. Needed only to match a Meta catalog.",
+      "on": "Show in the price list",
+      "onHint": "Off: no one can order it, and the AI agent does not mention it.",
+      "priceWrong": "Type a price of at least ₹1, like 499 or 499.50.",
+      "gstWrong": "GST has to be between 0 and 40.",
+      "saved": "Saved",
+      "remove": "Delete",
+      "removeConfirm": "Delete {name}? Orders keep their own copy.",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "order": {
+      "order": "Order",
+      "title": "Order #{number}",
+      "from": "{name}, {at}, {source}",
+      "gone": "This order is not here, or it belongs to a lead you cannot see.",
+      "source": {
+        "team": "written down by the team",
+        "chat": "ordered in the chat",
+        "cart": "cart from WhatsApp",
+        "ai": "taken by the AI agent"
+      },
+      "openChat": "Open chat",
+      "problem": "Please check: {problem}",
+      "looksRight": "Looks right",
+      "moveTo": "Next step",
+      "move": "Move",
+      "moved": "Moved to {step}",
+      "tell": "Tell the customer",
+      "silent": "No message goes out on this step.",
+      "theLink": "(link to send documents)",
+      "items": "Items",
+      "change": "Change",
+      "typeIt": "Type it",
+      "address": "Delivery address",
+      "noAddress": "No address yet.",
+      "addressAsked": "The customer was asked in the chat.",
+      "askAddress": "Ask in the chat",
+      "askedAddress": "The customer is asked for the address",
+      "payment": "Payment",
+      "writePayment": "Write down a payment",
+      "due": "{amount} is still to be paid.",
+      "owed": "{amount} has to go back to the customer.",
+      "refundFailed": "A refund did not go through. Try again below.",
+      "bill": {
+        "sending": "The bill of {amount} is being sent.",
+        "open": "The bill of {amount} is in the chat. It runs out on {at}.",
+        "checking": "A payment of {amount} is under way."
+      },
+      "billProblem": "Last try to pay: {problem}",
+      "checkBill": "Check now",
+      "checkedBill": "Checked with WhatsApp",
+      "cancelBill": "Cancel bill",
+      "billCancelled": "The bill is cancelled",
+      "billFailed": "The last bill did not go out. {problem}",
+      "sendBill": "Send a bill of {amount}",
+      "billSent": "The bill is sent",
+      "billStays": "The old bill is still in the chat, because the customer has not written for 24 hours. It runs out by itself. Ask them not to pay it.",
+      "payOff": "Payment in WhatsApp is off. Write down cash or bank payments here.",
+      "refund": "Refund",
+      "undo": "Take out",
+      "undoAsk": "Take this payment out again? Use this only if it was written down by mistake.",
+      "byHand": "by hand",
+      "byRazorpay": "through Razorpay",
+      "amount": "Amount",
+      "how": "How",
+      "payNote": "Note (optional)",
+      "tellPaid": "Tell the customer the money is in",
+      "savePayment": "Save payment",
+      "paymentWritten": "Payment saved",
+      "refundAmount": "Amount to give back (up to {max})",
+      "refundAsk": "Give {amount} back to the customer now? This cannot be stopped later.",
+      "refundAskHand": "Write down that you gave {amount} back yourself?",
+      "refundByHand": "I give it back myself, in cash or by bank",
+      "refundHandOnly": "This payment did not come through WhatsApp, so give the money back yourself and write it down here.",
+      "refundNow": "Give back",
+      "refundDone": "Refund written down",
+      "refundStarted": "The refund is under way",
+      "note": "Note",
+      "addNote": "Add",
+      "noNote": "No note.",
+      "history": "History",
+      "by": "by {name}",
+      "cancelOrder": "Cancel order",
+      "cancelAsk": "Cancel order #{number}?",
+      "cancelPaid": "{amount} was paid. The order then shows as Refund due until you give it back.",
+      "cancelledNow": "The order is cancelled",
+      "what": {
+        "step": "step message",
+        "paid": "payment received",
+        "refunded": "refund",
+        "cancelled": "order cancelled",
+        "documents": "documents asked for",
+        "pay_reminder": "payment reminder",
+        "document_reminder": "documents reminder"
+      },
+      "events": {
+        "made": "Order made, {source}",
+        "changed": "Items changed, now {to}",
+        "step": "Moved to {name}",
+        "cancelled": "Order cancelled",
+        "note": "Note changed",
+        "address": "Address saved",
+        "checked": "Checked, looks right",
+        "bill": "Bill of {amount} sent",
+        "bill_failed": "Bill not sent: {problem}",
+        "bill_cancelled": "Bill cancelled",
+        "bill_expired": "Bill ran out",
+        "paid": "{amount} paid, {method}",
+        "payment_removed": "Payment of {amount} taken out",
+        "refund": "Refund of {amount} asked for",
+        "refunded": "{amount} given back",
+        "refund_failed": "Refund of {amount} failed: {problem}",
+        "file": "{name} came in",
+        "file_ok": "{name} is right",
+        "file_again": "{name} asked for again: {reason}",
+        "file_opened": "{name} opened",
+        "files_deleted": "{count, plural, one {# file deleted} other {# files deleted}}",
+        "message": "Message sent: {what}",
+        "message_failed": "Message not sent ({what}): {problem}"
+      }
+    },
+    "docs": {
+      "title": "Documents",
+      "none": "No open order is waiting for documents.",
+      "look": "To check",
+      "wait": "Waiting for the customer",
+      "status": {
+        "missing": "Missing",
+        "received": "To check",
+        "ok": "Right",
+        "again": "Asked again"
+      },
+      "copyLink": "Copy link",
+      "remind": "Send reminder",
+      "asked": "The customer is asked for the documents",
+      "linkHint": "Anyone with this link can send documents for this order for 7 days. It never shows what was sent.",
+      "linkCopied": "Link copied",
+      "noneNeeded": "No documents needed.",
+      "open": "Open",
+      "openNumber": "Open {number}",
+      "ok": "Right",
+      "again": "Ask again",
+      "upload": "Upload",
+      "fromChat": "From the chat",
+      "remove": "Remove",
+      "reason": "What is wrong with it?",
+      "againHint": "The file is deleted, and the customer reads this reason.",
+      "askAgain": "Ask again",
+      "notYours": "Only an owner, an admin and whoever has this lead can open the files.",
+      "addName": "Another document",
+      "add": "Add",
+      "deleteFiles": "Delete all files now",
+      "deleteAsk": "Delete all files of this order? This cannot be undone.",
+      "deleted": "The files are deleted",
+      "markedOk": "Marked as right",
+      "markedAgain": "The customer is asked again",
+      "uploadFailed": "The file did not arrive. Try again.",
+      "uploaded": "The file is in the order",
+      "chatNone": "No photos or files in the chat.",
+      "chatHint": "The file moves out of the chat into this order.",
+      "photo": "Photo",
+      "file": "File",
+      "use": "Use this"
+    },
+    "payments": {
+      "problem": "Bills cannot be paid now. Meta says: {status}",
+      "off": "Payment in WhatsApp is off. You can still write down cash and bank payments on an order.",
+      "setUp": "Set up",
+      "received": "Received this month",
+      "due": "Still to come",
+      "owed": "To give back",
+      "none": "No payments yet."
+    },
+    "settings": {
+      "saved": "Saved",
+      "save": "Save",
+      "kind": {
+        "title": "What you sell",
+        "text": "A new kind brings its own steps.",
+        "services": "Services",
+        "products": "Products",
+        "both": "Both"
+      },
+      "steps": {
+        "title": "Steps of an order",
+        "titleService": "Steps of a service",
+        "titleProduct": "Steps of a product order",
+        "text": "An order starts on the first step. The customer gets the message when you move it.",
+        "unnamed": "New step",
+        "noMessage": "No message",
+        "ends": "Closes the order",
+        "up": "Move {name} up",
+        "down": "Move {name} down",
+        "name": "Name",
+        "messageOn": "Send a message on this step",
+        "message": "Message",
+        "putIn": "Put in:",
+        "blanks": {
+          "name": "Name",
+          "number": "Order number",
+          "items": "Items",
+          "total": "Total",
+          "documents": "Missing documents",
+          "link": "Link for documents"
+        },
+        "billShows": "What the bill in WhatsApp shows",
+        "shows": {
+          "processing": "Being worked on",
+          "shipped": "On its way",
+          "completed": "Complete"
+        },
+        "asksDocuments": "An order comes here by itself when its documents can be asked for",
+        "isDone": "This step closes the order",
+        "remove": "Remove step",
+        "add": "Add step",
+        "save": "Save steps",
+        "saved": "Steps saved",
+        "endWrong": "The first step cannot close the order, and at least one later step has to.",
+        "nameWrong": "Every step needs a name."
+      },
+      "payment": {
+        "title": "Payment in WhatsApp",
+        "text": "The customer pays inside the chat by UPI, card or net banking. The money goes straight to your own Razorpay account.",
+        "on": "Send bills in WhatsApp",
+        "onHint": "A bill goes out when an order comes in or when you send one.",
+        "onFirst": "Fill in the name and the seller address below first.",
+        "problem": "Bills cannot be paid now. Meta says: {status}",
+        "fine": "Meta says the payment setup is active.",
+        "how": "How to set it up",
+        "steps": {
+          "one": "Open a Razorpay account in the name of your business and finish its checks.",
+          "two": "In WhatsApp Manager open Payments, then Payment configurations, and create one for India.",
+          "three": "Choose Razorpay as the provider and link your account. Your business has to be verified with Meta.",
+          "four": "Type the name of that configuration below, exactly as it is there."
+        },
+        "configuration": "Name of the payment configuration",
+        "configurationHint": "From WhatsApp Manager.",
+        "sellerTitle": "Seller on the bill",
+        "sellerHint": "Indian rules want it on every bill. Bills name India as the country of origin, so imported goods are not covered.",
+        "seller": {
+          "name": "Business name",
+          "address_line1": "House and street",
+          "address_line2": "Area (optional)",
+          "city": "City",
+          "zone_code": "State",
+          "postal_code": "PIN code"
+        },
+        "delivery": "Delivery charge",
+        "deliveryHint": "Added to every product order. You can change it on each one.",
+        "deliveryWrong": "Type an amount like 50 or 49.50.",
+        "days": "Payment reminders after (days)",
+        "daysHint": "Like 1, 3. Empty for none.",
+        "daysWrong": "Type up to 5 numbers between 1 and 60, like 1, 3."
+      },
+      "documents": {
+        "title": "Documents",
+        "text": "The customer sends them through a safe link. Files are locked, and every opening is written down.",
+        "on": "Collect documents",
+        "onHint": "For items that have documents in the price list.",
+        "days": "Reminders after (days)",
+        "daysHint": "Like 1, 3, 7. Empty for none.",
+        "daysWrong": "Type up to 5 numbers between 1 and 60, like 1, 3, 7.",
+        "keep": "Delete files after the order closes (days)",
+        "keepHint": "0 deletes them at once. Ask your lawyer or CA how long you have to keep them."
+      },
+      "ai": {
+        "title": "AI agent",
+        "label": "The AI agent may sell",
+        "hint": "It knows the price list, sends items and takes orders, always at list price. It never gives a discount."
+      },
+      "templates": {
+        "title": "Messages after 24 hours",
+        "text": "When a customer has not written for 24 hours, WhatsApp takes only messages it approved. Make these three once.",
+        "names": {
+          "update": "Order update",
+          "payment": "Payment reminder",
+          "documents": "Documents reminder"
+        },
+        "make": "Send for approval",
+        "sent": "Sent to WhatsApp for approval",
+        "status": {
+          "APPROVED": "Approved",
+          "PENDING": "Waiting for WhatsApp",
+          "REJECTED": "Refused",
+          "PAUSED": "Paused",
+          "DISABLED": "Switched off"
+        }
+      },
+      "catalog": {
+        "title": "Meta catalog (optional)",
+        "text": "Customers can then browse products and fill a cart inside WhatsApp.",
+        "steps": {
+          "one": "In Meta Commerce Manager create a catalog and add products with a data feed.",
+          "two": "Paste the link below as the feed, and let it update every day.",
+          "three": "Connect the catalog to your WhatsApp number in WhatsApp Manager, then type its number here."
+        },
+        "feed": "Link to your products",
+        "feedHint": "It shows names, prices and photos to whoever has it, and nothing else.",
+        "copy": "Copy",
+        "copied": "Copied",
+        "id": "Catalog number",
+        "idHint": "Empty: items are sent one by one, with an Order button."
+      }
+    },
+    "send": {
+      "title": "Send item",
+      "text": "Up to {max} at once. Each comes with its photo, price and an Order button.",
+      "search": "Search the price list",
+      "none": "Nothing to send",
+      "moreFound": "Type a name to find more.",
+      "cancel": "Cancel",
+      "send": "Send",
+      "sent": "{count, plural, one {Item sent} other {# items sent}}"
+    },
+    "lead": {
+      "label": "Orders",
+      "none": "No orders",
+      "due": "{amount} to pay",
+      "documents": "{count, plural, one {# document missing} other {# documents missing}}",
+      "new": "New order",
+      "all": "All {count}",
+      "less": "Show less"
+    },
+    "dash": {
+      "title": "Store",
+      "openStore": "Open Store",
+      "open": "Open orders",
+      "look": "Documents to check",
+      "due": "Still to be paid",
+      "received": "Received this month"
+    },
+    "upload": {
+      "title": "Documents for order #{number}",
+      "overTitle": "This page cannot be opened",
+      "overText": "The link may have run out, or the order is closed. Ask for a new link in your WhatsApp chat.",
+      "retry": "Try again",
+      "beforeTitle": "Before you send",
+      "why": "{business} needs these documents only for your order #{number}.",
+      "locked": "They are stored locked. Only the people who work on your order can open them.",
+      "deleted": "They are deleted {days, plural, one {# day} other {# days}} after your order is complete.",
+      "deletedAtOnce": "They are deleted as soon as your order is complete.",
+      "masked": "For Aadhaar, send the masked copy, which shows only the last 4 digits.",
+      "takeBack": "You can take this back at any time: write to {business} in WhatsApp and they delete the files.",
+      "list": "Asked for: {documents}",
+      "agree": "I agree that {business} uses my documents for this order.",
+      "continue": "Continue",
+      "failed": "This did not work. Check your internet and try again.",
+      "allIn": "All documents are in. {business} will check them and write to you in WhatsApp.",
+      "left": "{count, plural, one {# document is missing} other {# documents are missing}}",
+      "choose": "Choose a file",
+      "received": "Received",
+      "ok": "Checked",
+      "again": "Please send this once more.",
+      "againBecause": "Please send this once more: {reason}",
+      "sendNamed": "Send {name}",
+      "send": "Send photo or PDF",
+      "sendMore": "Add another page",
+      "sending": "Sending",
+      "kinds": "Photos and PDF files, up to 4 MB each. Big photos are made smaller by themselves."
+    }
   }
 }

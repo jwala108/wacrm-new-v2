@@ -10,6 +10,7 @@ export const FEATURE_GROUPS = {
   sending: ['broadcasts', 'drip', 'date_messages'],
   ads: ['ads', 'ad_reports', 'audiences', 'ad_rules', 'landing_pages'],
   events: ['capi', 'google_ads'],
+  store: ['store', 'store_payments', 'store_documents'],
   channels: ['lead_forms', 'messenger', 'instagram', 'comments'],
   team: ['lead_sharing', 'deals', 'export', 'api_keys', 'branding'],
 } as const;
@@ -19,8 +20,8 @@ export type Feature = (typeof FEATURE_GROUPS)[FeatureGroup][number];
 export const FEATURES = Object.values(FEATURE_GROUPS).flat() as Feature[];
 export type FeatureState = 'on' | 'hidden' | 'off';
 
-/** Without the ads page there are no reports, audiences and rules either. */
-export const PARENT: Partial<Record<Feature, Feature>> = { ad_reports: 'ads', audiences: 'ads', ad_rules: 'ads' };
+/** Without the ads page there are no reports, audiences and rules either, and so on. */
+export const PARENT: Partial<Record<Feature, Feature>> = { ad_reports: 'ads', audiences: 'ads', ad_rules: 'ads', store_payments: 'store', store_documents: 'store' };
 
 interface PartInfo {
   /** Gone when none of these features can be seen. */
@@ -40,6 +41,7 @@ export const PARTS = {
     inbox: {},
     contacts: {},
     tasks: { agency: true },
+    store: { needs: ['store'], agency: true },
     ads: { needs: ['ads', 'landing_pages'], agency: true },
     campaigns: { agency: true },
     ai: { agency: true },
@@ -47,7 +49,7 @@ export const PARTS = {
   list: { quick: {}, more: {}, tags: {}, pin: {}, source: {}, handler: {}, call: {} },
   chat: { score: { needs: ['lead_score'] }, call: {}, assign: {}, block: {}, date: { needs: ['date_messages'] } },
   thread: { ad: {}, form: {}, notes: {}, old: {} },
-  composer: { ai: {}, quick: {}, file: {}, voice: {}, interactive: {} },
+  composer: { ai: {}, quick: {}, file: {}, voice: {}, interactive: {}, item: { needs: ['store'] } },
   lead: {
     score: { needs: ['lead_score'] },
     tags: {},
@@ -55,6 +57,7 @@ export const PARTS = {
     followup: {},
     care: {},
     calls: { needs: ['ai_calling'] },
+    orders: { needs: ['store'] },
     notes: {},
     origin: {},
     form: {},
@@ -73,6 +76,7 @@ export const PARTS = {
   tasks: { needs: {}, unmessaged: {} },
   dash: {
     works: {},
+    store: { needs: ['store'], agency: true },
     stages: { agency: true },
     needs: { agency: true },
     hot: { needs: ['lead_score'], agency: true },

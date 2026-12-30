@@ -176,7 +176,7 @@ export async function sendBill(db: SupabaseClient, orderId: string, actor: strin
   const { order, lines } = await orderOf(db, orderId)
   const store = await storeOf(db, order.account_id)
   if (!store) throw new StoreError('store_off')
-  if (!store.payment_on || !store.configuration) throw new StoreError('payment_off')
+  if (!store.payment_on || !store.configuration || store.payment_problem) throw new StoreError('payment_off')
   if (!sellerComplete(store.seller)) throw new StoreError('seller')
   if (order.problem) throw new StoreError('check_first')
   if (order.kind === 'product' && !addressComplete(order.address)) throw new StoreError('address')
