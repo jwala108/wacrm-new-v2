@@ -8,7 +8,7 @@ import { SetupSkipButton } from '@/components/setup-skip-button';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-import { ConnectionForm } from './connection-form';
+import { ModelChoice } from './model-choice';
 import { NewServiceForm } from './new-service-form';
 import { Box } from './shared';
 import { ReadyReplies, type HomeProps } from './setup-home';
@@ -42,11 +42,11 @@ export function FirstVisit({
       <Step
         number={1}
         title={t('first.connect')}
-        hint={t('first.connectHint')}
+        hint={t(data.config.models?.length ? 'models.hint' : 'first.connectHint')}
         done={connected}
         open={!connected && canEdit}
       >
-        <ConnectionForm
+        <ModelChoice
           config={data.config}
           canEdit={canEdit}
           onSaved={reload}

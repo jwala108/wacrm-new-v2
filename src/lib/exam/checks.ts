@@ -42,7 +42,8 @@ export function matches(pattern: string, text: string): boolean | null {
   }
 }
 
-const listed = (value: string) => value.split(/[\n,]/).map(plain).filter(Boolean)
+/** Split at commas, but not at the one in 4,000. */
+const listed = (value: string) => value.split(/\n|(?<!\d),|,(?!\d)/).map(plain).filter(Boolean)
 
 /** The checks a model has to answer. */
 export const JUDGED: Partial<Record<Extra['type'], (value: string) => string>> = {

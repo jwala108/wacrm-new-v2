@@ -50,11 +50,16 @@ export function AgentSetup({
   onView: setView,
   onTest,
   onUsage,
+  onExam,
+  stamp,
 }: {
   view: SetupView;
   onView: (view: SetupView) => void;
   onTest?: () => void;
   onUsage?: () => void;
+  onExam?: () => void;
+  /** Another number: something changed elsewhere, load again. */
+  stamp: number;
 }) {
   const t = useTranslations('Agents.setup');
   const { accountId, accountRole, profileLoading } = useAuth();
@@ -64,6 +69,7 @@ export function AgentSetup({
   const [data, setData] = useState<AgentSetupData | null>(null);
   const [failed, setFailed] = useState(false);
   const loadedAccount = useRef<string | null>(null);
+  const loadedStamp = useRef(stamp);
 
   const reload = useCallback(async () => {
     try {
@@ -89,6 +95,13 @@ export function AgentSetup({
     void reload();
   }, [accountId, reload]);
 
+  useEffect(() => {
+    if (loadedStamp.current === stamp) return;
+    loadedStamp.current = stamp;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void reload();
+  }, [stamp, reload]);
+
   const home = () => setView('home');
   // Needs nothing of the agent itself.
   if (view === 'quick-replies') return <QuickRepliesPanel onBack={home} />;
@@ -108,12 +121,12 @@ export function AgentSetup({
     );
   }
 
-  const panel = { data, canEdit, reload, onBack: home };
+  const panel = { data, canEdit, reload, onBack: home, onExam };
   switch (view) {
     case 'knowledge':
       return <KnowledgePanel {...panel} />;
     case 'talks':
-      return <TalksPanel {...panel} onTest={onTest} />;
+      return <TalksPanel key={JSON.stringify(data.config.draft ?? null)} {...panel} onTest={onTest} />;
     case 'stages':
       return <StagesPanel {...panel} canDecide={accountRole !== 'viewer'} />;
     case 'score':
@@ -150,6 +163,7 @@ export function AgentSetup({
       onOpen={setView}
       onTest={onTest}
       onUsage={onUsage}
+      onExam={onExam}
     />
   );
 }

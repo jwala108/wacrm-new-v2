@@ -6,6 +6,7 @@ import { ChevronLeft } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import type { ScoreSettings } from '@/lib/ai/lead-score';
+import type { AgentDraft } from '@/lib/ai/agent-draft';
 import type { AiProvider } from '@/lib/ai/types';
 import type { StageMode } from '@/lib/ai/stage-rules';
 import type { KnowledgeSection } from '@/lib/ai/sections';
@@ -16,6 +17,15 @@ export interface AgentConfig {
   has_embeddings_key?: boolean;
   provider?: AiProvider;
   model?: string;
+  /** A model of the platform or agency, by the name it has there. */
+  model_id?: string | null;
+  model_name?: string | null;
+  models?: { id: string; name: string; about: string; price_read: number; price_wrote: number; billed: boolean }[];
+  /** A key of one's own may be used. */
+  own_key?: boolean;
+  /** Waits for "Go live", see src/lib/ai/agent-draft.ts. */
+  draft?: AgentDraft | null;
+  has_draft?: boolean;
   base_url?: string | null;
   system_prompt?: string | null;
   is_active?: boolean;
@@ -70,6 +80,8 @@ export interface PanelProps {
   onBack: () => void;
   /** Load everything again after a save. */
   reload: () => Promise<void>;
+  /** Not there for who may not see it. */
+  onExam?: () => void;
 }
 
 export function isAgentOn(config: AgentConfig): boolean {

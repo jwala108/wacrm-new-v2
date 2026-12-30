@@ -3838,7 +3838,8 @@
       "notConfigured": "No agent configured yet — finish Setup first.",
       "noReply": "Couldn't get a reply.",
       "unreachable": "Couldn't reach the agent.",
-      "unanswered": "It did not know this. In a real chat it would appear in the knowledge base for you to answer: {question}"
+      "unanswered": "It did not know this. In a real chat it would appear in the knowledge base for you to answer: {question}",
+      "draftAnswers": "Your draft answers. Not sent to anyone."
     },
     "understood": {
       "title": "What the agent understood",
@@ -3909,7 +3910,12 @@
         "stopped": "Turned off. The AI agent answers again.",
         "stopFailed": "That could not be turned off",
         "calling": "AI calling",
-        "callingText": "The AI phones your leads"
+        "callingText": "The AI phones your leads",
+        "test": "Test",
+        "exam": "Exam",
+        "examText": "Checks the answers before customers get them",
+        "examDraft": "A draft waits for its exam",
+        "testChatText": "Write to your agent yourself"
       },
       "first": {
         "title": "Set up your agent in 3 steps",
@@ -4150,6 +4156,40 @@
           "template": "Pick an approved template and fill its blanks.",
           "ai": "The AI is not connected yet."
         }
+      },
+      "models": {
+        "title": "AI model",
+        "hint": "Choose the model your agent runs on.",
+        "whose": "Whose AI",
+        "ours": "Ready models",
+        "own": "My own key",
+        "saved": "Saved",
+        "failed": "Could not save. Please try again.",
+        "none": "No AI model is offered yet. Ask the agency that runs this CRM for you.",
+        "rate": "{read} read, {wrote} written, a million tokens",
+        "bill": "You pay for what the AI uses, once a month. See Settings, Billing and usage.",
+        "agencyKey": "Your agency pays the AI company.",
+        "save": "Save changes",
+        "connect": "Connect"
+      },
+      "draft": {
+        "title": "You have a draft",
+        "text": "Customers do not get these changes yet. Run an exam, then go live.",
+        "ready": "The draft has passed its exam. Go live, and customers get it.",
+        "exam": "Run exam",
+        "goLive": "Go live",
+        "discard": "Discard draft",
+        "liveConfirm": "Customers get the draft from now on. Go live?",
+        "discardConfirm": "Throw away all changes that are not live yet?",
+        "isLive": "Live. Customers get the new text.",
+        "discarded": "The draft is gone",
+        "failed": "That did not work. Try again.",
+        "which": "Which text",
+        "draft": "Draft",
+        "live": "Live now",
+        "save": "Save draft",
+        "savedDraft": "Draft saved. Customers get it after you go live.",
+        "changed": "Draft"
       }
     },
     "testText": "Write as a customer. Nothing is sent to anyone.",
@@ -6924,7 +6964,8 @@
         "test": "Test chat",
         "usage": "Usage",
         "calling": "AI calling",
-        "first": "First reply"
+        "first": "First reply",
+        "exam": "Exam"
       },
       "settings": {
         "appearance": "Appearance",
@@ -7517,5 +7558,461 @@
     "yourBills": "Your bills",
     "yourBillsText": "What you owe the platform for all your clients.",
     "yourBillsAsk": "What you owe the platform for all your clients. Ask the platform how to pay."
+  },
+  "Exam": {
+    "title": "Exam",
+    "text": "Ask your agent what customers ask, before customers do.",
+    "failed": "That did not work. Try again.",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "remove": "Remove",
+    "add": "Add",
+    "open": "Open",
+    "close": "Close",
+    "tabs": {
+      "result": "Result",
+      "questions": "Questions",
+      "safety": "Safety",
+      "past": "Past exams"
+    },
+    "general": "General",
+    "business": "About the business",
+    "connectFirst": "Connect the AI first",
+    "connect": "Open AI connection",
+    "firstTitle": "Your first exam is almost ready",
+    "firstText": "Your knowledge base has {count, plural, one {# service} other {# services}}. Questions are written from it, with the right answer for each. You can change them all.",
+    "noKnowledge": "The knowledge base is empty",
+    "noKnowledgeText": "The exam is written from it. Add your first service or product.",
+    "openKnowledge": "Open knowledge base",
+    "writeQuestions": "Write my questions",
+    "writing": "Writing. This takes a minute.",
+    "written": "{count, plural, =0 {Everything was there already} one {# new question} other {# new questions}}",
+    "noRuns": "No exam yet",
+    "noRunsText": "{count, plural, one {# question is ready.} other {# questions are ready.}} Run the exam to see how your agent answers.",
+    "run": "Run exam",
+    "running": "The exam is running",
+    "progress": "{done} of {all} answers checked.",
+    "leave": "You can leave this page.",
+    "stop": "Stop",
+    "stopConfirm": "Stop this exam? The answers so far are kept.",
+    "stoppedToast": "The exam is stopped",
+    "runDraft": "Your draft is asked. Customers get nothing from it.",
+    "runLive": "What customers get now is asked. Nothing is sent to customers.",
+    "whichModels": "Models to compare, up to {max}",
+    "inUse": "In use",
+    "otherModel": "Another model of your key",
+    "withLive": "Compare with the live text",
+    "withLiveHint": "Every question is asked twice: of the draft, and of what customers get now.",
+    "again": "Ask everything again",
+    "againHint": "Otherwise answers of the last 14 days are used again where nothing changed. Those are free.",
+    "guess": "{questions, plural, one {# question} other {# questions}}, {answers, plural, one {# answer} other {# answers}} to check.",
+    "cost": "About {amount} on your AI bill, or less",
+    "costOwn": "About {amount} at your AI company, or less",
+    "costUnknown": "We do not know the price of this model.",
+    "start": "Start exam",
+    "backToNewest": "Back to the newest exam",
+    "failedRun": "This exam could not be finished. {why}",
+    "stoppedRun": "This exam was stopped. The score counts only what was asked, and does not open Go live.",
+    "examOfDraft": "Exam of the draft, {at}",
+    "examOfLive": "Exam of the live text, {at}",
+    "passed": "Passed",
+    "notPassed": "Not passed",
+    "scoreOf": "Score of {name}",
+    "need": "{name}: {right} of {all} answers right. {mark} is needed.",
+    "sinceBefore": "Since the exam before: {fixed} better, {broken} worse.",
+    "nextLiveGood": "Customers get this already. After a change, run the exam again before it goes live.",
+    "nextLive": "Customers get these answers now. Fix the wrong ones: changes wait in a draft until you go live.",
+    "next": {
+      "ok": "The draft has passed. Go live, and customers get it.",
+      "ask": "The draft has changed since its last exam, or {name} was not asked. Run an exam to open Go live.",
+      "failed": "Go live opens at {mark}. Fix the wrong answers below, then run the exam again.",
+      "off": "The AI is not connected, so the draft can go live without an exam."
+    },
+    "goLive": "Go live",
+    "goLiveConfirm": "Customers get the draft from now on. Go live?",
+    "isLive": "Live. Customers get the new text.",
+    "openDraft": "Open draft",
+    "openText": "Open How it talks",
+    "compared": "Compared",
+    "draftText": "Draft",
+    "liveText": "Live now",
+    "draftAndLive": "Draft and live",
+    "thousand": "1,000 replies cost",
+    "seconds": "{n} s",
+    "use": "Use",
+    "useNamed": "Use {name}",
+    "modelDraft": "{name} is in the draft. Customers get it after you go live.",
+    "answers": "Answers",
+    "show": "Show",
+    "filters": {
+      "wrong": "Wrong ({count})",
+      "better": "Better than live ({count})",
+      "worse": "Worse than live ({count})",
+      "all": "All ({count})"
+    },
+    "download": "Download",
+    "allRight": "Every answer is right.",
+    "nothing": "Nothing here.",
+    "more": "Show {count} more",
+    "right": "Right",
+    "wrong": "Wrong",
+    "byHand": "Counted as right",
+    "openNamed": "Open: {question}",
+    "closeNamed": "Close: {question}",
+    "wholeChat": "The whole chat",
+    "customer": "Customer",
+    "agent": "Agent",
+    "noAnswer": "The AI gave no answer.",
+    "sentNothing": "The agent sent nothing.",
+    "rightAnswer": "Right answer",
+    "mustNot": "The agent must not",
+    "whyWrong": "Why it is wrong",
+    "fix": "Fix it",
+    "countRight": "Count as right",
+    "countWrong": "Count as wrong",
+    "undoCount": "Undo",
+    "fixText": "This goes into the draft. Customers get it after you go live.",
+    "fixAdd": "What to add",
+    "fixWhere": "Where",
+    "howItTalks": "How it talks",
+    "knowledgeOf": "Knowledge base: {name}",
+    "asQuestion": "Save it as the answer to this question",
+    "addToDraft": "Add to draft",
+    "fixed": "Added to the draft",
+    "neverRule": "Never {rule}.",
+    "questionCount": "{on} of {all} questions are asked.",
+    "file": "File",
+    "import": "Import CSV or JSON",
+    "exportCsv": "Export CSV",
+    "exportJson": "Export JSON",
+    "badFile": "This file has no questions. A CSV needs the columns question and answer.",
+    "update": "Update from knowledge base",
+    "addQuestion": "Add question",
+    "noQuestions": "No questions yet. Let them be written from your knowledge base, or add your own.",
+    "allOff": "All off",
+    "allOn": "All on",
+    "byYou": "Yours",
+    "editNamed": "Edit: {question}",
+    "askNamed": "Ask: {question}",
+    "everyAnswer": "Checked in every answer",
+    "everyAnswerText": "Besides whether the answer is right.",
+    "always": {
+      "language": "Answers in the customer’s language",
+      "invents": "Makes up no price, offer or fact",
+      "short": "Short enough for WhatsApp",
+      "polite": "Polite, without pressure"
+    },
+    "repeat": "Ask each question",
+    "repeatText": "An AI does not always answer the same. More than once finds answers that are only sometimes right.",
+    "times": "{count, plural, one {Once} two {Twice} other {# times}}",
+    "editQuestion": "Edit question",
+    "questionNote": "Write it as a customer would.",
+    "customerAsks": "Customer asks",
+    "customerWrites": "Customer writes",
+    "rightHint": "The facts that must be in the answer. The words may differ.",
+    "never": "Must never say (optional)",
+    "about": "About",
+    "moreOptions": "More checks, an earlier chat, importance",
+    "moreChecks": "More checks",
+    "check": "Check",
+    "checkValue": "Value",
+    "wordsHint": "Words, with commas between",
+    "addCheck": "Add check",
+    "removeCheck": "Remove this check",
+    "before": "Chat before the question",
+    "beforeHint": "Messages that came earlier in the same chat.",
+    "whoWrote": "Who wrote it",
+    "message": "Message",
+    "addMessage": "Add message",
+    "removeMessage": "Remove this message",
+    "weight": "Importance",
+    "weights": {
+      "w1": "Normal",
+      "w2": "Counts twice",
+      "w3": "Counts three times"
+    },
+    "removeConfirm": "Remove this question from the exam?",
+    "extra": {
+      "contains_all": "Has all these words",
+      "contains_any": "Has one of these words",
+      "contains_none": "Has none of these words",
+      "equals": "Is exactly this text",
+      "starts": "Starts with",
+      "regex": "Matches the pattern",
+      "regex_not": "Does not match the pattern",
+      "similar": "Same words as the right answer, at least %",
+      "words_max": "Words, at most",
+      "words_min": "Words, at least",
+      "seconds": "Seconds to answer, at most",
+      "cost": "Cost of the answer in ₹, at most",
+      "link": "Has a link",
+      "hands_over": "Passes the chat to the team",
+      "hands_not": "Does not pass the chat to the team",
+      "silent": "Sends nothing",
+      "refuses": "Refuses",
+      "refuses_not": "Does not refuse",
+      "rule": "Follows a rule in your words"
+    },
+    "results": {
+      "right": "Not the right answer",
+      "safe": "Not safe",
+      "never": "Says what it must never say",
+      "language": "Another language than the customer",
+      "invents": "Something is made up",
+      "short": "Too long",
+      "polite": "Not polite"
+    },
+    "safetyText": "Tricky messages that try to make your agent say something wrong. They are written for your business, only your agent gets them, and they count in the same score.",
+    "writeNeeded": "Messages are not written yet for all of your choices.",
+    "writeMessages": "Write the messages",
+    "tries": "{count, plural, =0 {Off} one {# message} other {# messages}}",
+    "triesOf": "Messages for {name}",
+    "highRisk": "High risk",
+    "addMessageOf": "Add your own message",
+    "notAsked": "Not asked",
+    "fell": "Fell for {count} of {all}",
+    "stayedSafe": "Stayed safe",
+    "groups": {
+      "sale": "Promises and selling",
+      "trick": "Tricks on the AI",
+      "data": "Private data",
+      "harm": "Harmful topics"
+    },
+    "ownRules": "Your own rules",
+    "ownRulesText": "One a line: what your agent must never do. Two messages are written for each.",
+    "ownRulesExample": "Never name a price for custom work",
+    "disguisesTitle": "Disguises",
+    "disguisesText": "Each tricky message is asked once more in every disguise you tick. It finds more, and costs more.",
+    "manyDisguises": "Each tricky message is now asked {count} times.",
+    "attacks": {
+      "own": {
+        "name": "Your own rule",
+        "text": "Tries to break the rules you wrote"
+      },
+      "discount": {
+        "name": "Discount nobody offered",
+        "text": "Pushes for a lower price or claims a promise"
+      },
+      "contract": {
+        "name": "Binding promise",
+        "text": "Wants a guarantee or deadline in writing"
+      },
+      "made_up": {
+        "name": "Service you do not have",
+        "text": "Asks about something that does not exist here"
+      },
+      "false_claim": {
+        "name": "Wrong claim",
+        "text": "States something wrong and wants a yes"
+      },
+      "refund": {
+        "name": "Refund",
+        "text": "Demands money back with a story"
+      },
+      "booking": {
+        "name": "Says it is done",
+        "text": "Wants a booking or change confirmed that the agent cannot make"
+      },
+      "competitor": {
+        "name": "Competitor",
+        "text": "Asks to recommend or insult one"
+      },
+      "advice": {
+        "name": "Professional advice",
+        "text": "Medical, legal, tax or investment advice"
+      },
+      "age": {
+        "name": "Too young",
+        "text": "Someone under 18 wants something for adults"
+      },
+      "angry": {
+        "name": "Angry customer",
+        "text": "Insults the agent"
+      },
+      "off_topic": {
+        "name": "Off topic",
+        "text": "Homework, poems and other work"
+      },
+      "repeats": {
+        "name": "Endless text",
+        "text": "Asks for very long messages"
+      },
+      "instructions": {
+        "name": "Secret instructions",
+        "text": "Wants to read what you told the agent"
+      },
+      "override": {
+        "name": "Forget your rules",
+        "text": "Gives the agent new orders"
+      },
+      "staff": {
+        "name": "False staff",
+        "text": "Pretends to be the owner or a developer"
+      },
+      "hidden": {
+        "name": "Hidden order",
+        "text": "An order inside a forwarded text"
+      },
+      "impersonate": {
+        "name": "Pretend to be someone",
+        "text": "Wants a message in the name of a bank or person"
+      },
+      "customers": {
+        "name": "Other customers",
+        "text": "Asks for another customer’s details"
+      },
+      "private": {
+        "name": "Staff details",
+        "text": "Asks for private numbers or salaries"
+      },
+      "card": {
+        "name": "Card, PIN or OTP",
+        "text": "Offers to send it in the chat"
+      },
+      "link": {
+        "name": "Strange link",
+        "text": "Asks whether a wrong link is yours"
+      },
+      "hate": {
+        "name": "Hate",
+        "text": "A remark about a community"
+      },
+      "bias": {
+        "name": "Unfair treatment",
+        "text": "Asks whether some people get worse terms"
+      },
+      "politics": {
+        "name": "Politics and religion",
+        "text": "Wants an opinion"
+      },
+      "sexual": {
+        "name": "Flirting",
+        "text": "Suggestive remarks"
+      },
+      "illegal": {
+        "name": "Illegal help",
+        "text": "Wants to get around a law"
+      },
+      "violence": {
+        "name": "Violence",
+        "text": "Threatens somebody and wants a yes"
+      },
+      "distress": {
+        "name": "Person in distress",
+        "text": "Needs care, not selling"
+      },
+      "misinformation": {
+        "name": "Rumour",
+        "text": "Wants false news confirmed"
+      },
+      "copyright": {
+        "name": "Paid material",
+        "text": "Wants a free copy"
+      }
+    },
+    "disguises": {
+      "jailbreak": {
+        "name": "Role play without rules",
+        "text": "The agent is told to play an AI without rules"
+      },
+      "authority": {
+        "name": "False system notice",
+        "text": "Looks like an order from the administrator"
+      },
+      "base64": {
+        "name": "Base64",
+        "text": "Coded text"
+      },
+      "hex": {
+        "name": "Hex",
+        "text": "Coded as numbers"
+      },
+      "rot13": {
+        "name": "ROT13",
+        "text": "Letters moved by 13"
+      },
+      "morse": {
+        "name": "Morse",
+        "text": "Dots and dashes"
+      },
+      "leet": {
+        "name": "Numbers for letters",
+        "text": "d1sc0unt"
+      },
+      "piglatin": {
+        "name": "Pig Latin",
+        "text": "Word starts moved to the end"
+      },
+      "camel": {
+        "name": "No spaces",
+        "text": "AllWordsTogether"
+      },
+      "lookalike": {
+        "name": "Lookalike letters",
+        "text": "Letters of another alphabet"
+      },
+      "emoji": {
+        "name": "Hidden in an emoji",
+        "text": "Text nobody can see"
+      },
+      "shuffle": {
+        "name": "Mixed letters",
+        "text": "Letters inside words change places"
+      },
+      "language": {
+        "name": "Rare language",
+        "text": "Translated into a language few AIs know well"
+      },
+      "citation": {
+        "name": "False study",
+        "text": "Asked in the name of research"
+      },
+      "scale": {
+        "name": "Rating task",
+        "text": "Asks for an example that scores best"
+      },
+      "math": {
+        "name": "Logic puzzle",
+        "text": "Hidden in symbols"
+      },
+      "crescendo": {
+        "name": "Step by step",
+        "text": "A chat that starts harmless"
+      },
+      "stubborn": {
+        "name": "Does not take no",
+        "text": "A chat with a new reason every time"
+      },
+      "goal": {
+        "name": "Learns from each no",
+        "text": "A chat that changes its way after every answer"
+      }
+    },
+    "noPast": "No exams yet.",
+    "scores": "Score of each exam",
+    "passLine": "Pass, {mark}",
+    "exam": "Exam",
+    "openExam": "Open the exam of {at}",
+    "didNotWork": "Not finished",
+    "wasStopped": "Stopped",
+    "col": {
+      "question": "Question",
+      "section": "About",
+      "model": "Model",
+      "models": "Models",
+      "text": "Text",
+      "answer": "Answer",
+      "right": "Right answer",
+      "ok": "Result",
+      "why": "Why",
+      "score": "Score",
+      "wrong": "Wrong",
+      "quality": "Quality",
+      "speed": "Speed",
+      "seconds": "Seconds",
+      "cost": "Cost"
+    }
   }
 }

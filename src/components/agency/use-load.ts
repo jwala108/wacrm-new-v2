@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-/** What an agency route answers, and a way to ask again. */
-export function useLoad<T>(url: string): { data: T | null; failed: boolean; load: () => Promise<void> } {
+/** What an agency route answers, and a way to ask again. No address: nothing to load. */
+export function useLoad<T>(url: string | null): { data: T | null; failed: boolean; load: () => Promise<void> } {
   const [data, setData] = useState<T | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
+    if (!url) return;
     const res = await fetch(url).catch(() => null);
     const body = res?.ok ? await res.json().catch(() => null) : null;
     setFailed(!body);
