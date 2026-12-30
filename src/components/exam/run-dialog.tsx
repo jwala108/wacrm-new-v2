@@ -48,6 +48,8 @@ export function RunDialog({ state, onClose, onStarted }: { state: ExamState; onC
   const flip = (m: ExamModel) =>
     setModels((now) => (now.some((x) => keyOf(x) === keyOf(m)) ? now.filter((x) => keyOf(x) !== keyOf(m)) : [...now, m]));
   const offered: (ExamModel & { about?: string })[] = state.own_key ? models : state.models.map(({ id, name, about }) => ({ id, name, about }));
+  // In use, but switched off for new choices.
+  if (!state.own_key && !offered.some((m) => keyOf(m) === keyOf(state.model!))) offered.unshift(state.model!);
   const start = async () => {
     if (await call(EXAM, 'POST', body)) onStarted();
   };
