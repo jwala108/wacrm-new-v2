@@ -141,9 +141,11 @@ async function lastAddress(db: SupabaseClient, contactId: string) {
 
 async function onAddress(db: SupabaseClient, accountId: string, contactId: string, json: string, contextId: string | null): Promise<boolean> {
   const store = await storeOf(db, accountId)
-  const query = db.from('store_orders').select('*').eq('account_id', accountId).eq('contact_id', contactId).eq('status', 'open').is('address', null)
-  const { data } = await (contextId ? query.eq('address_wamid', contextId) : query.not('address_wamid', 'is', null)).order('created_at', { ascending: false }).limit(1).maybeSingle()
-  const order = data as StoreOrder | null
+  const { data } = await db.from('store_orders').select('*').eq('account_id', accountId).eq('contact_id', contactId).eq('status', 'open')
+    .is('address', null).not('address_wamid', 'is', null).order('created_at', { ascending: false }).limit(20)
+  const waiting = (data ?? []) as (StoreOrder & { address_wamid: string })[]
+  // Asked twice, and they filled in the first form: it is for the order that waits.
+  const order = waiting.find((o) => o.address_wamid === contextId) ?? waiting[0]
   if (!store || !order) return false
   const address = readAddress(json)
   if (!address) {

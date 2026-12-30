@@ -63,12 +63,12 @@ export const linesOf = (lines: OrderLine[], items: StoreItem[]): Line[] => lines
   return { key: crypto.randomUUID(), item: item?.id ?? '', option: l.option_id ?? '', quantity: String(l.quantity), price: typed(item && !item.gst_included ? l.net_paise : Math.round(l.total_paise / l.quantity)) };
 });
 
-export function LinesEditor({ lines, items, onChange }: { lines: Line[]; items: StoreItem[]; onChange: (lines: Line[]) => void }) {
+export function LinesEditor({ lines, items, onChange, plain }: { lines: Line[]; items: StoreItem[]; onChange: (lines: Line[]) => void; plain?: boolean }) {
   const t = useTranslations('Store.form');
   const set = (key: string, change: Partial<Line>) => onChange(lines.map((l) => (l.key === key ? { ...l, ...change } : l)));
   return (
     <fieldset className="space-y-3">
-      <legend className="mb-2 text-sm font-medium">{t('items')}</legend>
+      <legend className={plain ? 'sr-only' : 'mb-2 text-sm font-medium'}>{t('items')}</legend>
       {lines.map((l) => {
         const item = items.find((i) => i.id === l.item);
         return (

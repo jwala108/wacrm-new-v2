@@ -43,6 +43,7 @@ export function OrderForm({ shop, contactId, name, onClose, onSaved }: { shop: S
     });
     if (!made) return;
     if (made.problem) toast.warning(t('madeBut', { number: made.number, problem: made.problem }), { duration: 10_000 });
+    else if (made.went === 'check') toast.warning(t('went.check', { number: made.number }), { duration: 10_000 });
     else toast.success(t(made.went === 'bill' || made.went === 'address' ? `went.${made.went}` : 'made', { number: made.number }));
     onSaved(made.id);
   };

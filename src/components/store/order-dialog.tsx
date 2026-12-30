@@ -133,7 +133,7 @@ export function OrderDialog({ id, shop, onClose, onChanged }: { id: string; shop
 
             {order.total_paise > 0 || order.payments.length > 0 ? <Money order={order} shop={shop} canEdit={canEdit} manages={manages} busy={busy} act={act} open={open === 'pay'} onOpen={(on) => setOpen(on ? 'pay' : null)} /> : null}
 
-            {shop.settings.documents_on || order.documents.length > 0 ? <Documents order={order} files={files.data?.files ?? null} canEdit={canEdit} busy={busy} act={act} call={call} reload={() => Promise.all([load(), files.load()]).then(onChanged)} /> : null}
+            {order.documents.length > 0 || (shop.settings.documents_on && order.kind === 'service') ? <Documents order={order} files={files.data?.files ?? null} canEdit={canEdit} busy={busy} act={act} call={call} reload={() => Promise.all([load(), files.load()]).then(onChanged)} /> : null}
 
             <Part title={t('note')} aside={canEdit && open !== 'note' ? <Button variant="ghost" size="sm" onClick={() => setOpen('note')}>{t(order.note ? 'change' : 'addNote')}</Button> : null}>
               {open === 'note' ? <NoteForm note={order.note} busy={busy} onClose={() => setOpen(null)} onSave={(note) => act({ do: 'note', note })} /> : <p className="whitespace-pre-line text-muted-foreground">{order.note || t('noNote')}</p>}
@@ -219,7 +219,7 @@ function ChangeForm({ order, items, busy, act, onClose }: { order: Full; items: 
       e.preventDefault();
       if (read) void act({ do: 'change', lines: read.wanted, discount_paise: read.sums.discount_paise, delivery_paise: read.sums.delivery_paise }, t('changed')).then((ok) => ok && onClose());
     }}>
-      <LinesEditor lines={lines} items={items} onChange={setLines} />
+      <LinesEditor plain lines={lines} items={items} onChange={setLines} />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id="change-discount" label={t('discount')}><MoneyInput id="change-discount" value={discount} onChange={(e) => setDiscount(e.target.value)} /></Field>
         <Field id="change-delivery" label={t('delivery')}><MoneyInput id="change-delivery" value={delivery} onChange={(e) => setDelivery(e.target.value)} /></Field>
@@ -450,15 +450,15 @@ function Documents({ order, files, canEdit, busy, act, call, reload }: {
                 {(files ?? []).filter((f) => f.document_id === d.id).map((f, i, all) => (
                   <Button key={f.id} variant="outline" size="sm" nativeButton={false} render={<a href={`${STORE}/files/${f.id}`} target="_blank" rel="noreferrer" />}><ExternalLink />{all.length > 1 ? t('openNumber', { number: i + 1 }) : t('open')}</Button>
                 ))}
-                {mayOpen && canEdit && d.status === 'received' ? <Button size="sm" disabled={wait} onClick={() => void check(d.id, true)}>{t('ok')}</Button> : null}
-                {mayOpen && canEdit && (d.status === 'received' || d.status === 'ok') && again !== d.id ? <Button variant="ghost" size="sm" onClick={() => setAgain(d.id)}>{t('again')}</Button> : null}
-                {mayOpen && canEdit && d.status !== 'ok' ? (
+                {mayOpen && canEdit && live && d.status === 'received' ? <Button size="sm" disabled={wait} onClick={() => void check(d.id, true)}>{t('ok')}</Button> : null}
+                {mayOpen && canEdit && live && (d.status === 'received' || d.status === 'ok') && again !== d.id ? <Button variant="ghost" size="sm" onClick={() => setAgain(d.id)}>{t('again')}</Button> : null}
+                {mayOpen && canEdit && live && d.status !== 'ok' ? (
                   <>
                     <Button variant="ghost" size="sm" disabled={wait} onClick={() => { target.current = d.id; input.current?.click(); }}><Upload />{t('upload')}</Button>
                     {order.contact_id ? <Button variant="ghost" size="sm" aria-expanded={fromChat === d.id} onClick={() => setFromChat(fromChat === d.id ? null : d.id)}>{t('fromChat')}</Button> : null}
                   </>
                 ) : null}
-                {mayOpen && canEdit && d.status === 'missing' ? <Button variant="ghost" size="sm" disabled={wait} onClick={() => void act({ do: 'remove_document', document_id: d.id })}>{t('remove')}</Button> : null}
+                {mayOpen && canEdit && live && d.status === 'missing' ? <Button variant="ghost" size="sm" disabled={wait} onClick={() => void act({ do: 'remove_document', document_id: d.id })}>{t('remove')}</Button> : null}
               </div>
               {again === d.id ? (
                 <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void check(d.id, false); }}>

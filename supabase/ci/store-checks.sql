@@ -182,6 +182,12 @@ BEGIN
   PERFORM pg_temp.eq('a step with open orders stays', pg_temp.no(format('SELECT save_store_steps(%L, ''service'', %L)', a,
     '[{"name": "A", "message": "", "message_on": true, "wa_status": "processing", "asks_documents": false, "is_done": false}, {"name": "B", "message": "", "message_on": true, "wa_status": "completed", "asks_documents": false, "is_done": true}]')), 'step_in_use');
 
+  -- Held back for a while: one reminder, not all of them.
+  UPDATE accounts SET office_hours = '{"tz": "UTC", "days": [1, 2, 3, 4, 5, 6, 7], "from": "00:00", "to": "23:59:59"}' WHERE id = a;
+  PERFORM move_store_order(y.id, (SELECT id FROM store_steps WHERE account_id = a AND kind = 'service' AND asks_documents), FALSE, o);
+  UPDATE store_sends SET send_at = now() - make_interval(days => 5 - id::int % 5) WHERE order_id = y.id AND kind = 'document_reminder' AND status = 'waiting';
+  PERFORM pg_temp.eq('one reminder at a time', (SELECT count(*) FROM take_store_sends(20, y.id) WHERE kind = 'document_reminder')::text, '1');
+
   -- ---- documents ----
   SELECT id INTO d FROM store_documents WHERE order_id = y.id AND name = 'PAN';
   SELECT id INTO d2 FROM store_documents WHERE order_id = y.id AND name = 'Photo';

@@ -8357,6 +8357,7 @@
       "made": "O pedido #{number} está salvo",
       "madeBut": "O pedido #{number} está salvo, mas nenhuma mensagem saiu. {problem}",
       "went": {
+        "check": "O pedido nº {number} foi salvo, mas a cobrança não foi enviada. O pedido diz o motivo.",
         "bill": "Pedido #{number}: a cobrança foi enviada",
         "address": "Pedido #{number}: o endereço é pedido ao cliente, que depois recebe a cobrança"
       },

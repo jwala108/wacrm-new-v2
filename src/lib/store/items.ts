@@ -49,7 +49,7 @@ export async function sendItems(db: SupabaseClient, store: StoreSettings, contac
         body: { text: itemText(item) },
         action: { buttons: [{ type: 'reply', reply: { id: tapId(item.id), title: 'Order' } }] },
       },
-      shown: { kind: 'buttons', body: itemText(item), buttons: [{ id: tapId(item.id), title: 'Order' }], ...(item.photo_url ? { image: item.photo_url } : {}) },
+      shown: { kind: 'buttons', body: itemText(item).replaceAll('*', ''), buttons: [{ id: tapId(item.id), title: 'Order' }], ...(item.photo_url ? { image: item.photo_url } : {}) },
     })
   }
 }

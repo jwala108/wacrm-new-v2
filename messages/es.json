@@ -8357,6 +8357,7 @@
       "made": "El pedido #{number} está guardado",
       "madeBut": "El pedido #{number} está guardado, pero no salió ningún mensaje. {problem}",
       "went": {
+        "check": "El pedido n.º {number} está guardado, pero la cuenta no se envió. El pedido dice por qué.",
         "bill": "Pedido #{number}: la factura está enviada",
         "address": "Pedido #{number}: se le pide la dirección al cliente y luego recibe la factura"
       },

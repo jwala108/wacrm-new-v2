@@ -8357,6 +8357,7 @@
       "made": "Order #{number} is saved",
       "madeBut": "Order #{number} is saved, but no message went out. {problem}",
       "went": {
+        "check": "Order #{number} is saved, but the bill did not go out. The order says why.",
         "bill": "Order #{number}: the bill is sent",
         "address": "Order #{number}: the customer is asked for the address, then gets the bill"
       },

@@ -792,7 +792,10 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   UPDATE store_sends SET status = 'failed', problem = 'The sending was cut off' WHERE status = 'sending' AND claimed_at < now() - interval '10 minutes';
   UPDATE store_sends x SET status = 'dropped' WHERE x.status = 'waiting' AND x.send_at <= now()
-    AND (p_order IS NULL OR x.order_id = p_order) AND store_send_state(x) = 'drop';
+    AND (p_order IS NULL OR x.order_id = p_order) AND (store_send_state(x) = 'drop'
+      -- Held back for days, then all due at once: one reminder is enough.
+      OR (x.kind IN ('pay_reminder', 'document_reminder') AND EXISTS (SELECT 1 FROM store_sends y
+        WHERE y.order_id = x.order_id AND y.kind = x.kind AND y.status = 'waiting' AND y.send_at <= now() AND (y.send_at, y.id) > (x.send_at, x.id))));
   RETURN QUERY
   WITH due AS (
     SELECT x.id FROM store_sends x WHERE x.status = 'waiting' AND x.send_at <= now() AND (p_order IS NULL OR x.order_id = p_order)
@@ -925,7 +928,8 @@ DECLARE v_contact UUID; v_checked BOOLEAN := FALSE;
 BEGIN
   IF TG_TABLE_NAME = 'store_orders' THEN
     v_contact := NEW.contact_id;
-    v_checked := (OLD.problem IS NOT NULL AND NEW.problem IS NULL) OR (OLD.status = 'open' AND NEW.status <> 'open') OR (OLD.due_paise > 0 AND NEW.due_paise = 0);
+    v_checked := (OLD.problem IS NOT NULL AND NEW.problem IS NULL) OR (OLD.status = 'open' AND NEW.status <> 'open') OR (OLD.due_paise > 0 AND NEW.due_paise = 0)
+      OR (NEW.bill_status = 'open' AND OLD.bill_status IS DISTINCT FROM 'open');
   ELSE
     SELECT o.contact_id INTO v_contact FROM store_orders o WHERE o.id = NEW.order_id;
   END IF;
