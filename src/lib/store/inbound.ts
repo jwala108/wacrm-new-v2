@@ -1,10 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { readAddress } from './bill'
-import { askOption, readTap, retailerId } from './items'
+import { askOption } from './items'
 import { toPaise } from './money'
 import { goOn, linesFor, makeOrder, need, say, storeOf, type Wanted } from './orders'
 import { runSends } from './sends'
+import { readTap, retailerId } from './tap'
 import type { StoreItem, StoreOrder } from './types'
 
 export interface CartItem {

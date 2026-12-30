@@ -376,3 +376,14 @@ export async function say(db: SupabaseClient, accountId: string, contactId: stri
   const chat = await chatOf(db, accountId, contactId)
   if (chat.open) await engineSendText({ ...chat, text })
 }
+
+/** The whole price list; the database hands out 1,000 rows at a time. */
+export async function allItems(db: SupabaseClient, accountId: string): Promise<StoreItem[]> {
+  const items: StoreItem[] = []
+  for (;;) {
+    const { data, error } = await db.from('store_items').select('*').eq('account_id', accountId).order('name').order('id').range(items.length, items.length + 999)
+    if (error) throw new Error(error.message)
+    items.push(...(data as StoreItem[]))
+    if (data.length < 1000) return items
+  }
+}

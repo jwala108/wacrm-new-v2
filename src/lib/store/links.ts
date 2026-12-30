@@ -20,3 +20,16 @@ export async function documentLink(db: SupabaseClient, orderId: string): Promise
   if (error) throw new Error(error.message)
   return `${base}/u/${token}`
 }
+
+/** The order a link belongs to, while the link works and the order is open. */
+export async function orderOfLink(db: SupabaseClient, token: string): Promise<{ orderId: string; accountId: string; number: number; agreed: boolean } | null> {
+  if (!/^[\w-]{32}$/.test(token)) return null
+  const { data, error } = await db.from('store_links').select('agreed_at, order:store_orders!inner(id, account_id, number, status, settings:accounts!inner(disabled_at, store:store_settings!inner(is_on, documents_on)))')
+    .eq('token_hash', hashToken(token)).gt('expires_at', new Date().toISOString()).maybeSingle()
+  if (error) throw new Error(error.message)
+  const order = data?.order as unknown as {
+    id: string; account_id: string; number: number; status: string; settings: { disabled_at: string | null; store: { is_on: boolean; documents_on: boolean } }
+  } | undefined
+  if (!order || order.status !== 'open' || order.settings.disabled_at || !order.settings.store.is_on || !order.settings.store.documents_on) return null
+  return { orderId: order.id, accountId: order.account_id, number: order.number, agreed: Boolean(data!.agreed_at) }
+}

@@ -320,6 +320,10 @@ CREATE INDEX IF NOT EXISTS store_sends_order_idx ON store_sends (order_id, id DE
 CREATE OR REPLACE FUNCTION public.start_store(p_account UUID, p_kind TEXT, p_user UUID) RETURNS VOID
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
+  -- Orders take the place of deals, where nobody uses those. The agency can show them again.
+  IF NOT EXISTS (SELECT 1 FROM store_settings WHERE account_id = p_account) AND NOT EXISTS (SELECT 1 FROM deals WHERE account_id = p_account) THEN
+    INSERT INTO account_features (account_id, feature, state) VALUES (p_account, 'deals', 'hidden') ON CONFLICT DO NOTHING;
+  END IF;
   INSERT INTO store_settings (account_id, kind, rules_ok_by, rules_ok_at) VALUES (p_account, p_kind, p_user, now())
   ON CONFLICT (account_id) DO UPDATE SET kind = EXCLUDED.kind, is_on = TRUE, rules_ok_by = p_user, rules_ok_at = now();
   IF p_kind <> 'products' AND NOT EXISTS (SELECT 1 FROM store_steps WHERE account_id = p_account AND kind = 'service') THEN
@@ -337,6 +341,29 @@ BEGIN
       (p_account, 'product', 'Shipped', 3, 'Your order #{number} is on its way.', 'shipped', FALSE),
       (p_account, 'product', 'Delivered', 4, 'Your order #{number} is delivered. Thank you, {name}.', 'completed', TRUE);
   END IF;
+END $$;
+
+-- All steps of a kind at once, in their order. Open orders on a step keep it from going.
+CREATE OR REPLACE FUNCTION public.save_store_steps(p_account UUID, p_kind TEXT, p_steps JSONB) RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE r RECORD; v_keep UUID[] := '{}'; v_id UUID;
+BEGIN
+  FOR r IN SELECT x.value AS s, x.ordinality AS n FROM jsonb_array_elements(p_steps) WITH ORDINALITY x LOOP
+    UPDATE store_steps SET name = r.s->>'name', position = r.n, message_on = (r.s->>'message_on')::boolean, message = r.s->>'message',
+      wa_status = r.s->>'wa_status', asks_documents = (r.s->>'asks_documents')::boolean, is_done = (r.s->>'is_done')::boolean
+    WHERE id = (r.s->>'id')::uuid AND account_id = p_account AND kind = p_kind RETURNING id INTO v_id;
+    IF NOT FOUND THEN
+      INSERT INTO store_steps (account_id, kind, name, position, message_on, message, wa_status, asks_documents, is_done)
+      VALUES (p_account, p_kind, r.s->>'name', r.n, (r.s->>'message_on')::boolean, r.s->>'message', r.s->>'wa_status', (r.s->>'asks_documents')::boolean, (r.s->>'is_done')::boolean)
+      RETURNING id INTO v_id;
+    END IF;
+    v_keep := v_keep || v_id;
+  END LOOP;
+  IF EXISTS (SELECT 1 FROM store_orders o JOIN store_steps s ON s.id = o.step_id
+             WHERE s.account_id = p_account AND s.kind = p_kind AND s.id <> ALL (v_keep) AND o.status = 'open') THEN
+    RAISE EXCEPTION 'step_in_use' USING ERRCODE = '22023';
+  END IF;
+  DELETE FROM store_steps WHERE account_id = p_account AND kind = p_kind AND id <> ALL (v_keep);
 END $$;
 
 -- To the one who has the chat or the lead, else to the owner.
@@ -841,7 +868,7 @@ BEGIN
   END LOOP;
   FOREACH x IN ARRAY ARRAY[
     'store_sums()', 'store_file_gone()', 'store_lead_gone()',
-    'start_store(UUID, TEXT, UUID)', 'make_store_order(UUID, UUID, JSONB, JSONB)', 'store_lines(UUID, JSONB)', 'change_store_order(UUID, JSONB, JSONB, UUID)',
+    'start_store(UUID, TEXT, UUID)', 'save_store_steps(UUID, TEXT, JSONB)', 'make_store_order(UUID, UUID, JSONB, JSONB)', 'store_lines(UUID, JSONB)', 'change_store_order(UUID, JSONB, JSONB, UUID)',
     'store_reminder_at(UUID, INTEGER)', 'plan_store_reminders(UUID, TEXT, UUID)', 'move_store_order(UUID, UUID, BOOLEAN, UUID)', 'cancel_store_order(UUID, BOOLEAN, UUID)',
     'open_store_bill(UUID, TEXT, TEXT, UUID)', 'settle_store_bill(UUID, TEXT, TEXT)', 'sync_store_bill(UUID, JSONB)', 'end_store_bill(UUID, TEXT, TEXT, UUID)',
     'take_store_payment(UUID, BIGINT, TEXT, TEXT, BOOLEAN, UUID)', 'store_notify(UUID, TEXT, TEXT)', 'after_store_payment(UUID, BIGINT, BOOLEAN, BOOLEAN)', 'undo_store_payment(UUID, UUID)', 'start_store_refund(UUID, BIGINT, BOOLEAN, UUID)',
