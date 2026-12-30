@@ -71,17 +71,17 @@ another one, because another one may cost more.
 
 Under Agency, AI models, by the platform's owner:
 
-1. Add a connection: the company and its API key. The key is checked first.
+1. New key: the company and its API key. The key is checked first.
 2. Add models: your own name for each, what it costs you and what clients pay,
    per million tokens, for text read and text written apart. Clients and
    agencies see only your name and your price.
-3. Tick one model as the one that marks exams. A strong one marks best.
+3. Tick "Checks the answers in Exam" on one model. A strong one checks best.
 
 A client then picks one of these models under AI Agent. Clients who have a key
 of their own keep it, and are not billed for it.
 
-**Own keys.** Two switches: one for the whole platform, and one for each
-agency. When both are on, the agency adds its own keys and models under Agency,
+**Own keys.** "Let agencies use their own AI key" is the switch for the whole
+platform, and each agency has one of its own below it. When both are on, the agency adds its own keys and models under Agency,
 AI models; its clients move to them and get no chatbot bill from the platform.
 
 ## Exam
@@ -101,6 +101,6 @@ from that agency. Money left on an old calling balance is taken off first.
 
 - Paying online uses the Razorpay keys from above, with `payment_link.paid`
   ticked in the webhook. An agency marks its clients' bills as paid by hand.
-- "Stop the AI when a bill is not paid" is under Agency, AI models. It is on
+- "Stop the AI of a client who does not pay" is under Agency, AI models. It is on
   Never until you choose a number of days.
 - Prices are before tax: GST and invoices are not made by the CRM.
