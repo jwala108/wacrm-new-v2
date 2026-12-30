@@ -75,7 +75,8 @@ Under Agency, AI models, by the platform's owner:
 2. Add models: your own name for each, what it costs you and what clients pay,
    per million tokens, for text read and text written apart. Clients and
    agencies see only your name and your price.
-3. Tick "Checks the answers in Exam" on one model. A strong one checks best.
+3. Tick "Checks the answers in Exam and Lab" on one model; it also plays the test
+   customers in Lab. A strong one checks best.
 
 A client then picks one of these models under AI Agent. Clients who have a key
 of their own keep it, and are not billed for it.
@@ -92,9 +93,24 @@ the knowledge base and the model are kept as a draft; Go live opens when an exam
 on exactly that draft has 90% right. Exams run on the server every minute, so
 the page may be closed.
 
+## Lab
+
+AI Agent, Test, Lab, for owners and admins. Six ready customers, fitted to the
+knowledge base, and up to 10 of the client's own each chat with the AI agent;
+nothing is sent on WhatsApp. One model judges each chat out of 100: right
+answers 40, moving the customer on 30, manner 20, handing over 10. An invented
+fact caps a chat at 50. The draft is tested when there is one; a fix goes into
+the draft. Lab does not decide whether Go live opens, Exam does.
+
+Test customers and scores run on the model ticked above and are on the monthly
+AI bill, also for a client whose agent has a key of its own.
+
+In the inbox, "Make a test customer" in the menu of a chat turns it into one,
+without the name, numbers and links of the real customer.
+
 ## Monthly bills
 
-Chatbot, Exam and calling in one month (India time) make one bill, written on
+Chatbot, Exam, Lab and calling in one month (India time) make one bill, written on
 the 1st after 3 in the morning. Clients of your own agency, and other agencies
 for all of their clients, get theirs from you; an agency's clients get theirs
 from that agency. Money left on an old calling balance is taken off first.
