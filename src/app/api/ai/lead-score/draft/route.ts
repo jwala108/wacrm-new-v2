@@ -7,6 +7,7 @@ import { MAX_RULE_TEXT } from '@/lib/ai/lead-score'
 import { parseJsonObject } from '@/lib/ai/stage-analysis'
 import { logAiUsage } from '@/lib/ai/usage'
 import { AiError } from '@/lib/ai/types'
+import { refuseUnpaid } from '@/lib/billing/stopped'
 import { getT } from '@/lib/i18n/translate'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
     }
     const config = await loadAiConfig(supabaseAdmin(), accountId, { requireActive: false })
     if (!config) return NextResponse.json({ error: t('ai.noAgentConfigured') }, { status: 400 })
+    await refuseUnpaid(supabaseAdmin(), accountId, config)
 
     const { text, usage } = await callProvider({
       config,

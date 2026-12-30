@@ -36,9 +36,14 @@ export async function POST(request: Request) {
     if (!limit.success) return rateLimitResponse(limit)
 
     const db = supabaseAdmin()
-    const { data: offered, error } = await db.rpc('ai_models_for', { p_account: accountId })
-    if (error) throw error
-    const names = new Map((offered as { id: string; name: string }[]).map((m) => [m.id, m.name]))
+    const [offered, live] = await Promise.all([
+      db.rpc('ai_models_for', { p_account: accountId }),
+      db.from('ai_configs').select('sold:ai_models(id, name)').eq('account_id', accountId).maybeSingle(),
+    ])
+    if (offered.error ?? live.error) throw offered.error ?? live.error
+    // The model that answers customers may be asked also after it was switched off for new choices, as in modelConfig.
+    const inUse = live.data?.sold as unknown as { id: string; name: string } | null | undefined
+    const names = new Map([...(inUse ? [inUse] : []), ...(offered.data as { id: string; name: string }[])].map((m) => [m.id, m.name]))
     const chosen = (Array.isArray(body?.models) ? (body.models as { id?: unknown; model?: unknown }[]) : []).map((m): ExamModel | null =>
       typeof m?.id === 'string' && names.has(m.id)
         ? { id: m.id, name: names.get(m.id)! }

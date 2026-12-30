@@ -11,6 +11,7 @@ import { buildSystemPrompt } from '@/lib/ai/defaults'
 import { recentCustomerText } from '@/lib/ai/query'
 import { AiError } from '@/lib/ai/types'
 import { logAiUsage } from '@/lib/ai/usage'
+import { refuseUnpaid } from '@/lib/billing/stopped'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
 
@@ -76,6 +77,8 @@ export async function POST(request: Request) {
       ...(model ? { sold: undefined, ...model } : {}),
       ...(draft && 'prompt' in draft ? { systemPrompt: draft.prompt ?? null } : {}),
     }
+
+    await refuseUnpaid(supabaseAdmin(), accountId, config)
 
     const knowledge = await buildKnowledgeBlock(
       supabase,

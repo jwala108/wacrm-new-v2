@@ -173,7 +173,8 @@ async function loadRun(db: SupabaseClient, runId: string, accountId: string): Pr
   if (run.error) throw run.error
   if (!examiner) throw new AiError('The AI is not connected any more', { code: 'invalid_key' })
   const models = await Promise.all((run.data.models as ExamModel[]).map((m) => modelConfig(db, accountId, m.id ? { id: m.id } : { name: m.model! })))
-  if (await unpaidFor(db, accountId, [examiner, ...models])) throw new AiError('The AI is paused because a bill is not paid', { code: 'invalid_key' })
+  // Also while it runs: this is read again by every worker.
+  if ((await stoppedByLimit(db, 'ai', [accountId])).size || (await unpaidFor(db, accountId, [examiner, ...models]))) throw new AiError('The AI is stopped by the spending limit or an unpaid bill', { code: 'invalid_key' })
   return {
     ...run.data.setup,
     examiner,
