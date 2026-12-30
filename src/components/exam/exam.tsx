@@ -1,24 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
 
 import { Waiting } from '@/components/agency/page-parts';
 import { useLoad } from '@/components/agency/use-load';
 import { Box, PanelFrame } from '@/components/agents/setup/shared';
-import { Meter } from '@/components/settings/billing/parts';
 import { SettingsTabs } from '@/components/settings/settings-tabs';
 import { Button } from '@/components/ui/button';
-import type { ExamProgress } from '@/app/api/ai/exam/runs/[id]/route';
 import type { ExamState } from '@/lib/exam/state';
-import type { ExamRun } from '@/lib/exam/types';
 import { EXAM, useCall } from './parts';
 import { PastExams } from './past';
 import { Questions } from './questions';
 import { Result } from './result';
 import { RunDialog } from './run-dialog';
+import { RunProgress } from './run-progress';
 import { Safety } from './safety';
 
 const TABS = ['result', 'questions', 'safety', 'past'] as const;
@@ -79,7 +76,7 @@ export function Exam({ onBack, onOpen, onChanged }: { onBack: () => void; onOpen
   return frame(
     <>
       <SettingsTabs label={t('title')} value={tab} onPick={(next: Tab) => { setTab(next); setOpen(null); }} tabs={TABS.map((value) => ({ value, label: t(`tabs.${value}`) }))} />
-      {running ? <Running run={running} onEnd={() => { setOpen(null); setTab('result'); void reload(); }} /> : null}
+      {running ? <RunProgress space="Exam" url={`${EXAM}/runs/${running.id}`} onEnd={() => { setOpen(null); setTab('result'); void reload(); }} /> : null}
       {tab === 'result' ? (
         shown ? (
           <Result
@@ -110,44 +107,5 @@ export function Exam({ onBack, onOpen, onChanged }: { onBack: () => void; onOpen
       {asking ? <RunDialog state={data} onClose={() => setAsking(false)} onStarted={() => { setAsking(false); setTab('result'); void load(); }} /> : null}
     </>,
     <Button size="lg" disabled={Boolean(running)} onClick={() => setAsking(true)}>{t('run')}</Button>,
-  );
-}
-
-const EVERY_MS = 2_000;
-
-function Running({ run, onEnd }: { run: ExamRun; onEnd: () => void }) {
-  const t = useTranslations('Exam');
-  const { busy, call } = useCall();
-  const [now, setNow] = useState<ExamProgress | null>(null);
-  const [end] = useState(() => ({ call: onEnd }));
-  useEffect(() => {
-    let gone = false;
-    let timer: ReturnType<typeof setTimeout>;
-    const ask = async () => {
-      const res = await fetch(`${EXAM}/runs/${run.id}?progress=1`).catch(() => null);
-      const next = res?.ok ? ((await res.json().catch(() => null)) as ExamProgress | null) : null;
-      if (gone) return;
-      if (next) setNow(next);
-      if (next && next.status !== 'running') return end.call();
-      timer = setTimeout(() => void ask(), EVERY_MS);
-    };
-    void ask();
-    return () => {
-      gone = true;
-      clearTimeout(timer);
-    };
-  }, [run.id, end]);
-  return (
-    <Box className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-base font-semibold">{t('running')}</p>
-        <Button variant="outline" size="lg" disabled={busy} onClick={async () => {
-          if (!window.confirm(t('stopConfirm'))) return;
-          if (await call(`${EXAM}/runs/${run.id}`, 'PATCH', { stop: true })) toast.success(t('stoppedToast'));
-        }}>{t('stop')}</Button>
-      </div>
-      <Meter percent={now?.all ? (now.done / now.all) * 100 : 0} label={t('running')} />
-      <p role="status" className="text-muted-foreground">{now ? `${t('progress', { done: now.done, all: now.all })} ` : ''}{t('leave')}</p>
-    </Box>
   );
 }

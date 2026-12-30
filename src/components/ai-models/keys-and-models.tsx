@@ -225,7 +225,7 @@ function ModelDialog({ url, now, keys, rates, onClose, onSaved }: { url: string;
             </fieldset>
           ) : null}
           <Tick checked={isOn} onChange={setIsOn} label={t('isOn')} hint={now?.used ? t('offNote', { count: now.used }) : undefined} />
-          <Tick checked={examiner} onChange={setExaminer} label={t('isExaminer')} hint={t('examinerHint')} />
+          <Tick checked={examiner} onChange={setExaminer} label={t(rates ? 'isExaminer' : 'isExaminerExam')} hint={t(rates ? 'examinerHint' : 'examinerExamHint')} />
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{tCalling('cancel')}</Button>
             <Button type="submit" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : null}{t('checkAndSave')}</Button>

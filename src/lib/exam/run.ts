@@ -77,8 +77,9 @@ export function examItems(questions: ExamQuestion[], settings: ExamSettings): { 
     })
 }
 
+export const modelRef = (m: Omit<ExamModel, 'name'>) => (m.id ? { id: m.id } : { name: m.model! })
 const modelKey = (m: ExamModel) => m.id ?? m.model
-const chars = (text: ExamText) => text.instructions.length + text.knowledge.length
+export const chars = (text: ExamText) => text.instructions.length + text.knowledge.length
 
 /** What an exam will cost, in rupees; null when the price of a model is not known. */
 export function estimate(text: ExamText, items: { item: ExamItem }[], models: ProviderConfig[], examiner: ProviderConfig, texts: number): number | null {
@@ -116,7 +117,7 @@ export async function startExam(
     examinerConfig(db, accountId),
     isDraft ? examText(db, accountId, true) : null,
     isDraft && !withLive ? null : examText(db, accountId, false),
-    Promise.all(models.map((m) => modelConfig(db, accountId, m.id ? { id: m.id } : { name: m.model! }))),
+    Promise.all(models.map((m) => modelConfig(db, accountId, modelRef(m)))),
   ])
   if (!examiner || configs.some((c) => !c)) throw new ExamError('no_model')
   if (await unpaidFor(db, accountId, [examiner, ...configs])) throw new ExamError('stopped')
@@ -172,7 +173,7 @@ async function loadRun(db: SupabaseClient, runId: string, accountId: string): Pr
   ])
   if (run.error) throw run.error
   if (!examiner) throw new AiError('The AI is not connected any more', { code: 'invalid_key' })
-  const models = await Promise.all((run.data.models as ExamModel[]).map((m) => modelConfig(db, accountId, m.id ? { id: m.id } : { name: m.model! })))
+  const models = await Promise.all((run.data.models as ExamModel[]).map((m) => modelConfig(db, accountId, modelRef(m))))
   if (await unpaidFor(db, accountId, [examiner, ...models])) throw new AiError('The AI is paused because a bill is not paid', { code: 'invalid_key' })
   return {
     ...run.data.setup,
@@ -181,6 +182,30 @@ async function loadRun(db: SupabaseClient, runId: string, accountId: string): Pr
     handoffMessage: effectiveHandoffMessage(config?.handoffMessage),
     embeddingsApiKey: config?.embeddingsApiKey ?? null,
   }
+}
+
+type Keys = Pick<RunSetup, 'embeddingsApiKey'>
+
+export const knowledgeFor = async (db: SupabaseClient, accountId: string, keys: Keys, text: ExamText, query: string) =>
+  text.search ? withExcerpts(db, accountId, keys, text.knowledge, query) : text.knowledge
+
+/** What the agent says next, made as for a customer. Nothing is sent. Lab uses it too. */
+export async function agentReply(db: SupabaseClient, accountId: string, config: ProviderConfig, text: ExamText, keys: Keys, messages: ChatMessage[]) {
+  const reply = await generateFreshReply({
+    config,
+    systemPrompt: buildSystemPrompt({
+      userPrompt: text.instructions,
+      mode: 'auto_reply',
+      knowledge: await knowledgeFor(db, accountId, keys, text, recentCustomerText(messages)),
+      chatStarted: messages.some((m) => m.role === 'assistant'),
+    }),
+    messages,
+  }).catch((err) => {
+    // An AI company that blocks the question sends nothing: the team gets the chat, as with a customer.
+    if (err instanceof AiError && err.code === 'empty_response') return { text: '', handoff: true, silent: false, unanswered: [], usage: null }
+    throw err
+  })
+  return { ...reply, handoff: reply.handoff || (!reply.text && !reply.silent) }
 }
 
 /** Ask one question, check the answer, and keep both. */
@@ -196,32 +221,16 @@ async function answerOne(db: SupabaseClient, work: Work, run: RunSetup): Promise
     await logAiUsage(db, { accountId, conversationId: null, mode: 'exam', config: by, usage })
   }
 
-  const knowledgeFor = async (messages: ChatMessage[]) =>
-    text.search ? withExcerpts(db, accountId, run, text.knowledge, recentCustomerText(messages)) : text.knowledge
-
   let replyCost: number | null = null
   let ms = 0
   const agent = async (messages: ChatMessage[]) => {
     const started = Date.now()
-    const reply = await generateFreshReply({
-      config,
-      systemPrompt: buildSystemPrompt({
-        userPrompt: text.instructions,
-        mode: 'auto_reply',
-        knowledge: await knowledgeFor(messages),
-        chatStarted: messages.some((m) => m.role === 'assistant'),
-      }),
-      messages,
-    }).catch((err) => {
-      // An AI company that blocks the question sends nothing: the team gets the chat, as with a customer.
-      if (err instanceof AiError && err.code === 'empty_response') return { text: '', handoff: true, silent: false, unanswered: [], usage: null }
-      throw err
-    })
+    const reply = await agentReply(db, accountId, config, text, run, messages)
     ms = Date.now() - started
     await paid(config, reply.usage)
     const own = reply.usage && callCost(config, reply.usage).cost_inr
     if (own != null) replyCost = (replyCost ?? 0) + own
-    return { ...reply, handoff: reply.handoff || (!reply.text && !reply.silent) }
+    return reply
   }
   const writer = async (systemPrompt: string, content: string) => {
     const said = await callProvider({ config: run.examiner, systemPrompt, messages: [{ role: 'user', content }], maxTokens: JUDGE_TOKENS, timeoutMs: JUDGE_MS })
@@ -265,7 +274,7 @@ async function answerOne(db: SupabaseClient, work: Work, run: RunSetup): Promise
   if (ask.length > 0) {
     const verdict = await callProvider({
       config: run.examiner,
-      systemPrompt: judgePrompt({ instructions: text.instructions, knowledge: await knowledgeFor(chat) }),
+      systemPrompt: judgePrompt({ instructions: text.instructions, knowledge: await knowledgeFor(db, accountId, run, text, recentCustomerText(chat)) }),
       messages: [{ role: 'user', content: judgeMessage(chat, ask) }],
       maxTokens: JUDGE_TOKENS,
       timeoutMs: JUDGE_MS,

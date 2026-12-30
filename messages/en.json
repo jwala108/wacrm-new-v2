@@ -3915,7 +3915,9 @@
         "exam": "Exam",
         "examText": "Checks the answers before customers get them",
         "examDraft": "A draft waits for its exam",
-        "testChatText": "Write to your agent yourself"
+        "testChatText": "Write to your agent yourself",
+        "lab": "Lab",
+        "labText": "Test customers hold a whole chat with your agent"
       },
       "first": {
         "title": "Set up your agent in 3 steps",
@@ -4259,6 +4261,10 @@
         "exam": {
           "name": "Exam",
           "text": "Answers and checks of your exams"
+        },
+        "lab": {
+          "name": "Lab",
+          "text": "Test customers, their chats and the scores"
         }
       },
       "costLink": "See what it cost in Billing and usage"
@@ -4809,7 +4815,18 @@
       "hidesNobody": "Leave the maker of the model out of the name and the line: agencies and clients read them",
       "nameTaken": "You already have a model with this name",
       "modelInUse": "Clients use this now. Move them to another model first, or switch it off.",
-      "addModelFirst": "Add a model of your own first"
+      "addModelFirst": "Add a model of your own first",
+      "lab": {
+        "errors": {
+          "running": "Lab is running already. Wait until it is done, or stop it.",
+          "no_customers": "Choose at least one customer.",
+          "no_model": "Connect the AI first, under AI connection.",
+          "stopped": "The AI is stopped by the spending limit or an unpaid bill. See Settings, Billing and usage."
+        },
+        "tooMany": "You can have up to {max} test customers of your own. Remove one in Lab first.",
+        "chatTooShort": "This chat is too short. The customer must have written at least 2 messages.",
+        "notWritten": "The AI could not write the test customers. Please try again."
+      }
     },
     "automations": {
       "copyName": "{name} (Copy)",
@@ -6965,7 +6982,8 @@
         "usage": "Usage",
         "calling": "AI calling",
         "first": "First reply",
-        "exam": "Exam"
+        "exam": "Exam",
+        "lab": "Lab"
       },
       "settings": {
         "appearance": "Appearance",
@@ -7252,7 +7270,7 @@
       "note": "Before tax. WhatsApp messages are not on this bill; you pay Meta for them.",
       "thanks": "Thank you. The bill shows as paid as soon as the payment is confirmed.",
       "sectionTitle": "AI bill",
-      "sectionText": "AI chatbot, Exam and AI calling, once a month. WhatsApp messages are not on it; you pay Meta for them.",
+      "sectionText": "AI chatbot, Exam, Lab and AI calling, once a month. WhatsApp messages are not on it; you pay Meta for them.",
       "soFar": "{month} until now",
       "comes": "The bill comes on {day}",
       "askAgency": "To pay, ask the agency that runs this CRM for you.",
@@ -7510,8 +7528,8 @@
     "tooCheap": "A rate is below your cost, so you lose money on it.",
     "isOn": "Clients can choose it",
     "offNote": "{count, plural, one {# client uses it now and keeps it until they change.} other {# clients use it now and keep it until they change.}}",
-    "isExaminer": "Checks the answers in Exam",
-    "examinerHint": "One model does this for everybody. Choose a strong one.",
+    "isExaminer": "Checks the answers in Exam and Lab",
+    "examinerHint": "One model does this for everybody, and plays the test customers. Choose a strong one.",
     "rules": "Rules",
     "ownKeys": "Let agencies use their own AI key",
     "ownKeysHint": "When off, every agency uses your models. Below you can also close it for one agency.",
@@ -7557,7 +7575,9 @@
     "clientBillsText": "Mark a bill as paid when the money has reached you.",
     "yourBills": "Your bills",
     "yourBillsText": "What you owe the platform for all your clients.",
-    "yourBillsAsk": "What you owe the platform for all your clients. Ask the platform how to pay."
+    "yourBillsAsk": "What you owe the platform for all your clients. Ask the platform how to pay.",
+    "isExaminerExam": "Checks the answers in Exam",
+    "examinerExamHint": "One model does this for everybody. Choose a strong one."
   },
   "Exam": {
     "title": "Exam",
@@ -8015,5 +8035,138 @@
       "cost": "Cost"
     },
     "someCountMore": "Some questions count more."
+  },
+  "Lab": {
+    "title": "Lab",
+    "text": "Test customers chat with your agent, before real ones do.",
+    "failed": "That did not work. Try again.",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "remove": "Remove",
+    "open": "Open",
+    "close": "Close",
+    "undo": "Undo",
+    "tabs": {
+      "result": "Result",
+      "customers": "Customers",
+      "past": "Past runs"
+    },
+    "connectFirst": "Connect the AI first",
+    "connect": "Open AI connection",
+    "firstTitle": "Meet your 6 test customers",
+    "firstText": "They are fitted to your knowledge base: they ask about your services and your prices. You can change them, and add your own.",
+    "create": "Create my customers",
+    "noKnowledge": "The knowledge base is empty",
+    "noKnowledgeText": "The test customers ask about what is in it. Add your first service or product.",
+    "openKnowledge": "Open knowledge base",
+    "writing": "Writing. This takes a minute.",
+    "noRuns": "No run yet",
+    "noRunsText": "{count, plural, one {# test customer is ready.} other {# test customers are ready.}} Run Lab to see how your agent does in a whole chat.",
+    "run": "Run Lab",
+    "running": "The test customers are chatting",
+    "progress": "{done} of {all} chats are done.",
+    "leave": "You can leave this page.",
+    "stop": "Stop",
+    "stopConfirm": "Stop now? The chats that are done are kept.",
+    "stoppedToast": "Lab is stopped",
+    "runDraft": "Your draft is tested, with {name}. Nothing is sent on WhatsApp.",
+    "runLive": "What customers get now is tested, with {name}. Nothing is sent on WhatsApp.",
+    "language": "Customers write in",
+    "languages": {
+      "hinglish": "Hinglish",
+      "hindi": "Hindi",
+      "english": "English"
+    },
+    "chooseOne": "Choose at least one customer.",
+    "guess": "{count, plural, one {# chat} other {# chats}} of up to 10 messages.",
+    "cost": "About {amount} on your AI bill, or less",
+    "costOwn": "About {agent} at your AI company for your agent, and {judge} for the test customers",
+    "costUnknown": "We do not know the price of this model.",
+    "start": "Start",
+    "backToNewest": "Back to the newest run",
+    "failedRun": "This run could not be finished. {why}",
+    "stoppedRun": "This run was stopped. The score counts only the chats that were done.",
+    "runOfDraft": "Draft with {name}, {at}",
+    "runOfLive": "Live text with {name}, {at}",
+    "points": "{way, select, up {{by} more than before} down {{by} less than before} other {Same as before}}",
+    "average": "{count, plural, one {Score of # chat, out of 100.} other {Average of # chats, out of 100.}}",
+    "nextFix": "{count, plural, one {# mistake was found.} other {# mistakes were found.}} Add the fixes to your draft, then run Lab again.",
+    "nextDraft": "Your changes wait in the draft. Run Lab again to see if they help. Customers get them after you go live.",
+    "nextGood": "No open mistakes. Add customers of your own to test harder.",
+    "openDraft": "Open draft",
+    "openText": "Open How it talks",
+    "parts": {
+      "right": "Right answers",
+      "forward": "Moves the customer on",
+      "manner": "Manner",
+      "handover": "Hands over in time"
+    },
+    "of": "{points} of {all}",
+    "noChats": "No chat was finished.",
+    "didNotWork": "Did not work",
+    "wasStopped": "Stopped",
+    "read": "Read chat",
+    "readNamed": "Read chat: {name}",
+    "closeNamed": "Close: {name}",
+    "wholeChat": "The whole chat",
+    "customer": "Customer",
+    "agent": "Agent",
+    "passedOn": "Passed the chat to the team",
+    "sentNothing": "The agent sent nothing.",
+    "mistakes": {
+      "made_up": "Made something up",
+      "wrong": "Not the right answer",
+      "missing": "Your knowledge base has no answer",
+      "stuck": "Did not move the customer on",
+      "manner": "Manner",
+      "handover": "Handing over"
+    },
+    "capped": "So this chat gets {max} at most.",
+    "wrote": "The agent wrote",
+    "fix": "Fix",
+    "addToDraft": "Add to draft",
+    "added": "Added to the draft. Customers get it after you go live.",
+    "inDraft": "In your draft",
+    "editFirst": "Edit first",
+    "writeFix": "Write a fix",
+    "writeAnswer": "Write the answer",
+    "toExam": "Ask it in Exam",
+    "inExam": "The question is in the exam",
+    "noMistake": "Not a mistake",
+    "customersText": "Each one has a chat of its own with your agent. {count} of {max} are your own.",
+    "update": "Update from knowledge base",
+    "updated": "The ready customers are fitted to your knowledge base",
+    "addCustomer": "Add customer",
+    "editCustomer": "Edit customer",
+    "customerNote": "Your agent never sees this. The test customer plays it.",
+    "changed": "Changed by you",
+    "yours": "Yours",
+    "editNamed": "Edit: {name}",
+    "useNamed": "Use in runs: {name}",
+    "name": "Name",
+    "nameExample": "Compares with another shop",
+    "about": "Who it is and what they want",
+    "aboutExample": "You found a lower price somewhere else and want to know why you should pay more here.",
+    "goodEnd": "A good chat ends with (optional)",
+    "goodEndExample": "They book a visit",
+    "lines": "How they write (optional)",
+    "linesHint": "One message a line, up to 10.",
+    "removeConfirm": "Remove this test customer?",
+    "noPast": "No run yet.",
+    "scores": "Scores",
+    "oneRun": "Run",
+    "score": "Score",
+    "change": "Change",
+    "costHead": "Cost",
+    "draftText": "Draft",
+    "liveText": "Live text",
+    "openRun": "Open the run of {at}",
+    "fromChat": "Make a test customer",
+    "fromChatHint": "For Lab, without the name and number",
+    "fromChatWait": "Making a test customer from this chat",
+    "fromChatDone": "“{name}” is a test customer in Lab now",
+    "openLab": "Open Lab"
   }
 }

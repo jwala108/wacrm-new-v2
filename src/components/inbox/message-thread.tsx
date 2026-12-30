@@ -53,7 +53,7 @@ import { deleteAccountMedia } from "@/lib/storage/upload-media";
 import { TemplatePicker } from "./template-picker";
 import { TransferDialog } from "@/components/leads/transfer-dialog";
 import { leadChanged } from "@/lib/leads/transfer";
-import { BlockMenu, BlockedBar } from "./block-menu";
+import { BlockedBar, ChatMenu } from "./block-menu";
 import { AiThreadBanner } from "./ai-thread-banner";
 import { LeadNoteBox, useLeadNotes } from "./lead-notes";
 import { CommentMenu } from "./comment-menu";
@@ -219,7 +219,7 @@ export function MessageThread({
   const tChannel = useTranslations("Inbox.channel");
   const tQuote = useTranslations("Inbox.replyQuote");
 
-  const { user, accountId, canManageMembers } = useAuth();
+  const { user, accountId, canManageMembers, canEditSettings } = useAuth();
   const shows = useShows();
   const canTransfer = useCan("transfer");
   // What was just changed here, until the list is read again.
@@ -1187,7 +1187,13 @@ export function MessageThread({
               )}
             </DropdownMenuContent>
           </DropdownMenu>}
-          {shows("chat.block") && canSend && !blocked && hasWhatsApp && <BlockMenu contactId={contact.id} late={sessionInfo.expired} onDone={handleBlocked} />}
+          <ChatMenu
+            contactId={contact.id}
+            canBlock={shows("chat.block") && canSend && !blocked && hasWhatsApp}
+            late={sessionInfo.expired}
+            onDone={handleBlocked}
+            testFrom={canEditSettings && shows("ai.lab") ? conversation.id : undefined}
+          />
         </div>
       </div>
 

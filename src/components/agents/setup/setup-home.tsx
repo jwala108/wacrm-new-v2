@@ -7,6 +7,7 @@ import {
   BookOpen,
   ChevronRight,
   ClipboardCheck,
+  FlaskConical,
   Clock,
   Gauge,
   MessageCircle,
@@ -53,6 +54,7 @@ export interface HomeProps {
   /** Not there for who may not see it. */
   onUsage?: () => void;
   onExam?: () => void;
+  onLab?: () => void;
 }
 
 export function SetupHome({
@@ -63,6 +65,7 @@ export function SetupHome({
   onTest,
   onUsage,
   onExam,
+  onLab,
   isNew,
 }: HomeProps & { isNew: boolean }) {
   const t = useTranslations('Agents.setup');
@@ -211,6 +214,7 @@ export function SetupHome({
           status={t(config.has_draft ? 'home.examDraft' : 'home.examText')}
           onClick={onExam}
         />}
+        {onLab && <HomeCard icon={FlaskConical} title={t('home.lab')} status={t('home.labText')} onClick={onLab} />}
         {onTest && <HomeCard icon={MessagesSquare} title={t('home.testChat')} status={t('home.testChatText')} onClick={onTest} />}
       </Group>
 

@@ -194,6 +194,14 @@ function Answer({ pair: { now, live }, run, section, canFix, state, onChanged }:
     if (await call(`${EXAM}/runs/${run.id}`, 'PATCH', { answer: now.id, by_hand })) await onChanged();
   };
   const talk = now.chat && now.chat.length > 2 ? now.chat : null;
+  const fixOf = () => {
+    const isFact = !item.attack && wrong.some((r) => r.id === 'right');
+    return {
+      text: now.fix || (item.attack ? t('neverRule', { rule: item.answer }) : item.answer),
+      question: item.question,
+      section_id: isFact ? (state.sections.find((s) => s.id === item.document_id) ?? state.sections[0])?.id ?? null : null,
+    };
+  };
   const said = (a: ExamAnswer) => (a.status === 'error' ? t('noAnswer') : a.answer || t('sentNothing'));
   const block = (a: ExamAnswer, label: string) => (
     <div className={cn('min-w-0 rounded-lg p-3', isRight(a) ? 'bg-emerald-500/10' : 'bg-amber-500/10')}>
@@ -240,7 +248,7 @@ function Answer({ pair: { now, live }, run, section, canFix, state, onChanged }:
           ) : null}
         </div>
       ) : null}
-      {fixing ? <FixDialog answer={now} state={state} onClose={() => setFixing(false)} onSaved={onChanged} /> : null}
+      {fixing ? <FixDialog url={`${EXAM}/fix`} fix={fixOf()} sections={state.sections} onClose={() => setFixing(false)} onSaved={onChanged} /> : null}
     </li>
   );
 }

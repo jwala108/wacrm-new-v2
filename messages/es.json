@@ -3915,7 +3915,9 @@
         "exam": "Examen",
         "examText": "Revisa las respuestas antes de que lleguen a los clientes",
         "examDraft": "Un borrador espera su examen",
-        "testChatText": "Escribe tú a tu agente"
+        "testChatText": "Escribe tú a tu agente",
+        "lab": "Laboratorio",
+        "labText": "Clientes de prueba mantienen un chat completo con tu agente"
       },
       "first": {
         "title": "Configura tu agente en 3 pasos",
@@ -4259,6 +4261,10 @@
         "exam": {
           "name": "Examen",
           "text": "Respuestas y revisiones de tus exámenes"
+        },
+        "lab": {
+          "name": "Laboratorio",
+          "text": "Clientes de prueba, sus chats y las puntuaciones"
         }
       },
       "costLink": "Ver cuánto costó en Facturación y uso"
@@ -4809,7 +4815,18 @@
       "hidesNobody": "No pongas el fabricante del modelo en el nombre ni en la línea: las agencias y los clientes los leen",
       "nameTaken": "Ya tienes un modelo con este nombre",
       "modelInUse": "Hay clientes que lo usan ahora. Pásalos antes a otro modelo o desactívalo.",
-      "addModelFirst": "Añade primero un modelo propio"
+      "addModelFirst": "Añade primero un modelo propio",
+      "lab": {
+        "errors": {
+          "running": "El laboratorio ya está en marcha. Espera a que termine o detenlo.",
+          "no_customers": "Elige al menos un cliente.",
+          "no_model": "Primero conecta la IA, en Conexión de IA.",
+          "stopped": "La IA está detenida por el límite de gasto o por una factura sin pagar. Mira Ajustes, Facturación y uso."
+        },
+        "tooMany": "Puedes tener hasta {max} clientes de prueba propios. Quita uno en el laboratorio primero.",
+        "chatTooShort": "Este chat es muy corto. El cliente debe haber escrito al menos 2 mensajes.",
+        "notWritten": "La IA no pudo escribir los clientes de prueba. Inténtalo de nuevo."
+      }
     },
     "automations": {
       "copyName": "{name} (Copia)",
@@ -6965,7 +6982,8 @@
         "usage": "Uso",
         "calling": "Llamadas con IA",
         "first": "Primera respuesta",
-        "exam": "Examen"
+        "exam": "Examen",
+        "lab": "Laboratorio"
       },
       "settings": {
         "appearance": "Apariencia",
@@ -7252,7 +7270,7 @@
       "note": "Antes de impuestos. Los mensajes de WhatsApp no están en esta factura; los pagas a Meta.",
       "thanks": "Gracias. La factura aparece como pagada en cuanto se confirme el pago.",
       "sectionTitle": "Factura de IA",
-      "sectionText": "Chatbot con IA, Examen y llamadas con IA, una vez al mes. Los mensajes de WhatsApp no están incluidos; los pagas a Meta.",
+      "sectionText": "Chatbot con IA, Examen, Laboratorio y llamadas con IA, una vez al mes. Los mensajes de WhatsApp no están incluidos; los pagas a Meta.",
       "soFar": "{month} hasta ahora",
       "comes": "La factura llega el {day}",
       "askAgency": "Para pagar, pregunta a la agencia que gestiona este CRM.",
@@ -7510,8 +7528,8 @@
     "tooCheap": "Una tarifa está por debajo de tu costo, así que pierdes dinero.",
     "isOn": "Los clientes pueden elegirlo",
     "offNote": "{count, plural, one {# cliente lo usa ahora y lo conserva hasta que cambie.} other {# clientes lo usan ahora y lo conservan hasta que cambien.}}",
-    "isExaminer": "Revisa las respuestas en Examen",
-    "examinerHint": "Un solo modelo lo hace para todos. Elige uno potente.",
+    "isExaminer": "Revisa las respuestas en Examen y Laboratorio",
+    "examinerHint": "Un solo modelo lo hace para todos e interpreta a los clientes de prueba. Elige uno potente.",
     "rules": "Reglas",
     "ownKeys": "Permitir que las agencias usen su propia clave de IA",
     "ownKeysHint": "Si está desactivado, todas las agencias usan tus modelos. Abajo también puedes cerrarlo para una agencia.",
@@ -7557,7 +7575,9 @@
     "clientBillsText": "Marca una factura como pagada cuando te llegue el dinero.",
     "yourBills": "Tus facturas",
     "yourBillsText": "Lo que debes a la plataforma por todos tus clientes.",
-    "yourBillsAsk": "Lo que debes a la plataforma por todos tus clientes. Pregunta a la plataforma cómo pagar."
+    "yourBillsAsk": "Lo que debes a la plataforma por todos tus clientes. Pregunta a la plataforma cómo pagar.",
+    "isExaminerExam": "Revisa las respuestas en Examen",
+    "examinerExamHint": "Un solo modelo lo hace para todos. Elige uno potente."
   },
   "Exam": {
     "title": "Examen",
@@ -8015,5 +8035,138 @@
       "cost": "Costo"
     },
     "someCountMore": "Algunas preguntas cuentan más."
+  },
+  "Lab": {
+    "title": "Laboratorio",
+    "text": "Clientes de prueba hablan con tu agente antes que los reales.",
+    "failed": "No funcionó. Inténtalo de nuevo.",
+    "saved": "Guardado",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "edit": "Editar",
+    "remove": "Quitar",
+    "open": "Abrir",
+    "close": "Cerrar",
+    "undo": "Deshacer",
+    "tabs": {
+      "result": "Resultado",
+      "customers": "Clientes",
+      "past": "Pruebas anteriores"
+    },
+    "connectFirst": "Primero conecta la IA",
+    "connect": "Abrir conexión de IA",
+    "firstTitle": "Conoce a tus 6 clientes de prueba",
+    "firstText": "Se adaptan a tu base de conocimiento: preguntan por tus servicios y tus precios. Puedes cambiarlos y añadir los tuyos.",
+    "create": "Crear mis clientes",
+    "noKnowledge": "La base de conocimiento está vacía",
+    "noKnowledgeText": "Los clientes de prueba preguntan por lo que contiene. Añade tu primer servicio o producto.",
+    "openKnowledge": "Abrir base de conocimiento",
+    "writing": "Escribiendo. Tarda un minuto.",
+    "noRuns": "Aún no hay pruebas",
+    "noRunsText": "{count, plural, one {# cliente de prueba está listo.} other {# clientes de prueba están listos.}} Inicia el laboratorio para ver cómo lleva tu agente un chat completo.",
+    "run": "Iniciar laboratorio",
+    "running": "Los clientes de prueba están chateando",
+    "progress": "{done} de {all} chats terminados.",
+    "leave": "Puedes salir de esta página.",
+    "stop": "Detener",
+    "stopConfirm": "¿Detener ahora? Se conservan los chats terminados.",
+    "stoppedToast": "El laboratorio se detuvo",
+    "runDraft": "Se prueba tu borrador, con {name}. No se envía nada por WhatsApp.",
+    "runLive": "Se prueba lo que los clientes reciben ahora, con {name}. No se envía nada por WhatsApp.",
+    "language": "Los clientes escriben en",
+    "languages": {
+      "hinglish": "Hinglish",
+      "hindi": "Hindi",
+      "english": "Inglés"
+    },
+    "chooseOne": "Elige al menos un cliente.",
+    "guess": "{count, plural, one {# chat} other {# chats}} de hasta 10 mensajes.",
+    "cost": "Unos {amount} en tu factura de IA, o menos",
+    "costOwn": "Unos {agent} en tu empresa de IA por tu agente, y {judge} por los clientes de prueba",
+    "costUnknown": "No conocemos el precio de este modelo.",
+    "start": "Empezar",
+    "backToNewest": "Volver a la prueba más reciente",
+    "failedRun": "No se pudo terminar esta prueba. {why}",
+    "stoppedRun": "Esta prueba se detuvo. La puntuación solo cuenta los chats terminados.",
+    "runOfDraft": "Borrador con {name}, {at}",
+    "runOfLive": "Texto publicado con {name}, {at}",
+    "points": "{way, select, up {{by} más que antes} down {{by} menos que antes} other {Igual que antes}}",
+    "average": "{count, plural, one {Puntuación de # chat, sobre 100.} other {Media de # chats, sobre 100.}}",
+    "nextFix": "{count, plural, one {Se encontró # error.} other {Se encontraron # errores.}} Añade las correcciones a tu borrador y vuelve a iniciar el laboratorio.",
+    "nextDraft": "Tus cambios esperan en el borrador. Vuelve a iniciar el laboratorio para ver si ayudan. Los clientes los reciben cuando publiques.",
+    "nextGood": "No quedan errores. Añade clientes propios para una prueba más exigente.",
+    "openDraft": "Abrir borrador",
+    "openText": "Abrir Cómo habla",
+    "parts": {
+      "right": "Respuestas correctas",
+      "forward": "Hace avanzar al cliente",
+      "manner": "Trato",
+      "handover": "Pasa el chat a tiempo"
+    },
+    "of": "{points} de {all}",
+    "noChats": "No se terminó ningún chat.",
+    "didNotWork": "No funcionó",
+    "wasStopped": "Detenida",
+    "read": "Leer chat",
+    "readNamed": "Leer chat: {name}",
+    "closeNamed": "Cerrar: {name}",
+    "wholeChat": "El chat completo",
+    "customer": "Cliente",
+    "agent": "Agente",
+    "passedOn": "Pasó el chat al equipo",
+    "sentNothing": "El agente no envió nada.",
+    "mistakes": {
+      "made_up": "Se inventó algo",
+      "wrong": "No es la respuesta correcta",
+      "missing": "Tu base de conocimiento no tiene respuesta",
+      "stuck": "No hizo avanzar al cliente",
+      "manner": "Trato",
+      "handover": "Paso al equipo"
+    },
+    "capped": "Por eso este chat recibe {max} como máximo.",
+    "wrote": "El agente escribió",
+    "fix": "Corrección",
+    "addToDraft": "Añadir al borrador",
+    "added": "Añadido al borrador. Los clientes lo reciben cuando publiques.",
+    "inDraft": "En tu borrador",
+    "editFirst": "Editar antes",
+    "writeFix": "Escribir una corrección",
+    "writeAnswer": "Escribir la respuesta",
+    "toExam": "Preguntarlo en el examen",
+    "inExam": "La pregunta está en el examen",
+    "noMistake": "No es un error",
+    "customersText": "Cada uno tiene su propio chat con tu agente. {count} de {max} son tuyos.",
+    "update": "Actualizar desde la base de conocimiento",
+    "updated": "Los clientes listos se adaptaron a tu base de conocimiento",
+    "addCustomer": "Añadir cliente",
+    "editCustomer": "Editar cliente",
+    "customerNote": "Tu agente nunca ve esto. El cliente de prueba lo interpreta.",
+    "changed": "Cambiado por ti",
+    "yours": "Tuyo",
+    "editNamed": "Editar: {name}",
+    "useNamed": "Usar en las pruebas: {name}",
+    "name": "Nombre",
+    "nameExample": "Compara con otra tienda",
+    "about": "Quién es y qué quiere",
+    "aboutExample": "Encontraste un precio más bajo en otro sitio y quieres saber por qué pagar más aquí.",
+    "goodEnd": "Un buen chat termina con (opcional)",
+    "goodEndExample": "Reserva una visita",
+    "lines": "Cómo escribe (opcional)",
+    "linesHint": "Un mensaje por línea, hasta 10.",
+    "removeConfirm": "¿Quitar este cliente de prueba?",
+    "noPast": "Aún no hay pruebas.",
+    "scores": "Puntuaciones",
+    "oneRun": "Prueba",
+    "score": "Puntuación",
+    "change": "Cambio",
+    "costHead": "Costo",
+    "draftText": "Borrador",
+    "liveText": "Texto publicado",
+    "openRun": "Abrir la prueba del {at}",
+    "fromChat": "Crear un cliente de prueba",
+    "fromChatHint": "Para el laboratorio, sin nombre ni número",
+    "fromChatWait": "Creando un cliente de prueba con este chat",
+    "fromChatDone": "«{name}» ya es un cliente de prueba en el laboratorio",
+    "openLab": "Abrir laboratorio"
   }
 }
