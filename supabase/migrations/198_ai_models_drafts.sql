@@ -163,7 +163,7 @@ BEGIN
   UPDATE ai_knowledge_questions SET question = coalesce(draft->>'question', question), answer = coalesce(draft->>'answer', answer), draft = NULL, live = TRUE
   WHERE account_id = p_account AND (draft IS NOT NULL OR NOT live);
   UPDATE ai_configs SET system_prompt = CASE WHEN draft ? 'prompt' THEN draft->>'prompt' ELSE system_prompt END,
-    model_id = CASE WHEN draft->'model' ? 'id' THEN (draft->'model'->>'id')::uuid ELSE model_id END,
+    model_id = CASE WHEN draft->'model' ? 'id' THEN (draft->'model'->>'id')::uuid WHEN draft->'model' ? 'name' THEN NULL ELSE model_id END,
     model = CASE WHEN draft->'model' ? 'name' THEN draft->'model'->>'name' ELSE model END, draft = NULL
   WHERE account_id = p_account AND draft IS NOT NULL;
   RETURN QUERY SELECT d.id FROM ai_knowledge_documents d WHERE d.id = ANY (v_ids);

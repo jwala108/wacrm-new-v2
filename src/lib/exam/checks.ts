@@ -9,6 +9,8 @@ export interface Given {
   silent: boolean
   ms: number
   cost: number | null
+  /** The agent wrote something before this, in the same exam. */
+  spoke?: boolean
 }
 
 const plain = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim()

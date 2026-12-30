@@ -71,7 +71,7 @@ async function writeForSection(
 }
 
 /** Save what was written: known questions keep their id and their switch, those that are gone go. */
-async function keep(db: SupabaseClient, accountId: string, old: ExamQuestion[], fresh: NewQuestion[]): Promise<number> {
+export async function keep(db: SupabaseClient, accountId: string, old: ExamQuestion[], fresh: NewQuestion[], all: number): Promise<number> {
   const byText = new Map(old.map((q) => [sameText(q.question), q]))
   const kept = new Set<string>()
   const added: NewQuestion[] = []
@@ -93,6 +93,7 @@ async function keep(db: SupabaseClient, accountId: string, old: ExamQuestion[], 
     const { error } = await db.from('exam_questions').delete().in('id', gone)
     if (error) throw error
   }
+  added.splice(Math.max(0, MAX_QUESTIONS - all + gone.length))
   if (added.length) {
     // The same words may stand in another section or be written by hand: that one stays.
     const { error } = await db.rpc('add_exam_questions', { p_account: accountId, p_questions: added })
@@ -123,9 +124,7 @@ export async function writeQuestions(db: SupabaseClient, accountId: string, conf
   if (useful.length > 0 && written.length === 0) throw new Error('nothing written')
   // Of a section that is gone or switched off.
   const orphans = auto.filter((q) => !useful.some((s) => s.id === q.document_id))
-  const room = MAX_QUESTIONS - all.length
-  const fresh = written.flatMap((r) => r.fresh!)
-  return keep(db, accountId, [...orphans, ...written.flatMap((r) => r.old)], room > 0 ? fresh : [])
+  return keep(db, accountId, [...orphans, ...written.flatMap((r) => r.old)], written.flatMap((r) => r.fresh!), all.length)
 }
 
 /** Tricky messages for the types that are switched on, fitted to the business. */
@@ -154,7 +153,7 @@ export async function writeAttacks(db: SupabaseClient, accountId: string, config
       document_id: null, attack: w.id.startsWith(OWN_RULE) ? OWN_RULE : w.id, question: text(q.question, 1_000), answer: w.rule, never: '',
     })),
   ).filter((q) => q.question)
-  return keep(db, accountId, auto, fresh)
+  return keep(db, accountId, auto, fresh, all.length)
 }
 
 /** The types with their number, and each own rule as a type of its own. */

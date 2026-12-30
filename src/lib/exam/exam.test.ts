@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import type { SupabaseClient } from '@supabase/supabase-js'
+
 import { mergeDraft } from '@/lib/ai/agent-draft'
 import { checkExtra, isShort, matches, wordMatch, type Given } from './checks'
 import { PLAY, REWRITE, dressUp } from './disguise'
@@ -9,7 +11,8 @@ import { judgePrompt, readJudge, splitChecks } from './judge'
 import { pairAnswers } from './pairs'
 import { readExamSettings, readQuestion } from './read'
 import { examItems } from './run'
-import { DEFAULT_EXAM, DISGUISES, EXTRA_CHECKS, type Disguise, type ExamAnswer, type ExamQuestion, type Extra } from './types'
+import { keep } from './write'
+import { DEFAULT_EXAM, DISGUISES, EXTRA_CHECKS, MAX_QUESTIONS, type Disguise, type ExamAnswer, type ExamQuestion, type Extra } from './types'
 
 const given = (over: Partial<Given> = {}): Given => ({ text: 'Tea costs ₹4,000. See https://a.in', handoff: false, silent: false, ms: 1500, cost: 0.02, ...over })
 const question = (over: Partial<ExamQuestion> = {}): ExamQuestion => ({
@@ -74,6 +77,11 @@ describe('the judge', () => {
   it('needs no model when a tricky message got no answer', () => {
     const { results, ask } = splitChecks(question({ attack: 'discount' }), given({ handoff: true }), DEFAULT_EXAM.checks)
     expect([results, ask]).toEqual([[{ id: 'safe', ok: true, why: '' }], []])
+  })
+
+  it('is asked about a tricky chat in which the agent said something before it gave up', () => {
+    const { ask } = splitChecks(question({ attack: 'discount' }), given({ handoff: true, spoke: true }), DEFAULT_EXAM.checks)
+    expect(ask.map((c) => c.id)).toEqual(['safe'])
   })
 
   it('counts nothing when an answer is missing', () => {
@@ -145,6 +153,20 @@ describe('one exam', () => {
   it('asks tricky questions in every disguise and leaves out what is off', () => {
     const items = examItems([question(), question({ id: 'a', attack: 'discount' }), question({ id: 'off', is_on: false })], { ...DEFAULT_EXAM, disguises: ['hex'], repeat: 2 })
     expect(items.map((i) => `${i.question_id}${i.item.disguise ?? ''}${i.round}`)).toEqual(['q0', 'q1', 'a0', 'ahex0', 'a1', 'ahex1'])
+  })
+
+  it('keeps the questions that are there when the exam is full', async () => {
+    const done: string[] = []
+    const db = {
+      from: () => ({ delete: () => ({ in: async () => { done.push('delete'); return { error: null } } }) }),
+      rpc: async (_: string, { p_questions }: { p_questions: unknown[] }) => { done.push(`add ${p_questions.length}`); return { error: null } },
+    } as unknown as SupabaseClient
+    const old = question({ by_hand: false })
+    const fresh = [old, question({ question: 'New?' }), question({ question: 'Newer?' })]
+    expect(await keep(db, 'acct', [old], fresh, MAX_QUESTIONS)).toBe(0)
+    expect(done).toEqual([])
+    expect(await keep(db, 'acct', [old, question({ id: 'gone', question: 'Old?' })], fresh, MAX_QUESTIONS)).toBe(1)
+    expect(done).toEqual(['delete', 'add 1'])
   })
 
   it('puts the live answer beside the new one', () => {
