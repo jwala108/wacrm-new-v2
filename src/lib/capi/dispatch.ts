@@ -682,9 +682,11 @@ async function stagesOnTheWay(db: SupabaseClient, accountId: string, to: StageEv
   const all = (data ?? []) as (StageEvents & { position: number; kind?: string })[];
   const target = all.find((s) => s.id === to.id);
   if (!target) return [];
+  // An end stage with a sale (Customer) was reached through the others.
+  const lost = target.kind === 'closed' && target.meta_event !== 'Purchase';
   return all.filter((s) =>
     s.id !== to.id && s.form_event && s.form_event !== to.form_event &&
-    (s.is_default || (target.kind !== 'closed' && s.kind !== 'closed' && Number(s.position) < Number(target.position))));
+    (s.is_default || (!lost && s.kind !== 'closed' && Number(s.position) < Number(target.position))));
 }
 
 /** Entry point: a contact just moved into `stageId`. */

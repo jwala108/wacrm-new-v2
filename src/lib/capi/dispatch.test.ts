@@ -584,6 +584,13 @@ describe('a Meta form lead reports every stage it reached', () => {
     expect(names()).toEqual(['CRM New', 'CRM Lost']);
   });
 
+  it('counts the stages before a customer, also when that is an end stage', async () => {
+    const t = form();
+    t.lead_stages.find((s) => s.id === 'won')!.kind = 'closed';
+    await go(fakeDb(t), 'won');
+    expect(names()).toEqual(['CRM New', 'CRM Good', 'CRM Busy', 'CRM Won']);
+  });
+
   it('reports the new lead although the stage it went to has no event', async () => {
     expect((await go(fakeDb(form()), 'call')).result).toBe('no_event');
     expect(names()).toEqual(['CRM New']);

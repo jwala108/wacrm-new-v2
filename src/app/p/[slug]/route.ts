@@ -65,7 +65,7 @@ export async function POST(request: NextRequest, context: Context) {
 
   // Meta hears of every lead but Google's. Not only of a person's first one: the
   // answer below would tell a stranger whose number was here before.
-  const click = added.click ?? (lead.web.google ? null : withoutAd(lead.id))
+  const click = added.click ?? (lead.source === 'google' ? null : withoutAd(lead.id))
   const event = click
     ? await logWebLead(db, {
         id: lead.id, accountId: page.account_id, contactId: added.contact_id,
