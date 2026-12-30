@@ -7518,7 +7518,7 @@
     "closeAllConfirm": "Algumas agências usam a própria chave agora. Os clientes delas passam para os seus modelos. Continuar?",
     "closeConfirm": "{name} usa a própria chave agora. Os clientes dela passam para os seus modelos. Continuar?",
     "stopAfter": "Parar a IA de um cliente que não paga",
-    "stopAfterHint": "A IA não responde a clientes nem faz ligações até a fatura ser paga. A equipe sempre pode escrever.",
+    "stopAfterHint": "A IA não responde a clientes nem faz ligações até a fatura ser paga. Uma agência que não paga interrompe todos os seus clientes. A equipe sempre pode escrever.",
     "never": "Nunca",
     "days": "{count, plural, one {# dia após a fatura} other {# dias após a fatura}}",
     "agencies": "Agências neste mês",

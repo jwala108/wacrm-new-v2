@@ -33,6 +33,16 @@ describe('logAiUsage', () => {
     })
   })
 
+  it('still counts what a chat cost that was deleted meanwhile', async () => {
+    const { db, insert } = fakeDb()
+    insert.mockResolvedValueOnce({ error: { code: '23503' } })
+    await logAiUsage(db, {
+      accountId: 'acct-1', conversationId: 'gone', mode: 'draft', config: { provider: 'openai', model: 'm' },
+      usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+    })
+    expect(insert.mock.calls.map(([row]) => row.conversation_id)).toEqual(['gone', null])
+  })
+
   it('bills a model of the platform by its rate, under its own name', async () => {
     const { db, insert } = fakeDb()
     const sold = { id: 'm1', name: 'Swift', agencyId: 'ag', billed: true, price: { read: 100, wrote: 400 }, cost: { read: 40, wrote: 200 } }

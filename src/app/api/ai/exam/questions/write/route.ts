@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 
 import { AiError } from '@/lib/ai/types'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
-import { stoppedByLimit } from '@/lib/billing/stopped'
+import { stoppedByLimit, unpaidFor } from '@/lib/billing/stopped'
 import { examinerConfig } from '@/lib/exam/run'
 import { writeAttacks, writeQuestions } from '@/lib/exam/write'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
@@ -23,6 +23,7 @@ export async function POST(request: Request) {
     if ((await stoppedByLimit(db, 'ai', [accountId])).size) return NextResponse.json({ error: t('ai.exam.errors.stopped') }, { status: 400 })
     const config = await examinerConfig(db, accountId)
     if (!config) return NextResponse.json({ error: t('ai.exam.errors.no_model') }, { status: 400 })
+    if (await unpaidFor(db, accountId, [config])) return NextResponse.json({ error: t('ai.exam.errors.stopped') }, { status: 400 })
     const added = await (body?.what === 'safety' ? writeAttacks : writeQuestions)(db, accountId, config)
     return NextResponse.json({ added })
   } catch (err) {

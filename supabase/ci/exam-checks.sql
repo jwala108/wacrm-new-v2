@@ -127,6 +127,11 @@ BEGIN
   PERFORM ai_bill_paid(b, 'pay_ci_bill', 6000);
   PERFORM pg_temp.eq('paid, goes on', (SELECT paid_how FROM ai_bills WHERE id = b) || ai_bill_late(a), 'onlinefalse');
 
+  -- An agency that pays the platform late stops all of its clients, calls too.
+  UPDATE ai_bills SET created_at = now() - interval '8 days' WHERE agency_id = ag;
+  PERFORM pg_temp.eq('its own bill is paid, the one of its agency is not', ai_bill_late(a)::text || ai_unpaid(a) || (SELECT count(*) FROM ai_stopped_unpaid(ARRAY[a])), 'falsetrue1');
+  PERFORM pg_temp.eq('calls ask for both', (pg_get_functiondef('start_ai_call(uuid, uuid, uuid, boolean)'::regprocedure) LIKE '%IF ai_unpaid(p_account)%')::text, 'true');
+
   -- ---- who may read ----
   FOREACH t IN ARRAY ARRAY['ai_model_keys', 'ai_models', 'ai_platform', 'exam_settings', 'exam_questions', 'exam_runs', 'exam_answers', 'ai_bills'] LOOP
     PERFORM pg_temp.eq(t, (has_table_privilege('authenticated', t, 'SELECT') OR has_table_privilege('anon', t, 'SELECT'))::text, 'false');
@@ -136,7 +141,7 @@ BEGIN
     PERFORM pg_temp.eq(t, has_function_privilege('authenticated', t, 'EXECUTE')::text, 'false');
   END LOOP;
   PERFORM pg_temp.eq('what the platform paid is not for clients', has_column_privilege('authenticated', 'ai_usage_log', 'own_cost', 'SELECT')::text, 'false');
-  PERFORM pg_temp.eq('bills guard', (pg_get_functiondef('public.redeem_invitation(text)'::regprocedure) LIKE '%FROM ai_bills WHERE account_id = v_old_account_id%')::text, 'true');
+  PERFORM pg_temp.eq('bills guard', (pg_get_functiondef('public.redeem_invitation(text)'::regprocedure) LIKE ALL (ARRAY['%FROM ai_bills WHERE account_id = v_old_account_id%', '%FROM ai_calls WHERE account_id = v_old_account_id AND billed%', '%FROM ai_usage_log WHERE account_id = v_old_account_id AND billed%']))::text, 'true');
 END $$;
 
 ROLLBACK;

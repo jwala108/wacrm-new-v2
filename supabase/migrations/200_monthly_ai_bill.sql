@@ -150,10 +150,17 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (SELECT 1 FROM ai_platform p JOIN ai_bills b ON b.account_id = p_account AND b.paid_at IS NULL
                  WHERE b.created_at < now() - make_interval(days => p.stop_after_days));
 $$;
+-- The same, or its agency pays the platform late: that stops all of its clients.
+CREATE OR REPLACE FUNCTION public.ai_unpaid(p_account UUID) RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT ai_bill_late(p_account) OR EXISTS (
+    SELECT 1 FROM ai_platform p JOIN accounts a ON a.id = p_account JOIN ai_bills b ON b.agency_id = a.agency_id AND b.paid_at IS NULL
+    WHERE b.created_at < now() - make_interval(days => p.stop_after_days));
+$$;
 CREATE OR REPLACE FUNCTION public.ai_stopped_unpaid(p_accounts UUID[]) RETURNS SETOF UUID
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT c.account_id FROM ai_configs c JOIN ai_models m ON m.id = c.model_id JOIN ai_model_keys k ON k.id = m.key_id AND k.agency_id IS NULL
-  WHERE c.account_id = ANY (p_accounts) AND ai_bill_late(c.account_id);
+  WHERE c.account_id = ANY (p_accounts) AND ai_unpaid(c.account_id);
 $$;
 
 -- What the platform's key was used for since the start of a month, by agency.
@@ -229,7 +236,7 @@ BEGIN
     RETURN '{"error": "busy"}';
   END IF;
 
-  IF ai_bill_late(p_account) THEN RETURN '{"error": "unpaid"}'; END IF;
+  IF ai_unpaid(p_account) THEN RETURN '{"error": "unpaid"}'; END IF;
   v_pays := NOT is_platform_agency(a.agency_id);
   IF v_may IS NULL AND p_said_yes THEN
     INSERT INTO call_consents (account_id, phone, may_call, noted_by) VALUES (p_account, v_phone, TRUE, p_user);
@@ -353,19 +360,22 @@ $function$;
 DO $$
 DECLARE x TEXT;
 BEGIN
-  FOREACH x IN ARRAY ARRAY['ai_bill_lines(UUID[], DATE)', 'make_ai_bills(TIMESTAMPTZ)', 'ai_bill_paid(UUID, TEXT, BIGINT)', 'ai_bill_late(UUID)',
+  FOREACH x IN ARRAY ARRAY['ai_bill_lines(UUID[], DATE)', 'make_ai_bills(TIMESTAMPTZ)', 'ai_bill_paid(UUID, TEXT, BIGINT)', 'ai_bill_late(UUID)', 'ai_unpaid(UUID)',
                            'ai_stopped_unpaid(UUID[])', 'ai_key_totals(TIMESTAMPTZ)'] LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC, anon, authenticated', x);
     EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO service_role', x);
   END LOOP;
 END $$;
 
--- Joining another account deletes the old one, which must not take its bills with it.
+-- Joining another account deletes the old one, which must not take its bills
+-- with it, nor what is not on a bill yet.
 DO $$
 DECLARE
   v_def  TEXT := pg_get_functiondef('public.redeem_invitation(text)'::regprocedure);
   v_last TEXT := 'UNION ALL SELECT 1 FROM drip_campaigns WHERE account_id = v_old_account_id';
-  v_new  TEXT := 'UNION ALL SELECT 1 FROM ai_bills WHERE account_id = v_old_account_id';
+  v_new  TEXT := 'UNION ALL SELECT 1 FROM ai_bills WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM ai_calls WHERE account_id = v_old_account_id AND billed
+    UNION ALL SELECT 1 FROM ai_usage_log WHERE account_id = v_old_account_id AND billed';
 BEGIN
   IF position(v_new IN v_def) > 0 THEN RETURN; END IF;
   IF position(v_last IN v_def) = 0 THEN RAISE EXCEPTION 'redeem_invitation() is not as expected'; END IF;

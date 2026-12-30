@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import type { ProviderConfig } from '@/lib/ai/types'
+
 /**
  * The accounts whose own limit stops this part until the month ends or the
  * limit is raised (check_spend_limits, migration 192), and for the AI those with
@@ -18,4 +20,12 @@ export async function stoppedByLimit(db: SupabaseClient, part: 'whatsapp' | 'ai'
     for (const id of (late ?? []) as string[]) stopped.add(id)
   }
   return stopped
+}
+
+/** One of these runs on the platform's key, and the platform waits no longer for a bill. */
+export async function unpaidFor(db: SupabaseClient, accountId: string, configs: (Pick<ProviderConfig, 'sold'> | null)[]): Promise<boolean> {
+  if (!configs.some((c) => c?.sold?.billed)) return false
+  const { data, error } = await db.rpc('ai_unpaid', { p_account: accountId })
+  if (error) throw error
+  return data === true
 }

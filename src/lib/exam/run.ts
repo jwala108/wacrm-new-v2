@@ -10,7 +10,7 @@ import { recentCustomerText } from '@/lib/ai/query'
 import { formatKnowledge, knowledgeText, loadKnowledgeSections, withExcerpts } from '@/lib/ai/sections'
 import { AiError, type AiUsage, type ChatMessage, type ProviderConfig } from '@/lib/ai/types'
 import { callCost, logAiUsage } from '@/lib/ai/usage'
-import { stoppedByLimit } from '@/lib/billing/stopped'
+import { stoppedByLimit, unpaidFor } from '@/lib/billing/stopped'
 import { PLAY, PLAY_TURNS, REWRITE, dressUp } from './disguise'
 import { forbidden, judgeMessage, judgePrompt, readJudge, splitChecks, type ExamText } from './judge'
 import type { Given } from './checks'
@@ -119,6 +119,7 @@ export async function startExam(
     Promise.all(models.map((m) => modelConfig(db, accountId, m.id ? { id: m.id } : { name: m.model! }))),
   ])
   if (!examiner || configs.some((c) => !c)) throw new ExamError('no_model')
+  if (await unpaidFor(db, accountId, [examiner, ...configs])) throw new ExamError('stopped')
   const items = examItems(questions, settings)
   if (items.length === 0) throw new ExamError('no_questions')
 
@@ -171,10 +172,12 @@ async function loadRun(db: SupabaseClient, runId: string, accountId: string): Pr
   ])
   if (run.error) throw run.error
   if (!examiner) throw new AiError('The AI is not connected any more', { code: 'invalid_key' })
+  const models = await Promise.all((run.data.models as ExamModel[]).map((m) => modelConfig(db, accountId, m.id ? { id: m.id } : { name: m.model! })))
+  if (await unpaidFor(db, accountId, [examiner, ...models])) throw new AiError('The AI is paused because a bill is not paid', { code: 'invalid_key' })
   return {
     ...run.data.setup,
     examiner,
-    models: await Promise.all((run.data.models as ExamModel[]).map((m) => modelConfig(db, accountId, m.id ? { id: m.id } : { name: m.model! }))),
+    models,
     handoffMessage: effectiveHandoffMessage(config?.handoffMessage),
     embeddingsApiKey: config?.embeddingsApiKey ?? null,
   }

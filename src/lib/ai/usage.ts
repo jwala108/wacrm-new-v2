@@ -38,7 +38,7 @@ export async function logAiUsage(
   if (!args.usage) return
   const { provider, model, sold } = args.config
   try {
-    const { error } = await db.from('ai_usage_log').insert({
+    const row = {
       account_id: args.accountId,
       conversation_id: args.conversationId,
       mode: args.mode,
@@ -50,7 +50,10 @@ export async function logAiUsage(
       total_tokens: args.usage.totalTokens,
       ...callCost(args.config, args.usage),
       ...(sold ? { model_id: sold.id, agency_id: sold.agencyId, billed: sold.billed } : {}),
-    })
+    }
+    let { error } = await db.from('ai_usage_log').insert(row)
+    // The chat was deleted meanwhile; the reply still costs.
+    if (error?.code === '23503' && row.conversation_id) ({ error } = await db.from('ai_usage_log').insert({ ...row, conversation_id: null }))
     if (error) {
       console.error('[ai usage] log insert failed:', error)
     }
