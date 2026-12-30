@@ -62,6 +62,11 @@ BEGIN
   PERFORM pg_temp.eq('new text is live', (SELECT content || live || (draft IS NULL) FROM ai_knowledge_documents WHERE id = s), 'Tea costs 12truetrue');
   PERFORM pg_temp.eq('ready-made text and new model', (SELECT coalesce(system_prompt, '-') || (model_id = m1) FROM ai_configs WHERE account_id = a), '-true');
 
+  UPDATE ai_configs SET draft = '{"model": {"name": "own-model"}}' WHERE account_id = a;
+  PERFORM publish_ai_draft(a);
+  PERFORM pg_temp.eq('a model on the own key takes over', (SELECT model || (model_id IS NULL) FROM ai_configs WHERE account_id = a), 'own-modeltrue');
+  UPDATE ai_configs SET model_id = m1 WHERE account_id = a;
+
   -- ---- exam ----
   PERFORM pg_temp.eq('questions once', add_exam_questions(a, jsonb_build_array(
     jsonb_build_object('question', 'Price of tea?', 'answer', '12', 'document_id', s), jsonb_build_object('question', 'price of tea? ', 'answer', '13'),

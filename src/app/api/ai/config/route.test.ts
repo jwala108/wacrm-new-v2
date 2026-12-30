@@ -145,6 +145,13 @@ describe('POST /api/ai/config stored key reuse', () => {
     expect(h.updates[0]).toMatchObject({ base_url: 'https://1.1.1.1/v1', api_key: 'enc:new-key' })
   })
 
+  it('keeps another model as a draft while the agent answers customers', async () => {
+    h.stored = { ...h.stored, is_active: true, auto_reply_enabled: true, draft: null }
+    const res = await post({ provider: 'openai_compatible', model: 'm2', base_url: 'https://8.8.8.8/v1' })
+    expect(res.body).toEqual({ success: true, draft: true })
+    expect(h.updates).toEqual([{ provider: 'openai_compatible', base_url: 'https://8.8.8.8/v1' }, { draft: { model: { name: 'm2' } } }])
+  })
+
   it('takes no new key when the platform does not offer it, and leaves the old one alone', async () => {
     h.mayUseOwnKey = false
     const same = { provider: 'openai_compatible', model: 'm', base_url: 'https://8.8.8.8/v1' }

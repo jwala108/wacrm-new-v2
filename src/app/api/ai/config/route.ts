@@ -112,14 +112,21 @@ export async function POST(request: Request) {
 
     const { data: existing } = await supabaseAdmin()
       .from('ai_configs')
-      .select('id, provider, model, base_url, api_key')
+      .select('id, provider, model, model_id, base_url, api_key')
       .eq('account_id', accountId)
       .maybeSingle()
+
+    // While customers get answers another model is a draft, like the texts.
+    const toDraft = async () => Boolean(existing && (existing.model_id || existing.api_key)) && savesToDraft(supabaseAdmin(), accountId)
 
     // A model of the platform or the agency; it has its own key.
     if (typeof body.model_id === 'string') {
       const { data: offered } = await supabaseAdmin().rpc('ai_models_for', { p_account: accountId })
       if (!(offered as { id: string }[] | null)?.some((m) => m.id === body.model_id)) return bad(t('ai.modelNotOffered'))
+      if (await toDraft()) {
+        await draftAgent(supabaseAdmin(), accountId, { model: { id: body.model_id } })
+        return NextResponse.json({ success: true, draft: true })
+      }
       const { error: failed } = existing
         ? await supabaseAdmin().from('ai_configs').update({ model_id: body.model_id }).eq('account_id', accountId)
         : await supabaseAdmin().from('ai_configs').insert({ ...NEW_AGENT, account_id: accountId, created_by: userId, model_id: body.model_id })
@@ -243,6 +250,15 @@ export async function POST(request: Request) {
       shared.embeddings_api_key = null
     }
 
+    // shortcut: a key of another company answers customers at once when the live
+    // model runs on the old key. A row holds one key; keep two when somebody needs it.
+    const sameCompany = existing?.provider === provider && (existing.base_url ?? null) === baseUrl
+    const asDraft = Boolean(existing?.model_id || sameCompany) && (await toDraft())
+    if (asDraft) {
+      delete shared.model_id
+      delete shared.model
+    }
+
     if (existing) {
       const { error: upErr } = await supabase
         .from('ai_configs')
@@ -272,7 +288,9 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({ success: true })
+    // The search key alone says nothing about the model.
+    if (asDraft && !('embeddings_api_key' in body)) await draftAgent(supabaseAdmin(), accountId, { model: { name: model } })
+    return NextResponse.json({ success: true, ...(asDraft && { draft: true }) })
   } catch (err) {
     return toErrorResponse(err)
   }
