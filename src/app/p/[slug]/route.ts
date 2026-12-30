@@ -2,6 +2,7 @@ import { after, NextResponse, type NextRequest } from 'next/server'
 
 import { resolveAuditUserId } from '@/lib/api/v1/contacts'
 import { deliverLoggedEvent, dispatchFirstStage, dispatchLeadStageEvent, logWebLead } from '@/lib/capi/dispatch'
+import { withoutAd } from '@/lib/capi/events'
 import { addContactTagAndDispatch } from '@/lib/contacts/tag-events'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { clickTime, landingLead } from '@/lib/landing/lead'
@@ -62,10 +63,12 @@ export async function POST(request: NextRequest, context: Context) {
   // Here already: the first answer got lost on the way.
   if (!added) return NextResponse.json({ ok: true, event: null })
 
-  const event = added.click
+  // Meta hears of every lead but Google's. Without an ad: once a day for each person.
+  const click = added.click ?? (added.first && !lead.web.google ? withoutAd(lead.id) : null)
+  const event = click
     ? await logWebLead(db, {
         id: lead.id, accountId: page.account_id, contactId: added.contact_id,
-        fbc: added.click, clickAt: clickTime(added.click), at: lead.at,
+        fbc: click, clickAt: added.click ? clickTime(click) : lead.at, at: lead.at,
       })
     : null
   after(async () => {
