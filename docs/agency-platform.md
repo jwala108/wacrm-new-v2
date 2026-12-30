@@ -108,6 +108,36 @@ AI bill, also for a client whose agent has a key of its own.
 In the inbox, "Make a test customer" in the menu of a chat turns it into one,
 without the name, numbers and links of the real customer.
 
+## Store
+
+Store in the menu, for clients who sell services, products or both. It is in
+the Pro package and has a switch per client, with payment and documents as
+switches of their own. An owner or admin starts it and picks what they sell;
+that writes the steps of an order, each with a message to the customer.
+
+- **Price list.** By hand or from a CSV file. "Send item" in the inbox sends an
+  item with an Order button. For WhatsApp's own catalog and cart, copy the
+  product file link from Store, Settings into Meta's Commerce Manager as a daily
+  data feed, then fill in the catalog's number.
+- **Payment in WhatsApp.** The client connects their own Razorpay account in
+  WhatsApp Manager under Payments (Meta asks for business verification) and
+  types the name of that configuration in Store, Settings. Tick
+  `payment_configuration_update` in the app's webhook. Money goes straight to
+  the client; the CRM asks Meta how a bill stands before it counts one as paid.
+  Only rupees and Indian numbers, and a bill can only be sent within 24 hours of
+  the customer's last message. Owners and admins give refunds.
+- **Documents.** The customer gets a private link, never a request to send ID in
+  the chat. Files are encrypted in a private bucket; the owner, admins and the
+  agent of the lead can open them, each opening is in the order's history, and
+  they are deleted 30 days after the work ends (Settings changes this).
+- **Reminders** for a payment or documents stop by themselves. After 24 hours of
+  silence they need an approved template; Settings makes the three of them.
+- **The AI agent** may offer items and make an order, at the price of the list
+  only. Settings switches this off.
+
+Shopify and WooCommerce, cash on delivery checks, abandoned carts, courier
+tracking and GST invoices are not part of it.
+
 ## Monthly bills
 
 Chatbot, Exam, Lab and calling in one month (India time) make one bill, written on

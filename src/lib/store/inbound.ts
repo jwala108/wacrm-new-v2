@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { readAddress } from './bill'
 import { askOption } from './items'
 import { toPaise } from './money'
-import { goOn, linesFor, makeOrder, need, say, storeOf, type Wanted } from './orders'
+import { allItems, goOn, linesFor, makeOrder, need, say, storeOf, type Wanted } from './orders'
 import { runSends } from './sends'
 import { readTap, retailerId } from './tap'
 import { billIsOut, type StoreItem, type StoreOrder, type StoreSettings } from './types'
@@ -43,8 +43,7 @@ export async function handleStoreInbound(db: SupabaseClient, accountId: string, 
     else if (message.address) return await onAddress(db, accountId, contactId, message.address, message.contextId)
 
     async function onCart(cart: CartItem[], note: string) {
-      const { data } = await db.from('store_items').select('*').eq('account_id', accountId)
-      const { wanted, problems } = readCart((data ?? []) as StoreItem[], cart)
+      const { wanted, problems } = readCart(await allItems(db, accountId), cart)
       if (wanted.length === 0) {
         await db.rpc('raise_need', { p_contact_id: contactId, p_reason: 'order_check', p_detail: `A cart came in, but ${problems.join(', ') || 'it is empty'}` })
         await say(db, accountId, contactId, 'Thank you for your order. Our team will confirm it here.')
