@@ -71,6 +71,8 @@ BEGIN
   PERFORM pg_temp.eq('questions once', add_exam_questions(a, jsonb_build_array(
     jsonb_build_object('question', 'Price of tea?', 'answer', '12', 'document_id', s), jsonb_build_object('question', 'price of tea? ', 'answer', '13'),
     jsonb_build_object('question', 'Open?', 'answer', 'Yes', 'weight', 3)))::text, '2');
+  PERFORM add_exam_questions(a, '[{"question": "Closed?", "answer": "No", "weight": 2, "is_on": false}]');
+  PERFORM pg_temp.eq('switched off stays off', (SELECT string_agg(question || is_on, ',' ORDER BY question) FROM exam_questions WHERE account_id = a AND weight > 1), 'Closed?false,Open?true');
   SELECT id INTO q1 FROM exam_questions WHERE account_id = a AND weight = 1;
   SELECT id INTO q2 FROM exam_questions WHERE account_id = a AND weight = 3;
   r := start_exam(jsonb_build_object('account_id', a, 'models', '[{"name": "x"}]'::jsonb, 'is_draft', FALSE, 'with_live', FALSE, 'text_hash', 'h', 'setup', '{"texts": {"live": 1}}'::jsonb),
