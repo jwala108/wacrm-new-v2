@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import type { ProviderConfig } from '@/lib/ai/types'
+import { AiError, type ProviderConfig } from '@/lib/ai/types'
+import { getT } from '@/lib/i18n/translate'
 
 /**
  * The accounts whose own limit stops this part until the month ends or the
@@ -28,4 +29,9 @@ export async function unpaidFor(db: SupabaseClient, accountId: string, configs: 
   const { data, error } = await db.rpc('ai_unpaid', { p_account: accountId })
   if (error) throw error
   return data === true
+}
+
+/** Before a paid call that a person asked for by a button, or that goes to a customer. */
+export async function refuseUnpaid(db: SupabaseClient, accountId: string, config: Pick<ProviderConfig, 'sold'>): Promise<void> {
+  if (await unpaidFor(db, accountId, [config])) throw new AiError(getT('Api')('ai.exam.errors.stopped'), { code: 'unpaid', status: 402 })
 }

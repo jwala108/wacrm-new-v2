@@ -9,6 +9,7 @@ import { effectiveInstructions } from '@/lib/ai/instructions'
 import { recentCustomerText } from '@/lib/ai/query'
 import { buildKnowledgeBlock } from '@/lib/ai/sections'
 import { logAiUsage } from '@/lib/ai/usage'
+import { refuseUnpaid } from '@/lib/billing/stopped'
 
 /** The follow-up in the AI's words, or null when it finds none is wanted. */
 export async function writeFirstReply(
@@ -17,6 +18,7 @@ export async function writeFirstReply(
 ): Promise<string | null> {
   const config = await loadAiConfig(db, due.account_id)
   if (!config) throw new Error('The AI is not connected')
+  await refuseUnpaid(db, due.account_id, config)
   const messages = await buildConversationContext(db, due.conversation_id)
   const [knowledge, customer] = await Promise.all([
     buildKnowledgeBlock(db, due.account_id, config, recentCustomerText(messages)),
