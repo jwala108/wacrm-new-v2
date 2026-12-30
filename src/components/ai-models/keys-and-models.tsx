@@ -58,7 +58,7 @@ export function KeysAndModels({ url, data, rates, load }: { url: string; data: D
                   <>
                     <Rate label={t('cost')} read={m.cost_read} wrote={m.cost_wrote} />
                     <Rate label={t('charge')} read={m.price_read} wrote={m.price_wrote} />
-                    <p className="text-sm">
+                    <p className="min-w-36 text-sm">
                       <span className="block text-xs text-muted-foreground">{t('keep')}</span>
                       <span className="font-medium tabular-nums">{signed(thousandReplies(m.price_read - m.cost_read, m.price_wrote - m.cost_wrote))}</span>
                     </p>
