@@ -573,11 +573,13 @@ async function isBackwardMove(
  * Null when nothing would be sent (no event chosen, not connected, organic
  * lead, backward move). Duplicates are not checked: that happens at send.
  * `needsValue`: the event is a sale that will wait for its amount.
+ * `earlier`: events of stages a form lead jumped over, which go along; then
+ * `event` can be null, for a stage without one of its own.
  * Pass `leadValue` when it is about to change along with the stage.
  */
 export async function previewLeadStageEvent(
   input: DispatchInput & { leadValue?: number | null }
-): Promise<{ event: string; sale: boolean; confirm: boolean; needsValue: boolean } | null> {
+): Promise<{ event: string | null; earlier: string[]; sale: boolean; confirm: boolean; needsValue: boolean } | null> {
   const { db, accountId, contactId, stageId, previousStageId, force, leadValue } = input;
   const [{ data: stage }, { data: contact }] = await Promise.all([
     db.from('lead_stages').select(STAGE_EVENTS).eq('id', stageId).eq('account_id', accountId).maybeSingle(),
@@ -586,7 +588,7 @@ export async function previewLeadStageEvent(
   const kind = clickKind(contact?.ctwa_clid);
   if (!stage || !contact || !kind) return null;
   const event = await chosenEvent(db, stage as StageEvents, kind);
-  if (!event) return null;
+  if (!event && kind !== 'form') return null;
 
   const rules = (await loadSendingRules(db, accountId)) ?? NO_META;
   if (!(await isConnected(db, accountId, kind, rules))) return null;
@@ -600,8 +602,20 @@ export async function previewLeadStageEvent(
     return null;
   }
 
+  let earlier: string[] = [];
+  if (kind === 'form') {
+    const [stages, { data: logged }] = await Promise.all([
+      stagesOnTheWay(db, accountId, stage as StageEvents),
+      db.from('capi_events_log').select('event_name')
+        .eq('account_id', accountId).eq('contact_id', contactId).eq('ctwa_clid', contact.ctwa_clid),
+    ]);
+    const gone = new Set((logged ?? []).map((l) => l.event_name));
+    earlier = [...new Set(stages.map((s) => s.form_event as string))].filter((name) => !gone.has(name));
+  }
+  if (!event && earlier.length === 0) return null;
+
   let needsValue = false;
-  if (event.sale) {
+  if (event?.sale) {
     const amount = leadValue === undefined ? contact.lead_value : leadValue;
     const { value } = await resolvePurchaseValue(
       db,
@@ -613,7 +627,7 @@ export async function previewLeadStageEvent(
     );
     needsValue = value === null;
   }
-  return { event: event.name, sale: event.sale, confirm: rules.confirm_before_send, needsValue };
+  return { event: event?.name ?? null, earlier, sale: event?.sale ?? false, confirm: rules.confirm_before_send, needsValue };
 }
 
 /**

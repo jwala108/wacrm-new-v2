@@ -105,14 +105,15 @@ export async function PUT(
       amountOnly &&
       preview &&
       (!preview.sale ||
-        (await hasSentPurchase(supabaseAdmin(), ctx.accountId, contactId, preview.event)))
+        (await hasSentPurchase(supabaseAdmin(), ctx.accountId, contactId, preview.event ?? undefined)))
     ) {
       preview = null;
     }
 
-    if (preview?.confirm && !preview.needsValue && body.confirmed !== true) {
+    // A sale without its amount waits, but the stages before it do not.
+    if (preview?.confirm && (!preview.needsValue || preview.earlier.length > 0) && body.confirmed !== true) {
       return NextResponse.json(
-        { needs_confirm: true, event: preview.event },
+        { needs_confirm: true, event: [...preview.earlier, preview.event].filter(Boolean).join(', ') },
         { status: 409 }
       );
     }

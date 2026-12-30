@@ -367,6 +367,7 @@ describe('previewLeadStageEvent', () => {
     });
     expect(await preview(t, 'st-q')).toEqual({
       event: 'QualifiedLead',
+      earlier: [],
       sale: false,
       confirm: true,
       needsValue: false,
@@ -595,6 +596,18 @@ describe('a Meta form lead reports every stage it reached', () => {
     t.lead_stages[0].meta_event = 'LeadSubmitted';
     await dispatchFirstStage(fakeDb(t), ACCOUNT, CONTACT);
     expect(names()).toHaveLength(1);
+  });
+
+  it('asks before the stages it jumped over too, until they were sent', async () => {
+    const t = form();
+    t.meta_capi_config[0].confirm_before_send = true;
+    const db = fakeDb(t);
+    const look = (stageId: string) => previewLeadStageEvent({ db, accountId: ACCOUNT, contactId: CONTACT, stageId });
+    expect(await look('call')).toMatchObject({ event: null, earlier: ['CRM New'], confirm: true });
+    expect(await look('busy')).toMatchObject({ event: 'CRM Busy', earlier: ['CRM New', 'CRM Good'] });
+    expect(sendConversionEvents).not.toHaveBeenCalled();
+    await go(db, 'call');
+    expect(await look('call')).toBeNull();
   });
 
   it('sends nothing for a move back', async () => {

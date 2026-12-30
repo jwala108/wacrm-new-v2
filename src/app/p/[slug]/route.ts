@@ -63,8 +63,9 @@ export async function POST(request: NextRequest, context: Context) {
   // Here already: the first answer got lost on the way.
   if (!added) return NextResponse.json({ ok: true, event: null })
 
-  // Meta hears of every lead but Google's. Without an ad: once a day for each person.
-  const click = added.click ?? (added.first && !lead.web.google ? withoutAd(lead.id) : null)
+  // Meta hears of every lead but Google's. Not only of a person's first one: the
+  // answer below would tell a stranger whose number was here before.
+  const click = added.click ?? (lead.web.google ? null : withoutAd(lead.id))
   const event = click
     ? await logWebLead(db, {
         id: lead.id, accountId: page.account_id, contactId: added.contact_id,
