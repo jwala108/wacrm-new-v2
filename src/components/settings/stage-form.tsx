@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 
@@ -96,6 +97,13 @@ export function StageForm({ stage, stages, onChanged, onClose }: {
           <option value="closed">{t('closed')}</option>
         </select>
       </label>
+      {stage ? null : (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {t.rich('noEventYet', {
+            link: (words) => <Link href="/settings?tab=ad-events&view=stages" className="font-medium text-primary hover:underline">{words}</Link>,
+          })}
+        </p>
+      )}
       {asking || error ? (
         <p role="alert" className="text-xs leading-relaxed text-red-700 dark:text-red-400">
           {error || (first ? t('deleteFirst') : t('deleteAsk', { name: stages.find((s) => s.is_default)?.name ?? '-' }))}

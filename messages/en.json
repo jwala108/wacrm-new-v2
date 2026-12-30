@@ -4984,7 +4984,7 @@
         "late_click": "Several ad leads were marked more than 7 days after the ad click. Meta accepted them but credits no ad. Mark ad leads within 7 days."
       },
       "testEvent": "Test event",
-      "testEventHint": "Test event: sent with your newest ad lead’s click, so Meta counts it for your ads",
+      "testEventHint": "Test event: sent with the newest lead of that kind, so Meta counts it for your ads",
       "testSent": "Test {event} sent to Events Manager",
       "testFailed": "Could not send the test event"
     },
@@ -6231,8 +6231,9 @@
       "save": "Save",
       "saved": "Saved",
       "failed": "That could not be saved",
-      "note": "Direct WhatsApp, Instagram, manual and imported leads have no ad click, so nothing is sent for them. Purchase goes once for each ad click, with the amount. A Meta lead form needs a different event for each stage, or Meta sees two stages as one.",
-      "editStages": "Add, rename or move stages in Stage and Tag"
+      "note": "Direct WhatsApp, Instagram, manual and imported leads have no ad click, so nothing is sent for them. Purchase goes once for each ad click, with the amount. A Meta lead form needs a different event for each stage, or Meta sees two stages as one; stages that a form lead jumps over are reported too.",
+      "editStages": "Add, rename or move stages in Stage and Tag",
+      "silent": "Meta does not hear of new leads from: {kinds}. Choose an event for the stage {stage}, where new leads start."
     },
     "stage": {
       "add": "Add stage",
@@ -6252,7 +6253,8 @@
       "nameEmpty": "Write a name for the stage",
       "nameTaken": "There is a stage with this name already",
       "failed": "That could not be saved",
-      "otherColor": "Another colour"
+      "otherColor": "Another colour",
+      "noEventYet": "A new stage reports nothing to Meta or Google yet. Choose its event under <link>Ad events</link> after saving."
     },
     "form": {
       "add": "Add event",

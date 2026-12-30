@@ -72,8 +72,17 @@ export function StagesTab({ stages, events, canEdit, reload, onEditList }: {
     }
   }
 
+  // Without the first stage Meta never hears of a new lead, and learns nothing from the later ones.
+  const first = stages.find((s) => s.is_default);
+  const silent = first ? (['form', 'web'] as const).filter((kind) => !(changes[first.id]?.[kind] ?? stageChoice(first, kind))) : [];
+
   return (
     <div className="space-y-4">
+      {silent.length ? (
+        <p role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed">
+          {t('stages.silent', { kinds: silent.map((kind) => t(`kinds.${kind}`)).join(', '), stage: first?.name ?? '' })}
+        </p>
+      ) : null}
       <div className="rounded-xl border border-border bg-card">
         <div className="overflow-x-auto">
           <table className="w-full min-w-200 table-fixed text-sm">
