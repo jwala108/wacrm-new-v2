@@ -101,7 +101,7 @@ const signed = (n: number) => `${n < 0 ? '−' : ''}${rupees(Math.abs(n))}`;
 function Rate({ label, read, wrote }: { label: string; read: number; wrote: number }) {
   const t = useTranslations('AiModels');
   return (
-    <p className="min-w-24 text-sm">
+    <p className="min-w-36 text-sm">
       <span className="block text-xs text-muted-foreground">{label}</span>
       <span className="font-medium tabular-nums">{rupees(read)} / {rupees(wrote)}</span>
       <span className="block text-xs text-muted-foreground">{t('readWrote')}</span>
