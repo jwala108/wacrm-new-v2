@@ -26,7 +26,7 @@ export function DocumentsDue({ version, onOpen }: { version: number; onOpen: (id
     if (!accountId) return;
     const { data, error } = await createClient().from('store_orders')
       .select('id, number, customer, documents:store_documents(id, name, status), open:store_documents!inner(id)')
-      .eq('account_id', accountId).eq('status', 'open').neq('open.status', 'ok').order('created_at').limit(300);
+      .eq('account_id', accountId).eq('status', 'open').neq('open.status', 'ok').order('created_at').order('position', { referencedTable: 'documents' }).limit(300);
     setFailed(Boolean(error));
     if (data) setRows(data as unknown as Row[]);
   }, [accountId]);

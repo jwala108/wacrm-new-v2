@@ -911,6 +911,40 @@ ALTER TABLE notifications ADD CONSTRAINT notifications_type_check CHECK (type IN
   'lead_given', 'lead_waiting', 'lead_transfer_ask', 'lead_transfer_no', 'leads_stopped', 'leads_quiet', 'lead_failed', 'form_new',
   'leads_unmessaged', 'message_failed', 'features_changed', 'first_reply_problem', 'store_order', 'store_paid', 'store_problem'));
 
+-- What only the team can settle. It stays when the customer writes, and also for one who bought already.
+CREATE OR REPLACE FUNCTION store_need(p_reason TEXT) RETURNS BOOLEAN LANGUAGE sql IMMUTABLE AS $$
+  SELECT p_reason IN ('payment_due', 'documents_due', 'documents_in', 'refund_due', 'order_check');
+$$;
+REVOKE ALL ON FUNCTION public.store_need(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.store_need(TEXT) TO authenticated, service_role;
+
+-- And it goes by itself once it is settled.
+CREATE OR REPLACE FUNCTION store_need_settled() RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_contact UUID; v_checked BOOLEAN := FALSE;
+BEGIN
+  IF TG_TABLE_NAME = 'store_orders' THEN
+    v_contact := NEW.contact_id;
+    v_checked := (OLD.problem IS NOT NULL AND NEW.problem IS NULL) OR (OLD.status = 'open' AND NEW.status <> 'open') OR (OLD.due_paise > 0 AND NEW.due_paise = 0);
+  ELSE
+    SELECT o.contact_id INTO v_contact FROM store_orders o WHERE o.id = NEW.order_id;
+  END IF;
+  UPDATE needs_you n SET resolved_at = now()
+  WHERE n.contact_id = v_contact AND n.resolved_at IS NULL AND CASE n.reason
+    WHEN 'refund_due' THEN NOT EXISTS (SELECT 1 FROM store_orders o WHERE o.contact_id = v_contact AND (o.owed_paise > 0 OR o.refund_failed))
+    WHEN 'payment_due' THEN NOT EXISTS (SELECT 1 FROM store_orders o WHERE o.contact_id = v_contact AND o.due_paise > 0)
+    WHEN 'documents_in' THEN NOT EXISTS (SELECT 1 FROM store_documents d JOIN store_orders o ON o.id = d.order_id
+      WHERE o.contact_id = v_contact AND o.status = 'open' AND d.status = 'received')
+    WHEN 'documents_due' THEN NOT EXISTS (SELECT 1 FROM store_documents d JOIN store_orders o ON o.id = d.order_id
+      WHERE o.contact_id = v_contact AND o.status = 'open' AND d.status IN ('missing', 'again'))
+    WHEN 'order_check' THEN v_checked
+    ELSE FALSE END;
+  RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION public.store_need_settled() FROM PUBLIC, anon, authenticated;
+CREATE OR REPLACE TRIGGER store_need_settled AFTER UPDATE ON store_orders FOR EACH ROW EXECUTE FUNCTION store_need_settled();
+CREATE OR REPLACE TRIGGER store_need_settled AFTER UPDATE OF status ON store_documents FOR EACH ROW EXECUTE FUNCTION store_need_settled();
+
 -- Without Store there is no payment and no document either.
 CREATE OR REPLACE FUNCTION feature_on(p_account UUID, p_feature TEXT) RETURNS BOOLEAN
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
@@ -923,7 +957,7 @@ $$;
 -- These functions are long and changed by many: the new lines go into them as they stand.
 DO $$
 DECLARE
-  v_def TEXT; v_old TEXT; v_new TEXT;
+  v_def TEXT; v_old TEXT; v_new TEXT; v_was TEXT;
 BEGIN
   v_def := pg_get_functiondef('public.feature_switches()'::regprocedure);
   v_old := $x$('api_keys', 'webhook_endpoints'$x$;
@@ -950,6 +984,28 @@ BEGIN
       IF position(v_new IN v_def) = 0 THEN RAISE EXCEPTION '% is not as expected', v_old; END IF;
       EXECUTE replace(v_def, v_new, v_new || $x$
     AND NOT EXISTS (SELECT 1 FROM store_sends q JOIN store_orders so ON so.id = q.order_id WHERE so.contact_id = c.id AND q.status IN ('waiting', 'sending'))$x$);
+    END IF;
+  END LOOP;
+
+  -- One who bought is a closed lead, which nobody follows up; but papers that came in and money that is owed must show.
+  FOR v_old, v_was, v_new IN VALUES
+    ('public.raise_need(uuid, text, text)', $x$s.kind IS DISTINCT FROM 'closed'$x$, $x$(s.kind IS DISTINCT FROM 'closed' OR store_need(p_reason))$x$),
+    ('public.raise_need(uuid, text, text)', $x$detail = EXCLUDED.detail
+$x$, $x$detail = EXCLUDED.detail
+  WHERE NOT store_need(needs_you.reason) OR store_need(EXCLUDED.reason)
+$x$),
+    ('public.stop_following_up(uuid, text)', $x$WHERE contact_id = p_contact_id AND resolved_at IS NULL$x$, $x$WHERE contact_id = p_contact_id AND resolved_at IS NULL AND (p_reason = 'deleted' OR NOT store_need(reason))$x$),
+    ('public.chat_moved_on()', $x$resolved_at IS NULL AND reason <> 'unanswered'$x$, $x$resolved_at IS NULL AND reason <> 'unanswered' AND NOT store_need(reason)$x$),
+    ('public.next_follow_up(uuid)', $x$WHERE c.id = p_contact_id AND s.kind = 'closed'$x$, $x$WHERE c.id = p_contact_id AND s.kind = 'closed'
+             AND NOT EXISTS (SELECT 1 FROM needs_you n WHERE n.contact_id = c.id AND n.resolved_at IS NULL AND store_need(n.reason))$x$),
+    ('public.inbox_rows()', $x$WHEN s.kind = 'closed' THEN jsonb$x$, $x$WHEN s.kind = 'closed' AND store_need(n.reason) IS NOT TRUE THEN jsonb$x$),
+    ('public.inbox_rows()', $x$WHEN v.status = 'closed' OR s.kind = 'closed' THEN NULL$x$, $x$WHEN store_need(n.reason) THEN 'late'
+      WHEN v.status = 'closed' OR s.kind = 'closed' THEN NULL$x$)
+  LOOP
+    v_def := pg_get_functiondef(v_old::regprocedure);
+    IF position(v_new IN v_def) = 0 THEN
+      IF position(v_was IN v_def) = 0 THEN RAISE EXCEPTION '% is not as expected', v_old; END IF;
+      EXECUTE replace(v_def, v_was, v_new);
     END IF;
   END LOOP;
 

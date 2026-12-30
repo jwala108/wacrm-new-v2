@@ -126,7 +126,11 @@ BEGIN
   PERFORM sync_store_bill(b.id, paid || '{"transaction_id": "pay_2", "amount_paise": 100000}');
   PERFORM pg_temp.eq('paid twice is owed', pg_temp.money(y.id), '218000 paid, 0 due, 100000 owed, 0 back, 0 on the way');
   PERFORM pg_temp.eq('and shown', (SELECT count(*) FROM needs_you WHERE contact_id = c2 AND reason = 'refund_due' AND resolved_at IS NULL)::text, '1');
+  UPDATE contacts SET lead_stage_id = (SELECT id FROM lead_stages WHERE account_id = a AND kind = 'closed' ORDER BY position LIMIT 1) WHERE id = c2;
+  PERFORM raise_need(c2, 'refund_due');
+  PERFORM pg_temp.eq('also for one who bought', (SELECT count(*) FROM needs_you WHERE contact_id = c2 AND reason = 'refund_due' AND resolved_at IS NULL)::text, '1');
   PERFORM undo_store_payment((SELECT id FROM store_payments WHERE order_id = y.id AND method = 'bank'), o);
+  PERFORM pg_temp.eq('settled', (SELECT count(*) FROM needs_you WHERE contact_id = c2 AND reason = 'refund_due' AND resolved_at IS NULL)::text, '0');
   PERFORM pg_temp.eq('taken out again', pg_temp.money(y.id), '118000 paid, 0 due, 0 owed, 0 back, 0 on the way');
 
   -- ---- a bill that was cancelled or ran out, and is paid all the same ----
@@ -186,7 +190,13 @@ BEGIN
   PERFORM pg_temp.eq('5 each', pg_temp.no(format('SELECT receive_store_file(%L, %L, %L)', d, a, '{"path": "p6", "name": "a", "mime": "application/pdf", "size": 1, "file_key": "k", "source": "link"}')), 'too_many');
   PERFORM receive_store_file(d2, a, '{"path": "q1", "name": "a", "mime": "application/pdf", "size": 1, "file_key": "k", "source": "link"}');
   PERFORM pg_temp.eq('all in: a person looks', (SELECT count(*) FROM needs_you WHERE contact_id = c AND reason = 'documents_in' AND resolved_at IS NULL)::text, '1');
+  UPDATE conversations SET last_inbound_at = now() + interval '1 second' WHERE contact_id = c;
+  PERFORM raise_need(c, 'no_reply');
+  PERFORM pg_temp.eq('a hello does not take it away, nor does a campaign', (SELECT reason FROM needs_you WHERE contact_id = c AND resolved_at IS NULL), 'documents_in');
+  PERFORM check_store_document(d2, TRUE, NULL, o);
+  PERFORM pg_temp.eq('one is left to look at', (SELECT count(*) FROM needs_you WHERE contact_id = c AND resolved_at IS NULL)::text, '1');
   PERFORM check_store_document(d, FALSE, 'blurred', o);
+  PERFORM pg_temp.eq('looked at: it goes', (SELECT count(*) FROM needs_you WHERE contact_id = c AND resolved_at IS NULL)::text, '0');
   PERFORM pg_temp.eq('asked again, and the files are gone', (SELECT status || reason FROM store_documents WHERE id = d) || (SELECT count(*) FROM store_files WHERE document_id = d) || (SELECT count(*) FROM store_dead_files WHERE path LIKE 'p_'), 'againblurred05');
   PERFORM move_store_order(y.id, (SELECT id FROM store_steps WHERE account_id = a AND kind = 'service' AND is_done), FALSE, o);
   PERFORM pg_temp.eq('nothing comes in after the end', pg_temp.no(format('SELECT receive_store_file(%L, %L, %L)', d, a, '{"path": "p7", "name": "a", "mime": "application/pdf", "size": 1, "file_key": "k", "source": "link"}')), 'order_ended');
@@ -214,7 +224,7 @@ BEGIN
   FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'store\_%' LOOP
     PERFORM pg_temp.eq(t || ' is not written by the browser', (has_table_privilege('authenticated', t, 'INSERT, UPDATE, DELETE') OR has_table_privilege('anon', t, 'INSERT, UPDATE, DELETE, SELECT'))::text, 'false');
   END LOOP;
-  FOR t IN SELECT p.oid::regprocedure::text FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname ~ '(^|_)store(_|$)' AND p.proname <> 'store_money' LOOP
+  FOR t IN SELECT p.oid::regprocedure::text FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname ~ '(^|_)store(_|$)' AND p.proname NOT IN ('store_money', 'store_need') LOOP
     PERFORM pg_temp.eq(t, (has_function_privilege('authenticated', t, 'EXECUTE') OR has_function_privilege('anon', t, 'EXECUTE'))::text, 'false');
   END LOOP;
   PERFORM pg_temp.eq('joining another account counts the orders', (position('store_orders' IN pg_get_functiondef('redeem_invitation(text)'::regprocedure)) > 0)::text, 'true');

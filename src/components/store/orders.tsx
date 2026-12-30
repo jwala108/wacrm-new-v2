@@ -66,7 +66,7 @@ export function Orders({ shop, version, onOpen, onAdd, onList }: { shop: Shop; v
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Segments className="w-full sm:w-auto" label={t('tabs.orders')} value={filter} options={FILTERS.map((value) => ({ value, label: t(`filters.${value}`) }))} onPick={(next) => { setFilter(next); setSearch(''); setShown(PAGE); setRows(null); }} />
+        <Segments className="w-full sm:w-80" label={t('tabs.orders')} value={filter} options={FILTERS.map((value) => ({ value, label: t(`filters.${value}`) }))} onPick={(next) => { setFilter(next); setSearch(''); setShown(PAGE); setRows(null); }} />
         <Input type="search" aria-label={t('search')} placeholder={t('search')} className="h-10 w-full sm:ml-auto sm:w-64" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
       {!rows ? <Waiting failed={failed} onRetry={() => void load()} /> : rows.length === 0 ? (

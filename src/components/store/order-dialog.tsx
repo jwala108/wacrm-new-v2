@@ -289,7 +289,7 @@ function Money({ order, shop, canEdit, manages, busy, act, open, onOpen }: { ord
   const failed = !bill && order.bill_status === 'failed' ? [...order.bills].sort((a, b) => b.created_at.localeCompare(a.created_at))[0] : null;
   const [refunding, setRefunding] = useState<string | null>(null);
   return (
-    <Part title={t('payment')} aside={canEdit && order.status !== 'cancelled' && !open ? <Button variant="ghost" size="sm" onClick={() => onOpen(true)}>{t('writePayment')}</Button> : null}>
+    <Part title={t('payment')} aside={canEdit && order.status !== 'cancelled' && due > 0 && !open ? <Button variant="ghost" size="sm" onClick={() => onOpen(true)}>{t('writePayment')}</Button> : null}>
       {due > 0 || owed > 0 || order.refund_failed ? (
         <p>{due > 0 ? t('due', { amount: rupees(due) }) : order.refund_failed && owed === 0 ? t('refundFailed') : t('owed', { amount: rupees(owed) })}</p>
       ) : null}
