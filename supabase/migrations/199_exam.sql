@@ -96,9 +96,9 @@ CREATE INDEX IF NOT EXISTS exam_answers_same_idx ON exam_answers (same_key) WHER
 CREATE OR REPLACE FUNCTION public.add_exam_questions(p_account UUID, p_questions JSONB) RETURNS INTEGER
 LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
   WITH added AS (
-    INSERT INTO exam_questions (account_id, document_id, attack, question, answer, never, before, checks, weight, by_hand)
-    SELECT p_account, d.id, x.attack, x.question, x.answer, coalesce(x.never, ''), coalesce(x.before, '[]'), coalesce(x.checks, '[]'), coalesce(x.weight, 1), coalesce(x.by_hand, FALSE)
-    FROM jsonb_to_recordset(p_questions) AS x(document_id UUID, attack TEXT, question TEXT, answer TEXT, never TEXT, before JSONB, checks JSONB, weight INTEGER, by_hand BOOLEAN)
+    INSERT INTO exam_questions (account_id, document_id, attack, question, answer, never, before, checks, weight, by_hand, is_on)
+    SELECT p_account, d.id, x.attack, x.question, x.answer, coalesce(x.never, ''), coalesce(x.before, '[]'), coalesce(x.checks, '[]'), coalesce(x.weight, 1), coalesce(x.by_hand, FALSE), coalesce(x.is_on, TRUE)
+    FROM jsonb_to_recordset(p_questions) AS x(document_id UUID, attack TEXT, question TEXT, answer TEXT, never TEXT, before JSONB, checks JSONB, weight INTEGER, by_hand BOOLEAN, is_on BOOLEAN)
     LEFT JOIN ai_knowledge_documents d ON d.id = x.document_id AND d.account_id = p_account
     ON CONFLICT DO NOTHING RETURNING 1)
   SELECT count(*)::int FROM added;

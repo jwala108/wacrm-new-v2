@@ -5,6 +5,7 @@ import { loadAiConfig } from '@/lib/ai/config'
 import { readSettings } from '@/lib/ai/lead-score'
 import { loadGoals, readScore } from '@/lib/ai/score-reader'
 import { AiError } from '@/lib/ai/types'
+import { refuseUnpaid } from '@/lib/billing/stopped'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
 
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
     if (!settings) return NextResponse.json({ error: t('common.invalidRequestBody') }, { status: 400 })
     const config = await loadAiConfig(supabaseAdmin(), accountId, { requireActive: false })
     if (!config) return NextResponse.json({ error: t('ai.noAgentConfigured') }, { status: 400 })
+    await refuseUnpaid(supabaseAdmin(), accountId, config)
 
     const [services, chats] = await Promise.all([
       loadGoals(supabase, accountId, settings),
