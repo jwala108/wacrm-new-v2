@@ -140,6 +140,7 @@ describe('planning', () => {
       'ai_configs:api_key,embeddings_api_key',
       'ai_model_keys:api_key',
       'webhook_endpoints:secret',
+      'store_files:file_key',
     ])
   })
 

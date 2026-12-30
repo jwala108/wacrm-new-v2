@@ -173,7 +173,7 @@ beforeEach(() => {
   h.stoppedByLimit.mockResolvedValue(new Set())
   h.loadAiConfig.mockResolvedValue(aiConfig())
   h.buildConversationContext.mockResolvedValue([{ role: 'user', content: 'hi' }])
-  h.buildKnowledgeBlock.mockResolvedValue({ text: '', sections: [] })
+  h.buildKnowledgeBlock.mockResolvedValue({ text: '', sections: [], shop: { store: null, items: [] } })
   h.loadCustomerContext.mockResolvedValue('')
   h.recordUnanswered.mockResolvedValue(undefined)
   h.generateReply.mockResolvedValue({ text: 'Hello!', handoff: false, unanswered: [] })
@@ -208,6 +208,7 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     h.buildKnowledgeBlock.mockResolvedValue({
       text: 'Returns accepted within 30 days.',
       sections: [],
+      shop: { store: null, items: [] },
     })
     h.loadCustomerContext.mockResolvedValue('First came from this ad: Free site visit')
     await dispatchInboundToAiReply(ARGS)
