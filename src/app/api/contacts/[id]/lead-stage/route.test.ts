@@ -46,7 +46,7 @@ const put = async (body: unknown) => {
   return { status: res.status, json: await res.json() };
 };
 
-const purchase = (over = {}) => ({ event: 'Purchase', sale: true, confirm: false, needsValue: false, ...over });
+const purchase = (over = {}) => ({ event: 'Purchase', earlier: [] as string[], sale: true, confirm: false, needsValue: false, ...over });
 
 describe('PUT /api/contacts/[id]/lead-stage: Purchase amount', () => {
   beforeEach(() => {
@@ -63,6 +63,14 @@ describe('PUT /api/contacts/[id]/lead-stage: Purchase amount', () => {
     expect(status).toBe(200);
     expect(json).toMatchObject({ stage_changed: true, needs_value: true });
     expect(updates).toEqual([{ lead_stage_id: SOLD }]);
+  });
+
+  it('asks before the earlier stages of a form lead go out, with or without an own event', async () => {
+    preview.mockResolvedValue(purchase({ needsValue: true, confirm: true, earlier: ['CRM New'] }));
+    expect((await put({ stage_id: SOLD })).json).toEqual({ needs_confirm: true, event: 'CRM New, Purchase' });
+    preview.mockResolvedValue({ event: null, earlier: ['CRM New'], sale: false, confirm: true, needsValue: false });
+    expect(await put({ stage_id: SOLD })).toMatchObject({ status: 409, json: { event: 'CRM New' } });
+    expect(updates).toEqual([]);
   });
 
   it('sends the waiting Purchase once the amount is saved', async () => {
@@ -93,7 +101,7 @@ describe('PUT /api/contacts/[id]/lead-stage: Purchase amount', () => {
   });
 
   it('sends nothing for an amount in a stage that reports another event', async () => {
-    preview.mockResolvedValue({ event: 'LeadSubmitted', confirm: false, needsValue: false });
+    preview.mockResolvedValue({ event: 'LeadSubmitted', earlier: [], confirm: false, needsValue: false });
     await put({ lead_value: 5000 });
     expect(dispatch).not.toHaveBeenCalled();
   });

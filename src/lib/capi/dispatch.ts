@@ -12,6 +12,7 @@ import {
   buildFormEvent,
   buildWebEvent,
   clickKind,
+  isWithoutAd,
   isEventName,
   isMetaEvent,
   isWithinMetaWindow,
@@ -191,7 +192,11 @@ async function resolvePurchaseValue(
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
 /** The event of a lead whose click was not one for WhatsApp. */
-async function formOrWebEvent(db: SupabaseClient, row: CapiLogRow, click: string) {
+export async function formOrWebEvent(
+  db: SupabaseClient,
+  row: Pick<CapiLogRow, 'id' | 'contact_id' | 'event_name' | 'event_time' | 'value' | 'currency'>,
+  click: string
+) {
   const isWeb = clickKind(click) === 'web';
   const [{ data: contact }, { data: lead }] = await Promise.all([
     db.from('contacts').select('phone, email').eq('id', row.contact_id).maybeSingle(),
@@ -200,7 +205,7 @@ async function formOrWebEvent(db: SupabaseClient, row: CapiLogRow, click: string
           .from('form_leads')
           .select('web, leadgen_id')
           .eq('contact_id', row.contact_id)
-          .eq('web->>fbc', click)
+          .eq(isWithoutAd(click) ? 'leadgen_id' : 'web->>fbc', isWithoutAd(click) ? row.id : click)
           .order('lead_at', { ascending: false })
           .limit(1)
           .maybeSingle()
@@ -223,7 +228,7 @@ async function formOrWebEvent(db: SupabaseClient, row: CapiLogRow, click: string
   return isWeb
     ? buildWebEvent({
         ...event,
-        fbc: click,
+        fbc: isWithoutAd(click) ? null : click,
         // The row of the filled-in page has the id of the form, see logWebLead.
         onPage: lead?.leadgen_id === row.id,
         visitor: (lead?.web as WebVisitor | undefined) ?? null,
@@ -568,11 +573,13 @@ async function isBackwardMove(
  * Null when nothing would be sent (no event chosen, not connected, organic
  * lead, backward move). Duplicates are not checked: that happens at send.
  * `needsValue`: the event is a sale that will wait for its amount.
+ * `earlier`: events of stages a form lead jumped over, which go along; then
+ * `event` can be null, for a stage without one of its own.
  * Pass `leadValue` when it is about to change along with the stage.
  */
 export async function previewLeadStageEvent(
   input: DispatchInput & { leadValue?: number | null }
-): Promise<{ event: string; sale: boolean; confirm: boolean; needsValue: boolean } | null> {
+): Promise<{ event: string | null; earlier: string[]; sale: boolean; confirm: boolean; needsValue: boolean } | null> {
   const { db, accountId, contactId, stageId, previousStageId, force, leadValue } = input;
   const [{ data: stage }, { data: contact }] = await Promise.all([
     db.from('lead_stages').select(STAGE_EVENTS).eq('id', stageId).eq('account_id', accountId).maybeSingle(),
@@ -581,7 +588,7 @@ export async function previewLeadStageEvent(
   const kind = clickKind(contact?.ctwa_clid);
   if (!stage || !contact || !kind) return null;
   const event = await chosenEvent(db, stage as StageEvents, kind);
-  if (!event) return null;
+  if (!event && kind !== 'form') return null;
 
   const rules = (await loadSendingRules(db, accountId)) ?? NO_META;
   if (!(await isConnected(db, accountId, kind, rules))) return null;
@@ -595,8 +602,20 @@ export async function previewLeadStageEvent(
     return null;
   }
 
+  let earlier: string[] = [];
+  if (kind === 'form') {
+    const [stages, { data: logged }] = await Promise.all([
+      stagesOnTheWay(db, accountId, stage as StageEvents),
+      db.from('capi_events_log').select('event_name')
+        .eq('account_id', accountId).eq('contact_id', contactId).eq('ctwa_clid', contact.ctwa_clid),
+    ]);
+    const gone = new Set((logged ?? []).map((l) => l.event_name));
+    earlier = [...new Set(stages.map((s) => s.form_event as string))].filter((name) => !gone.has(name));
+  }
+  if (!event && earlier.length === 0) return null;
+
   let needsValue = false;
-  if (event.sale) {
+  if (event?.sale) {
     const amount = leadValue === undefined ? contact.lead_value : leadValue;
     const { value } = await resolvePurchaseValue(
       db,
@@ -608,7 +627,7 @@ export async function previewLeadStageEvent(
     );
     needsValue = value === null;
   }
-  return { event: event.name, sale: event.sale, confirm: rules.confirm_before_send, needsValue };
+  return { event: event?.name ?? null, earlier, sale: event?.sale ?? false, confirm: rules.confirm_before_send, needsValue };
 }
 
 /**
@@ -635,16 +654,39 @@ export async function hasSentPurchase(
 
 /**
  * A new lead stands in the first stage without anybody moving it there.
- * Somebody who is further along stays as reported.
+ * Somebody who is further along stays as reported, but Meta counts every
+ * filled-in form as a lead of its own and wants to hear of each one.
  */
 export async function dispatchFirstStage(db: SupabaseClient, accountId: string, contactId: string): Promise<void> {
   const { data: stage } = await db
     .from('lead_stages').select('id').eq('account_id', accountId).eq('is_default', true).maybeSingle();
   if (!stage) return;
   const { data: contact } = await db
-    .from('contacts').select('ctwa_clid').eq('id', contactId).eq('lead_stage_id', stage.id).maybeSingle();
-  if (!contact?.ctwa_clid) return;
+    .from('contacts').select('ctwa_clid, lead_stage_id').eq('id', contactId).maybeSingle();
+  const kind = clickKind(contact?.ctwa_clid);
+  if (!kind || (kind !== 'form' && contact?.lead_stage_id !== stage.id)) return;
   await dispatchLeadStageEvent({ db, accountId, contactId, stageId: stage.id });
+}
+
+/**
+ * Meta's goal for lead forms learns from every stage, so those a lead jumped
+ * over count as reached too. A closed stage (Lost, Junk) says nothing about
+ * the ones before it, except that the lead came in.
+ */
+async function stagesOnTheWay(db: SupabaseClient, accountId: string, to: StageEvents): Promise<StageEvents[]> {
+  const { data } = await db
+    .from('lead_stages')
+    .select(`${STAGE_EVENTS}, position, kind`)
+    .eq('account_id', accountId)
+    .order('position');
+  const all = (data ?? []) as (StageEvents & { position: number; kind?: string })[];
+  const target = all.find((s) => s.id === to.id);
+  if (!target) return [];
+  // An end stage with a sale (Customer) was reached through the others.
+  const lost = target.kind === 'closed' && target.meta_event !== 'Purchase';
+  return all.filter((s) =>
+    s.id !== to.id && s.form_event && s.form_event !== to.form_event &&
+    (s.is_default || (!lost && s.kind !== 'closed' && Number(s.position) < Number(target.position))));
 }
 
 /** Entry point: a contact just moved into `stageId`. */
@@ -665,10 +707,10 @@ export async function dispatchLeadStageEvent(
   if (!stage || !contact) return { result: 'no_event' };
   const kind = clickKind(contact.ctwa_clid);
   const event = await chosenEvent(db, stage as StageEvents, kind);
-  if (!event) return { result: 'no_event' };
+  if (!event && kind !== 'form') return { result: 'no_event' };
 
   const rules = (await loadSendingRules(db, accountId)) ?? NO_META;
-  if (!(await isConnected(db, accountId, kind, rules))) return { result: 'disabled' };
+  if (!(await isConnected(db, accountId, kind, rules))) return { result: event ? 'disabled' : 'no_event' };
 
   if (
     !force &&
@@ -680,6 +722,28 @@ export async function dispatchLeadStageEvent(
     return { result: 'skipped_backward' };
   }
 
+  const lead = { db, accountId, contactId, contact, rules };
+  if (kind === 'form') {
+    for (const earlier of await stagesOnTheWay(db, accountId, stage as StageEvents)) {
+      const missed = await chosenEvent(db, earlier, kind);
+      if (missed) await sendStageEvent(lead, earlier.id, missed);
+    }
+  }
+  return event ? sendStageEvent(lead, stageId, event) : { result: 'no_event' };
+}
+
+/** Logs and sends one event of a lead, once for each click. */
+async function sendStageEvent(
+  { db, accountId, contactId, contact, rules }: {
+    db: SupabaseClient;
+    accountId: string;
+    contactId: string;
+    contact: { ctwa_clid: string | null; ctwa_clid_at?: string | null; lead_value: number | string | null };
+    rules: SendingRules;
+  },
+  stageId: string,
+  event: { name: string; action: string | null; sale: boolean }
+): Promise<DispatchOutcome> {
   // Organic lead (didn't come from an ad): record that we looked, send nothing.
   if (!contact.ctwa_clid) {
     const { data: skipped } = await db

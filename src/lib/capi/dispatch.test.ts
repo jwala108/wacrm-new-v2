@@ -34,12 +34,16 @@ vi.mock('@/lib/whatsapp/encryption', () => ({ decrypt: (s: string) => `dec:${s}`
 import { MetaApiError } from '@/lib/whatsapp/meta-api';
 import {
   claimLoggedEvent,
+  deliverLoggedEvent,
+  dispatchFirstStage,
   dispatchLeadStageEvent,
+  logWebLead,
   hasSentPurchase,
   previewLeadStageEvent,
   runDueEvents,
   runDueMoves,
 } from './dispatch';
+import { withoutAd } from './events';
 
 // ---- tiny in-memory PostgREST fake --------------------------------
 type Row = Record<string, unknown>;
@@ -363,6 +367,7 @@ describe('previewLeadStageEvent', () => {
     });
     expect(await preview(t, 'st-q')).toEqual({
       event: 'QualifiedLead',
+      earlier: [],
       sale: false,
       confirm: true,
       needsValue: false,
@@ -546,4 +551,96 @@ describe('each lead goes to the company whose ad brought it', () => {
     expect(t.capi_events_log[0].status).toBe('failed');
     expect(sendConversionEvents).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('a Meta form lead reports every stage it reached', () => {
+  const stage = (id: string, position: number, form_event: string | null, over: Row = {}) => ({
+    id, account_id: ACCOUNT, position, kind: 'open', is_default: false, meta_event: null, form_event, ...over,
+  });
+  const form = (over: Row = {}): Tables => seed({
+    lead_stages: [
+      stage('new', 0, 'CRM New', { is_default: true }),
+      stage('call', 1, null),
+      stage('good', 2, 'CRM Good', { meta_event: 'LeadSubmitted' }),
+      stage('busy', 3, 'CRM Busy', { meta_event: 'QualifiedLead' }),
+      stage('lost', 4, 'CRM Lost', { kind: 'closed' }),
+      stage('won', 5, 'CRM Won', { meta_event: 'Purchase' }),
+    ],
+    contacts: [{ id: CONTACT, account_id: ACCOUNT, ctwa_clid: 'lead:1234567890123456', lead_stage_id: 'new', lead_value: null, ...over }],
+  });
+  const names = () => sendConversionEvents.mock.calls.map((c) => c[0].events[0].event_name);
+
+  it('sends the stages it jumped over first, each once, and no closed one', async () => {
+    const db = fakeDb(form());
+    await dispatchFirstStage(db, ACCOUNT, CONTACT);
+    expect((await go(db, 'won')).result).toBe('sent');
+    expect(names()).toEqual(['CRM New', 'CRM Good', 'CRM Busy', 'CRM Won']);
+    await go(db, 'won');
+    expect(names()).toHaveLength(4);
+  });
+
+  it('does not call a lost lead a good one', async () => {
+    await go(fakeDb(form()), 'lost');
+    expect(names()).toEqual(['CRM New', 'CRM Lost']);
+  });
+
+  it('counts the stages before a customer, also when that is an end stage', async () => {
+    const t = form();
+    t.lead_stages.find((s) => s.id === 'won')!.kind = 'closed';
+    await go(fakeDb(t), 'won');
+    expect(names()).toEqual(['CRM New', 'CRM Good', 'CRM Busy', 'CRM Won']);
+  });
+
+  it('reports the new lead although the stage it went to has no event', async () => {
+    expect((await go(fakeDb(form()), 'call')).result).toBe('no_event');
+    expect(names()).toEqual(['CRM New']);
+  });
+
+  it('reports a new form of somebody who is further along, for a form only', async () => {
+    await dispatchFirstStage(fakeDb(form({ lead_stage_id: 'won' })), ACCOUNT, CONTACT);
+    expect(names()).toEqual(['CRM New']);
+    const t = form({ lead_stage_id: 'won', ctwa_clid: 'RAWCLID' });
+    t.lead_stages[0].meta_event = 'LeadSubmitted';
+    await dispatchFirstStage(fakeDb(t), ACCOUNT, CONTACT);
+    expect(names()).toHaveLength(1);
+  });
+
+  it('asks before the stages it jumped over too, until they were sent', async () => {
+    const t = form();
+    t.meta_capi_config[0].confirm_before_send = true;
+    const db = fakeDb(t);
+    const look = (stageId: string) => previewLeadStageEvent({ db, accountId: ACCOUNT, contactId: CONTACT, stageId });
+    expect(await look('call')).toMatchObject({ event: null, earlier: ['CRM New'], confirm: true });
+    expect(await look('busy')).toMatchObject({ event: 'CRM Busy', earlier: ['CRM New', 'CRM Good'] });
+    expect(sendConversionEvents).not.toHaveBeenCalled();
+    await go(db, 'call');
+    expect(await look('call')).toBeNull();
+  });
+
+  it('sends nothing for a move back', async () => {
+    const out = await dispatchLeadStageEvent({ db: fakeDb(form()), accountId: ACCOUNT, contactId: CONTACT, stageId: 'good', previousStageId: 'won' });
+    expect(out.result).toBe('skipped_backward');
+    expect(names()).toEqual([]);
+  });
+
+  it('leaves a click-to-WhatsApp lead with the one event of its stage', async () => {
+    await go(fakeDb(form({ ctwa_clid: 'RAWCLID' })), 'busy');
+    expect(names()).toEqual(['QualifiedLead']);
+    expect(sendConversionEvents.mock.calls[0][0].events[0].action_source).toBe('business_messaging');
+  });
+});
+
+it('reports a landing page filled in without an ad, by the browser instead of a click', async () => {
+  const at = new Date().toISOString();
+  const t = seed({
+    lead_stages: [{ id: 'new', account_id: ACCOUNT, is_default: true, web_event: 'Lead' }],
+    contacts: [{ id: CONTACT, account_id: ACCOUNT, phone: '919876543210', ctwa_clid: null }],
+    form_leads: [{ contact_id: CONTACT, leadgen_id: 'form-1', lead_at: at, web: { url: 'https://x.in/p/a', fbc: null, fbp: 'fb.1.2.3', ip: '1.2.3.4', agent: 'Safari' } }],
+  });
+  const db = fakeDb(t);
+  const row = await logWebLead(db, { id: 'form-1', accountId: ACCOUNT, contactId: CONTACT, fbc: withoutAd('form-1'), clickAt: at, at });
+  expect((await deliverLoggedEvent(db, row!)).result).toBe('sent');
+  const sent = sendConversionEvents.mock.calls[0][0].events[0];
+  expect(sent).toMatchObject({ event_name: 'Lead', event_id: 'form-1', action_source: 'website', event_source_url: 'https://x.in/p/a', user_data: { fbp: 'fb.1.2.3' } });
+  expect(sent.user_data).not.toHaveProperty('fbc');
 });

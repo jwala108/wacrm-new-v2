@@ -102,6 +102,10 @@ export function clickKind(click: string | null | undefined): ClickKind | null {
   return /^(gclid|gbraid|wbraid|glead):/.test(click) ? 'google' : 'ctwa';
 }
 
+/** In the log only: a landing page filled in without a click on an ad. Meta finds the person by number and browser. */
+export const withoutAd = (formId: string) => `fb.site.${formId}`;
+export const isWithoutAd = (click: string) => click.startsWith('fb.site.');
+
 /** 'gclid:abc' as Google names it. A lead of Google's own form has a lead ID. */
 export function splitGoogleClick(click: string): { type: 'gclid' | 'gbraid' | 'wbraid' | 'leadId'; id: string } {
   const at = click.indexOf(':');
@@ -146,20 +150,19 @@ export function buildFormEvent(input: HashedPerson & {
     event_id: input.eventId,
     action_source: 'system_generated',
     user_data: { lead_id: leadId, ...personData(input) },
-    custom_data: crmData(input),
+    custom_data: {
+      event_source: 'crm',
+      lead_event_source: 'CRM',
+      ...(eventCarriesValue(input.eventName) && purchaseData(input)),
+    },
   };
 }
-
-const crmData = (input: { eventName: string; value?: number | null; currency?: string | null }) => ({
-  event_source: 'crm',
-  lead_event_source: 'CRM',
-  ...(eventCarriesValue(input.eventName) && purchaseData(input)),
-});
 
 /**
  * An event of a landing page lead. `onPage` is the filled-in form itself, on
  * the website, with the same id as the page's Pixel; the others are stages
- * that were set later, in the CRM.
+ * that were set later, in the CRM. Those go without the marks of
+ * buildFormEvent: Meta keeps them for its own forms.
  * Spec: https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/server-event
  */
 export function buildWebEvent(input: HashedPerson & {
@@ -167,8 +170,8 @@ export function buildWebEvent(input: HashedPerson & {
   onPage: boolean;
   eventId: string;
   eventTime: Date;
-  /** Meta's "fbc", never hashed. */
-  fbc: string;
+  /** Meta's "fbc", never hashed. Null: no ad was clicked. */
+  fbc: string | null;
   visitor: WebVisitor | null;
   value?: number | null;
   currency?: string | null;
@@ -178,16 +181,16 @@ export function buildWebEvent(input: HashedPerson & {
     event_name: input.eventName,
     event_time: Math.floor(input.eventTime.getTime() / 1000),
     event_id: input.eventId,
-    action_source: onPage ? 'website' : 'system_generated',
+    action_source: onPage ? 'website' : 'other',
     ...(onPage && visitor?.url && { event_source_url: visitor.url }),
     user_data: {
-      fbc: input.fbc,
+      ...(input.fbc && { fbc: input.fbc }),
       ...personData(input),
       ...(visitor?.fbp && { fbp: visitor.fbp }),
       ...(visitor && visitor.ip !== 'unknown' && { client_ip_address: visitor.ip }),
       ...(visitor?.agent && { client_user_agent: visitor.agent }),
     },
-    ...(!onPage && { custom_data: crmData(input) }),
+    ...(!onPage && eventCarriesValue(input.eventName) && { custom_data: purchaseData(input) }),
   };
 }
 

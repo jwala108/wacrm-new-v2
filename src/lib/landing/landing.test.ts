@@ -77,10 +77,14 @@ describe('buildWebEvent', () => {
       user_data: { fbc: input.fbc, ph: ['hash'], fbp: 'fb.1.1.2', client_ip_address: '1.2.3.4', client_user_agent: 'Safari' },
     })
   })
-  it('sends a later stage as coming from the CRM, with the amount of a sale', () => {
-    expect(buildWebEvent({ ...input, eventName: 'Purchase', onPage: false, value: 500, currency: 'inr' })).toMatchObject({
-      action_source: 'system_generated',
-      custom_data: { event_source: 'crm', lead_event_source: 'CRM', value: 500, currency: 'INR' },
+  it('sends a later stage without the marks of Meta forms, with the amount of a sale', () => {
+    const sale = buildWebEvent({ ...input, eventName: 'Purchase', onPage: false, value: 500, currency: 'inr' })
+    expect(sale).toMatchObject({ action_source: 'other' })
+    expect(sale.custom_data).toEqual({ value: 500, currency: 'INR' })
+  })
+  it('leaves out the click of a visitor who clicked no ad', () => {
+    expect(buildWebEvent({ ...input, fbc: null, eventName: 'Lead', onPage: true }).user_data).toEqual({
+      ph: ['hash'], fbp: 'fb.1.1.2', client_ip_address: '1.2.3.4', client_user_agent: 'Safari',
     })
   })
 })

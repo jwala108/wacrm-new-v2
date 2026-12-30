@@ -6161,7 +6161,8 @@
       "saved": "Salvo",
       "failed": "Não foi possível salvar",
       "note": "Leads diretos do WhatsApp, do Instagram, manuais e importados não têm clique em anúncio, então nada é enviado. Purchase vai uma vez por clique, com o valor. Um formulário da Meta precisa de um evento diferente em cada etapa; senão a Meta vê duas etapas como uma.",
-      "editStages": "Adicione, renomeie ou mova etapas em Etapas e tags"
+      "editStages": "Adicione, renomeie ou mova etapas em Etapas e tags",
+      "silent": "A Meta não recebe os novos leads de: {kinds}. Escolha um evento para a etapa {stage}, onde os novos leads começam."
     },
     "stage": {
       "add": "Adicionar etapa",
@@ -6181,7 +6182,8 @@
       "nameEmpty": "Escreva um nome para a etapa",
       "nameTaken": "Já existe uma etapa com este nome",
       "failed": "Não foi possível salvar",
-      "otherColor": "Outra cor"
+      "otherColor": "Outra cor",
+      "noEventYet": "Uma etapa nova ainda não informa nada à Meta nem ao Google. Escolha o evento em <link>Eventos de anúncios</link> depois de salvar."
     },
     "form": {
       "add": "Adicionar evento",

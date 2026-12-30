@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { stageChoice } from '@/lib/capi/ad-events';
 import type { ValueMode } from '@/lib/capi/dispatch';
 import type { LeadStage } from '@/types';
 
@@ -209,7 +210,7 @@ export function MetaForm({ config, stages, onSaved }: {
         {saving ? <Loader2 className="size-4 animate-spin" /> : null}
         {saving ? t('saving') : t('save')}
       </Button>
-      <TestEvent stages={stages.filter((s) => s.meta_event)} />
+      <TestEvent stages={stages} />
     </section>
   );
 }
@@ -218,27 +219,33 @@ function TestEvent({ stages }: { stages: LeadStage[] }) {
   const t = useTranslations('LeadStages.settings');
   const [picked, setPicked] = useState('');
   const [busy, setBusy] = useState(false);
-  const stage = stages.find((s) => s.id === picked) ?? stages[0];
-  if (!stage) return null;
+  const tKind = useTranslations('AdEvents.kinds');
+  const choices = (['ctwa', 'form', 'web'] as const).flatMap((kind) =>
+    stages.flatMap((stage) => {
+      const event = stageChoice(stage, kind);
+      return event ? [{ key: `${stage.id}:${kind}`, stage, kind, event }] : [];
+    }));
+  const choice = choices.find((c) => c.key === picked) ?? choices[0];
+  if (!choice) return null;
 
   async function send() {
     setBusy(true);
     const res = await fetch('/api/capi/test-event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ stage_id: stage.id }),
+      body: JSON.stringify({ stage_id: choice.stage.id, kind: choice.kind }),
     }).catch(() => null);
     const json = ((await res?.json().catch(() => null)) ?? {}) as { ok?: boolean; error?: string };
     setBusy(false);
-    if (res?.ok && json.ok) toast.success(t('testSent', { event: stage.meta_event ?? '' }));
+    if (res?.ok && json.ok) toast.success(t('testSent', { event: choice.event }));
     else toast.error(json.error ?? t('testFailed'));
   }
 
   return (
     <div className="space-y-2 border-t border-border pt-4">
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('testEvent')} value={stage.id} onChange={(e) => setPicked(e.target.value)} className={SELECT_CLASS}>
-          {stages.map((s) => <option key={s.id} value={s.id}>{`${s.name}: ${s.meta_event}`}</option>)}
+        <select aria-label={t('testEvent')} value={choice.key} onChange={(e) => setPicked(e.target.value)} className={`${SELECT_CLASS} max-w-full`}>
+          {choices.map((c) => <option key={c.key} value={c.key}>{`${tKind(c.kind)}, ${c.stage.name}: ${c.event}`}</option>)}
         </select>
         <Button variant="outline" disabled={busy} onClick={() => void send()}>
           {busy ? <Loader2 className="size-4 animate-spin" /> : <FlaskConical className="size-4" />}
