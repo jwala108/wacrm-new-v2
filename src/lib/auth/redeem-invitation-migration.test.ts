@@ -86,6 +86,10 @@ const tablesWithoutDomainData = new Set([
   "call_settings",
   "call_consents",
   "ai_calls",
+  // 196: guarded by a line that 196 adds in place (checked in
+  // supabase/ci/first-reply-checks.sql); a send belongs to a contact.
+  "first_replies",
+  "first_reply_sends",
   // 105: made by an admin of a set-up account.
   "landing_pages",
   // 106 and 107: the event list is starter rows, the Google connection a

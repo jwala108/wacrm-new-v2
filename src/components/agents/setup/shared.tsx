@@ -155,11 +155,17 @@ export function PanelFrame({
   title,
   description,
   onBack,
+  backLabel,
+  aside,
   canEdit,
   children,
 }: {
   title: string;
   description: string;
+  /** Where "back" goes, when that is not the overview. */
+  backLabel?: string;
+  /** Beside the title. */
+  aside?: ReactNode;
   onBack: () => void;
   canEdit: boolean;
   children: ReactNode;
@@ -172,11 +178,14 @@ export function PanelFrame({
         onClick={onBack}
         className="text-primary focus-visible:ring-ring -ml-1 inline-flex items-center gap-0.5 rounded text-sm font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
       >
-        <ChevronLeft className="h-4 w-4" /> {t('back')}
+        <ChevronLeft className="h-4 w-4" /> {backLabel ?? t('back')}
       </button>
-      <h2 className="text-foreground mt-1 text-xl font-semibold tracking-tight">
-        {title}
-      </h2>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-foreground text-xl font-semibold tracking-tight">
+          {title}
+        </h2>
+        {aside ? <div className="flex items-center gap-3">{aside}</div> : null}
+      </div>
       <p className="text-muted-foreground mt-0.5 mb-4 text-sm">{description}</p>
       {!canEdit && (
         <p className="border-border bg-muted/40 text-muted-foreground mb-4 rounded-md border px-3 py-2 text-sm">

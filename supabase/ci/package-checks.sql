@@ -57,6 +57,7 @@ INSERT INTO automation_steps (automation_id, parent_step_id, branch, step_type, 
   ('fd000000-0000-4000-8000-0000000000c1', 'fd000000-0000-4000-8000-0000000000d1', 'yes', 'send_webhook', '{"url":"https://x.test","headers":{"k":"secret"}}', 0),
   ('fd000000-0000-4000-8000-0000000000c1', 'fd000000-0000-4000-8000-0000000000d1', 'no', 'assign_conversation', '{"mode":"specific","agent_id":"fd000000-0000-4000-8000-000000000002"}', 0);
 INSERT INTO drip_campaigns (account_id, name, status, stage_ids) SELECT pg_temp.a(2), 'd', 'off', ARRAY[id] FROM lead_stages WHERE account_id = pg_temp.a(2) AND name = 'Visit';
+INSERT INTO first_replies (account_id, stage_id, is_on, body) SELECT pg_temp.a(2), id, TRUE, 'Hi {name}' FROM lead_stages WHERE account_id = pg_temp.a(2) AND name = 'Visit';
 INSERT INTO ai_knowledge_documents (account_id, title, content) VALUES (pg_temp.a(2), 'k', 'text');
 SELECT copy_setup(pg_temp.a(2), pg_temp.a(3));
 SELECT pg_temp.eq('stages', (SELECT string_agg(name, ',' ORDER BY position, name) FROM lead_stages WHERE account_id = pg_temp.a(3)), (SELECT string_agg(name, ',' ORDER BY position, name) FROM lead_stages WHERE account_id = pg_temp.a(2)));
@@ -66,6 +67,7 @@ SELECT pg_temp.eq('own tag, off', (SELECT concat(a.is_active, a.trigger_config->
 SELECT pg_temp.eq('steps', (SELECT count(*)::text || count(p.id)::text FROM automations a JOIN automation_steps s ON s.automation_id = a.id LEFT JOIN automation_steps p ON p.id = s.parent_step_id AND p.automation_id = a.id WHERE a.account_id = pg_temp.a(3)), '32');
 SELECT pg_temp.eq('no secret, no stranger', (SELECT count(*)::text FROM automations a JOIN automation_steps s ON s.automation_id = a.id WHERE a.account_id = pg_temp.a(3) AND (s.step_config::text LIKE '%secret%' OR s.step_config ? 'agent_id')), '0');
 SELECT pg_temp.eq('drip stage', (SELECT (d.stage_ids = ARRAY[s.id])::text FROM drip_campaigns d JOIN lead_stages s ON s.account_id = d.account_id AND s.name = 'Visit' WHERE d.account_id = pg_temp.a(3)), 'true');
+SELECT pg_temp.eq('first reply, off, own stage', (SELECT concat(f.is_on, s.name, f.body) FROM first_replies f JOIN lead_stages s ON s.id = f.stage_id AND s.account_id = f.account_id WHERE f.account_id = pg_temp.a(3)), 'fVisitHi {name}');
 SELECT pg_temp.eq('twice adds nothing', copy_setup(pg_temp.a(2), pg_temp.a(3))::text, '{"drip": 0, "tags": 0, "fields": 0, "stages": 0, "replies": 0, "knowledge": 0, "automations": 0}');
 
 -- Brand: own, else the agency's; own switched off falls back too.

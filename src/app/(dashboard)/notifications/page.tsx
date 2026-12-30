@@ -24,6 +24,7 @@ const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   task_assigned: ClipboardList,
   needs_you: AlarmClock,
   drip_problem: AlarmClock,
+  first_reply_problem: AlarmClock,
   lead_given: ArrowLeftRight,
   lead_waiting: AlarmClock,
   hot_lead: Flame,
@@ -184,6 +185,8 @@ export default function NotificationsPage() {
         router.push("/settings?tab=members");
       } else if (n.type === "drip_problem") {
         router.push("/drip-campaigns");
+      } else if (n.type === "first_reply_problem") {
+        router.push("/agents?tab=setup&section=first-reply");
       } else if (n.type.startsWith("lead_")) {
         router.push("/contacts");
       }

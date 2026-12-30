@@ -90,7 +90,7 @@ describe('GET /api/ai/usage', () => {
     expect(la.body.time_zone).toBe('America/Los_Angeles')
     expect(h.since).toBe('2026-05-17T07:00:00.000Z')
     expect(la.body.daily[0].by_mode).toEqual({
-      auto_reply: 0, draft: 10, stage_check: 0, lead_score: 0, day_read: 0, test_chat: 0,
+      auto_reply: 0, draft: 10, stage_check: 0, lead_score: 0, day_read: 0, test_chat: 0, first_reply: 0,
     })
     expect(la.body.daily).toMatchObject([
       { date: '2026-05-17', tokens: 10, calls: 1 },

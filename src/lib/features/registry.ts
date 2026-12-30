@@ -94,7 +94,7 @@ export const PARTS = {
   },
   campaigns: { broadcasts: { needs: ['broadcasts'] }, drip: { needs: ['drip', 'date_messages'] }, templates: {} },
   ai: {
-    knowledge: {}, talks: {}, stages: { needs: ['lead_qualifier'] }, score: { needs: ['lead_score'] }, handover: {},
+    knowledge: {}, talks: {}, stages: { needs: ['lead_qualifier'] }, score: { needs: ['lead_score'] }, handover: {}, first: {},
     connection: {}, quick: {}, automations: { needs: ['automations'] }, flows: { needs: ['flows'] }, calling: { needs: ['ai_calling'] }, test: {}, usage: {},
   },
   settings: {
