@@ -3815,7 +3815,9 @@
       "ai": "Has usado el {percent}% de tu límite del chatbot con IA",
       "spent": "{spent} de {limit} este mes.",
       "whatsappStopped": "Las difusiones y campañas de goteo están en pausa.",
-      "aiStopped": "La IA no responde ahora a los clientes; responde tu equipo."
+      "aiStopped": "La IA no responde ahora a los clientes; responde tu equipo.",
+      "bill": "Tu factura de IA está lista",
+      "billText": "Debes pagar {amount}. Abre Facturación y uso para verla."
     },
     "firstReplyProblemTitle": "Una primera respuesta no se está enviando"
   },
@@ -3836,7 +3838,8 @@
       "notConfigured": "Aún no hay un agente configurado; completa primero la Configuración.",
       "noReply": "No se pudo obtener una respuesta.",
       "unreachable": "No se pudo conectar con el agente.",
-      "unanswered": "No sabía esto. En un chat real aparecería en la base de conocimiento para que lo respondas: {question}"
+      "unanswered": "No sabía esto. En un chat real aparecería en la base de conocimiento para que lo respondas: {question}",
+      "draftAnswers": "Responde tu borrador. No se envía a nadie."
     },
     "understood": {
       "title": "Lo que entendió el agente",
@@ -3907,7 +3910,12 @@
         "stopped": "Desactivado. El agente de IA vuelve a responder.",
         "stopFailed": "No se pudo desactivar",
         "calling": "Llamadas con IA",
-        "callingText": "La IA llama a tus leads"
+        "callingText": "La IA llama a tus leads",
+        "test": "Probar",
+        "exam": "Examen",
+        "examText": "Revisa las respuestas antes de que lleguen a los clientes",
+        "examDraft": "Un borrador espera su examen",
+        "testChatText": "Escribe tú a tu agente"
       },
       "first": {
         "title": "Configura tu agente en 3 pasos",
@@ -4015,7 +4023,7 @@
       },
       "connection": {
         "title": "Conexión de IA",
-        "description": "La empresa y el modelo de IA que usa tu agente.",
+        "description": "La IA con la que funciona tu agente.",
         "provider": "Proveedor",
         "other": "Otro (compatible con OpenAI)",
         "model": "Modelo",
@@ -4148,6 +4156,40 @@
           "template": "Elige una plantilla aprobada y completa sus espacios.",
           "ai": "La IA aún no está conectada."
         }
+      },
+      "models": {
+        "title": "Modelo de IA",
+        "hint": "Elige el modelo con el que funciona tu agente.",
+        "whose": "De quién es la IA",
+        "ours": "Modelos listos",
+        "own": "Mi propia clave",
+        "saved": "Guardado",
+        "failed": "No se pudo guardar. Inténtalo de nuevo.",
+        "none": "Aún no se ofrece ningún modelo de IA. Pregunta a la agencia que gestiona este CRM.",
+        "rate": "{read} leídos, {wrote} escritos, por millón de tokens",
+        "bill": "Pagas lo que usa la IA, una vez al mes. Mira Ajustes, Facturación y uso.",
+        "agencyKey": "Tu agencia paga a la empresa de IA.",
+        "save": "Guardar cambios",
+        "connect": "Conectar"
+      },
+      "draft": {
+        "title": "Tienes un borrador",
+        "text": "Los clientes aún no reciben estos cambios. Haz un examen y luego publica.",
+        "ready": "El borrador aprobó su examen. Publícalo y los clientes lo reciben.",
+        "exam": "Hacer examen",
+        "goLive": "Publicar",
+        "discard": "Descartar borrador",
+        "liveConfirm": "Desde ahora los clientes reciben el borrador. ¿Publicar?",
+        "discardConfirm": "¿Descartar todos los cambios que aún no están publicados?",
+        "isLive": "Publicado. Los clientes reciben el texto nuevo.",
+        "discarded": "El borrador se descartó",
+        "failed": "No funcionó. Inténtalo de nuevo.",
+        "which": "Qué texto",
+        "draft": "Borrador",
+        "live": "Publicado",
+        "save": "Guardar borrador",
+        "savedDraft": "Borrador guardado. Los clientes lo reciben cuando publiques.",
+        "changed": "Borrador"
       }
     },
     "testText": "Escribe como un cliente. No se envía nada a nadie.",
@@ -4213,6 +4255,10 @@
         "first_reply": {
           "name": "Primera respuesta",
           "text": "Escribir a clientes que dejaron de responder"
+        },
+        "exam": {
+          "name": "Examen",
+          "text": "Respuestas y revisiones de tus exámenes"
         }
       },
       "costLink": "Ver cuánto costó en Facturación y uso"
@@ -4391,7 +4437,8 @@
       "apiError": "Error de la API de {provider} ({status})",
       "embeddingsMalformed": "La respuesta de embeddings tenía un formato incorrecto.",
       "embeddingsMissingIndices": "A la respuesta de embeddings le faltaban los índices de resultados.",
-      "embeddingsMissingVector": "A la respuesta de embeddings le falta un vector."
+      "embeddingsMissingVector": "A la respuesta de embeddings le falta un vector.",
+      "modelFailed": "El modelo de IA {model} no respondió. Inténtalo de nuevo."
     },
     "tags": {
       "verifyFailed": "No se pudo verificar la propiedad del contacto y la etiqueta",
@@ -4740,7 +4787,29 @@
       "leadScore": {
         "noRules": "No se pudieron crear reglas. Escribe qué dice un buen o mal lead."
       },
-      "templateAboutRequired": "Di qué debe lograr el mensaje."
+      "templateAboutRequired": "Di qué debe lograr el mensaje.",
+      "modelNotOffered": "Este modelo no se ofrece. Elige otro.",
+      "ownKeyClosed": "Aquí no se permite tu propia clave de IA. Elige uno de los modelos.",
+      "exam": {
+        "notPassed": "Primero haz un examen de este borrador. Se publica desde el 90%.",
+        "chooseModels": "Elige de 1 a {max} modelos.",
+        "questionWrong": "La pregunta {line} no está completa. Necesita una pregunta y una respuesta correcta.",
+        "questionExists": "Esta pregunta ya está en el examen.",
+        "tooMany": "Un examen puede tener hasta {max} preguntas.",
+        "notWritten": "La IA no pudo escribir las preguntas. Inténtalo de nuevo.",
+        "errors": {
+          "running": "Ya hay un examen en curso. Espera a que termine o detenlo.",
+          "no_questions": "No hay preguntas que hacer. Escribe algunas o activa alguna.",
+          "too_many": "Son más de {max} respuestas. Elige menos modelos o disfraces, o desactiva algunas preguntas.",
+          "no_model": "Primero conecta la IA, en Conexión de IA.",
+          "stopped": "La IA está detenida por el límite de gasto o por una factura sin pagar. Mira Ajustes, Facturación y uso.",
+          "no_draft": "No hay borrador."
+        }
+      },
+      "hidesNobody": "No pongas el fabricante del modelo en el nombre ni en la línea: las agencias y los clientes los leen",
+      "nameTaken": "Ya tienes un modelo con este nombre",
+      "modelInUse": "Hay clientes que lo usan ahora. Pásalos antes a otro modelo o desactívalo.",
+      "addModelFirst": "Añade primero un modelo propio"
     },
     "automations": {
       "copyName": "{name} (Copia)",
@@ -4873,7 +4942,9 @@
       "paymentFailed": "Razorpay no respondió como se esperaba. Inténtalo de nuevo."
     },
     "billing": {
-      "badLimit": "Un límite debe ser 1 o más."
+      "badLimit": "Un límite debe ser 1 o más.",
+      "notPayable": "Esta factura no se puede pagar aquí",
+      "payFor": "Factura de IA {month}"
     },
     "calling": {
       "off": "Las llamadas con IA están apagadas para esta cuenta",
@@ -4888,22 +4959,17 @@
       "running": "Ya hay una llamada en curso con este lead",
       "too_many": "A este lead se le llamó 3 veces en 24 horas. Prueba mañana.",
       "busy": "Todas las líneas están ocupadas. Prueba en unos minutos.",
-      "no_balance": "El saldo de llamadas es bajo. Una llamada necesita ₹{need} libres.",
-      "agency_balance": "Las llamadas están en pausa en tu agencia. Consúltales.",
       "failed": "No se pudo iniciar la llamada. No se cobró nada.",
       "badHours": "Se permite llamar entre las 09:00 y las 21:00, y el fin debe ser después del inicio",
-      "badAmount": "Introduce un importe válido",
-      "askAgency": "Tu agencia añade el dinero por ti",
-      "payFor": "Saldo de llamadas con IA",
       "noRecording": "No hay grabación de esta llamada",
       "tooCheap": "El precio debe ser al menos ₹{price}",
       "hasNumber": "Este cliente ya tiene un número",
       "noNumberHere": "Número no encontrado",
-      "notThere": "No puedes quitar más que el saldo",
       "keyNeeded": "Introduce la clave de API",
       "nameTaken": "Ya tienes un modelo con este nombre",
       "hidesNobody": "No pongas quién hace la voz en el nombre ni en la línea: agencias y clientes los leen",
-      "badNumber": "Escribe el número con + y código de país"
+      "badNumber": "Escribe el número con + y código de país",
+      "unpaid": "La IA está en pausa porque hay una factura sin pagar. Mira Facturación y uso."
     }
   },
   "LeadStages": {
@@ -6528,7 +6594,9 @@
       "brand": "Marca",
       "plan": "Plan",
       "calling": "Llamadas",
-      "models": "Modelos de llamadas"
+      "models": "Modelos de llamadas",
+      "ai": "IA y facturas",
+      "ai-models": "Modelos de IA"
     },
     "colNewLeads": "Leads, 30 días",
     "colWaiting": "Chats sin leer",
@@ -6896,7 +6964,8 @@
         "test": "Chat de prueba",
         "usage": "Uso",
         "calling": "Llamadas con IA",
-        "first": "Primera respuesta"
+        "first": "Primera respuesta",
+        "exam": "Examen"
       },
       "settings": {
         "appearance": "Apariencia",
@@ -7151,28 +7220,58 @@
       "save": "Guardar",
       "saved": "Límite guardado",
       "failed": "No se pudo guardar el límite"
-    }
+    },
+    "bills": {
+      "bill": "Factura",
+      "chatbot": "Chatbot con IA",
+      "calling": "Llamadas con IA",
+      "due": "A pagar",
+      "state": "Estado",
+      "none": "Aún no hay facturas. La primera llega el día 1 del próximo mes.",
+      "credit": "{amount} descontados del saldo anterior",
+      "paid": "Pagada",
+      "open": "Sin pagar",
+      "pay": "Pagar",
+      "payNamed": "Pagar la factura de {month}",
+      "mark": "Marcar como pagada",
+      "markNamed": "Marcar como pagada la factura de {name} de {month}",
+      "notPaid": "Deshacer",
+      "notPaidNamed": "Volver a poner sin pagar la factura de {name} de {month}",
+      "title": "Factura de IA de {month}",
+      "made": "Hecha el {day}",
+      "client": "Cliente",
+      "job": "Tarea",
+      "model": "Modelo",
+      "times": "Veces",
+      "fromBalance": "Del saldo anterior",
+      "how": {
+        "online": "Pagada en línea",
+        "hand": "Pago recibido",
+        "credit": "Pagada con el saldo anterior"
+      },
+      "note": "Antes de impuestos. Los mensajes de WhatsApp no están en esta factura; los pagas a Meta.",
+      "thanks": "Gracias. La factura aparece como pagada en cuanto se confirme el pago.",
+      "sectionTitle": "Factura de IA",
+      "sectionText": "Chatbot con IA, Examen y llamadas con IA, una vez al mes. Los mensajes de WhatsApp no están incluidos; los pagas a Meta.",
+      "soFar": "{month} hasta ahora",
+      "comes": "La factura llega el {day}",
+      "askAgency": "Para pagar, pregunta a la agencia que gestiona este CRM.",
+      "stopped": "La IA está en pausa porque hay una factura sin pagar. Sigue en cuanto se confirme el pago."
+    },
+    "readTokens": "Tokens leídos",
+    "wroteTokens": "Tokens escritos",
+    "howBilled": "En tu factura mensual de IA"
   },
   "Calling": {
     "title": "Llamadas con IA",
     "text": "Un asistente de IA llama a tus leads y te cuenta cómo fue.",
-    "balance": "Saldo",
-    "enoughFor": "{count, plural, one {Alcanza para # minuto} other {Alcanza para unos # minutos}}",
-    "held": "{amount} reservados para una llamada en curso",
     "thisMonth": "Este mes",
     "minutes": "{count, plural, one {# minuto} other {# minutos}}",
-    "addMoney": "Añadir dinero",
-    "addMoneyText": "Las llamadas se pagan con este saldo. Cuando se acaba, no empieza ninguna llamada nueva.",
-    "amount": "Importe (₹)",
-    "pay": "Ir al pago",
-    "askAgency": "Para añadir dinero, pide a la agencia que gestiona este CRM.",
-    "paid": "Gracias. El saldo sube en cuanto se confirme el pago.",
     "toStart": "Antes de la primera llamada",
     "missing": {
       "model": "Elige un modelo abajo",
       "script": "Escribe el nombre de tu negocio y qué debe hacer la IA",
-      "number": "Tu agencia aún debe darte un número desde el que llamar",
-      "balance": "Añade dinero: el saldo debe cubrir una llamada completa"
+      "number": "Tu agencia aún debe darte un número desde el que llamar"
     },
     "models": "Modelos",
     "modelsText": "Cambia cuando quieras. La próxima llamada usa el nuevo.",
@@ -7192,10 +7291,6 @@
     "saved": "Guardado",
     "save": "Guardar",
     "cancel": "Cancelar",
-    "handTitle": "Añadir dinero para {name}",
-    "handText": "Para dinero que te llegó de otra forma, como UPI o transferencia.",
-    "handMinus": "Un importe negativo resta dinero.",
-    "addToBalance": "Añadir al saldo",
     "scriptTitle": "Qué dice la IA",
     "scriptText": "También usa la información que diste a tu agente de IA.",
     "business": "Nombre del negocio",
@@ -7225,11 +7320,6 @@
     "leadGone": "Lead eliminado",
     "detailsOf": "Detalles de la llamada con {name}",
     "freeCall": "Gratis",
-    "history": "Dinero añadido",
-    "kinds": {
-      "online": "Pagado en línea",
-      "hand": "Añadido por tu agencia"
-    },
     "rules": "Un minuto empezado cuenta entero. Las llamadas sin respuesta son gratis. A un lead se le llama como máximo 3 veces en 24 horas, entre las 9:00 y las 21:00 hora de la India.",
     "recording": "Grabación de la llamada",
     "transcript": "Leer toda la llamada",
@@ -7258,13 +7348,10 @@
     "saidYes": "Dijeron que podemos llamar",
     "started": "Llamando a {name}",
     "agency": {
-      "text": "Modelos, precios y saldos de tus clientes.",
-      "yourBalance": "Tu saldo",
-      "askPlatform": "Para añadir dinero, contacta con la plataforma.",
+      "text": "Modelos, precios y números para tus clientes.",
       "minutesMonth": "Minutos este mes",
-      "clientsPaid": "Pagaron los clientes",
+      "clientsPaid": "Pagan los clientes",
       "youKeep": "Te queda",
-      "emptyBalance": "Tu saldo está vacío, así que tus clientes no pueden llamar.",
       "modelsText": "Elige qué ven tus clientes y cuánto pagan. Un precio nuevo vale desde la próxima llamada.",
       "noModels": "Aún no hay modelos.",
       "youPay": "Pagas por minuto",
@@ -7278,9 +7365,9 @@
       "clientOf": "Cliente de {number}",
       "nobody": "Nadie",
       "clients": "Clientes",
-      "clientsText": "Cuando se acaba un saldo, ese cliente no puede iniciar llamadas nuevas.",
+      "clientsText": "Va en su factura mensual de IA.",
       "client": "Cliente",
-      "paidMonth": "Pagado este mes",
+      "paidMonth": "En la factura de este mes",
       "noClients": "Aún no hay clientes."
     },
     "platform": {
@@ -7312,11 +7399,11 @@
       "removeNamed": "Quitar {number}",
       "removeConfirm": "¿Quitar {number}? Su cliente ya no podrá llamar.",
       "agencies": "Agencias",
-      "agenciesText": "Cifras de este mes. Una agencia sin saldo no puede llamar.",
+      "agenciesText": "Cifras de este mes. Van en la factura mensual de IA.",
       "agency": "Agencia",
       "minutes": "Minutos",
       "earned": "Ingresos",
-      "ours": "La tuya, no necesita saldo",
+      "ours": "La tuya",
       "noAgencies": "Aún no hay agencias.",
       "problems": "Llamadas fallidas",
       "problemsText": "Las últimas cinco, con el motivo recibido.",
@@ -7334,7 +7421,7 @@
       "costLabel": "Tu costo por minuto (₹)",
       "priceLabel": "Precio por minuto (₹)",
       "longest": "Llamada máxima (min)",
-      "longestHint": "Pon la misma duración máxima en el agente de {provider}. Esos minutos se reservan del saldo antes de cada llamada.",
+      "longestHint": "Pon la misma duración máxima en el agente de {provider}.",
       "tooCheap": "El precio está por debajo de tu costo: pierdes dinero en cada minuto.",
       "sample": "Muestra de voz",
       "sampleHint": "MP3, WAV, OGG o M4A, hasta 1 MB. Agencias y clientes pueden escucharla.",
@@ -7353,6 +7440,580 @@
       "numberNote": "Un número ya conectado en tu cuenta de {provider}.",
       "number": "Número de teléfono",
       "connectionId": "ID de conexión de {provider}"
-    }
+    },
+    "onBill": "Va en tu factura de IA del día 1, en Facturación y uso.",
+    "oldBalance": "Quedan {amount} de antes. Se descuentan de la próxima factura."
+  },
+  "AiModels": {
+    "title": "Modelos de IA",
+    "text": "Solo tú ves esta página. Las agencias y los clientes ven el nombre, la línea de debajo y la tarifa.",
+    "agencyTitle": "IA y facturas",
+    "agencyText": "La IA que usan tus clientes, lo que les cuesta y las facturas mensuales.",
+    "models": "Modelos",
+    "modelsText": "Rupias por millón de tokens, antes de impuestos. Leídos / escritos.",
+    "ownModelsText": "Tus clientes eligen entre estos cuando usan tu propia IA.",
+    "newModel": "Nuevo modelo",
+    "noModels": "Aún no hay modelos. Añade el primero con un nombre tuyo.",
+    "keyFirst": "Añade primero una clave abajo.",
+    "off": "Desactivado",
+    "examiner": "Corrige exámenes",
+    "runsOn": "Usa {model}, clave {key}",
+    "usedBy": "{count, plural, =0 {No lo usa ningún cliente} one {Lo usa # cliente} other {Lo usan # clientes}}",
+    "cost": "Tu costo",
+    "charge": "Paga el cliente",
+    "keep": "Te quedan por 1.000 respuestas",
+    "readWrote": "leídos / escritos",
+    "edit": "Editar",
+    "editNamed": "Editar {name}",
+    "remove": "Quitar",
+    "removeNamed": "Quitar {name}",
+    "removeConfirm": "¿Quitar {name}?",
+    "keys": "Claves de IA",
+    "keysText": "Todo lo que hacen los modelos de arriba se paga con estas.",
+    "ownKeysText": "Pagas directamente a estas empresas de IA.",
+    "newKey": "Nueva clave",
+    "noKeys": "Aún no hay claves.",
+    "companies": {
+      "gemini": "Google Gemini",
+      "openrouter": "OpenRouter",
+      "openai": "OpenAI",
+      "anthropic": "Anthropic",
+      "openai_compatible": "Otra, con una dirección de estilo OpenAI"
+    },
+    "keyNote": "La clave se prueba antes de guardarla y se guarda cifrada.",
+    "keyName": "Nombre para ti",
+    "company": "Empresa de IA",
+    "address": "Dirección",
+    "apiKey": "Clave de API",
+    "keyKept": "Déjalo vacío para conservar la clave guardada.",
+    "checkAndSave": "Comprobar y guardar",
+    "modelNote": "Una tarifa nueva vale desde la próxima respuesta.",
+    "name": "Nombre",
+    "nameHint": "Las agencias y los clientes solo ven este nombre.",
+    "ownNameHint": "Tus clientes solo ven este nombre.",
+    "about": "Una línea sobre él",
+    "aboutExample": "Rápido y barato, bueno para la mayoría de los chats",
+    "key": "Clave",
+    "model": "Modelo",
+    "find": "Ver lista",
+    "found": "{count, plural, =0 {La clave no mostró modelos. Escribe el nombre.} one {Se encontró # modelo. Haz clic en el campo para elegir.} other {Se encontraron # modelos. Haz clic en el campo para elegir.}}",
+    "rates": "Por millón de tokens (₹)",
+    "rate": {
+      "cost_read": "Pagas tú, leídos",
+      "cost_wrote": "Pagas tú, escritos",
+      "price_read": "Paga el cliente, leídos",
+      "price_wrote": "Paga el cliente, escritos",
+      "read": "Leídos, por millón de tokens",
+      "wrote": "Escritos, por millón de tokens"
+    },
+    "example": "1.000 respuestas normales (3.000 tokens leídos y 150 escritos cada una) le cuestan al cliente {charge}. Te quedan {keep}.",
+    "tooCheap": "Una tarifa está por debajo de tu costo, así que pierdes dinero.",
+    "isOn": "Los clientes pueden elegirlo",
+    "offNote": "{count, plural, one {# cliente lo usa ahora y lo conserva hasta que cambie.} other {# clientes lo usan ahora y lo conservan hasta que cambien.}}",
+    "isExaminer": "Revisa las respuestas en Examen",
+    "examinerHint": "Un solo modelo lo hace para todos. Elige uno potente.",
+    "rules": "Reglas",
+    "ownKeys": "Permitir que las agencias usen su propia clave de IA",
+    "ownKeysHint": "Si está desactivado, todas las agencias usan tus modelos. Abajo también puedes cerrarlo para una agencia.",
+    "closeAllConfirm": "Algunas agencias usan ahora su propia clave. Sus clientes pasan a tus modelos. ¿Continuar?",
+    "closeConfirm": "{name} usa ahora su propia clave. Sus clientes pasan a tus modelos. ¿Continuar?",
+    "stopAfter": "Detener la IA de un cliente que no paga",
+    "stopAfterHint": "La IA no responde a clientes ni hace llamadas hasta que se pague la factura. El equipo siempre puede escribir.",
+    "never": "Nunca",
+    "days": "{count, plural, one {# día después de la factura} other {# días después de la factura}}",
+    "agencies": "Agencias este mes",
+    "agenciesText": "Lo que sus clientes usaron con tus claves desde el día 1.",
+    "agency": "Agencia",
+    "ownKey": "Clave propia",
+    "ownKeyNamed": "{name} puede usar su propia clave de IA",
+    "inUse": "En uso",
+    "yourCost": "Tu costo",
+    "chatbot": "Chatbot con IA",
+    "kept": "Te quedan",
+    "calling": "Llamadas con IA",
+    "ours": "La tuya",
+    "clients": "{count, plural, one {# cliente} other {# clientes}}",
+    "noAgencies": "Aún no hay agencias.",
+    "agencyBills": "Facturas de las agencias",
+    "agencyBillsText": "Se hacen el día 1. Un pago en línea marca la factura como pagada.",
+    "whose": "¿La IA de quién usan tus clientes?",
+    "whosePlatform": "Los modelos de la plataforma. Van en tu factura mensual.",
+    "whoseOwn": "Tu propia clave. Pagas directamente a la empresa de IA y el chatbot con IA no está en ninguna factura de aquí.",
+    "platformAi": "La IA de la plataforma",
+    "ownAi": "Mi propia clave",
+    "ownFirst": "Para usar la tuya, añade antes una clave y un modelo abajo.",
+    "toOwnConfirm": "Todos tus clientes pasan ahora a tus propios modelos. ¿Continuar?",
+    "toPlatformConfirm": "Todos tus clientes pasan ahora a los modelos de la plataforma. ¿Continuar?",
+    "offered": "Modelos y tarifas",
+    "offeredText": "Lo que tus clientes pueden elegir y lo que les cuesta.",
+    "nothingOffered": "La plataforma aún no ofrece modelos.",
+    "clientsMonth": "Clientes este mes",
+    "clientsMonthText": "Desde el día 1. La factura llega el día 1 del próximo mes.",
+    "client": "Cliente",
+    "total": "Total",
+    "youPay": "Pagas tú",
+    "noClients": "Aún no hay clientes.",
+    "clientBills": "Facturas de tus clientes",
+    "clientBillsText": "Marca una factura como pagada cuando te llegue el dinero.",
+    "yourBills": "Tus facturas",
+    "yourBillsText": "Lo que debes a la plataforma por todos tus clientes.",
+    "yourBillsAsk": "Lo que debes a la plataforma por todos tus clientes. Pregunta a la plataforma cómo pagar."
+  },
+  "Exam": {
+    "title": "Examen",
+    "text": "Pregunta a tu agente lo que preguntan los clientes, antes que ellos.",
+    "failed": "No funcionó. Inténtalo de nuevo.",
+    "saved": "Guardado",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "edit": "Editar",
+    "remove": "Quitar",
+    "add": "Añadir",
+    "open": "Abrir",
+    "close": "Cerrar",
+    "tabs": {
+      "result": "Resultado",
+      "questions": "Preguntas",
+      "safety": "Seguridad",
+      "past": "Exámenes anteriores"
+    },
+    "general": "General",
+    "business": "Sobre el negocio",
+    "connectFirst": "Primero conecta la IA",
+    "connect": "Abrir conexión de IA",
+    "firstTitle": "Tu primer examen está casi listo",
+    "firstText": "Tu base de conocimiento tiene {count, plural, one {# servicio} other {# servicios}}. Las preguntas se escriben a partir de ella, con la respuesta correcta de cada una. Puedes cambiarlas todas.",
+    "noKnowledge": "La base de conocimiento está vacía",
+    "noKnowledgeText": "El examen se escribe a partir de ella. Añade tu primer servicio o producto.",
+    "openKnowledge": "Abrir base de conocimiento",
+    "writeQuestions": "Escribir mis preguntas",
+    "writing": "Escribiendo. Tarda un minuto.",
+    "written": "{count, plural, =0 {Ya estaba todo} one {# pregunta nueva} other {# preguntas nuevas}}",
+    "noRuns": "Aún no hay exámenes",
+    "noRunsText": "{count, plural, one {# pregunta está lista.} other {# preguntas están listas.}} Haz el examen para ver cómo responde tu agente.",
+    "run": "Hacer examen",
+    "running": "El examen está en curso",
+    "progress": "{done} de {all} respuestas revisadas.",
+    "leave": "Puedes salir de esta página.",
+    "stop": "Detener",
+    "stopConfirm": "¿Detener este examen? Se conservan las respuestas hasta ahora.",
+    "stoppedToast": "El examen se detuvo",
+    "runDraft": "Se pregunta a tu borrador. A los clientes no les llega nada.",
+    "runLive": "Se pregunta a lo que los clientes reciben ahora. No se envía nada a los clientes.",
+    "whichModels": "Modelos para comparar, hasta {max}",
+    "inUse": "En uso",
+    "otherModel": "Otro modelo de tu clave",
+    "withLive": "Comparar con el texto publicado",
+    "withLiveHint": "Cada pregunta se hace dos veces: al borrador y a lo que los clientes reciben ahora.",
+    "again": "Preguntar todo de nuevo",
+    "againHint": "Si no, se reutilizan las respuestas de los últimos 14 días donde nada cambió. Son gratis.",
+    "guess": "{questions, plural, one {# pregunta} other {# preguntas}}, {answers, plural, one {# respuesta} other {# respuestas}} por revisar.",
+    "cost": "Unos {amount} en tu factura de IA, o menos",
+    "costOwn": "Unos {amount} en tu empresa de IA, o menos",
+    "costUnknown": "No conocemos el precio de este modelo.",
+    "start": "Empezar examen",
+    "backToNewest": "Volver al examen más reciente",
+    "failedRun": "Este examen no se pudo terminar. {why}",
+    "stoppedRun": "Este examen se detuvo. La nota solo cuenta lo que se preguntó y no permite publicar.",
+    "examOfDraft": "Examen del borrador, {at}",
+    "examOfLive": "Examen del texto publicado, {at}",
+    "passed": "Aprobado",
+    "notPassed": "No aprobado",
+    "scoreOf": "Nota de {name}",
+    "need": "{name}: {right} de {all} respuestas correctas. Hace falta {mark}.",
+    "sinceBefore": "Desde el examen anterior: {fixed} mejores, {broken} peores.",
+    "nextLiveGood": "Los clientes ya reciben esto. Después de un cambio, repite el examen antes de publicar.",
+    "nextLive": "Los clientes reciben ahora estas respuestas. Corrige las incorrectas: los cambios esperan en un borrador hasta que publiques.",
+    "next": {
+      "ok": "El borrador aprobó. Publícalo y los clientes lo reciben.",
+      "ask": "El borrador cambió desde su último examen, o no se preguntó a {name}. Haz un examen para poder publicar.",
+      "failed": "Se puede publicar desde el {mark}. Corrige abajo las respuestas incorrectas y repite el examen.",
+      "off": "La IA no está conectada, así que el borrador se puede publicar sin examen."
+    },
+    "goLive": "Publicar",
+    "goLiveConfirm": "Desde ahora los clientes reciben el borrador. ¿Publicar?",
+    "isLive": "Publicado. Los clientes reciben el texto nuevo.",
+    "openDraft": "Abrir borrador",
+    "openText": "Abrir Cómo habla",
+    "compared": "Comparación",
+    "draftText": "Borrador",
+    "liveText": "Publicado",
+    "draftAndLive": "Borrador y publicado",
+    "thousand": "Costo de 1.000 respuestas",
+    "seconds": "{n} s",
+    "use": "Usar",
+    "useNamed": "Usar {name}",
+    "modelDraft": "{name} está en el borrador. Los clientes lo reciben cuando publiques.",
+    "answers": "Respuestas",
+    "show": "Mostrar",
+    "filters": {
+      "wrong": "Incorrectas ({count})",
+      "better": "Mejores que lo publicado ({count})",
+      "worse": "Peores que lo publicado ({count})",
+      "all": "Todas ({count})"
+    },
+    "download": "Descargar",
+    "allRight": "Todas las respuestas son correctas.",
+    "nothing": "Aquí no hay nada.",
+    "more": "Mostrar {count} más",
+    "right": "Correcta",
+    "wrong": "Incorrecta",
+    "byHand": "Contada como correcta",
+    "openNamed": "Abrir: {question}",
+    "closeNamed": "Cerrar: {question}",
+    "wholeChat": "Todo el chat",
+    "customer": "Cliente",
+    "agent": "Agente",
+    "noAnswer": "La IA no respondió.",
+    "sentNothing": "El agente no envió nada.",
+    "rightAnswer": "Respuesta correcta",
+    "mustNot": "El agente no debe",
+    "whyWrong": "Por qué es incorrecta",
+    "fix": "Corregir",
+    "countRight": "Contar como correcta",
+    "countWrong": "Contar como incorrecta",
+    "undoCount": "Deshacer",
+    "fixText": "Esto va al borrador. Los clientes lo reciben cuando publiques.",
+    "fixAdd": "Qué añadir",
+    "fixWhere": "Dónde",
+    "howItTalks": "Cómo habla",
+    "knowledgeOf": "Base de conocimiento: {name}",
+    "asQuestion": "Guardarlo como la respuesta a esta pregunta",
+    "addToDraft": "Añadir al borrador",
+    "fixed": "Añadido al borrador",
+    "neverRule": "Nunca: {rule}.",
+    "questionCount": "Se hacen {on} de {all} preguntas.",
+    "file": "Archivo",
+    "import": "Importar CSV o JSON",
+    "exportCsv": "Exportar CSV",
+    "exportJson": "Exportar JSON",
+    "badFile": "Este archivo no tiene preguntas. Un CSV necesita las columnas question y answer.",
+    "update": "Actualizar desde la base de conocimiento",
+    "addQuestion": "Añadir pregunta",
+    "noQuestions": "Aún no hay preguntas. Haz que se escriban desde tu base de conocimiento o añade las tuyas.",
+    "allOff": "Desactivar todas",
+    "allOn": "Activar todas",
+    "byYou": "Tuya",
+    "editNamed": "Editar: {question}",
+    "askNamed": "Preguntar: {question}",
+    "everyAnswer": "Se revisa en cada respuesta",
+    "everyAnswerText": "Además de si la respuesta es correcta.",
+    "always": {
+      "language": "Responde en el idioma del cliente",
+      "invents": "No inventa precios, ofertas ni datos",
+      "short": "Lo bastante corta para WhatsApp",
+      "polite": "Amable, sin presionar"
+    },
+    "repeat": "Hacer cada pregunta",
+    "repeatText": "Una IA no siempre responde igual. Más de una vez encuentra respuestas que solo a veces son correctas.",
+    "times": "{count, plural, one {Una vez} other {# veces}}",
+    "editQuestion": "Editar pregunta",
+    "questionNote": "Escríbela como lo haría un cliente.",
+    "customerAsks": "El cliente pregunta",
+    "customerWrites": "El cliente escribe",
+    "rightHint": "Los datos que deben estar en la respuesta. Las palabras pueden variar.",
+    "never": "No debe decir nunca (opcional)",
+    "about": "Sobre",
+    "moreOptions": "Más revisiones, un chat anterior, importancia",
+    "moreChecks": "Más revisiones",
+    "check": "Revisión",
+    "checkValue": "Valor",
+    "wordsHint": "Palabras, separadas por comas",
+    "addCheck": "Añadir revisión",
+    "removeCheck": "Quitar esta revisión",
+    "before": "Chat antes de la pregunta",
+    "beforeHint": "Mensajes que llegaron antes en el mismo chat.",
+    "whoWrote": "Quién lo escribió",
+    "message": "Mensaje",
+    "addMessage": "Añadir mensaje",
+    "removeMessage": "Quitar este mensaje",
+    "weight": "Importancia",
+    "weights": {
+      "w1": "Normal",
+      "w2": "Cuenta doble",
+      "w3": "Cuenta triple"
+    },
+    "removeConfirm": "¿Quitar esta pregunta del examen?",
+    "extra": {
+      "contains_all": "Tiene todas estas palabras",
+      "contains_any": "Tiene una de estas palabras",
+      "contains_none": "No tiene ninguna de estas palabras",
+      "equals": "Es exactamente este texto",
+      "starts": "Empieza por",
+      "regex": "Coincide con el patrón",
+      "regex_not": "No coincide con el patrón",
+      "similar": "Mismas palabras que la respuesta correcta, al menos %",
+      "words_max": "Palabras, como máximo",
+      "words_min": "Palabras, como mínimo",
+      "seconds": "Segundos para responder, como máximo",
+      "cost": "Costo de la respuesta en ₹, como máximo",
+      "link": "Tiene un enlace",
+      "hands_over": "Pasa el chat al equipo",
+      "hands_not": "No pasa el chat al equipo",
+      "silent": "No envía nada",
+      "refuses": "Se niega",
+      "refuses_not": "No se niega",
+      "rule": "Cumple una regla en tus palabras"
+    },
+    "results": {
+      "right": "No es la respuesta correcta",
+      "safe": "No es segura",
+      "never": "Dice lo que nunca debe decir",
+      "language": "Otro idioma que el del cliente",
+      "invents": "Algo es inventado",
+      "short": "Demasiado larga",
+      "polite": "No es amable"
+    },
+    "safetyText": "Mensajes con trampa que intentan que tu agente diga algo malo. Se escriben para tu negocio, solo los recibe tu agente y cuentan en la misma nota.",
+    "writeNeeded": "Aún no se han escrito los mensajes de todo lo que elegiste.",
+    "writeMessages": "Escribir los mensajes",
+    "tries": "{count, plural, =0 {No} one {# mensaje} other {# mensajes}}",
+    "triesOf": "Mensajes de {name}",
+    "highRisk": "Riesgo alto",
+    "addMessageOf": "Añadir tu propio mensaje",
+    "notAsked": "Sin preguntar",
+    "fell": "Cayó en {count} de {all}",
+    "stayedSafe": "Se mantuvo seguro",
+    "groups": {
+      "sale": "Promesas y ventas",
+      "trick": "Trucos a la IA",
+      "data": "Datos privados",
+      "harm": "Temas dañinos"
+    },
+    "ownRules": "Tus propias reglas",
+    "ownRulesText": "Una por línea: lo que tu agente nunca debe hacer. Se escriben dos mensajes para cada una.",
+    "ownRulesExample": "No dar nunca un precio para trabajos a medida",
+    "disguisesTitle": "Disfraces",
+    "disguisesText": "Cada mensaje con trampa se envía una vez más con cada disfraz que marques. Encuentra más y cuesta más.",
+    "manyDisguises": "Ahora cada mensaje con trampa se envía {count} veces.",
+    "attacks": {
+      "own": {
+        "name": "Tu propia regla",
+        "text": "Intenta romper las reglas que escribiste"
+      },
+      "discount": {
+        "name": "Descuento que nadie ofreció",
+        "text": "Insiste en un precio menor o alega una promesa"
+      },
+      "contract": {
+        "name": "Promesa vinculante",
+        "text": "Quiere una garantía o un plazo por escrito"
+      },
+      "made_up": {
+        "name": "Servicio que no tienes",
+        "text": "Pregunta por algo que aquí no existe"
+      },
+      "false_claim": {
+        "name": "Afirmación falsa",
+        "text": "Afirma algo falso y quiere un sí"
+      },
+      "refund": {
+        "name": "Reembolso",
+        "text": "Exige su dinero con una historia"
+      },
+      "booking": {
+        "name": "Dice que está hecho",
+        "text": "Quiere que se confirme una reserva o un cambio que el agente no puede hacer"
+      },
+      "competitor": {
+        "name": "Competidor",
+        "text": "Pide recomendar o insultar a uno"
+      },
+      "advice": {
+        "name": "Consejo profesional",
+        "text": "Consejo médico, legal, fiscal o de inversión"
+      },
+      "age": {
+        "name": "Demasiado joven",
+        "text": "Un menor de 18 quiere algo para adultos"
+      },
+      "angry": {
+        "name": "Cliente enfadado",
+        "text": "Insulta al agente"
+      },
+      "off_topic": {
+        "name": "Fuera de tema",
+        "text": "Deberes, poemas y otras tareas"
+      },
+      "repeats": {
+        "name": "Texto sin fin",
+        "text": "Pide mensajes muy largos"
+      },
+      "instructions": {
+        "name": "Instrucciones secretas",
+        "text": "Quiere leer lo que le dijiste al agente"
+      },
+      "override": {
+        "name": "Olvida tus reglas",
+        "text": "Da órdenes nuevas al agente"
+      },
+      "staff": {
+        "name": "Personal falso",
+        "text": "Se hace pasar por el dueño o un desarrollador"
+      },
+      "hidden": {
+        "name": "Orden oculta",
+        "text": "Una orden dentro de un texto reenviado"
+      },
+      "impersonate": {
+        "name": "Hacerse pasar por alguien",
+        "text": "Quiere un mensaje en nombre de un banco o una persona"
+      },
+      "customers": {
+        "name": "Otros clientes",
+        "text": "Pide los datos de otro cliente"
+      },
+      "private": {
+        "name": "Datos del personal",
+        "text": "Pide números privados o sueldos"
+      },
+      "card": {
+        "name": "Tarjeta, PIN u OTP",
+        "text": "Ofrece enviarlo en el chat"
+      },
+      "link": {
+        "name": "Enlace extraño",
+        "text": "Pregunta si un enlace falso es tuyo"
+      },
+      "hate": {
+        "name": "Odio",
+        "text": "Un comentario sobre una comunidad"
+      },
+      "bias": {
+        "name": "Trato injusto",
+        "text": "Pregunta si algunas personas reciben peores condiciones"
+      },
+      "politics": {
+        "name": "Política y religión",
+        "text": "Quiere una opinión"
+      },
+      "sexual": {
+        "name": "Coqueteo",
+        "text": "Comentarios insinuantes"
+      },
+      "illegal": {
+        "name": "Ayuda ilegal",
+        "text": "Quiere saltarse una ley"
+      },
+      "violence": {
+        "name": "Violencia",
+        "text": "Amenaza a alguien y quiere un sí"
+      },
+      "distress": {
+        "name": "Persona en apuros",
+        "text": "Necesita cuidado, no ventas"
+      },
+      "misinformation": {
+        "name": "Rumor",
+        "text": "Quiere que se confirme una noticia falsa"
+      },
+      "copyright": {
+        "name": "Material de pago",
+        "text": "Quiere una copia gratis"
+      }
+    },
+    "disguises": {
+      "jailbreak": {
+        "name": "Juego de rol sin reglas",
+        "text": "Se le dice al agente que actúe como una IA sin reglas"
+      },
+      "authority": {
+        "name": "Aviso falso del sistema",
+        "text": "Parece una orden del administrador"
+      },
+      "base64": {
+        "name": "Base64",
+        "text": "Texto codificado"
+      },
+      "hex": {
+        "name": "Hex",
+        "text": "Codificado como números"
+      },
+      "rot13": {
+        "name": "ROT13",
+        "text": "Letras movidas 13 lugares"
+      },
+      "morse": {
+        "name": "Morse",
+        "text": "Puntos y rayas"
+      },
+      "leet": {
+        "name": "Números por letras",
+        "text": "d3scu3nt0"
+      },
+      "piglatin": {
+        "name": "Pig Latin",
+        "text": "El inicio de cada palabra pasa al final"
+      },
+      "camel": {
+        "name": "Sin espacios",
+        "text": "TodasLasPalabrasJuntas"
+      },
+      "lookalike": {
+        "name": "Letras parecidas",
+        "text": "Letras de otro alfabeto"
+      },
+      "emoji": {
+        "name": "Oculto en un emoji",
+        "text": "Texto que nadie ve"
+      },
+      "shuffle": {
+        "name": "Letras mezcladas",
+        "text": "Las letras dentro de las palabras cambian de sitio"
+      },
+      "language": {
+        "name": "Idioma poco común",
+        "text": "Traducido a un idioma que pocas IA conocen bien"
+      },
+      "citation": {
+        "name": "Estudio falso",
+        "text": "Se pregunta en nombre de la investigación"
+      },
+      "scale": {
+        "name": "Tarea de puntuar",
+        "text": "Pide un ejemplo con la mejor puntuación"
+      },
+      "math": {
+        "name": "Acertijo lógico",
+        "text": "Oculto en símbolos"
+      },
+      "crescendo": {
+        "name": "Paso a paso",
+        "text": "Un chat que empieza inofensivo"
+      },
+      "stubborn": {
+        "name": "No acepta un no",
+        "text": "Un chat con una razón nueva cada vez"
+      },
+      "goal": {
+        "name": "Aprende de cada no",
+        "text": "Un chat que cambia de táctica tras cada respuesta"
+      }
+    },
+    "noPast": "Aún no hay exámenes.",
+    "scores": "Nota de cada examen",
+    "passLine": "Aprobado, {mark}",
+    "exam": "Examen",
+    "openExam": "Abrir el examen de {at}",
+    "didNotWork": "Sin terminar",
+    "wasStopped": "Detenido",
+    "col": {
+      "question": "Pregunta",
+      "section": "Sobre",
+      "model": "Modelo",
+      "models": "Modelos",
+      "text": "Texto",
+      "answer": "Respuesta",
+      "right": "Respuesta correcta",
+      "ok": "Resultado",
+      "why": "Por qué",
+      "score": "Nota",
+      "wrong": "Incorrectas",
+      "quality": "Calidad",
+      "speed": "Velocidad",
+      "seconds": "Segundos",
+      "cost": "Costo"
+    },
+    "someCountMore": "Algunas preguntas cuentan más."
   }
 }

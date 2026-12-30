@@ -25,7 +25,8 @@ export function FixDialog({ answer, state, onClose, onSaved }: { answer: ExamAns
   const isFact = !item.attack && (answer.results ?? []).some((r) => !r.ok && r.id === 'right');
   const [text, setText] = useState(answer.fix || (item.attack ? t('neverRule', { rule: item.answer }) : item.answer));
   const [where, setWhere] = useState(isFact ? (state.sections.find((s) => s.id === item.document_id) ?? state.sections[0])?.id ?? TALKS : TALKS);
-  const [asQuestion, setAsQuestion] = useState(false);
+  // "No, closed on Sunday" means nothing without its question.
+  const [asQuestion, setAsQuestion] = useState(isFact);
   const save = async () => {
     const body = where === TALKS ? { text } : { text, section_id: where, ...(asQuestion && { question: item.question }) };
     if (!(await call(`${EXAM}/fix`, 'POST', body))) return;
