@@ -323,6 +323,9 @@ BEGIN
   -- Orders take the place of deals, where nobody uses those. The agency can show them again.
   IF NOT EXISTS (SELECT 1 FROM store_settings WHERE account_id = p_account) AND NOT EXISTS (SELECT 1 FROM deals WHERE account_id = p_account) THEN
     INSERT INTO account_features (account_id, feature, state) VALUES (p_account, 'deals', 'hidden') ON CONFLICT DO NOTHING;
+    -- Store counts in rupees. An account that never set a currency still says dollars.
+    UPDATE accounts SET default_currency = 'INR' WHERE id = p_account AND default_currency = 'USD'
+      AND NOT EXISTS (SELECT 1 FROM contacts WHERE account_id = p_account AND lead_value IS NOT NULL);
   END IF;
   INSERT INTO store_settings (account_id, kind, rules_ok_by, rules_ok_at) VALUES (p_account, p_kind, p_user, now())
   ON CONFLICT (account_id) DO UPDATE SET kind = EXCLUDED.kind, is_on = TRUE, rules_ok_by = p_user, rules_ok_at = now();

@@ -54,6 +54,7 @@ BEGIN
   PERFORM start_store(a, 'both', o);
   PERFORM pg_temp.eq('steps once for each kind', (SELECT string_agg(q.kind || q.many, ',' ORDER BY q.kind) FROM (SELECT kind, count(*) AS many FROM store_steps WHERE account_id = a GROUP BY 1) q), 'product4,service5');
   PERFORM pg_temp.eq('Deals hidden at the first start', (SELECT state FROM account_features WHERE account_id = a AND feature = 'deals'), 'hidden');
+  PERFORM pg_temp.eq('rupees', (SELECT default_currency FROM accounts WHERE id = a), 'INR');
   INSERT INTO store_items (account_id, kind, name, price_paise) VALUES (a, 'service', 'GST', 118000) RETURNING id INTO it;
   -- The reminders of these checks go at any hour.
   UPDATE store_settings SET pay_days = '{1,3}', document_days = '{1,2}' WHERE account_id = a;

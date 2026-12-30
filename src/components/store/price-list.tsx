@@ -82,7 +82,7 @@ export function PriceList({ shop, manages, canEdit }: { shop: Shop; manages: boo
           <div className="flex gap-2 sm:ml-auto">
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="outline" disabled={busy}>{t('file')}</Button>} />
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuItem onClick={() => file.current?.click()}>{t('fileIn')}</DropdownMenuItem>
                 {items.length > 0 ? <DropdownMenuItem render={<a href={`${STORE}/items/file`} download />}>{t('fileOut')}</DropdownMenuItem> : null}
                 <DropdownMenuItem onClick={example}>{t('fileExample')}</DropdownMenuItem>

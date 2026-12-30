@@ -345,7 +345,7 @@
         },
         "needs": {
           "title": "{count, plural, one {# lead te necesita} other {# leads te necesitan}}",
-          "why": "El drip, un mensaje con fecha o el agente de IA no pudieron terminar.",
+          "why": "El drip, un mensaje con fecha, un pedido o el agente de IA no pudieron terminar.",
           "act": "Abrir lista"
         },
         "overdue": {

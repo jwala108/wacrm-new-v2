@@ -345,7 +345,7 @@
         },
         "needs": {
           "title": "{count, plural, one {# lead needs you} other {# leads need you}}",
-          "why": "Drip, a date message or the AI agent could not finish them.",
+          "why": "Drip, a date message, an order or the AI agent could not finish them.",
           "act": "Open list"
         },
         "overdue": {
