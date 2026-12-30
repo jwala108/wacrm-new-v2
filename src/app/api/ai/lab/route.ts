@@ -1,7 +1,7 @@
 // AI Agent > Lab (owner and admins).
 // GET → LabState
 // POST { language, customers: [id] } → { id }; the chats are held after the reply
-// POST { …, estimate: true } → { cost: { agent, judge } | null } without starting anything
+// POST { …, estimate: true } → { cost: LabCost } without starting anything
 import { after, NextResponse } from 'next/server'
 
 import { requireRole, toErrorResponse } from '@/lib/auth/account'

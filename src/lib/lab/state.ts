@@ -13,8 +13,6 @@ export interface LabState {
   sections: { id: string; kind: string; title: string; is_active: boolean }[]
   /** Answers customers now, or after "Go live". Null: the AI is not connected. */
   model: ExamModel | null
-  /** The account's own key answers customers; the test customers are always on the AI bill. */
-  own_key: boolean
   has_draft: boolean
   /** Newest first. */
   runs: LabRun[]
@@ -62,7 +60,6 @@ export async function labState(db: SupabaseClient, accountId: string): Promise<L
     customers,
     sections: sections.map(({ id, kind, title, is_active }) => ({ id, kind, title, is_active })),
     model,
-    own_key: Boolean(model?.model),
     has_draft,
     runs: await withScores(db, runs.data as Omit<LabRun, 'scores' | 'cost'>[]),
   }

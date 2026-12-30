@@ -8082,7 +8082,7 @@
     "chooseOne": "Choose at least one customer.",
     "guess": "{count, plural, one {# chat} other {# chats}} of up to 10 messages.",
     "cost": "About {amount} on your AI bill, or less",
-    "costOwn": "About {agent} at your AI company for your agent, and {judge} for the test customers",
+    "costOwn": "About {amount} at your AI company, or less",
     "costUnknown": "We do not know the price of this model.",
     "start": "Start",
     "backToNewest": "Back to the newest run",
@@ -8092,7 +8092,7 @@
     "runOfLive": "Live text with {name}, {at}",
     "points": "{way, select, up {{by} more than before} down {{by} less than before} other {Same as before}}",
     "average": "{count, plural, one {Score of # chat, out of 100.} other {Average of # chats, out of 100.}}",
-    "nextFix": "{count, plural, one {# mistake was found.} other {# mistakes were found.}} Add the fixes to your draft, then run Lab again.",
+    "nextFix": "{count, plural, one {# open mistake.} other {# open mistakes.}} Add the fixes to your draft, then run Lab again.",
     "nextDraft": "Your changes wait in the draft. Run Lab again to see if they help. Customers get them after you go live.",
     "nextGood": "No open mistakes. Add customers of your own to test harder.",
     "openDraft": "Open draft",
@@ -8167,6 +8167,7 @@
     "fromChatHint": "For Lab, without the name and number",
     "fromChatWait": "Making a test customer from this chat",
     "fromChatDone": "“{name}” is a test customer in Lab now",
-    "openLab": "Open Lab"
+    "openLab": "Open Lab",
+    "costOwnUnknown": "We do not know what your own model costs at your AI company."
   }
 }

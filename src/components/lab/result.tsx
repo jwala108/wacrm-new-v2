@@ -102,8 +102,10 @@ function Chat({ chat, runId, canFix, state, onChanged }: { chat: LabChat; runId:
           <p className="font-medium wrap-break-word">{name}</p>
           <p className="text-xs text-muted-foreground wrap-break-word">{chat.status === 'error' ? chat.problem : chat.summary}</p>
         </div>
-        {chat.score === null ? <Pill>{t('didNotWork')}</Pill> : <LabPill score={chat.score} />}
-        <Button variant="outline" aria-expanded={open} aria-label={t(open ? 'closeNamed' : 'readNamed', { name })} onClick={() => setOpen(!open)}>{t(open ? 'close' : 'read')}</Button>
+        <div className="flex items-center gap-3">
+          {chat.score === null ? <Pill>{t('didNotWork')}</Pill> : <LabPill score={chat.score} />}
+          <Button variant="outline" aria-expanded={open} aria-label={t(open ? 'closeNamed' : 'readNamed', { name })} onClick={() => setOpen(!open)}>{t(open ? 'close' : 'read')}</Button>
+        </div>
       </div>
       {open ? (
         <div className="mt-4 space-y-4">

@@ -8082,7 +8082,7 @@
     "chooseOne": "Elige al menos un cliente.",
     "guess": "{count, plural, one {# chat} other {# chats}} de hasta 10 mensajes.",
     "cost": "Unos {amount} en tu factura de IA, o menos",
-    "costOwn": "Unos {agent} en tu empresa de IA por tu agente, y {judge} por los clientes de prueba",
+    "costOwn": "Unos {amount} en tu empresa de IA, o menos",
     "costUnknown": "No conocemos el precio de este modelo.",
     "start": "Empezar",
     "backToNewest": "Volver a la prueba más reciente",
@@ -8092,7 +8092,7 @@
     "runOfLive": "Texto publicado con {name}, {at}",
     "points": "{way, select, up {{by} más que antes} down {{by} menos que antes} other {Igual que antes}}",
     "average": "{count, plural, one {Puntuación de # chat, sobre 100.} other {Media de # chats, sobre 100.}}",
-    "nextFix": "{count, plural, one {Se encontró # error.} other {Se encontraron # errores.}} Añade las correcciones a tu borrador y vuelve a iniciar el laboratorio.",
+    "nextFix": "{count, plural, one {# error por revisar.} other {# errores por revisar.}} Añade las correcciones a tu borrador y vuelve a iniciar el laboratorio.",
     "nextDraft": "Tus cambios esperan en el borrador. Vuelve a iniciar el laboratorio para ver si ayudan. Los clientes los reciben cuando publiques.",
     "nextGood": "No quedan errores. Añade clientes propios para una prueba más exigente.",
     "openDraft": "Abrir borrador",
@@ -8167,6 +8167,7 @@
     "fromChatHint": "Para el laboratorio, sin nombre ni número",
     "fromChatWait": "Creando un cliente de prueba con este chat",
     "fromChatDone": "«{name}» ya es un cliente de prueba en el laboratorio",
-    "openLab": "Abrir laboratorio"
+    "openLab": "Abrir laboratorio",
+    "costOwnUnknown": "No conocemos el precio de tu propio modelo en tu empresa de IA."
   }
 }

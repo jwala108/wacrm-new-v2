@@ -17,6 +17,8 @@ export interface ExamProgress {
   status: ExamRun['status']
   done: number
   all: number
+  /** Of the whole work, when it says more than `done`: the chats of Lab go on side by side. */
+  percent?: number
 }
 
 const notFound = () => NextResponse.json({ error: t('common.notFound') }, { status: 404 })

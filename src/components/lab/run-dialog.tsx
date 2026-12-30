@@ -11,17 +11,16 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { rupees } from '@/lib/billing/spend';
 import type { LabState } from '@/lib/lab/state';
+import type { LabCost } from '@/lib/lab/run';
 import { LANGUAGES, type Language } from '@/lib/lab/types';
 import { LAB } from './parts';
-
-type Cost = { agent: number; judge: number } | null;
 
 export function RunDialog({ state, onClose, onStarted }: { state: LabState; onClose: () => void; onStarted: () => void }) {
   const t = useTranslations('Lab');
   const { busy, call } = useCall();
   const [language, setLanguage] = useState<Language>(state.runs[0]?.language ?? 'hinglish');
   const [chosen, setChosen] = useState(state.customers.filter((c) => c.is_on).map((c) => c.id));
-  const [guess, setGuess] = useState<{ cost: Cost } | { error: string } | null>(null);
+  const [guess, setGuess] = useState<{ cost: LabCost } | { error: string } | null>(null);
 
   const asked = JSON.stringify({ language, customers: chosen });
   const none = chosen.length === 0;
@@ -30,12 +29,11 @@ export function RunDialog({ state, onClose, onStarted }: { state: LabState; onCl
     let gone = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setGuess(null);
-    api<{ cost: Cost }>(LAB, 'POST', { ...JSON.parse(asked), estimate: true })
+    api<{ cost: LabCost }>(LAB, 'POST', { ...JSON.parse(asked), estimate: true })
       .then((g) => !gone && setGuess(g), (err) => !gone && setGuess({ error: errorText(err, t('failed')) }));
     return () => { gone = true; };
   }, [asked, none, t]);
 
-  const cost = guess && 'cost' in guess ? guess.cost : null;
   const start = async () => {
     if (await call(LAB, 'POST', JSON.parse(asked))) onStarted();
   };
@@ -72,9 +70,8 @@ export function RunDialog({ state, onClose, onStarted }: { state: LabState; onCl
             {none ? <p>{t('chooseOne')}</p> : !guess ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : 'error' in guess ? <p>{guess.error}</p> : (
               <>
                 <p>{t('guess', { count: chosen.length })}</p>
-                <p className="font-medium">
-                  {!cost ? t('costUnknown') : state.own_key ? t('costOwn', { agent: rupees(cost.agent), judge: rupees(cost.judge) }) : t('cost', { amount: rupees(cost.agent + cost.judge) })}
-                </p>
+                {guess.cost.bill === null || guess.cost.bill > 0 || guess.cost.own === 0 ? <p className="font-medium">{guess.cost.bill === null ? t('costUnknown') : t('cost', { amount: rupees(guess.cost.bill) })}</p> : null}
+                {guess.cost.own === 0 ? null : <p className="font-medium">{guess.cost.own === null ? t('costOwnUnknown') : t('costOwn', { amount: rupees(guess.cost.own) })}</p>}
               </>
             )}
           </div>

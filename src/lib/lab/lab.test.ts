@@ -87,7 +87,7 @@ describe('the judge', () => {
 
 describe('a real chat as a test customer', () => {
   it('has no name, number, mail or link in it', () => {
-    expect(hidePerson('Main Ravi Kumar, call +91 98765 43210 or ravi.k@mail.com, www.ravi.in', 'Ravi Kumar')).toBe('Main … …, call … or … …')
+    expect(hidePerson('Main Ravi Kumar, call +91 98765 43210 or ravi.k@mail.com, www.ravi.in', 'Ravi Kumar')).toBe('Main …, call … or …')
     expect(hidePerson('रवि बोल रहा हूँ ९८७६५४३२१०', 'रवि')).toBe('… बोल रहा हूँ …')
   })
   it('keeps prices and other words', () => {
@@ -101,11 +101,17 @@ it('reads a customer from outside', () => {
   for (const wrong of [null, 'x', {}, { name: 'A' }, { name: ' ', about: 'b' }]) expect(readCustomerInput(wrong)).toBeNull()
 })
 
-it('tells what the agent costs apart from its judge', () => {
+it('tells what is on the bill apart from what the own key costs', () => {
   const sold = (read: number) => ({ provider: 'openai', model: 'm', sold: { id: 'm', name: 'm', agencyId: null, billed: true, price: { read, wrote: read }, cost: { read: 0, wrote: 0 } } }) as unknown as ProviderConfig
   const text = { instructions: 'x'.repeat(4_000), knowledge: '', search: false, hash: '' }
-  const cost = estimate(text, 6, sold(100), sold(200))!
-  expect(cost.agent).toBeCloseTo((6 * 5 * (2_800 + 300 + 250) * 100) / 1e6)
-  expect(cost.judge).toBeCloseTo((6 * (5 * 980 + 2_800 + 900) * 200) / 1e6)
-  expect(estimate(text, 1, { provider: 'openai', model: 'nobody-knows' } as ProviderConfig, sold(1))).toBeNull()
+  const judge = (6 * (5 * 980 + 2_800 + 900) * 200) / 1e6
+  const both = estimate(text, 6, sold(100), sold(200))
+  expect(both.bill).toBeCloseTo((6 * 5 * (2_800 + 300 + 250) * 100) / 1e6 + judge)
+  expect(both.own).toBe(0)
+  const own = estimate(text, 6, { provider: 'openai', model: 'nobody-knows' } as ProviderConfig, sold(200))
+  expect(own.bill).toBeCloseTo(judge)
+  expect(own.own).toBeNull()
+  const agency = sold(100)
+  agency.sold!.billed = false
+  expect(estimate(text, 6, agency, sold(200)).bill).toBeCloseTo(judge)
 })

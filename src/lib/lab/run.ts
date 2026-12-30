@@ -38,15 +38,30 @@ export async function judgeConfig(db: SupabaseClient, accountId: string): Promis
   return (data ? await soldModel(db, accountId, data as string) : null) ?? examinerConfig(db, accountId)
 }
 
-/** What a run will cost in rupees, for the agent and for the customers with their judge. Null: a price is not known. */
-export function estimate(text: ExamText, customers: number, agent: ProviderConfig, judge: ProviderConfig): { agent: number; judge: number } | null {
+/** In rupees, by who sends the bill. Null: the price of the model is not known. */
+export interface LabCost {
+  /** The monthly AI bill. */
+  bill: number | null
+  /** The AI company of the account's own key. */
+  own: number | null
+}
+
+/** What a run will cost. The agent may run on another key than its judge; a key of the agency costs the account nothing. */
+export function estimate(text: ExamText, customers: number, agent: ProviderConfig, judge: ProviderConfig): LabCost {
   // About 4 characters in a token; the fixed rules of the prompt are 1,800 tokens, a chat 600.
   const read = 1_800 + chars(text) / 4
-  const call = (config: ProviderConfig, promptTokens: number, wrote: number) =>
-    callCost(config, { promptTokens, completionTokens: wrote, totalTokens: promptTokens + wrote }).cost_inr
-  const [reply, customer, verdict] = [call(agent, read + 300, 250), call(judge, 900, 80), call(judge, read, 900)]
-  if (reply === null || customer === null || verdict === null) return null
-  return { agent: customers * MAX_TURNS * reply, judge: customers * (MAX_TURNS * customer + verdict) }
+  const sum: LabCost = { bill: 0, own: 0 }
+  const add = (config: ProviderConfig, times: number, promptTokens: number, wrote: number) => {
+    const at = config.sold?.billed ? 'bill' : config.sold ? null : 'own'
+    if (!at) return
+    const { cost_inr } = callCost(config, { promptTokens, completionTokens: wrote, totalTokens: promptTokens + wrote })
+    const now = sum[at]
+    sum[at] = now === null || cost_inr === null ? null : now + customers * times * cost_inr
+  }
+  add(agent, MAX_TURNS, read + 300, 250)
+  add(judge, MAX_TURNS, 900, 80)
+  add(judge, 1, read, 900)
+  return sum
 }
 
 export class LabError extends Error {

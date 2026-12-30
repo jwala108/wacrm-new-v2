@@ -8082,7 +8082,7 @@
     "chooseOne": "고객을 한 명 이상 선택하세요.",
     "guess": "최대 10개 메시지의 대화 {count}개.",
     "cost": "AI 청구서에 약 {amount} 이하",
-    "costOwn": "에이전트는 AI 회사에 약 {agent}, 테스트 고객은 약 {judge}",
+    "costOwn": "AI 회사에 약 {amount} 이하",
     "costUnknown": "이 모델의 가격을 알 수 없습니다.",
     "start": "시작",
     "backToNewest": "최신 실행으로 돌아가기",
@@ -8092,7 +8092,7 @@
     "runOfLive": "{name} 적용 중인 내용, {at}",
     "points": "{way, select, up {이전보다 {by}점 높음} down {이전보다 {by}점 낮음} other {이전과 같음}}",
     "average": "대화 {count}개의 평균, 100점 만점.",
-    "nextFix": "실수 {count}개를 찾았습니다. 수정 사항을 초안에 추가한 뒤 다시 실행하세요.",
+    "nextFix": "확인할 실수 {count}개. 수정 사항을 초안에 추가한 뒤 다시 실행하세요.",
     "nextDraft": "변경 사항이 초안에 있습니다. 도움이 되는지 다시 실행해 보세요. 고객에게는 적용 후 전달됩니다.",
     "nextGood": "남은 실수가 없습니다. 직접 고객을 추가해 더 어렵게 테스트해 보세요.",
     "openDraft": "초안 열기",
@@ -8167,6 +8167,7 @@
     "fromChatHint": "실험실용, 이름과 번호 제외",
     "fromChatWait": "이 대화로 테스트 고객을 만드는 중",
     "fromChatDone": "이제 “{name}”이(가) 실험실의 테스트 고객입니다",
-    "openLab": "실험실 열기"
+    "openLab": "실험실 열기",
+    "costOwnUnknown": "직접 연결한 모델의 가격을 알 수 없습니다."
   }
 }

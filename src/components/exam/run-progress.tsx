@@ -44,7 +44,7 @@ export function RunProgress({ space, url, onEnd }: { space: 'Exam' | 'Lab'; url:
           if (await call(url, 'PATCH', { stop: true })) toast.success(t('stoppedToast'));
         }}>{t('stop')}</Button>
       </div>
-      <Meter percent={now?.all ? (now.done / now.all) * 100 : 0} label={t('running')} />
+      <Meter percent={now?.percent ?? (now?.all ? (now.done / now.all) * 100 : 0)} label={t('running')} />
       <p role="status" className="text-muted-foreground">{now ? `${t('progress', { done: now.done, all: now.all })} ` : ''}{t('leave')}</p>
     </Box>
   );

@@ -10,7 +10,8 @@ export function hidePerson(text: string, name: string | null | undefined): strin
     .replace(/(https?:\/\/|www\.)\S+/gi, '…')
     // Phone numbers, card and order numbers, also with spaces: 6 digits or more.
     .replace(/\+?\p{Nd}(?:[\s().-]{0,2}\p{Nd}){5,}/gu, '…')
-  return words.length
+  const hidden = words.length
     ? clean.replace(new RegExp(`(?<![\\p{L}\\p{M}])(?:${words.join('|')})(?![\\p{L}\\p{M}])`, 'giu'), '…')
     : clean
+  return hidden.replace(/…(?:\s*…)+/g, '…')
 }

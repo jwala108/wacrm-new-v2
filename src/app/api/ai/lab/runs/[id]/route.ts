@@ -9,7 +9,7 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
 import { RUN_COLUMNS, withScores } from '@/lib/lab/state'
-import { scoreOf, type LabChat, type LabRun } from '@/lib/lab/types'
+import { MAX_TURNS, scoreOf, type LabChat, type LabRun } from '@/lib/lab/types'
 
 const t = getT('Api')
 type Params = { params: Promise<{ id: string }> }
@@ -36,7 +36,10 @@ export async function GET(request: Request, { params }: Params) {
     if (error) throw error
     const chats = data as LabChat[]
     if (new URL(request.url).searchParams.has('progress')) {
-      return NextResponse.json({ status: run.status, done: chats.filter((c) => c.status === 'done' || c.status === 'error').length, all: chats.length } satisfies ExamProgress)
+      const ended = (c: LabChat) => c.status === 'done' || c.status === 'error'
+      // The steps of a chat are its messages and the judge.
+      const steps = chats.reduce((n, c) => n + (ended(c) ? 1 : c.chat.length / (2 * MAX_TURNS + 1)), 0)
+      return NextResponse.json({ status: run.status, done: chats.filter(ended).length, all: chats.length, percent: (steps / Math.max(chats.length, 1)) * 100 } satisfies ExamProgress)
     }
     const [scored] = await withScores(db, [run])
     return NextResponse.json({ run: scored, chats })

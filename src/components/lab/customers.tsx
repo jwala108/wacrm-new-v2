@@ -47,9 +47,11 @@ export function Customers({ customers, onChanged }: { customers: LabCustomer[]; 
               <p className="line-clamp-2 text-xs text-muted-foreground wrap-break-word">{c.about}</p>
             </div>
             {c.by_hand ? <Pill>{t(c.kind ? 'changed' : 'yours')}</Pill> : null}
-            <Button variant="outline" aria-label={t('editNamed', { name: c.name })} onClick={() => setEditing(c)}>{t('edit')}</Button>
-            <Switch aria-label={t('useNamed', { name: c.name })} disabled={busy} checked={c.is_on}
-              onCheckedChange={async (is_on) => { if (await call(`${LAB}/customers/${c.id}`, 'PATCH', { is_on })) await onChanged(); }} />
+            <div className="flex items-center gap-3">
+              <Button variant="outline" aria-label={t('editNamed', { name: c.name })} onClick={() => setEditing(c)}>{t('edit')}</Button>
+              <Switch aria-label={t('useNamed', { name: c.name })} disabled={busy} checked={c.is_on}
+                onCheckedChange={async (is_on) => { if (await call(`${LAB}/customers/${c.id}`, 'PATCH', { is_on })) await onChanged(); }} />
+            </div>
           </li>
         ))}
       </ul>

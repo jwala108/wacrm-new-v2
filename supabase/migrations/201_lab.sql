@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS lab_customers (
   by_hand    BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE UNIQUE INDEX IF NOT EXISTS lab_customers_kind_once ON lab_customers (account_id, kind) WHERE kind IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS lab_customers_kind_once ON lab_customers (account_id, kind);
 CREATE INDEX IF NOT EXISTS lab_customers_account_idx ON lab_customers (account_id);
 
 CREATE TABLE IF NOT EXISTS lab_runs (
