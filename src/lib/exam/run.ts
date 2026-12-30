@@ -19,6 +19,7 @@ import { DEFAULT_EXAM, DISGUISES, MAX_ANSWERS, type ExamItem, type ExamModel, ty
 const AT_ONCE = 8
 /** The function may run 300 s; what is left is for the last answers. */
 const WORK_MS = 200_000
+export const STOPPED = 'The AI is stopped by the spending limit or an unpaid bill'
 const JUDGE_MS = 45_000
 // Room for a model that thinks first; only what is written is paid.
 const JUDGE_TOKENS = 4_000
@@ -174,8 +175,7 @@ async function loadRun(db: SupabaseClient, runId: string, accountId: string): Pr
   if (run.error) throw run.error
   if (!examiner) throw new AiError('The AI is not connected any more', { code: 'invalid_key' })
   const models = await Promise.all((run.data.models as ExamModel[]).map((m) => modelConfig(db, accountId, modelRef(m))))
-  // Also while it runs: this is read again by every worker.
-  if ((await stoppedByLimit(db, 'ai', [accountId])).size || (await unpaidFor(db, accountId, [examiner, ...models]))) throw new AiError('The AI is stopped by the spending limit or an unpaid bill', { code: 'invalid_key' })
+  if (await unpaidFor(db, accountId, [examiner, ...models])) throw new AiError(STOPPED, { code: 'invalid_key' })
   return {
     ...run.data.setup,
     examiner,
@@ -311,6 +311,8 @@ export async function workExams(db: SupabaseClient, runId?: string): Promise<voi
       const [work] = data as Work[]
       if (!work) return
       try {
+        // Before every answer: the exam itself can use up the limit.
+        if ((await stoppedByLimit(db, 'ai', [work.account_id])).size) throw new AiError(STOPPED, { code: 'invalid_key' })
         if (!runs.has(work.run_id)) runs.set(work.run_id, loadRun(db, work.run_id, work.account_id))
         await answerOne(db, work, await runs.get(work.run_id)!)
       } catch (err) {

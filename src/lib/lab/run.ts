@@ -9,7 +9,7 @@ import { AiError, type AiUsage, type ProviderConfig } from '@/lib/ai/types'
 import { callCost, logAiUsage } from '@/lib/ai/usage'
 import { stoppedByLimit, unpaidFor } from '@/lib/billing/stopped'
 import type { ExamText } from '@/lib/exam/judge'
-import { agentReply, chars, examinerConfig, examText, knowledgeFor, modelRef } from '@/lib/exam/run'
+import { agentReply, chars, examinerConfig, examText, knowledgeFor, modelRef, STOPPED } from '@/lib/exam/run'
 import type { ExamModel } from '@/lib/exam/types'
 import { customerPrompt, judgeMessage, judgePrompt, nextUp, readCustomer, readVerdict } from './judge'
 import { MAX_TURNS, scoreOf, type LabChat, type LabCustomer, type LabMessage, type Language } from './types'
@@ -132,8 +132,7 @@ async function loadRun(db: SupabaseClient, runId: string, accountId: string): Pr
   if (run.error) throw run.error
   const agent = await modelConfig(db, accountId, modelRef(run.data.model as ExamModel))
   if (!agent || !judge) throw new AiError('The AI is not connected any more', { code: 'invalid_key' })
-  // Also while it runs: this is read again by every worker.
-  if ((await stoppedByLimit(db, 'ai', [accountId])).size || (await unpaidFor(db, accountId, [agent, judge]))) throw new AiError('The AI is stopped by the spending limit or an unpaid bill', { code: 'invalid_key' })
+  if (await unpaidFor(db, accountId, [agent, judge])) throw new AiError(STOPPED, { code: 'invalid_key' })
   return {
     text: run.data.setup.text,
     language: run.data.language,
@@ -163,6 +162,8 @@ async function holdChat(db: SupabaseClient, work: Work, run: RunSetup, until: nu
     return (data?.run as unknown as { status: string } | null)?.status === 'running'
   }
   const ask = async (systemPrompt: string, content: string) => {
+    // Before every message of a customer and the verdict: the run itself can use up the limit.
+    if ((await stoppedByLimit(db, 'ai', [accountId])).size) throw new AiError(STOPPED, { code: 'invalid_key' })
     const said = await callProvider({ config: run.judge, systemPrompt, messages: [{ role: 'user', content }], maxTokens: ASK_TOKENS, timeoutMs: ASK_MS })
     await paid(run.judge, said.usage)
     return said.text
