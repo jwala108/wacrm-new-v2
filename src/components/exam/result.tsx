@@ -50,11 +50,14 @@ export function Result({ run, before, state, isNewest, onRun, onNewest, onOpen, 
   const drafts = run.scores.filter((s) => !s.live);
   const compared = run.scores.filter((s) => run.with_live || !s.live).sort((a, b) => a.model - b.model || Number(a.live) - Number(b.live));
 
-  const pairs = useMemo(() => pairAnswers(detail.data?.answers ?? [], model), [detail.data, model]);
+  // A stopped exam has questions nobody asked.
+  const answers = useMemo(() => (detail.data?.answers ?? []).filter((a) => a.status === 'done' || a.status === 'error'), [detail.data]);
+  const pairs = useMemo(() => pairAnswers(answers, model), [answers, model]);
   const old = useMemo(() => {
     if (!before || !earlier.data) return null;
     const same = before.models.findIndex((m) => (m.id ?? m.model) === (run.models[model].id ?? run.models[model].model));
-    return new Map(pairAnswers(earlier.data.answers, same < 0 ? (bestScore(before)?.model ?? 0) : same).map((p) => [pairKey(p.now), isRight(p.now)]));
+    if (same < 0) return null;
+    return new Map(pairAnswers(earlier.data.answers, same).map((p) => [pairKey(p.now), isRight(p.now)]));
   }, [before, earlier.data, run.models, model]);
   const changed = old && {
     fixed: pairs.filter((p) => isRight(p.now) && old.get(pairKey(p.now)) === false).length,
@@ -85,7 +88,7 @@ export function Result({ run, before, state, isNewest, onRun, onNewest, onOpen, 
     if (!detail.data) return;
     downloadCsv(`exam-${run.created_at.slice(0, 10)}.csv`, [
       [t('col.question'), t('col.section'), t('col.model'), t('col.text'), t('col.answer'), t('col.right'), t('col.ok'), t('col.why'), t('col.quality'), t('col.seconds'), t('col.cost')],
-      ...detail.data.answers.map((a) => [
+      ...answers.map((a) => [
         a.item.question, names.item(a.item, section(a.item.document_id)), run.models[a.model].name, t(a.live ? 'liveText' : run.is_draft ? 'draftText' : 'liveText'), a.answer ?? '', a.item.answer,
         t(isRight(a) ? 'right' : 'wrong'), a.why ?? '', String(a.quality ?? ''), a.ms === null ? '' : (a.ms / 1000).toFixed(1), a.reply_cost === null ? '' : a.reply_cost.toFixed(4),
       ]),
@@ -107,7 +110,7 @@ export function Result({ run, before, state, isNewest, onRun, onNewest, onOpen, 
             <ScoreMeter score={main.score} label={t('scoreOf', { name: run.models[main.model].name })} />
             <p className="text-xs text-muted-foreground">
               {t('need', { name: run.models[main.model].name, right: main.answers - main.wrong, all: main.answers, mark: percent(PASS_MARK) })}
-              {changed && (changed.fixed || changed.broken) ? ` ${t('sinceBefore', changed)}` : ''}
+              {Math.abs(main.score - (main.answers - main.wrong) / main.answers) > 0.001 ? ` ${t('someCountMore')}` : ''}
             </p>
           </div>
           {isNewest ? (
@@ -147,7 +150,10 @@ export function Result({ run, before, state, isNewest, onRun, onNewest, onOpen, 
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">{t('answers')}</h3>
+          <div>
+            <h3 className="text-sm font-semibold">{t('answers')}</h3>
+            {changed && (changed.fixed || changed.broken) ? <p className="text-xs text-muted-foreground">{t('sinceBefore', changed)}</p> : null}
+          </div>
           <div className="flex flex-wrap gap-2">
             {drafts.length > 1 ? (
               <Pick aria-label={t('col.model')} className="h-10" value={model} onChange={(e) => { setModel(Number(e.target.value)); setCount(PAGE); }}>

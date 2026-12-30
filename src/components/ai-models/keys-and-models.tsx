@@ -20,6 +20,7 @@ const CHOICES: AiProviderChoice[] = ['gemini', 'openrouter', 'openai', 'anthropi
 const RATES = ['cost_read', 'cost_wrote', 'price_read', 'price_wrote'] as const;
 /** A usual reply reads about this much and writes a little. */
 const REPLY = { read: 3000, wrote: 150 };
+/** Rates are for a million tokens. */
 const thousandReplies = (read: number, wrote: number) => (read * REPLY.read + wrote * REPLY.wrote) / 1000;
 
 /** The keys and models of the platform, with rates, or of one agency, without. */
@@ -59,7 +60,7 @@ export function KeysAndModels({ url, data, rates, load }: { url: string; data: D
                     <Rate label={t('charge')} read={m.price_read} wrote={m.price_wrote} />
                     <p className="text-sm">
                       <span className="block text-xs text-muted-foreground">{t('keep')}</span>
-                      <span className="font-medium tabular-nums">{signed(thousandReplies(m.price_read - m.cost_read, m.price_wrote - m.cost_wrote) / 1000)}</span>
+                      <span className="font-medium tabular-nums">{signed(thousandReplies(m.price_read - m.cost_read, m.price_wrote - m.cost_wrote))}</span>
                     </p>
                   </>
                 ) : null}
@@ -218,7 +219,7 @@ function ModelDialog({ url, now, keys, rates, onClose, onSaved }: { url: string;
                 ))}
               </div>
               <p className="text-xs text-muted-foreground" aria-live="polite">
-                {t('example', { charge: rupees(thousandReplies(n.price_read, n.price_wrote) / 1000), keep: signed(thousandReplies(n.price_read - n.cost_read, n.price_wrote - n.cost_wrote) / 1000) })}
+                {t('example', { charge: rupees(thousandReplies(n.price_read, n.price_wrote)), keep: signed(thousandReplies(n.price_read - n.cost_read, n.price_wrote - n.cost_wrote)) })}
               </p>
               {n.price_read < n.cost_read || n.price_wrote < n.cost_wrote ? <p className="text-xs text-amber-700 dark:text-amber-300">{t('tooCheap')}</p> : null}
             </fieldset>

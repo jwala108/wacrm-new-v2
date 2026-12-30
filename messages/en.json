@@ -4023,7 +4023,7 @@
       },
       "connection": {
         "title": "AI connection",
-        "description": "The AI company and model your agent runs on.",
+        "description": "Which AI your agent runs on.",
         "provider": "Provider",
         "other": "Other (OpenAI-compatible)",
         "model": "Model",
@@ -7235,7 +7235,7 @@
       "payNamed": "Pay the bill for {month}",
       "mark": "Mark as paid",
       "markNamed": "Mark the bill of {name} for {month} as paid",
-      "notPaid": "Not paid",
+      "notPaid": "Undo",
       "notPaidNamed": "Set the bill of {name} for {month} back to not paid",
       "title": "AI bill for {month}",
       "made": "Made on {day}",
@@ -8013,6 +8013,7 @@
       "speed": "Speed",
       "seconds": "Seconds",
       "cost": "Cost"
-    }
+    },
+    "someCountMore": "Some questions count more."
   }
 }

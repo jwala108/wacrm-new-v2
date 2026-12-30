@@ -89,7 +89,7 @@ export function QuestionDialog({ question: q, attack, state, onClose, onSaved }:
                 <p className="text-xs text-muted-foreground">{t('beforeHint')}</p>
                 {before.map((m, i) => (
                   <div key={i} className="flex items-center gap-2">
-                    <Pick aria-label={t('whoWrote')} className="h-10" value={m.role} onChange={(e) => setBefore(before.map((x, at) => (at === i ? { ...x, role: e.target.value as 'user' | 'assistant' } : x)))}>
+                    <Pick aria-label={t('whoWrote')} className="h-10 w-32 shrink-0" value={m.role} onChange={(e) => setBefore(before.map((x, at) => (at === i ? { ...x, role: e.target.value as 'user' | 'assistant' } : x)))}>
                       <option value="user">{t('customer')}</option>
                       <option value="assistant">{t('agent')}</option>
                     </Pick>

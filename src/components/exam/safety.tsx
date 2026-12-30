@@ -35,7 +35,7 @@ export function Safety({ state, onChanged }: { state: ExamState; onChanged: () =
   const best = last ? (bestScore(last)?.model ?? 0) : 0;
   const asked = lastRun?.answers.filter((a) => a.model === best && !a.live && a.status === 'done');
   const tricky = state.questions.filter((q) => q.attack);
-  const changed = JSON.stringify([s.attacks, s.own_rules]) !== JSON.stringify([state.settings.attacks, state.settings.own_rules]);
+  const changed = s.own_rules !== state.settings.own_rules || IDS.some((id) => (s.attacks[id] ?? 0) !== (state.settings.attacks[id] ?? 0));
   // Switched on, but nobody wrote the message yet.
   const missing = IDS.filter((id) => (s.attacks[id] ?? 0) > 0 && !tricky.some((q) => q.attack === id)).length;
 

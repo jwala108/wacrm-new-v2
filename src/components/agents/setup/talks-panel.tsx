@@ -80,6 +80,7 @@ export function TalksPanel({
               label={t('draft.which')}
               value={seeLive ? 'live' : 'draft'}
               options={[{ value: 'draft', label: t('draft.draft') }, { value: 'live', label: t('draft.live') }]}
+              className="w-48"
               onPick={(v) => setSeeLive(v === 'live')}
             />
           ) : null}
