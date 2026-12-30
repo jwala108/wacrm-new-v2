@@ -24,6 +24,8 @@ export interface KnowledgeSection {
   content: string
   is_active: boolean
   questions: KnowledgeQuestion[]
+  /** Differs from what customers get now; only in the draft. */
+  changed?: boolean
 }
 
 /** Title stored for the business section; the UI shows its own wording. */
@@ -35,36 +37,53 @@ export const FULL_KNOWLEDGE_MAX_CHARS = 24_000
 const RETRIEVED_EXCERPTS = 8
 const MAX_LISTED_OPEN_QUESTIONS = 10
 
-/** All sections: business first, then services, oldest first. */
+/** What a draft changes; see migration 198. */
+interface Drafted<T> {
+  draft: (Partial<T> & { deleted?: true }) | null
+  live: boolean
+}
+type DocumentRow = Omit<KnowledgeSection, 'questions'> &
+  Drafted<Pick<KnowledgeSection, 'title' | 'content' | 'is_active'>> & {
+    questions: (KnowledgeQuestion & { created_at: string } & Drafted<Pick<KnowledgeQuestion, 'question' | 'answer'>>)[] | null
+  }
+
+/**
+ * All sections: business first, then services, oldest first. As customers get
+ * them, or with `draft` as they will be after the next "Go live".
+ */
 export async function loadKnowledgeSections(
   db: SupabaseClient,
-  accountId: string
+  accountId: string,
+  { draft = false }: { draft?: boolean } = {}
 ): Promise<KnowledgeSection[]> {
   const { data, error } = await db
     .from('ai_knowledge_documents')
     .select(
-      'id, kind, title, content, is_active, questions:ai_knowledge_questions(id, question, answer, asked_count, created_at)'
+      'id, kind, title, content, is_active, draft, live, questions:ai_knowledge_questions(id, question, answer, asked_count, created_at, draft, live)'
     )
     .eq('account_id', accountId)
     .order('created_at', { ascending: true })
   if (error) throw error
 
-  type Row = Omit<KnowledgeSection, 'questions'> & {
-    questions: (KnowledgeQuestion & { created_at: string })[] | null
-  }
-  const sections = ((data ?? []) as unknown as Row[]).map((row) => ({
+  const isIn = (row: Drafted<unknown>) => (draft ? !row.draft?.deleted : row.live !== false)
+  const differs = (row: Drafted<unknown>) => row.draft != null || row.live === false
+  const sections = ((data ?? []) as unknown as DocumentRow[]).filter(isIn).map((row): KnowledgeSection => ({
     id: row.id,
     kind: row.kind,
     title: row.title,
     content: row.content,
     is_active: row.is_active,
+    ...(draft && row.draft),
+    ...(draft && (differs(row) || row.questions?.some(differs)) ? { changed: true } : {}),
     questions: [...(row.questions ?? [])]
+      .filter(isIn)
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
-      .map(({ id, question, answer, asked_count }) => ({
-        id,
-        question,
-        answer,
-        asked_count,
+      .map((q) => ({
+        id: q.id,
+        question: q.question,
+        answer: q.answer,
+        asked_count: q.asked_count,
+        ...(draft && q.draft),
       })),
   }))
   return [
@@ -154,6 +173,35 @@ export function formatKnowledge(sections: KnowledgeSection[], excerpts?: string[
   return parts.join('\n\n')
 }
 
+/** The text that is the same for every chat; `search`: parts for each chat still have to be found. */
+export function knowledgeText(sections: KnowledgeSection[]): { text: string; search: boolean } {
+  if (sections.length === 0) return { text: '', search: false }
+  const full = formatKnowledge(sections)
+  if (full.length <= FULL_KNOWLEDGE_MAX_CHARS) return { text: full, search: false }
+  // The search index holds what is live, so what a draft changes goes in whole.
+  // shortcut: up to this many characters of it, enough for any one edit.
+  const newer = sections.filter((s) => s.changed && s.is_active && s.kind !== 'business').map(sectionSearchTextWithTitle).join('\n\n')
+  const text = formatKnowledge(sections, [])
+  return {
+    text: newer ? `${text}\n\n# Newest text. Where another part says something else, this is right.\n\n${newer.slice(0, FULL_KNOWLEDGE_MAX_CHARS)}` : text,
+    search: true,
+  }
+}
+
+const sectionSearchTextWithTitle = (s: KnowledgeSection) => `## ${oneLine(s.title)}\n\n${sectionSearchText(s)}`
+
+/** A large knowledge base, with the parts that match this chat. */
+export async function withExcerpts(
+  db: SupabaseClient,
+  accountId: string,
+  config: Pick<AiConfig, 'embeddingsApiKey'>,
+  text: string,
+  query: string
+): Promise<string> {
+  const found = await retrieveKnowledge(db, accountId, config, query, RETRIEVED_EXCERPTS)
+  return found.length > 0 ? `${text}\n\n## Parts that match this chat\n\n${found.join('\n\n---\n\n')}` : text
+}
+
 /**
  * Load the sections and build the prompt text for one chat. Small
  * knowledge bases go in whole, which cannot miss anything; large ones
@@ -164,15 +212,13 @@ export async function buildKnowledgeBlock(
   db: SupabaseClient,
   accountId: string,
   config: Pick<AiConfig, 'embeddingsApiKey'>,
-  query: string
+  query: string,
+  opts: { draft?: boolean } = {}
 ): Promise<{ text: string; sections: KnowledgeSection[] }> {
   try {
-    const sections = await loadKnowledgeSections(db, accountId)
-    if (sections.length === 0) return { text: '', sections }
-    const full = formatKnowledge(sections)
-    if (full.length <= FULL_KNOWLEDGE_MAX_CHARS) return { text: full, sections }
-    const excerpts = await retrieveKnowledge(db, accountId, config, query, RETRIEVED_EXCERPTS)
-    return { text: formatKnowledge(sections, excerpts), sections }
+    const sections = await loadKnowledgeSections(db, accountId, opts)
+    const { text, search } = knowledgeText(sections)
+    return { text: search ? await withExcerpts(db, accountId, config, text, query) : text, sections }
   } catch (err) {
     console.error('[ai knowledge] could not load the knowledge base:', err)
     return { text: '', sections: [] }

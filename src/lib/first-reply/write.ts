@@ -43,8 +43,7 @@ export async function writeFirstReply(
     accountId: due.account_id,
     conversationId: due.conversation_id,
     mode: 'first_reply',
-    provider: config.provider,
-    model: config.model,
+    config,
     usage,
   })
   return handoff || silent || !text ? null : text

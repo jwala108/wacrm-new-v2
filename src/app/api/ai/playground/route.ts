@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
-import { loadAiConfig } from '@/lib/ai/config'
+import { hasDraft, type AgentDraft } from '@/lib/ai/agent-draft'
+import { loadAiConfig, modelConfig } from '@/lib/ai/config'
 import { buildKnowledgeBlock } from '@/lib/ai/sections'
 import { effectiveHandoffMessage, effectiveInstructions } from '@/lib/ai/instructions'
 import { readPlaygroundMessages } from '@/lib/ai/playground'
@@ -23,7 +24,7 @@ const t = getT('Api')
  * `auto_reply` system prompt + the configured provider — so what you see
  * here is what a real customer would get. Reads the config even when the
  * master switch is off (requireActive:false) so you can try it before
- * going live. Stateless: the client sends the running transcript each turn.
+ * going live. With a draft, the draft answers. Stateless: the client sends the running transcript each turn.
  */
 export async function POST(request: Request) {
   try {
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const config = await loadAiConfig(supabaseAdmin(), accountId, {
+    const loaded = await loadAiConfig(supabaseAdmin(), accountId, {
       requireActive: false,
     }).catch((err) => {
       console.error('[ai/playground] loadAiConfig error:', err)
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
         status: 400,
       })
     })
-    if (!config) {
+    if (!loaded) {
       return NextResponse.json(
         {
           error: t('ai.noAgentConfigured'),
@@ -64,11 +65,24 @@ export async function POST(request: Request) {
       )
     }
 
+    const isDraft = await hasDraft(supabaseAdmin(), accountId)
+    const { data: row } = isDraft
+      ? await supabaseAdmin().from('ai_configs').select('draft').eq('account_id', accountId).single()
+      : { data: null }
+    const draft = row?.draft as AgentDraft | null
+    const model = draft?.model && (await modelConfig(supabaseAdmin(), accountId, draft.model))
+    const config = {
+      ...loaded,
+      ...(model ? { sold: undefined, ...model } : {}),
+      ...(draft && 'prompt' in draft ? { systemPrompt: draft.prompt ?? null } : {}),
+    }
+
     const knowledge = await buildKnowledgeBlock(
       supabase,
       accountId,
       config,
       recentCustomerText(messages),
+      { draft: isDraft },
     )
     const systemPrompt = buildSystemPrompt({
       userPrompt: effectiveInstructions(config.systemPrompt),
@@ -86,8 +100,7 @@ export async function POST(request: Request) {
       accountId,
       conversationId: null,
       mode: 'test_chat',
-      provider: config.provider,
-      model: config.model,
+      config,
       usage,
     })
     const handsOver = handoff || (!text && !silent)
@@ -97,6 +110,7 @@ export async function POST(request: Request) {
       handoff: handsOver,
       silent,
       unanswered,
+      draft: isDraft,
     })
   } catch (err) {
     if (err instanceof AiError) {

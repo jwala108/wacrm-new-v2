@@ -50,8 +50,7 @@ export async function POST(request: Request) {
         accountId,
         conversationId: null,
         mode: 'test_chat',
-        provider: config.provider,
-        model: config.model,
+        config,
         usage,
       })
     }

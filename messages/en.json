@@ -4386,6 +4386,7 @@
       "compatBaseUrlCredentials": "OpenAI-compatible API base URL must not contain embedded credentials.",
       "compatBaseUrlQuery": "OpenAI-compatible API base URL must not contain a query string or fragment.",
       "compatBlockedUrl": "OpenAI-compatible provider URL is blocked by the server outbound URL policy. For an operator-approved private host, add it to {envVar}.",
+      "modelFailed": "The AI model {model} gave no answer. Please try again.",
       "invalidKey": "{provider} rejected the API key",
       "rateLimited": "{provider} rate limit reached",
       "apiError": "{provider} API error ({status})",
@@ -4696,6 +4697,8 @@
       "providerInvalid": "provider must be \"openai\", \"anthropic\", or \"openai_compatible\"",
       "baseUrlRequired": "base_url is required for openai_compatible",
       "baseUrlInvalid": "base_url must be a valid http(s) URL",
+      "modelNotOffered": "This model is not offered. Choose another one.",
+      "ownKeyClosed": "Your own AI key is not allowed here. Choose one of the models.",
       "modelRequired": "model is required",
       "handoffNotMember": "handoff_agent_id must be a member of this account",
       "storedKeyReenter": "Stored API key could not be decrypted — re-enter your key.",
@@ -4740,7 +4743,23 @@
       "leadScore": {
         "noRules": "No rules could be made from this. Write what a good or bad lead says."
       },
-      "templateAboutRequired": "Say what the message should do."
+      "templateAboutRequired": "Say what the message should do.",
+      "exam": {
+        "notPassed": "Run an exam on this draft first. It goes live from 90%.",
+        "chooseModels": "Choose 1 to {max} models.",
+        "questionWrong": "Question {line} is not complete. It needs a question and a right answer.",
+        "questionExists": "This question is in the exam already.",
+        "tooMany": "An exam can have up to {max} questions.",
+        "notWritten": "The AI could not write the questions. Please try again.",
+        "errors": {
+          "running": "An exam is running already. Wait until it is done, or stop it.",
+          "no_questions": "There is no question to ask. Write some, or switch some on.",
+          "too_many": "This is more than {max} answers. Choose fewer models or disguises, or switch some questions off.",
+          "no_model": "Connect the AI first, under AI connection.",
+          "stopped": "The AI is stopped by the spending limit or an unpaid bill. See Settings, Billing and usage.",
+          "no_draft": "There is no draft."
+        }
+      }
     },
     "automations": {
       "copyName": "{name} (Copy)",

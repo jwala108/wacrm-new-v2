@@ -88,8 +88,7 @@ export async function POST(request: Request) {
           accountId,
           conversationId: null,
           mode: 'draft',
-          provider: config.provider,
-          model: config.model,
+          config,
           usage,
         })
       } catch (err) {

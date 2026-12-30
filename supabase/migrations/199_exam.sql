@@ -92,6 +92,18 @@ CREATE TABLE IF NOT EXISTS exam_answers (
 CREATE INDEX IF NOT EXISTS exam_answers_run_idx ON exam_answers (run_id, status);
 CREATE INDEX IF NOT EXISTS exam_answers_same_idx ON exam_answers (same_key) WHERE status = 'done';
 
+-- Questions that are there already stay as they are. Gives how many were added.
+CREATE OR REPLACE FUNCTION public.add_exam_questions(p_account UUID, p_questions JSONB) RETURNS INTEGER
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  WITH added AS (
+    INSERT INTO exam_questions (account_id, document_id, attack, question, answer, never, before, checks, weight, by_hand)
+    SELECT p_account, d.id, x.attack, x.question, x.answer, coalesce(x.never, ''), coalesce(x.before, '[]'), coalesce(x.checks, '[]'), coalesce(x.weight, 1), coalesce(x.by_hand, FALSE)
+    FROM jsonb_to_recordset(p_questions) AS x(document_id UUID, attack TEXT, question TEXT, answer TEXT, never TEXT, before JSONB, checks JSONB, weight INTEGER, by_hand BOOLEAN)
+    LEFT JOIN ai_knowledge_documents d ON d.id = x.document_id AND d.account_id = p_account
+    ON CONFLICT DO NOTHING RETURNING 1)
+  SELECT count(*)::int FROM added;
+$$;
+
 -- Starts a run with everything it has to ask. p_answers: [{question_id, item, model, live, same_key}].
 CREATE OR REPLACE FUNCTION public.start_exam(p_run JSONB, p_answers JSONB, p_again BOOLEAN) RETURNS UUID
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -112,20 +124,26 @@ BEGIN
 END $$;
 
 -- The next answers to fetch. One that nobody finished is tried again, 3 times
--- at most. Accounts take turns, so a long exam does not hold up a short one.
+-- at most. 8 of an exam and 24 in all at the same time, whoever is asking:
+-- the AI company refuses more.
 CREATE OR REPLACE FUNCTION public.take_exam_answers(p_limit INTEGER, p_run UUID DEFAULT NULL)
 RETURNS TABLE (id BIGINT, run_id UUID, account_id UUID, item JSONB, model INTEGER, live BOOLEAN, tries INTEGER)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 #variable_conflict use_column
 BEGIN
-  UPDATE exam_answers e SET status = 'error', why = 'No answer came' FROM exam_runs r
+  UPDATE exam_answers e SET status = 'error', why = coalesce(e.why, 'No answer came') FROM exam_runs r
   WHERE r.id = e.run_id AND r.status = 'running' AND e.status = 'working' AND e.tries >= 3 AND e.claimed_at < now() - interval '4 minutes';
   RETURN QUERY
-  WITH due AS (
+  WITH busy AS (
+    SELECT r.id AS run_id, count(e.id) AS n FROM exam_runs r
+    LEFT JOIN exam_answers e ON e.run_id = r.id AND e.status = 'working' AND e.claimed_at >= now() - interval '4 minutes'
+    WHERE r.status = 'running' GROUP BY r.id
+  ), due AS (
     SELECT e.id FROM exam_answers e JOIN exam_runs r ON r.id = e.run_id AND r.status = 'running'
-    WHERE (p_run IS NULL OR r.id = p_run) AND e.tries < 3
+    JOIN busy b ON b.run_id = r.id
+    WHERE (p_run IS NULL OR r.id = p_run) AND e.tries < 3 AND b.n < 8 AND (SELECT sum(n) FROM busy) < 24
       AND (e.status = 'waiting' OR (e.status = 'working' AND e.claimed_at < now() - interval '4 minutes'))
-    ORDER BY (SELECT count(*) FROM exam_answers w WHERE w.run_id = e.run_id AND w.status = 'working'), e.tries, e.id
+    ORDER BY b.n, e.tries, e.id
     LIMIT p_limit FOR UPDATE OF e SKIP LOCKED
   )
   UPDATE exam_answers e SET status = 'working', tries = e.tries + 1, claimed_at = now()
@@ -171,7 +189,7 @@ BEGIN
     EXECUTE format('REVOKE ALL ON %I FROM anon, authenticated', x);
     EXECUTE format('GRANT ALL ON %I TO service_role', x);
   END LOOP;
-  FOREACH x IN ARRAY ARRAY['start_exam(JSONB, JSONB, BOOLEAN)', 'take_exam_answers(INTEGER, UUID)', 'finish_exams()', 'exam_scores(UUID[])', 'run_exams()'] LOOP
+  FOREACH x IN ARRAY ARRAY['add_exam_questions(UUID, JSONB)', 'start_exam(JSONB, JSONB, BOOLEAN)', 'take_exam_answers(INTEGER, UUID)', 'finish_exams()', 'exam_scores(UUID[])', 'run_exams()'] LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC, anon, authenticated', x);
     EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO service_role', x);
   END LOOP;

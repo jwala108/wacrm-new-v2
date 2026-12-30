@@ -15,8 +15,7 @@ describe('logAiUsage', () => {
       accountId: 'acct-1',
       conversationId: 'conv-1',
       mode: 'auto_reply',
-      provider: 'anthropic',
-      model: 'claude-x',
+      config: { provider: 'anthropic', model: 'claude-x' },
       usage: { promptTokens: 30, completionTokens: 6, totalTokens: 36 },
     })
     expect(from).toHaveBeenCalledWith('ai_usage_log')
@@ -34,14 +33,28 @@ describe('logAiUsage', () => {
     })
   })
 
+  it('bills a model of the platform by its rate, under its own name', async () => {
+    const { db, insert } = fakeDb()
+    const sold = { id: 'm1', name: 'Swift', agencyId: 'ag', billed: true, price: { read: 100, wrote: 400 }, cost: { read: 40, wrote: 200 } }
+    await logAiUsage(db, {
+      accountId: 'acct-1', conversationId: null, mode: 'exam', config: { provider: 'openai', model: 'gpt-secret', sold },
+      // 200 tokens of thinking are only in the total.
+      usage: { promptTokens: 1000, completionTokens: 300, totalTokens: 1500 },
+    })
+    const row = insert.mock.calls[0][0]
+    expect(row).toMatchObject({ provider: 'platform', model: 'Swift', model_id: 'm1', agency_id: 'ag', billed: true })
+    expect(row.cost_inr).toBeCloseTo(0.3)
+    expect(row.own_cost).toBeCloseTo(0.14)
+    expect(JSON.stringify(row)).not.toContain('secret')
+  })
+
   it('is a no-op when the provider reported no usage', async () => {
     const { db, from } = fakeDb()
     await logAiUsage(db, {
       accountId: 'acct-1',
       conversationId: null,
       mode: 'draft',
-      provider: 'openai',
-      model: 'gpt-x',
+      config: { provider: 'openai', model: 'gpt-x' },
       usage: null,
     })
     expect(from).not.toHaveBeenCalled()
@@ -55,8 +68,7 @@ describe('logAiUsage', () => {
         accountId: 'acct-1',
         conversationId: 'conv-1',
         mode: 'draft',
-        provider: 'openai',
-        model: 'gpt-x',
+        config: { provider: 'openai', model: 'gpt-x' },
         usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
       }),
     ).resolves.toBeUndefined()

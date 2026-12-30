@@ -3,6 +3,8 @@ import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { MAX_ANSWER, MAX_QUESTION } from '@/lib/ai/section-limits'
 import { refreshSectionIndex } from '@/lib/ai/section-index'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
+import { draftChange, questionTaken, savesToDraft } from '@/lib/ai/agent-draft'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -40,6 +42,17 @@ export async function PATCH(request: Request, { params }: Params) {
       return NextResponse.json({ error: t('ai.knowledge.nothingToUpdate') }, { status: 400 })
     }
 
+    if (await savesToDraft(supabaseAdmin(), accountId)) {
+      const { updated_at: _at, ...change } = update
+      const { data: row } = await supabase
+        .from('ai_knowledge_questions').select('document_id').eq('account_id', accountId).eq('id', id).maybeSingle()
+      if (!row) return NextResponse.json({ error: t('common.notFound') }, { status: 404 })
+      if (change.question && (await questionTaken(supabase, accountId, row.document_id, change.question, id))) {
+        return NextResponse.json({ error: t('ai.knowledge.questionExists') }, { status: 409 })
+      }
+      await draftChange(supabaseAdmin(), accountId, 'question', id, change)
+      return NextResponse.json({ success: true })
+    }
     const { data, error } = await supabase
       .from('ai_knowledge_questions')
       .update(update)
@@ -67,6 +80,10 @@ export async function DELETE(_request: Request, { params }: Params) {
   try {
     const { supabase, accountId } = await requireRole('admin')
     const { id } = await params
+    if (await savesToDraft(supabaseAdmin(), accountId)) {
+      await draftChange(supabaseAdmin(), accountId, 'question', id, 'delete')
+      return NextResponse.json({ success: true })
+    }
     const { data, error } = await supabase
       .from('ai_knowledge_questions')
       .delete()

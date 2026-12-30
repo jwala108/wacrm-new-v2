@@ -135,8 +135,7 @@ export async function POST(request: Request) {
           accountId,
           conversationId,
           mode: 'draft',
-          provider: config.provider,
-          model: config.model,
+          config,
           usage,
         })
       } catch (logErr) {

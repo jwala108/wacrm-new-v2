@@ -1,4 +1,4 @@
-import type { AiUsage } from '@/lib/ai/types'
+import type { AiUsage, SoldModel } from '@/lib/ai/types'
 
 // Prices in one place. shortcut: written here by hand (27 Dec 2026), change
 // them when Meta, an AI company or the dollar moves. Meta's own daily figures
@@ -18,12 +18,26 @@ const AI_PRICE: Record<string, [number, number]> = {
   'openrouter/free': [0, 0],
 }
 
+/** `rate` is for a million tokens. */
+export function byRate(rate: { read: number; wrote: number }, usage: Pick<AiUsage, 'promptTokens' | 'totalTokens'>): number {
+  // What the model thought is only in the total, and is paid like writing.
+  const wrote = Math.max(usage.totalTokens - usage.promptTokens, 0)
+  return (usage.promptTokens * rate.read + wrote * rate.wrote) / 1_000_000
+}
+
+/** One call on the platform's key: what the client pays, and what the platform paid. */
+export function soldCost(sold: SoldModel, usage: AiUsage): { cost_inr: number; cost_told: boolean; own_cost: number } {
+  return {
+    cost_inr: byRate(sold.price, usage),
+    cost_told: true,
+    own_cost: usage.costUsd !== undefined ? usage.costUsd * USD_INR : byRate(sold.cost, usage),
+  }
+}
+
 /** What one AI call cost, in rupees; null when nobody knows the price. */
 export function aiCost(model: string, usage: AiUsage): { cost_inr: number | null; cost_told: boolean } {
   if (usage.costUsd !== undefined) return { cost_inr: usage.costUsd * USD_INR, cost_told: true }
   const price = AI_PRICE[model] ?? AI_PRICE[model.replace(/^(models|google|openai|anthropic)\//, '')]
   if (!price) return { cost_inr: null, cost_told: false }
-  // What the model thought is only in the total, and is paid like writing.
-  const wrote = Math.max(usage.totalTokens - usage.promptTokens, 0)
-  return { cost_inr: ((usage.promptTokens * price[0] + wrote * price[1]) / 1_000_000) * USD_INR, cost_told: false }
+  return { cost_inr: byRate({ read: price[0], wrote: price[1] }, usage) * USD_INR, cost_told: false }
 }

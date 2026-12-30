@@ -50,4 +50,18 @@ describe('loadAiConfig requireActive', () => {
       await loadAiConfig(dbReturning(null), 'acct', { requireActive: false }),
     ).toBeNull()
   })
+
+  it('takes the model of the platform before a key of the account', async () => {
+    const sold = {
+      id: 'm1', name: 'Swift', model: 'real-name', cost_read: '40', cost_wrote: '200', price_read: '100', price_wrote: '400',
+      key: { agency_id: null, provider: 'openai_compatible', base_url: 'https://ai.test/v1', api_key: 'enc-platform' },
+    }
+    const config = await loadAiConfig(dbReturning({ ...ROW, sold, account: { agency_id: 'ag' } }), 'acct', { requireActive: false })
+    expect(config).toMatchObject({ provider: 'openai_compatible', model: 'real-name', apiKey: 'plain:enc-platform' })
+    expect(config!.sold).toEqual({ id: 'm1', name: 'Swift', agencyId: 'ag', billed: true, price: { read: 100, wrote: 400 }, cost: { read: 40, wrote: 200 } })
+  })
+
+  it('is not configured without any key', async () => {
+    expect(await loadAiConfig(dbReturning({ ...ROW, api_key: null }), 'acct', { requireActive: false })).toBeNull()
+  })
 })

@@ -137,8 +137,7 @@ export async function planNamedDay(
       accountId,
       conversationId,
       mode: 'day_read',
-      provider: config.provider,
-      model: config.model,
+      config,
       usage: result.usage,
     })
 

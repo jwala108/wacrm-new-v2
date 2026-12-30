@@ -1,13 +1,48 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { DEFAULT_PAUSE_HOURS } from './defaults'
-import type { AiConfig } from './types'
+import type { AiConfig, AiProvider, ProviderConfig } from './types'
+
+/** A model of the platform or an agency, with its key. */
+export const SOLD_COLUMNS =
+  'id, name, model, cost_read, cost_wrote, price_read, price_wrote, key:ai_model_keys(agency_id, provider, base_url, api_key)'
+
+export interface SoldRow {
+  id: string
+  name: string
+  model: string
+  cost_read: number
+  cost_wrote: number
+  price_read: number
+  price_wrote: number
+  key: { agency_id: string | null; provider: AiProvider; base_url: string | null; api_key: string }
+}
+
+/** `agencyId`: the agency of the account that uses it. */
+export function soldConfig(row: SoldRow, agencyId: string | null): ProviderConfig {
+  return {
+    provider: row.key.provider,
+    model: row.model,
+    baseUrl: row.key.base_url,
+    apiKey: decrypt(row.key.api_key),
+    sold: {
+      id: row.id,
+      name: row.name,
+      agencyId,
+      billed: row.key.agency_id === null,
+      price: { read: Number(row.price_read), wrote: Number(row.price_wrote) },
+      cost: { read: Number(row.cost_read), wrote: Number(row.cost_wrote) },
+    },
+  }
+}
 
 interface AiConfigRow {
-  provider: 'openai' | 'anthropic' | 'openai_compatible'
-  model: string
+  provider: AiProvider | null
+  model: string | null
   base_url: string | null
-  api_key: string
+  api_key: string | null
+  sold?: SoldRow | null
+  account?: { agency_id: string | null } | null
   system_prompt: string | null
   is_active: boolean
   auto_reply_enabled: boolean
@@ -22,6 +57,7 @@ interface AiConfigRow {
 
 const CONFIG_COLUMNS =
   'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, handoff_message, draft_enabled, resume_after_hours, reply_count_reset_hours'
+const COLUMNS = `${CONFIG_COLUMNS}, sold:ai_models(${SOLD_COLUMNS}), account:accounts(agency_id)` as const
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -31,8 +67,7 @@ const CONFIG_COLUMNS =
  * (mismatched `ENCRYPTION_KEY`), so that distinct failure surfaces
  * rather than looking like "not configured".
  *
- * Works with any client: pass the RLS-scoped SSR client from a
- * dashboard route, or the service-role admin client from the webhook.
+ * Needs the service-role client: the browser may not read a key.
  */
 export async function loadAiConfig(
   db: SupabaseClient,
@@ -42,21 +77,24 @@ export async function loadAiConfig(
   const { requireActive = true } = opts
   const { data, error } = await db
     .from('ai_configs')
-    .select(CONFIG_COLUMNS)
+    .select(COLUMNS)
     .eq('account_id', accountId)
     .maybeSingle()
 
   if (error) throw error
   if (!data) return null
 
-  const row = data as AiConfigRow
+  const row = data as unknown as AiConfigRow
   // The Playground passes requireActive:false so an admin can test the
   // agent before flipping the master switch on.
   if (requireActive && !row.is_active) return null
-  // Defensive: the column is NOT NULL, but a partial write / manual DB
-  // edit could leave it empty. Treat a missing key as "not configured"
-  // rather than letting decrypt() throw on null.
-  if (!row.api_key) return null
+  // A model of the platform or the agency goes before a key of the account.
+  const connection = row.sold
+    ? soldConfig(row.sold, row.account?.agency_id ?? null)
+    : row.api_key && row.provider && row.model
+      ? { provider: row.provider, model: row.model, baseUrl: row.base_url, apiKey: decrypt(row.api_key) }
+      : null
+  if (!connection) return null
 
   // The embeddings key is optional and independent of the chat key —
   // a corrupt/undecryptable one should downgrade to lexical KB, not
@@ -76,10 +114,7 @@ export async function loadAiConfig(
   }
 
   return {
-    provider: row.provider,
-    model: row.model,
-    baseUrl: row.base_url,
-    apiKey: decrypt(row.api_key),
+    ...connection,
     systemPrompt: row.system_prompt,
     isActive: row.is_active,
     autoReplyEnabled: row.auto_reply_enabled,
@@ -122,4 +157,25 @@ export async function loadEmbeddingsKey(
     )
     return { key: null, corrupt: true }
   }
+}
+
+/** One model somebody chose. Null when it is not offered to this account (any more). */
+export async function modelConfig(
+  db: SupabaseClient,
+  accountId: string,
+  choice: { id: string } | { name: string },
+): Promise<ProviderConfig | null> {
+  if ('id' in choice) {
+    const [model, account] = await Promise.all([
+      db.from('ai_models').select(SOLD_COLUMNS).eq('id', choice.id).maybeSingle(),
+      db.from('accounts').select('agency_id').eq('id', accountId).single(),
+    ])
+    if (model.error ?? account.error) throw model.error ?? account.error
+    return model.data ? soldConfig(model.data as unknown as SoldRow, account.data.agency_id) : null
+  }
+  const { data, error } = await db.from('ai_configs').select('provider, base_url, api_key').eq('account_id', accountId).maybeSingle()
+  if (error) throw error
+  return data?.api_key && data.provider
+    ? { provider: data.provider, model: choice.name, baseUrl: data.base_url, apiKey: decrypt(data.api_key) }
+    : null
 }
