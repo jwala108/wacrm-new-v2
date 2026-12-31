@@ -46,7 +46,8 @@
     "ads": "Anúncios",
     "campaigns": "Campanhas",
     "openMenu": "Abrir menu",
-    "narrowMenu": "Mostrar só ícones"
+    "narrowMenu": "Mostrar só ícones",
+    "store": "Loja"
   },
   "Header": {
     "dashboard": "Painel",
@@ -62,6 +63,7 @@
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
     "menuSignOut": "Sair",
+    "store": "Loja",
     "tasks": "Tarefas",
     "ads": "Anúncios",
     "campaigns": "Campanhas",
@@ -343,7 +345,7 @@
         },
         "needs": {
           "title": "{count, plural, one {# lead precisa de você} other {# leads precisam de você}}",
-          "why": "O drip, uma mensagem com data ou o agente de IA não conseguiram concluir.",
+          "why": "O drip, uma mensagem com data, um pedido ou o agente de IA não conseguiram concluir.",
           "act": "Abrir lista"
         },
         "overdue": {
@@ -685,7 +687,8 @@
       "answerPrivate": "Mensagem privada",
       "publicHint": "Todos podem ver.",
       "privateHint": "A Meta permite uma por comentário, em até 7 dias.",
-      "answerUntil": "Você pode responder até {at}. A Meta dá 7 dias após a última mensagem."
+      "answerUntil": "Você pode responder até {at}. A Meta dá 7 dias após a última mensagem.",
+      "sendItem": "Enviar item"
     },
     "bubble": {
       "photo": "Foto",
@@ -3819,7 +3822,11 @@
       "bill": "Sua fatura de IA está pronta",
       "billText": "Há {amount} a pagar. Abra Cobrança e uso para ver."
     },
-    "firstReplyProblemTitle": "Uma primeira resposta não está sendo enviada"
+    "firstReplyProblemTitle": "Uma primeira resposta não está sendo enviada",
+    "storeOrderTitle": "Novo pedido {number}",
+    "storePaidTitle": "O pedido {number} está pago",
+    "storeProblemTitle": "O pagamento no WhatsApp está com um problema",
+    "storeProblemBody": "\"{name}\" não está ativo na Meta: {status}. Até lá as cobranças não podem ser pagas."
   },
   "Agents": {
     "title": "Agente de IA",
@@ -4987,6 +4994,40 @@
       "hidesNobody": "Não cite quem faz a voz no nome nem na linha: agências e clientes leem os dois",
       "badNumber": "Digite o número com + e código do país",
       "unpaid": "A IA está em pausa porque há uma fatura não paga. Veja Cobrança e uso."
+    },
+    "store": {
+      "notFound": "Isto não está mais aqui.",
+      "listFull": "A lista de preços está cheia: no máximo {max} itens.",
+      "codeTaken": "Dois itens não podem ter o mesmo código.",
+      "fileHead": "A primeira linha do arquivo precisa das colunas name e price. Baixe o exemplo para ver como.",
+      "linkOver": "Este link expirou.",
+      "errors": {
+        "store_off": "A loja está desativada nesta conta.",
+        "no_lead": "Este contato não está mais aqui.",
+        "no_item": "Um item não está à venda ou está esgotado.",
+        "order_ended": "Este pedido está encerrado.",
+        "already_paid": "Este pedido já está pago.",
+        "just_paid": "O cliente acabou de pagar, então nada foi alterado.",
+        "bill_open": "Ainda há uma cobrança aberta deste pedido.",
+        "checking": "Há um pagamento em andamento. Tente em alguns minutos.",
+        "window": "O cliente não escreveu nas últimas 24 horas, então o WhatsApp não permite isso agora.",
+        "no_whatsapp": "Este contato não tem conversa no WhatsApp.",
+        "number": "O pagamento no WhatsApp só funciona com um número da Índia (+91).",
+        "payment_off": "O pagamento no WhatsApp não está ativo. Um administrador pode ativar em Loja > Configurações.",
+        "seller": "Falta o endereço do vendedor em Loja > Configurações.",
+        "address": "Falta o endereço de entrega.",
+        "check_first": "Confira este pedido primeiro e depois envie a cobrança.",
+        "not_sent": "O WhatsApp não aceitou a mensagem.",
+        "no_step": "Esta etapa não está mais aqui.",
+        "too_much": "É mais do que foi pago.",
+        "cannot_undo": "Este pagamento não pode ser retirado.",
+        "too_many": "Há arquivos demais para este documento.",
+        "nothing_due": "Não há nada a pagar.",
+        "too_big": "O arquivo está vazio ou passa de 4 MB.",
+        "file_type": "Só servem fotos (JPG, PNG, WebP) e arquivos PDF.",
+        "step_in_use": "Há pedidos abertos em uma etapa que você removeu. Mova-os primeiro.",
+        "file_gone": "O arquivo não está mais na conversa. Peça de novo."
+      }
     }
   },
   "LeadStages": {
@@ -5298,7 +5339,12 @@
         "no_contact": "Sem contato há 14 dias.",
         "date_no_reply": "Recebeu a mensagem no dia combinado e não respondeu.",
         "already_chatting": "O acompanhamento é hoje e a pessoa já está escrevendo, então nenhuma mensagem saiu.",
-        "other_date": "Você definiu uma data, mas a pessoa falou em outra."
+        "other_date": "Você definiu uma data, mas a pessoa falou em outra.",
+        "payment_due": "Recebeu todos os lembretes de pagamento e não pagou.",
+        "documents_due": "Recebeu todos os lembretes e não enviou os documentos.",
+        "documents_in": "Enviou todos os documentos. Confira.",
+        "refund_due": "É preciso devolver dinheiro.",
+        "order_check": "Um pedido precisa ser conferido."
       }
     },
     "dayMessage": {
@@ -6869,7 +6915,8 @@
         "tasks": "Tarefas",
         "ads": "Anúncios",
         "campaigns": "Campanhas",
-        "ai": "Agente de IA"
+        "ai": "Agente de IA",
+        "store": "Loja"
       },
       "list": {
         "quick": "Filtros rápidos",
@@ -6898,7 +6945,8 @@
         "quick": "Respostas rápidas",
         "file": "Fotos e arquivos",
         "voice": "Mensagem de voz",
-        "interactive": "Mensagem com botões"
+        "interactive": "Mensagem com botões",
+        "item": "Enviar item"
       },
       "lead": {
         "score": "Pontuação",
@@ -6912,7 +6960,8 @@
         "details": "Detalhes",
         "deals": "Negócios",
         "history": "Histórico",
-        "calls": "Ligações com IA"
+        "calls": "Ligações com IA",
+        "orders": "Pedidos"
       },
       "column": {
         "added": "Adicionado",
@@ -6954,7 +7003,8 @@
         "sources": "Origens",
         "score": "Pontuação",
         "plan": "Plano dos próximos dias",
-        "ads": "Relatório de anúncios"
+        "ads": "Relatório de anúncios",
+        "store": "Loja"
       },
       "ads": {
         "now": "Anúncios ativos",
@@ -7009,7 +7059,8 @@
       "ads": "Anúncios",
       "events": "Eventos de anúncios",
       "channels": "Facebook e Instagram",
-      "team": "Equipe e dados"
+      "team": "Equipe e dados",
+      "store": "Loja"
     },
     "states": {
       "on": "Ativo",
@@ -7042,7 +7093,10 @@
       "export": "Exportar",
       "api_keys": "Chaves de API e webhooks",
       "branding": "Logo e nome próprios",
-      "ai_calling": "Ligações com IA"
+      "ai_calling": "Ligações com IA",
+      "store": "Loja",
+      "store_payments": "Pagamento no WhatsApp",
+      "store_documents": "Pedir documentos"
     }
   },
   "Billing": {
@@ -8169,5 +8223,570 @@
     "fromChatDone": "“{name}” agora é um cliente de teste no laboratório",
     "openLab": "Abrir laboratório",
     "costOwnUnknown": "Não sabemos quanto seu próprio modelo custa na sua empresa de IA."
+  },
+  "Store": {
+    "title": "Loja",
+    "newOrder": "Novo pedido",
+    "cancelled": "Cancelado",
+    "noStep": "Sem etapa",
+    "noName": "Sem nome",
+    "toCheck": "A conferir",
+    "documentsMissing": "{count, plural, one {Falta # documento} other {Faltam # documentos}}",
+    "search": "Nome ou número do pedido",
+    "nothingFound": "Nenhum pedido encontrado",
+    "noOrders": "Nenhum pedido aberto",
+    "noneHere": "Nada aqui",
+    "noOrdersText": "Os pedidos chegam quando um cliente toca em Order na conversa, envia um carrinho, ou quando você anota um.",
+    "noItemsText": "Comece pela lista de preços. Depois você pode enviar itens na conversa e receber pedidos.",
+    "openList": "Abrir lista de preços",
+    "more": "Ver mais",
+    "tabs": {
+      "orders": "Pedidos",
+      "list": "Lista de preços",
+      "documents": "Documentos",
+      "payments": "Pagamentos",
+      "settings": "Configurações"
+    },
+    "filters": {
+      "open": "Abertos",
+      "money": "A receber",
+      "done": "Encerrados"
+    },
+    "pay": {
+      "due": "Não pago",
+      "part": "Pago em parte",
+      "checking": "Pagamento em andamento",
+      "paid": "Pago",
+      "extra": "Pago a mais",
+      "refund_due": "A devolver",
+      "refunding": "Devolução em andamento",
+      "refunded": "Devolvido",
+      "part_refunded": "Devolvido em parte",
+      "none": "Não pago"
+    },
+    "refund": {
+      "pending": "Devolução em andamento",
+      "done": "Devolvido",
+      "failed": "Devolução falhou"
+    },
+    "methods": {
+      "cash": "Dinheiro",
+      "upi": "UPI",
+      "bank": "Transferência",
+      "card": "Cartão",
+      "credit_card": "Cartão de crédito",
+      "debit_card": "Cartão de débito",
+      "netbanking": "Banco online",
+      "wallet": "Carteira",
+      "online": "Online",
+      "other": "Outro"
+    },
+    "start": {
+      "title": "O que você vende?",
+      "text": "Você pode mudar depois.",
+      "askAdmin": "A loja ainda não está configurada. Peça a um proprietário ou administrador para iniciar.",
+      "kinds": {
+        "services": {
+          "name": "Ofereço serviços",
+          "text": "Lista de preços, etapas do trabalho, documentos e pagamento."
+        },
+        "products": {
+          "name": "Vendo produtos",
+          "text": "Itens com tamanhos e estoque, endereço, entrega e pagamento."
+        },
+        "both": {
+          "name": "Ambos",
+          "text": "Serviços e produtos lado a lado."
+        }
+      },
+      "rules": "Não vendo nada que o <link>WhatsApp proíbe</link>, como álcool, tabaco, remédios, armas, animais ou produtos financeiros.",
+      "start": "Iniciar loja"
+    },
+    "sums": {
+      "subtotal": "Itens sem GST",
+      "tax": "GST",
+      "delivery": "Entrega",
+      "discount": "Desconto",
+      "total": "Total"
+    },
+    "address": {
+      "name": "Nome",
+      "phone": "Telefone (opcional)",
+      "address_line1": "Casa e rua",
+      "address_line2": "Bairro ou referência (opcional)",
+      "city": "Cidade",
+      "state": "Estado",
+      "postal_code": "Código PIN"
+    },
+    "form": {
+      "title": "Novo pedido",
+      "for": "Para {name}",
+      "text": "Escolha o cliente e o que ele quer.",
+      "customer": "Cliente",
+      "items": "Itens",
+      "item": "Item",
+      "pickItem": "Escolha um item",
+      "out": "esgotado",
+      "removeItem": "Remover item",
+      "option": "Opção",
+      "pickOption": "Escolha uma",
+      "quantity": "Quantidade",
+      "price": "Preço por unidade",
+      "gstIn": "{rate}% de GST já está no preço",
+      "gstOnTop": "{rate}% de GST é somado",
+      "addItem": "Adicionar item",
+      "emptyList": "A lista de preços está vazia. Adicione um item primeiro.",
+      "discount": "Desconto",
+      "delivery": "Taxa de entrega",
+      "address": "Endereço de entrega",
+      "askInChat": "Perguntar ao cliente na conversa",
+      "addressLater": "O endereço é pedido ao cliente na conversa.",
+      "typeAddress": "Digitar o endereço",
+      "note": "Nota",
+      "noteHint": "Só sua equipe vê.",
+      "next": {
+        "label": "Depois de salvar",
+        "bill": "Enviar a cobrança no WhatsApp",
+        "message": "Avisar o cliente que o pedido entrou",
+        "none": "Não enviar nada"
+      },
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "notRight": "Confira os itens, as quantidades e os preços.",
+      "noLead": "Escolha o cliente primeiro.",
+      "made": "O pedido #{number} está salvo",
+      "madeBut": "O pedido #{number} está salvo, mas nenhuma mensagem saiu. {problem}",
+      "went": {
+        "check": "O pedido nº {number} foi salvo, mas a cobrança não foi enviada. O pedido diz o motivo.",
+        "bill": "Pedido #{number}: a cobrança foi enviada",
+        "address": "Pedido #{number}: o endereço é pedido ao cliente, que depois recebe a cobrança"
+      },
+      "changed": "Salvo",
+      "billGoes": "A cobrança aberta é cancelada primeiro. Envie uma nova depois de salvar."
+    },
+    "list": {
+      "search": "Buscar na lista de preços",
+      "file": "Arquivo do Excel",
+      "fileIn": "Enviar um arquivo CSV",
+      "fileOut": "Baixar a lista de preços",
+      "fileExample": "Baixar um exemplo",
+      "fileDone": "{added} adicionados, {changed} alterados",
+      "fileWrong": "{added} adicionados, {changed} alterados. Estas linhas não puderam ser lidas: {lines}",
+      "add": "Adicionar item",
+      "empty": "A lista de preços está vazia",
+      "emptyText": "Adicione o primeiro item ou envie uma lista do Excel salva como CSV.",
+      "emptyAsk": "Um proprietário ou administrador pode adicionar itens.",
+      "notFound": "Nada encontrado",
+      "service": "Serviço",
+      "product": "Produto",
+      "documents": "{count, plural, one {# documento} other {# documentos}}",
+      "hidden": "Oculto",
+      "plusGst": "+ {rate}% GST",
+      "inStock": "Em estoque",
+      "outOfStock": "Esgotado",
+      "available": "Oferecido",
+      "notAvailable": "Pausado",
+      "stockOf": "{name} pode ser pedido",
+      "more": "Ver mais",
+      "example": {
+        "service": "Registro de GST",
+        "serviceText": "Novo número de GST, enviado em 3 dias úteis.",
+        "product": "Camiseta de algodão",
+        "productText": "100% algodão, corte normal."
+      }
+    },
+    "item": {
+      "add": "Adicionar item",
+      "edit": "Editar item",
+      "kind": "Tipo",
+      "service": "Serviço",
+      "product": "Produto",
+      "name": "Nome",
+      "price": "Preço",
+      "gst": "GST %",
+      "gstHow": "GST",
+      "gstIn": "GST já está no preço",
+      "gstTop": "GST é somado",
+      "description": "Descrição",
+      "descriptionHint": "O cliente e o agente de IA leem isto.",
+      "photoAdd": "Adicionar foto",
+      "photoChange": "Trocar foto",
+      "photoRemove": "Remover foto",
+      "photoWrong": "Use uma foto JPG ou PNG de até 5 MB.",
+      "options": "Tamanhos, cores ou planos",
+      "optionsHint": "O cliente escolhe um. Deixe o preço vazio se for o mesmo.",
+      "optionName": "Nome",
+      "optionPrice": "Preço próprio",
+      "samePrice": "Igual",
+      "optionRemove": "Remover opção",
+      "optionAdd": "Adicionar opção",
+      "optionTwice": "Duas opções têm o mesmo nome.",
+      "inStock": "Em estoque",
+      "outOfStock": "Esgotado",
+      "documents": "Documentos necessários",
+      "documentsHint": "Um em cada linha. Para Aadhaar, peça a cópia mascarada.",
+      "documentsExample": "Cartão PAN\nAadhaar mascarado\nComprovante de endereço",
+      "sku": "Código (opcional)",
+      "skuHint": "Seu próprio código. Só é preciso para ligar a um catálogo da Meta.",
+      "on": "Mostrar na lista de preços",
+      "onHint": "Desligado: ninguém pode pedir e o agente de IA não menciona.",
+      "priceWrong": "Digite um preço de pelo menos ₹1, como 499 ou 499.50.",
+      "gstWrong": "O GST precisa estar entre 0 e 40.",
+      "saved": "Salvo",
+      "remove": "Excluir",
+      "removeConfirm": "Excluir {name}? Os pedidos guardam a própria cópia.",
+      "cancel": "Cancelar",
+      "save": "Salvar"
+    },
+    "order": {
+      "order": "Pedido",
+      "title": "Pedido #{number}",
+      "from": "{name}, {at}, {source}",
+      "gone": "Este pedido não está aqui ou é de um contato que você não pode ver.",
+      "source": {
+        "team": "anotado pela equipe",
+        "chat": "pedido na conversa",
+        "cart": "carrinho do WhatsApp",
+        "ai": "feito pelo agente de IA"
+      },
+      "openChat": "Abrir conversa",
+      "problem": "Confira: {problem}",
+      "looksRight": "Está certo",
+      "moveTo": "Próxima etapa",
+      "move": "Mover",
+      "moved": "Movido para {step}",
+      "tell": "Avisar o cliente",
+      "silent": "Nenhuma mensagem sai nesta etapa.",
+      "theLink": "(link para enviar documentos)",
+      "items": "Itens",
+      "change": "Alterar",
+      "typeIt": "Digitar",
+      "address": "Endereço de entrega",
+      "noAddress": "Ainda sem endereço.",
+      "addressAsked": "Foi pedido ao cliente na conversa.",
+      "askAddress": "Pedir na conversa",
+      "askedAddress": "O endereço é pedido ao cliente",
+      "payment": "Pagamento",
+      "writePayment": "Anotar um pagamento",
+      "due": "Falta pagar {amount}.",
+      "owed": "É preciso devolver {amount} ao cliente.",
+      "refundFailed": "Uma devolução não foi feita. Tente de novo abaixo.",
+      "bill": {
+        "sending": "A cobrança de {amount} está sendo enviada.",
+        "open": "A cobrança de {amount} está na conversa. Expira em {at}.",
+        "checking": "Um pagamento de {amount} está em andamento."
+      },
+      "billProblem": "Última tentativa de pagamento: {problem}",
+      "checkBill": "Conferir agora",
+      "checkedBill": "Conferido com o WhatsApp",
+      "cancelBill": "Cancelar cobrança",
+      "billCancelled": "A cobrança foi cancelada",
+      "billFailed": "A última cobrança não saiu. {problem}",
+      "sendBill": "Enviar cobrança de {amount}",
+      "billSent": "A cobrança foi enviada",
+      "billStays": "A cobrança antiga continua na conversa porque o cliente não escreveu em 24 horas. Ela expira sozinha. Peça para não pagar.",
+      "payOff": "O pagamento no WhatsApp está desligado. Anote aqui pagamentos em dinheiro ou por banco.",
+      "refund": "Devolver",
+      "undo": "Retirar",
+      "undoAsk": "Retirar este pagamento? Use só se foi anotado por engano.",
+      "byHand": "à mão",
+      "byRazorpay": "pelo Razorpay",
+      "amount": "Valor",
+      "how": "Como",
+      "payNote": "Nota (opcional)",
+      "tellPaid": "Avisar o cliente que o dinheiro chegou",
+      "savePayment": "Salvar pagamento",
+      "paymentWritten": "Pagamento salvo",
+      "refundAmount": "Valor a devolver (até {max})",
+      "refundAsk": "Devolver {amount} ao cliente agora? Depois não dá para parar.",
+      "refundAskHand": "Anotar que você mesmo devolveu {amount}?",
+      "refundByHand": "Eu mesmo devolvo, em dinheiro ou por banco",
+      "refundHandOnly": "Este pagamento não veio pelo WhatsApp, então devolva o dinheiro você mesmo e anote aqui.",
+      "refundNow": "Devolver",
+      "refundDone": "Devolução anotada",
+      "refundStarted": "A devolução está em andamento",
+      "note": "Nota",
+      "addNote": "Adicionar",
+      "noNote": "Sem nota.",
+      "history": "Histórico",
+      "by": "por {name}",
+      "cancelOrder": "Cancelar pedido",
+      "cancelAsk": "Cancelar o pedido #{number}?",
+      "cancelPaid": "{amount} foram pagos. O pedido aparece como A devolver até você devolver.",
+      "cancelledNow": "O pedido está cancelado",
+      "what": {
+        "step": "mensagem da etapa",
+        "paid": "pagamento recebido",
+        "refunded": "devolução",
+        "cancelled": "pedido cancelado",
+        "documents": "documentos pedidos",
+        "pay_reminder": "lembrete de pagamento",
+        "document_reminder": "lembrete de documentos"
+      },
+      "events": {
+        "made": "Pedido feito, {source}",
+        "changed": "Itens alterados, agora {to}",
+        "step": "Movido para {name}",
+        "cancelled": "Pedido cancelado",
+        "note": "Nota alterada",
+        "address": "Endereço salvo",
+        "checked": "Conferido, está certo",
+        "bill": "Cobrança de {amount} enviada",
+        "bill_failed": "Cobrança não enviada: {problem}",
+        "bill_cancelled": "Cobrança cancelada",
+        "bill_expired": "A cobrança expirou",
+        "paid": "{amount} pagos, {method}",
+        "payment_removed": "Pagamento de {amount} retirado",
+        "refund": "Devolução de {amount} pedida",
+        "refunded": "{amount} devolvidos",
+        "refund_failed": "A devolução de {amount} falhou: {problem}",
+        "file": "{name} chegou",
+        "file_ok": "{name} está certo",
+        "file_again": "{name} pedido de novo: {reason}",
+        "file_opened": "{name} aberto",
+        "files_deleted": "{count, plural, one {# arquivo excluído} other {# arquivos excluídos}}",
+        "message": "Mensagem enviada: {what}",
+        "message_failed": "Mensagem não enviada ({what}): {problem}"
+      }
+    },
+    "docs": {
+      "title": "Documentos",
+      "none": "Nenhum pedido aberto espera documentos.",
+      "look": "A conferir",
+      "wait": "Esperando o cliente",
+      "status": {
+        "missing": "Falta",
+        "received": "A conferir",
+        "ok": "Certo",
+        "again": "Pedido de novo"
+      },
+      "copyLink": "Copiar link",
+      "remind": "Enviar lembrete",
+      "asked": "Os documentos são pedidos ao cliente",
+      "linkHint": "Quem tiver este link pode enviar documentos deste pedido por 7 dias. Ele nunca mostra o que foi enviado.",
+      "linkCopied": "Link copiado",
+      "noneNeeded": "Nenhum documento necessário.",
+      "open": "Abrir",
+      "openNumber": "Abrir {number}",
+      "ok": "Certo",
+      "again": "Pedir de novo",
+      "upload": "Enviar arquivo",
+      "fromChat": "Da conversa",
+      "remove": "Remover",
+      "reason": "O que está errado?",
+      "againHint": "O arquivo é excluído e o cliente lê este motivo.",
+      "askAgain": "Pedir de novo",
+      "notYours": "Só um proprietário, um administrador e quem tem este contato podem abrir os arquivos.",
+      "addName": "Outro documento",
+      "add": "Adicionar",
+      "deleteFiles": "Excluir todos os arquivos agora",
+      "deleteAsk": "Excluir todos os arquivos deste pedido? Não dá para desfazer.",
+      "deleted": "Os arquivos foram excluídos",
+      "markedOk": "Marcado como certo",
+      "markedAgain": "É pedido de novo ao cliente",
+      "uploadFailed": "O arquivo não chegou. Tente de novo.",
+      "uploaded": "O arquivo está no pedido",
+      "chatNone": "Não há fotos nem arquivos na conversa.",
+      "chatHint": "O arquivo sai da conversa e vai para este pedido.",
+      "photo": "Foto",
+      "file": "Arquivo",
+      "use": "Usar este"
+    },
+    "payments": {
+      "problem": "As cobranças não podem ser pagas agora. A Meta diz: {status}",
+      "off": "O pagamento no WhatsApp está desligado. Você ainda pode anotar pagamentos em dinheiro e por banco em um pedido.",
+      "setUp": "Configurar",
+      "received": "Recebido neste mês",
+      "due": "A receber",
+      "owed": "A devolver",
+      "none": "Ainda não há pagamentos."
+    },
+    "settings": {
+      "saved": "Salvo",
+      "save": "Salvar",
+      "kind": {
+        "title": "O que você vende",
+        "text": "Um tipo novo traz as próprias etapas.",
+        "services": "Serviços",
+        "products": "Produtos",
+        "both": "Ambos"
+      },
+      "steps": {
+        "title": "Etapas de um pedido",
+        "titleService": "Etapas de um serviço",
+        "titleProduct": "Etapas de um pedido de produtos",
+        "text": "Um pedido começa na primeira etapa. O cliente recebe a mensagem quando você move.",
+        "unnamed": "Nova etapa",
+        "noMessage": "Sem mensagem",
+        "ends": "Encerra o pedido",
+        "up": "Subir {name}",
+        "down": "Descer {name}",
+        "name": "Nome",
+        "messageOn": "Enviar uma mensagem nesta etapa",
+        "message": "Mensagem",
+        "putIn": "Inserir:",
+        "blanks": {
+          "name": "Nome",
+          "number": "Número do pedido",
+          "items": "Itens",
+          "total": "Total",
+          "documents": "Documentos que faltam",
+          "link": "Link para documentos"
+        },
+        "billShows": "O que a cobrança no WhatsApp mostra",
+        "shows": {
+          "processing": "Em preparo",
+          "shipped": "A caminho",
+          "completed": "Concluído"
+        },
+        "asksDocuments": "Um pedido vem para cá sozinho quando os documentos podem ser pedidos",
+        "isDone": "Esta etapa encerra o pedido",
+        "remove": "Remover etapa",
+        "add": "Adicionar etapa",
+        "save": "Salvar etapas",
+        "saved": "Etapas salvas",
+        "endWrong": "A primeira etapa não pode encerrar o pedido, e pelo menos uma depois dela precisa.",
+        "nameWrong": "Cada etapa precisa de um nome."
+      },
+      "payment": {
+        "title": "Pagamento no WhatsApp",
+        "text": "O cliente paga dentro da conversa com UPI, cartão ou banco online. O dinheiro vai direto para sua própria conta do Razorpay.",
+        "on": "Enviar cobranças no WhatsApp",
+        "onHint": "Uma cobrança sai quando chega um pedido ou quando você envia.",
+        "onFirst": "Preencha primeiro o nome e o endereço do vendedor.",
+        "problem": "As cobranças não podem ser pagas agora. A Meta diz: {status}",
+        "fine": "A Meta diz que o pagamento está ativo.",
+        "how": "Como configurar",
+        "steps": {
+          "one": "Abra uma conta do Razorpay no nome do seu negócio e conclua as verificações.",
+          "two": "No WhatsApp Manager abra Pagamentos, depois Configurações de pagamento, e crie uma para a Índia.",
+          "three": "Escolha o Razorpay como provedor e vincule sua conta. Seu negócio precisa estar verificado na Meta.",
+          "four": "Digite abaixo o nome dessa configuração, exatamente igual."
+        },
+        "configuration": "Nome da configuração de pagamento",
+        "configurationHint": "Do WhatsApp Manager.",
+        "sellerTitle": "Vendedor na cobrança",
+        "sellerHint": "As regras da Índia pedem isto em toda cobrança. As cobranças indicam a Índia como país de origem, então produtos importados não são cobertos.",
+        "seller": {
+          "name": "Nome do negócio",
+          "address_line1": "Casa e rua",
+          "address_line2": "Bairro (opcional)",
+          "city": "Cidade",
+          "zone_code": "Estado",
+          "postal_code": "Código PIN"
+        },
+        "delivery": "Taxa de entrega",
+        "deliveryHint": "Somada a cada pedido de produtos. Você pode mudar em cada um.",
+        "deliveryWrong": "Digite um valor como 50 ou 49.50.",
+        "days": "Lembretes de pagamento após (dias)",
+        "daysHint": "Como 1, 3. Vazio para nenhum.",
+        "daysWrong": "Digite até 5 números entre 1 e 60, como 1, 3."
+      },
+      "documents": {
+        "title": "Documentos",
+        "text": "O cliente envia por um link seguro. Os arquivos ficam trancados e cada abertura é anotada.",
+        "on": "Pedir documentos",
+        "onHint": "Para itens que têm documentos na lista de preços.",
+        "days": "Lembretes após (dias)",
+        "daysHint": "Como 1, 3, 7. Vazio para nenhum.",
+        "daysWrong": "Digite até 5 números entre 1 e 60, como 1, 3, 7.",
+        "keep": "Excluir arquivos após encerrar o pedido (dias)",
+        "keepHint": "0 exclui na hora. Pergunte ao seu advogado ou contador por quanto tempo deve guardar."
+      },
+      "ai": {
+        "title": "Agente de IA",
+        "label": "O agente de IA pode vender",
+        "hint": "Ele conhece a lista de preços, envia itens e recebe pedidos, sempre pelo preço de lista. Nunca dá desconto."
+      },
+      "templates": {
+        "title": "Mensagens após 24 horas",
+        "text": "Quando um cliente não escreve há 24 horas, o WhatsApp só aceita mensagens aprovadas. Crie estas três uma vez.",
+        "names": {
+          "update": "Novidade do pedido",
+          "payment": "Lembrete de pagamento",
+          "documents": "Lembrete de documentos"
+        },
+        "make": "Enviar para aprovação",
+        "sent": "Enviado ao WhatsApp para aprovação",
+        "status": {
+          "APPROVED": "Aprovado",
+          "PENDING": "Esperando o WhatsApp",
+          "REJECTED": "Recusado",
+          "PAUSED": "Pausado",
+          "DISABLED": "Desligado"
+        }
+      },
+      "catalog": {
+        "title": "Catálogo da Meta (opcional)",
+        "text": "Os clientes podem ver produtos e encher um carrinho dentro do WhatsApp.",
+        "steps": {
+          "one": "No Meta Commerce Manager crie um catálogo e adicione produtos com um feed de dados.",
+          "two": "Cole o link abaixo como feed e deixe atualizar todo dia.",
+          "three": "Conecte o catálogo ao seu número no WhatsApp Manager e digite o número dele aqui."
+        },
+        "feed": "Link para seus produtos",
+        "feedHint": "Mostra nomes, preços e fotos a quem tiver o link, e nada mais.",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "id": "Número do catálogo",
+        "idHint": "Vazio: os itens são enviados um a um, com um botão Order."
+      }
+    },
+    "send": {
+      "title": "Enviar item",
+      "text": "Até {max} de uma vez. Cada um vai com foto, preço e um botão Order.",
+      "search": "Buscar na lista de preços",
+      "none": "Nada para enviar",
+      "moreFound": "Digite um nome para achar mais.",
+      "cancel": "Cancelar",
+      "send": "Enviar",
+      "sent": "{count, plural, one {Item enviado} other {# itens enviados}}"
+    },
+    "lead": {
+      "label": "Pedidos",
+      "none": "Sem pedidos",
+      "due": "{amount} a pagar",
+      "documents": "{count, plural, one {falta # documento} other {faltam # documentos}}",
+      "new": "Novo pedido",
+      "all": "Todos os {count}",
+      "less": "Ver menos"
+    },
+    "dash": {
+      "title": "Loja",
+      "openStore": "Abrir loja",
+      "open": "Pedidos abertos",
+      "look": "Documentos a conferir",
+      "due": "A receber",
+      "received": "Recebido neste mês"
+    },
+    "upload": {
+      "title": "Documentos do pedido #{number}",
+      "overTitle": "Esta página não pode ser aberta",
+      "overText": "O link pode ter expirado ou o pedido está encerrado. Peça um novo link na sua conversa do WhatsApp.",
+      "retry": "Tentar de novo",
+      "beforeTitle": "Antes de enviar",
+      "why": "{business} precisa destes documentos só para o seu pedido #{number}.",
+      "locked": "Ficam guardados trancados. Só quem trabalha no seu pedido pode abrir.",
+      "deleted": "São excluídos {days, plural, one {# dia} other {# dias}} depois que seu pedido é concluído.",
+      "deletedAtOnce": "São excluídos assim que seu pedido é concluído.",
+      "masked": "Para Aadhaar, envie a cópia mascarada, que mostra só os últimos 4 dígitos.",
+      "takeBack": "Você pode voltar atrás quando quiser: escreva para {business} no WhatsApp e eles excluem os arquivos.",
+      "list": "Pedido: {documents}",
+      "agree": "Concordo que {business} use meus documentos para este pedido.",
+      "continue": "Continuar",
+      "failed": "Não funcionou. Verifique sua internet e tente de novo.",
+      "allIn": "Todos os documentos chegaram. {business} vai conferir e escrever para você no WhatsApp.",
+      "left": "{count, plural, one {Falta # documento} other {Faltam # documentos}}",
+      "choose": "Escolher um arquivo",
+      "received": "Recebido",
+      "ok": "Conferido",
+      "again": "Envie mais uma vez.",
+      "againBecause": "Envie mais uma vez: {reason}",
+      "sendNamed": "Enviar {name}",
+      "send": "Enviar foto ou PDF",
+      "sendMore": "Adicionar outra página",
+      "sending": "Enviando",
+      "kinds": "Fotos e arquivos PDF, até 4 MB cada. Fotos grandes são reduzidas sozinhas."
+    }
   }
 }

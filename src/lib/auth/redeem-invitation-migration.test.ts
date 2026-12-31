@@ -100,6 +100,18 @@ const tablesWithoutDomainData = new Set([
   // 200: guarded by lines that 200 adds in place, with the calls and AI use
   // that are not on a bill yet (checked in supabase/ci/exam-checks.sql).
   "ai_bills",
+  // 202: items and orders are guarded by lines that 202 adds in place (checked
+  // in supabase/ci/store-checks.sql); steps are starter rows, the rest belongs
+  // to an order.
+  "store_settings",
+  "store_steps",
+  "store_items",
+  "store_orders",
+  "store_bills",
+  "store_payments",
+  "store_refunds",
+  "store_files",
+  "store_sends",
   // 105: made by an admin of a set-up account.
   "landing_pages",
   // 106 and 107: the event list is starter rows, the Google connection a

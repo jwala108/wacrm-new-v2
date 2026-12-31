@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ContactReferralSource } from '@/lib/contacts/referral-source'
 import { questionText, type Answer } from '@/lib/meta-pages/lead'
+import { ordersText } from '@/lib/store/ai'
 import { readRules } from '@/lib/meta-pages/rules'
 
 const clean = (value: unknown, max: number): string =>
@@ -55,6 +56,8 @@ export async function loadCustomerContext(
         [`Filled in the form "${clean(form.form_name, 100) || 'no name'}" on ${form.lead_at.slice(0, 10)}`, ...answers].join('\n- ')
       )
     }
+    const orders = await ordersText(db, accountId, contactId)
+    if (orders) lines.push(orders)
     return lines.join('\n')
   } catch (err) {
     console.error('[ai] could not load the customer details:', err)

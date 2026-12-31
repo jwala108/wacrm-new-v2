@@ -6,6 +6,8 @@
 // whether the account is on OpenAI or Anthropic.
 // ============================================================
 
+import type { ShopMarkers } from '@/lib/store/markers'
+
 export type AiProvider = 'openai' | 'anthropic' | 'openai_compatible'
 
 /**
@@ -104,6 +106,8 @@ export interface GenerateResult {
   silent: boolean
   /** Questions the model could not answer, stripped from the text. */
   unanswered: UnansweredQuestion[]
+  /** An item to send or an order to make, see lib/store/ai.ts. */
+  shop?: ShopMarkers
   /** Provider token usage for this call, or null when unavailable. */
   usage: AiUsage | null
 }

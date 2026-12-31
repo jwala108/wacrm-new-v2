@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiConfig, UnansweredQuestion } from './types'
 import { ingestDocument, retrieveKnowledge, type IngestResult } from './knowledge'
+import { withPriceList } from '@/lib/store/ai'
 
 // ============================================================
 // The knowledge base as sections: one about the business, one per
@@ -214,15 +215,18 @@ export async function buildKnowledgeBlock(
   config: Pick<AiConfig, 'embeddingsApiKey'>,
   query: string,
   opts: { draft?: boolean } = {}
-): Promise<{ text: string; sections: KnowledgeSection[] }> {
+): Promise<{ text: string; sections: KnowledgeSection[]; shop: Pick<Awaited<ReturnType<typeof withPriceList>>, 'store' | 'items'> }> {
+  let text = ''
+  let sections: KnowledgeSection[] = []
   try {
-    const sections = await loadKnowledgeSections(db, accountId, opts)
-    const { text, search } = knowledgeText(sections)
-    return { text: search ? await withExcerpts(db, accountId, config, text, query) : text, sections }
+    sections = await loadKnowledgeSections(db, accountId, opts)
+    const known = knowledgeText(sections)
+    text = known.search ? await withExcerpts(db, accountId, config, known.text, query) : known.text
   } catch (err) {
     console.error('[ai knowledge] could not load the knowledge base:', err)
-    return { text: '', sections: [] }
   }
+  const { text: withPrices, ...shop } = await withPriceList(accountId, text, query)
+  return { text: withPrices, sections, shop }
 }
 
 /** The section a question belongs to: by name, else the business one. */

@@ -102,6 +102,7 @@ describe('buildKnowledgeBlock', () => {
     expect(await buildKnowledgeBlock(broken, 'a', { embeddingsApiKey: null }, 'x')).toEqual({
       text: '',
       sections: [],
+      shop: { store: null, items: [] },
     })
     error.mockRestore()
   })

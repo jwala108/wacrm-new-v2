@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationsAccountFilter } from "@/lib/notifications/unread-count";
 import type { Notification } from "@/types";
-import { AlarmClock, ArrowLeftRight, Bell, BotOff, CalendarClock, CircleAlert, CircleCheck, ClipboardList, CheckCheck, Flame, Hand, Loader2, UserPlus } from "lucide-react";
+import { AlarmClock, ArrowLeftRight, Bell, BotOff, CalendarClock, CircleAlert, CircleCheck, ClipboardList, CheckCheck, Flame, Hand, IndianRupee, Loader2, ShoppingBag, UserPlus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -37,6 +37,9 @@ const TYPE_ICON: Record<Notification["type"], typeof Bell> = {
   leads_unmessaged: AlarmClock,
   message_failed: CircleAlert,
   features_changed: Bell,
+  store_order: ShoppingBag,
+  store_paid: IndianRupee,
+  store_problem: CircleAlert,
 };
 
 export default function NotificationsPage() {
@@ -163,7 +166,9 @@ export default function NotificationsPage() {
   const handleClick = useCallback(
     (n: Notification) => {
       if (!n.read_at) markRead(n.id);
-      if (n.conversation_id) {
+      if (n.type.startsWith("store_")) {
+        router.push(n.type === "store_problem" ? "/store?tab=settings" : `/store?q=${encodeURIComponent(n.title.replace("#", ""))}`);
+      } else if (n.conversation_id) {
         router.push(`/inbox?c=${n.conversation_id}`);
       } else if (n.task_id) {
         router.push("/tasks");

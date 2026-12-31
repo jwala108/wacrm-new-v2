@@ -49,6 +49,8 @@ import {
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
 import { noteWebhook } from '@/lib/whatsapp/health-watch'
+import { handleStoreInbound, storeMessageFailed, type StoreInbound } from '@/lib/store/inbound'
+import { accountsOfWaba, handlePaymentConfiguration, handleStorePayment } from '@/lib/store/payment-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
 
 // The `after()` callback in POST runs within this route's max duration.
@@ -101,10 +103,14 @@ interface WhatsAppMessage {
    * to advance the per-contact run.
    */
   interactive?: {
-    type: 'button_reply' | 'list_reply'
+    type: 'button_reply' | 'list_reply' | 'nfm_reply'
     button_reply?: { id: string; title: string }
     list_reply?: { id: string; title: string; description?: string }
+    /** A form that was filled in: the address for an order. */
+    nfm_reply?: { name?: string; body?: string; response_json?: string }
   }
+  /** A cart from the catalog. */
+  order?: StoreInbound['cart']
   /**
    * Set when the customer taps a QUICK_REPLY button on a *template*
    * message — a broadcast, or any template send. Meta uses a different
@@ -179,6 +185,9 @@ interface WhatsAppWebhookEntry {
          */
         errors?: MetaError[]
         pricing?: MetaPricing
+        /** 'payment': about a bill, not about the message. */
+        type?: string
+        payment?: { reference_id?: string }
       }>
     }
     field: string
@@ -379,6 +388,13 @@ async function processWebhook(
 
       const value = change.value
 
+      if (change.field === 'payment_configuration_update') {
+        for (const accountId of await accountsOfWaba(supabaseAdmin(), entry.id, signer)) {
+          await handlePaymentConfiguration(supabaseAdmin(), accountId, value)
+        }
+        continue
+      }
+
       // Handle status updates
       if (value.statuses) {
         const statusAccountId = await resolveAccountForPhoneNumber(
@@ -481,9 +497,16 @@ async function handleStatusUpdate(
     recipient_id: string
     errors?: MetaError[]
     pricing?: MetaPricing
+    type?: string
+    payment?: { reference_id?: string }
   },
   accountId: string | null
 ) {
+  if (status.type === 'payment') {
+    if (accountId) await handleStorePayment(supabaseAdmin(), accountId, status.payment?.reference_id)
+    return
+  }
+
   // Meta's reason for a failed send (#535). Only read on `failed`; a
   // later non-failed status for the same wamid leaves the error
   // columns alone rather than clearing them, so the reason survives.
@@ -528,6 +551,7 @@ async function handleStatusUpdate(
   })
 
   await recordCharge(supabaseAdmin(), accountId, status)
+  if (failure) await storeMessageFailed(supabaseAdmin(), accountId, status.id, failure.details ?? failure.title)
 
   // 3) Webhook fan-out for messages we store (inbox / API sends).
   //    Runs last so a slow subscriber can't delay the mirrors above.
@@ -1030,7 +1054,15 @@ async function processMessage(
   // no active flows take the runner's early-exit "no_match" path
   // basically for free (one indexed SELECT for the active run).
   // ============================================================
-  const flowResult = await dispatchInboundToFlows({
+  // An order or an address is for Store, and no bot answers it as well.
+  const storeConsumed = await handleStoreInbound(supabaseAdmin(), accountId, contactRecord.id, {
+    wamid: message.id,
+    replyId: interactiveReplyId,
+    contextId: message.context?.id ?? null,
+    cart: message.order ?? null,
+    address: message.interactive?.nfm_reply?.name === 'address_message' ? message.interactive.nfm_reply.response_json ?? null : null,
+  })
+  const flowResult = storeConsumed ? { consumed: true } : await dispatchInboundToFlows({
     accountId,
     userId: configOwnerUserId,
     contactId: contactRecord.id,
@@ -1381,7 +1413,15 @@ async function parseMessageContent(
           interactiveReplyId: reply.id,
         }
       }
+      const form = message.interactive?.nfm_reply
+      if (form) return { ...empty, contentText: form.body?.trim() || '[Interactive reply]' }
       return { ...empty, contentText: '[Interactive reply]' }
+    }
+
+    case 'order': {
+      const items = message.order?.product_items ?? []
+      const count = items.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0)
+      return { ...empty, contentText: [`Cart with ${count} ${count === 1 ? 'item' : 'items'}`, message.order?.text].filter(Boolean).join(': ') }
     }
 
     case 'button': {

@@ -11,6 +11,7 @@ import { SetupChecklist } from '@/components/dashboard/setup-checklist'
 import { Skeleton } from '@/components/dashboard/skeleton'
 import { ScoreCard } from '@/components/dashboard/score-card'
 import { SourcesCard } from '@/components/dashboard/sources-card'
+import { StoreList } from '@/components/store/store-list'
 import { HotLeads, NeedsList, PlacesList } from '@/components/dashboard/short-lists'
 import { StageRow } from '@/components/dashboard/stage-row'
 import { TodayList } from '@/components/dashboard/today-list'
@@ -162,6 +163,7 @@ function Dashboard() {
       <div className="grid gap-x-12 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
         {shows('dash.needs') && <NeedsList needs={board.needs} />}
         {shows('dash.hot') && <HotLeads hot={today.hot} now={now} onAll={() => setPeople({ kind: 'hot' })} />}
+        {shows('dash.store') && <StoreList />}
         {shows('dash.places') && <PlacesList results={board.sourceResults} report={ads.report} />}
       </div>
       {boxes && <Button variant="secondary" aria-expanded={details} onClick={() => setDetails(!details)}>

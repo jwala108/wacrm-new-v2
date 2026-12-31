@@ -126,6 +126,12 @@ export function notificationText(
   if (notification.type === 'drip_problem') {
     return { title: t('dripProblemTitle'), body: notification.body };
   }
+  if (notification.type === 'store_order' || notification.type === 'store_paid') {
+    return { title: t(notification.type === 'store_order' ? 'storeOrderTitle' : 'storePaidTitle', { number: notification.title }), body: notification.body };
+  }
+  if (notification.type === 'store_problem') {
+    return { title: t('storeProblemTitle'), body: t('storeProblemBody', { name: notification.title, status: notification.body ?? '' }) };
+  }
   if (notification.type === 'first_reply_problem') {
     return { title: t('firstReplyProblemTitle'), body: notification.body };
   }

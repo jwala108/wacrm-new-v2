@@ -39,6 +39,9 @@ const KIND_OF: Record<Notification['type'], PushKind> = {
   leads_unmessaged: 'task_due',
   message_failed: 'task_due',
   features_changed: 'task_due',
+  store_order: 'task_due',
+  store_paid: 'task_due',
+  store_problem: 'task_due',
 }
 
 interface VapidKeys {
@@ -169,7 +172,9 @@ export async function pushNotification(db: SupabaseClient, notificationId: strin
   return sendPush(db, [notification.user_id], notification.whatsapp_alert ? 'whatsapp' : KIND_OF[notification.type], {
     title,
     body,
-    url: notification.conversation_id
+    url: notification.type.startsWith('store_')
+      ? notification.type === 'store_problem' ? '/store?tab=settings' : `/store?q=${encodeURIComponent(notification.title.replace('#', ''))}`
+      : notification.conversation_id
       ? `/inbox?c=${notification.conversation_id}`
       : notification.type === 'leads_unmessaged' || notification.type === 'message_failed'
         ? '/tasks?tab=unmessaged'

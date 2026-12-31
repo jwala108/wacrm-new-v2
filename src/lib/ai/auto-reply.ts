@@ -15,6 +15,7 @@ import { noteAiSilence } from '@/lib/inbox/nothing-to-answer'
 import { notifyTeam } from './notify-team'
 import { currentReplyCount, isPast, lastAiMessageAt, takeBackIfQuiet } from './pause'
 import { recentCustomerText } from './query'
+import { doShop, sellingRules } from '@/lib/store/ai'
 import { splitReply, typingMs } from './split-reply'
 import type { AiConfig, ChatMessage, GenerateResult } from './types'
 import {
@@ -204,6 +205,7 @@ export async function dispatchInboundToAiReply(
       customer,
       chatStarted: messages.some((m) => m.role === 'assistant'),
       followUpNote: args.followUpNote ?? undefined,
+      selling: knowledge.shop.store ? sellingRules(knowledge.shop.store, knowledge.shop.items) : undefined,
     })
 
     let result: GenerateResult
@@ -217,7 +219,7 @@ export async function dispatchInboundToAiReply(
       await tellAboutFailure(db, args, config, messages)
       return
     }
-    const { text, handoff, silent, unanswered, usage } = result
+    const { text, handoff, silent, unanswered, usage, shop } = result
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`
@@ -237,7 +239,7 @@ export async function dispatchInboundToAiReply(
       return
     }
 
-    if (handoff || !text) {
+    if (handoff || (!text && !shop)) {
       await handOver(db, args, config, messages, replyCount)
       return
     }
@@ -271,7 +273,7 @@ export async function dispatchInboundToAiReply(
     }
     if (claimed !== true) return
 
-    for (const [i, part] of splitReply(text).entries()) {
+    for (const [i, part] of (text ? splitReply(text) : []).entries()) {
       if (i > 0) {
         if (inboundMessageId?.startsWith('wamid.')) {
           await showTypingIndicator(db, accountId, inboundMessageId)
@@ -290,6 +292,10 @@ export async function dispatchInboundToAiReply(
         text: part,
         aiGenerated: true,
       })
+    }
+
+    if (shop && knowledge.shop.store) {
+      await doShop(db, knowledge.shop.store, knowledge.shop.items, shop, contactId, `ai:${inboundMessageId ?? crypto.randomUUID()}`)
     }
 
     // After the send, so the customer never waits for it.

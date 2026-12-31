@@ -46,7 +46,8 @@
     "ads": "광고",
     "campaigns": "캠페인",
     "openMenu": "메뉴 열기",
-    "narrowMenu": "아이콘만 보기"
+    "narrowMenu": "아이콘만 보기",
+    "store": "스토어"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -62,6 +63,7 @@
     "menuProfile": "프로필",
     "menuSettings": "설정",
     "menuSignOut": "로그아웃",
+    "store": "스토어",
     "tasks": "할 일",
     "ads": "광고",
     "campaigns": "캠페인",
@@ -343,7 +345,7 @@
         },
         "needs": {
           "title": "{count, plural, other {리드 #명 확인 필요}}",
-          "why": "드립, 날짜 메시지 또는 AI 에이전트가 마무리하지 못했습니다.",
+          "why": "드립, 날짜 메시지, 주문 또는 AI 에이전트가 마무리하지 못했습니다.",
           "act": "목록 열기"
         },
         "overdue": {
@@ -685,7 +687,8 @@
       "answerPrivate": "비공개 메시지",
       "publicHint": "모든 사람이 볼 수 있습니다.",
       "privateHint": "Meta는 댓글당 한 번, 7일 이내에만 허용합니다.",
-      "answerUntil": "{at}까지 답장할 수 있습니다. Meta는 마지막 메시지 후 7일을 줍니다."
+      "answerUntil": "{at}까지 답장할 수 있습니다. Meta는 마지막 메시지 후 7일을 줍니다.",
+      "sendItem": "상품 보내기"
     },
     "bubble": {
       "photo": "사진",
@@ -3819,7 +3822,11 @@
       "bill": "AI 청구서가 준비되었습니다",
       "billText": "{amount}을 결제해야 합니다. 요금 및 사용량에서 확인하세요."
     },
-    "firstReplyProblemTitle": "첫 답장이 발송되지 않고 있습니다"
+    "firstReplyProblemTitle": "첫 답장이 발송되지 않고 있습니다",
+    "storeOrderTitle": "새 주문 {number}",
+    "storePaidTitle": "주문 {number} 결제 완료",
+    "storeProblemTitle": "WhatsApp 결제에 문제가 있습니다",
+    "storeProblemBody": "Meta에서 \"{name}\"이(가) 활성 상태가 아닙니다: {status}. 활성화될 때까지 청구서를 결제할 수 없습니다."
   },
   "Agents": {
     "title": "AI 에이전트",
@@ -4987,6 +4994,40 @@
       "hidesNobody": "이름과 설명에 음성 제공 업체를 적지 마세요. 에이전시와 고객사가 볼 수 있습니다",
       "badNumber": "+와 국가 번호를 포함해 입력하세요",
       "unpaid": "미납 청구서 때문에 AI가 일시 중지되었습니다. 요금 및 사용량을 확인하세요."
+    },
+    "store": {
+      "notFound": "더 이상 존재하지 않습니다.",
+      "listFull": "가격표가 가득 찼습니다. 최대 {max}개입니다.",
+      "codeTaken": "두 상품이 같은 코드를 가질 수 없습니다.",
+      "fileHead": "파일 첫 줄에 name과 price 열이 필요합니다. 예시를 내려받아 확인하세요.",
+      "linkOver": "링크가 만료되었습니다.",
+      "errors": {
+        "store_off": "이 계정에서는 스토어가 꺼져 있습니다.",
+        "no_lead": "이 리드는 더 이상 없습니다.",
+        "no_item": "판매하지 않거나 품절된 상품이 있습니다.",
+        "order_ended": "종료된 주문입니다.",
+        "already_paid": "이미 결제된 주문입니다.",
+        "just_paid": "고객이 방금 결제해서 아무것도 바꾸지 않았습니다.",
+        "bill_open": "이 주문의 청구서가 아직 열려 있습니다.",
+        "checking": "결제가 진행 중입니다. 몇 분 후 다시 시도하세요.",
+        "window": "고객이 지난 24시간 동안 메시지를 보내지 않아 WhatsApp에서 지금 허용하지 않습니다.",
+        "no_whatsapp": "이 리드에는 WhatsApp 대화가 없습니다.",
+        "number": "WhatsApp 결제는 인도 번호(+91)에서만 됩니다.",
+        "payment_off": "WhatsApp 결제가 꺼져 있습니다. 관리자가 스토어 > 설정에서 켤 수 있습니다.",
+        "seller": "스토어 > 설정에 판매자 주소가 없습니다.",
+        "address": "배송 주소가 없습니다.",
+        "check_first": "먼저 주문을 확인한 다음 청구서를 보내세요.",
+        "not_sent": "WhatsApp에서 메시지를 받지 않았습니다.",
+        "no_step": "이 단계는 더 이상 없습니다.",
+        "too_much": "결제된 금액보다 많습니다.",
+        "cannot_undo": "이 결제는 취소할 수 없습니다.",
+        "too_many": "이 서류에 파일이 너무 많습니다.",
+        "nothing_due": "결제할 금액이 없습니다.",
+        "too_big": "파일이 비어 있거나 4MB보다 큽니다.",
+        "file_type": "사진(JPG, PNG, WebP)과 PDF 파일만 됩니다.",
+        "step_in_use": "삭제한 단계에 열린 주문이 있습니다. 먼저 옮기세요.",
+        "file_gone": "파일이 대화에 더 이상 없습니다. 다시 요청하세요."
+      }
     }
   },
   "LeadStages": {
@@ -5298,7 +5339,12 @@
         "no_contact": "14일 동안 연락이 없었습니다.",
         "date_no_reply": "약속한 날에 메시지를 받았지만 답장하지 않았습니다.",
         "already_chatting": "오늘이 후속 연락일인데 이미 고객이 메시지를 보내고 있어 발송하지 않았습니다.",
-        "other_date": "날짜를 정해 두셨지만 고객이 다른 날짜를 말했습니다."
+        "other_date": "날짜를 정해 두셨지만 고객이 다른 날짜를 말했습니다.",
+        "payment_due": "결제 알림을 모두 받았지만 결제하지 않았습니다.",
+        "documents_due": "알림을 모두 받았지만 서류를 보내지 않았습니다.",
+        "documents_in": "서류를 모두 보냈습니다. 확인하세요.",
+        "refund_due": "환불해야 할 금액이 있습니다.",
+        "order_check": "확인이 필요한 주문이 있습니다."
       }
     },
     "dayMessage": {
@@ -6869,7 +6915,8 @@
         "tasks": "할 일",
         "ads": "광고",
         "campaigns": "캠페인",
-        "ai": "AI 에이전트"
+        "ai": "AI 에이전트",
+        "store": "스토어"
       },
       "list": {
         "quick": "빠른 필터",
@@ -6898,7 +6945,8 @@
         "quick": "빠른 답장",
         "file": "사진 및 파일",
         "voice": "음성 메시지",
-        "interactive": "버튼 메시지"
+        "interactive": "버튼 메시지",
+        "item": "상품 보내기"
       },
       "lead": {
         "score": "리드 점수",
@@ -6912,7 +6960,8 @@
         "details": "상세 정보",
         "deals": "거래",
         "history": "기록",
-        "calls": "AI 통화"
+        "calls": "AI 통화",
+        "orders": "주문"
       },
       "column": {
         "added": "추가일",
@@ -6954,7 +7003,8 @@
         "sources": "유입 경로",
         "score": "리드 점수",
         "plan": "예정된 일정",
-        "ads": "광고 보고서"
+        "ads": "광고 보고서",
+        "store": "스토어"
       },
       "ads": {
         "now": "진행 중인 광고",
@@ -7009,7 +7059,8 @@
       "ads": "광고",
       "events": "광고 이벤트",
       "channels": "Facebook 및 Instagram",
-      "team": "팀 및 데이터"
+      "team": "팀 및 데이터",
+      "store": "스토어"
     },
     "states": {
       "on": "사용",
@@ -7042,7 +7093,10 @@
       "export": "내보내기",
       "api_keys": "API 키 및 웹훅",
       "branding": "자체 로고 및 이름",
-      "ai_calling": "AI 통화"
+      "ai_calling": "AI 통화",
+      "store": "스토어",
+      "store_payments": "WhatsApp 결제",
+      "store_documents": "서류 받기"
     }
   },
   "Billing": {
@@ -8169,5 +8223,570 @@
     "fromChatDone": "이제 “{name}”이(가) 실험실의 테스트 고객입니다",
     "openLab": "실험실 열기",
     "costOwnUnknown": "직접 연결한 모델의 가격을 알 수 없습니다."
+  },
+  "Store": {
+    "title": "스토어",
+    "newOrder": "새 주문",
+    "cancelled": "취소됨",
+    "noStep": "단계 없음",
+    "noName": "이름 없음",
+    "toCheck": "확인 필요",
+    "documentsMissing": "{count, plural, other {서류 #개 없음}}",
+    "search": "이름 또는 주문 번호",
+    "nothingFound": "주문을 찾을 수 없습니다",
+    "noOrders": "열린 주문이 없습니다",
+    "noneHere": "항목이 없습니다",
+    "noOrdersText": "고객이 대화에서 Order를 누르거나 장바구니를 보내거나 직접 입력하면 주문이 들어옵니다.",
+    "noItemsText": "먼저 가격표를 만드세요. 그러면 대화에서 상품을 보내고 주문을 받을 수 있습니다.",
+    "openList": "가격표 열기",
+    "more": "더 보기",
+    "tabs": {
+      "orders": "주문",
+      "list": "가격표",
+      "documents": "서류",
+      "payments": "결제",
+      "settings": "설정"
+    },
+    "filters": {
+      "open": "진행 중",
+      "money": "미수금",
+      "done": "종료"
+    },
+    "pay": {
+      "due": "미결제",
+      "part": "일부 결제",
+      "checking": "결제 진행 중",
+      "paid": "결제 완료",
+      "extra": "초과 결제",
+      "refund_due": "환불 필요",
+      "refunding": "환불 진행 중",
+      "refunded": "환불됨",
+      "part_refunded": "일부 환불",
+      "none": "미결제"
+    },
+    "refund": {
+      "pending": "환불 진행 중",
+      "done": "환불됨",
+      "failed": "환불 실패"
+    },
+    "methods": {
+      "cash": "현금",
+      "upi": "UPI",
+      "bank": "계좌 이체",
+      "card": "카드",
+      "credit_card": "신용카드",
+      "debit_card": "체크카드",
+      "netbanking": "인터넷 뱅킹",
+      "wallet": "지갑",
+      "online": "온라인",
+      "other": "기타"
+    },
+    "start": {
+      "title": "무엇을 판매하나요?",
+      "text": "나중에 바꿀 수 있습니다.",
+      "askAdmin": "스토어가 아직 설정되지 않았습니다. 소유자나 관리자에게 요청하세요.",
+      "kinds": {
+        "services": {
+          "name": "서비스를 제공합니다",
+          "text": "가격표, 작업 단계, 서류, 결제."
+        },
+        "products": {
+          "name": "상품을 판매합니다",
+          "text": "사이즈와 재고, 주소, 배송, 결제."
+        },
+        "both": {
+          "name": "둘 다",
+          "text": "서비스와 상품을 함께."
+        }
+      },
+      "rules": "술, 담배, 의약품, 무기, 동물, 금융 상품 등 <link>WhatsApp에서 금지하는</link> 것을 판매하지 않습니다.",
+      "start": "스토어 시작"
+    },
+    "sums": {
+      "subtotal": "GST 제외 금액",
+      "tax": "GST",
+      "delivery": "배송",
+      "discount": "할인",
+      "total": "합계"
+    },
+    "address": {
+      "name": "이름",
+      "phone": "전화번호 (선택)",
+      "address_line1": "집과 도로",
+      "address_line2": "지역 또는 랜드마크 (선택)",
+      "city": "도시",
+      "state": "주",
+      "postal_code": "PIN 코드"
+    },
+    "form": {
+      "title": "새 주문",
+      "for": "{name}님",
+      "text": "고객과 원하는 상품을 고르세요.",
+      "customer": "고객",
+      "items": "상품",
+      "item": "상품",
+      "pickItem": "상품 선택",
+      "out": "품절",
+      "removeItem": "상품 빼기",
+      "option": "옵션",
+      "pickOption": "하나 선택",
+      "quantity": "수량",
+      "price": "개당 가격",
+      "gstIn": "가격에 GST {rate}% 포함",
+      "gstOnTop": "GST {rate}% 별도",
+      "addItem": "상품 추가",
+      "emptyList": "가격표가 비어 있습니다. 먼저 상품을 추가하세요.",
+      "discount": "할인",
+      "delivery": "배송비",
+      "address": "배송 주소",
+      "askInChat": "대신 대화에서 고객에게 묻기",
+      "addressLater": "대화에서 고객에게 주소를 묻습니다.",
+      "typeAddress": "주소 입력",
+      "note": "메모",
+      "noteHint": "팀만 볼 수 있습니다.",
+      "next": {
+        "label": "저장 후",
+        "bill": "WhatsApp으로 청구서 보내기",
+        "message": "고객에게 주문 접수 알리기",
+        "none": "아무것도 보내지 않기"
+      },
+      "cancel": "취소",
+      "save": "저장",
+      "notRight": "상품, 수량, 가격을 확인하세요.",
+      "noLead": "먼저 고객을 고르세요.",
+      "made": "주문 #{number} 저장됨",
+      "madeBut": "주문 #{number}은(는) 저장되었지만 메시지가 나가지 않았습니다. {problem}",
+      "went": {
+        "check": "주문 #{number}이(가) 저장되었지만 청구서를 보내지 못했습니다. 이유는 주문에서 볼 수 있습니다.",
+        "bill": "주문 #{number}: 청구서를 보냈습니다",
+        "address": "주문 #{number}: 고객에게 주소를 물은 뒤 청구서를 보냅니다"
+      },
+      "changed": "저장됨",
+      "billGoes": "열린 청구서가 먼저 취소됩니다. 저장한 뒤 새로 보내세요."
+    },
+    "list": {
+      "search": "가격표 검색",
+      "file": "엑셀 파일",
+      "fileIn": "CSV 파일 올리기",
+      "fileOut": "가격표 내려받기",
+      "fileExample": "예시 내려받기",
+      "fileDone": "{added}개 추가, {changed}개 변경",
+      "fileWrong": "{added}개 추가, {changed}개 변경. 읽지 못한 줄: {lines}",
+      "add": "상품 추가",
+      "empty": "가격표가 비어 있습니다",
+      "emptyText": "첫 상품을 추가하거나 CSV로 저장한 엑셀 목록을 올리세요.",
+      "emptyAsk": "소유자나 관리자가 상품을 추가할 수 있습니다.",
+      "notFound": "찾을 수 없습니다",
+      "service": "서비스",
+      "product": "상품",
+      "documents": "{count, plural, other {서류 #개}}",
+      "hidden": "숨김",
+      "plusGst": "+ GST {rate}%",
+      "inStock": "재고 있음",
+      "outOfStock": "품절",
+      "available": "제공 중",
+      "notAvailable": "중지됨",
+      "stockOf": "{name} 주문 가능",
+      "more": "더 보기",
+      "example": {
+        "service": "GST 등록",
+        "serviceText": "새 GST 번호, 영업일 3일 내 신청.",
+        "product": "면 티셔츠",
+        "productText": "면 100%, 기본 핏."
+      }
+    },
+    "item": {
+      "add": "상품 추가",
+      "edit": "상품 수정",
+      "kind": "종류",
+      "service": "서비스",
+      "product": "상품",
+      "name": "이름",
+      "price": "가격",
+      "gst": "GST %",
+      "gstHow": "GST",
+      "gstIn": "가격에 GST 포함",
+      "gstTop": "GST 별도",
+      "description": "설명",
+      "descriptionHint": "고객과 AI 에이전트가 읽습니다.",
+      "photoAdd": "사진 추가",
+      "photoChange": "사진 변경",
+      "photoRemove": "사진 삭제",
+      "photoWrong": "5MB 이하의 JPG 또는 PNG 사진을 사용하세요.",
+      "options": "사이즈, 색상 또는 요금제",
+      "optionsHint": "고객이 하나를 고릅니다. 가격이 같으면 비워 두세요.",
+      "optionName": "이름",
+      "optionPrice": "개별 가격",
+      "samePrice": "동일",
+      "optionRemove": "옵션 삭제",
+      "optionAdd": "옵션 추가",
+      "optionTwice": "이름이 같은 옵션이 있습니다.",
+      "inStock": "재고 있음",
+      "outOfStock": "품절",
+      "documents": "필요한 서류",
+      "documentsHint": "한 줄에 하나씩. Aadhaar는 번호를 가린 사본을 요청하세요.",
+      "documentsExample": "PAN 카드\n번호를 가린 Aadhaar\n주소 증명",
+      "sku": "코드 (선택)",
+      "skuHint": "자체 상품 코드. Meta 카탈로그와 맞출 때만 필요합니다.",
+      "on": "가격표에 표시",
+      "onHint": "끄면 아무도 주문할 수 없고 AI 에이전트도 언급하지 않습니다.",
+      "priceWrong": "499 또는 499.50처럼 ₹1 이상의 가격을 입력하세요.",
+      "gstWrong": "GST는 0에서 40 사이여야 합니다.",
+      "saved": "저장됨",
+      "remove": "삭제",
+      "removeConfirm": "{name}을(를) 삭제할까요? 주문에는 사본이 남습니다.",
+      "cancel": "취소",
+      "save": "저장"
+    },
+    "order": {
+      "order": "주문",
+      "title": "주문 #{number}",
+      "from": "{name}, {at}, {source}",
+      "gone": "주문이 없거나 볼 수 없는 리드의 주문입니다.",
+      "source": {
+        "team": "팀이 입력",
+        "chat": "대화에서 주문",
+        "cart": "WhatsApp 장바구니",
+        "ai": "AI 에이전트가 접수"
+      },
+      "openChat": "대화 열기",
+      "problem": "확인하세요: {problem}",
+      "looksRight": "문제없음",
+      "moveTo": "다음 단계",
+      "move": "이동",
+      "moved": "{step}(으)로 이동했습니다",
+      "tell": "고객에게 알리기",
+      "silent": "이 단계에서는 메시지를 보내지 않습니다.",
+      "theLink": "(서류 보내기 링크)",
+      "items": "상품",
+      "change": "변경",
+      "typeIt": "입력",
+      "address": "배송 주소",
+      "noAddress": "아직 주소가 없습니다.",
+      "addressAsked": "대화에서 고객에게 물었습니다.",
+      "askAddress": "대화에서 묻기",
+      "askedAddress": "고객에게 주소를 묻습니다",
+      "payment": "결제",
+      "writePayment": "결제 입력",
+      "due": "{amount}이(가) 아직 미결제입니다.",
+      "owed": "고객에게 {amount}을(를) 돌려줘야 합니다.",
+      "refundFailed": "환불이 되지 않았습니다. 아래에서 다시 시도하세요.",
+      "bill": {
+        "sending": "{amount} 청구서를 보내는 중입니다.",
+        "open": "{amount} 청구서가 대화에 있습니다. {at}에 만료됩니다.",
+        "checking": "{amount} 결제가 진행 중입니다."
+      },
+      "billProblem": "마지막 결제 시도: {problem}",
+      "checkBill": "지금 확인",
+      "checkedBill": "WhatsApp에서 확인했습니다",
+      "cancelBill": "청구서 취소",
+      "billCancelled": "청구서를 취소했습니다",
+      "billFailed": "마지막 청구서가 나가지 않았습니다. {problem}",
+      "sendBill": "{amount} 청구서 보내기",
+      "billSent": "청구서를 보냈습니다",
+      "billStays": "고객이 24시간 동안 메시지를 보내지 않아 이전 청구서가 대화에 남아 있습니다. 저절로 만료됩니다. 결제하지 말라고 알려 주세요.",
+      "payOff": "WhatsApp 결제가 꺼져 있습니다. 현금이나 계좌 이체는 여기에 입력하세요.",
+      "refund": "환불",
+      "undo": "취소",
+      "undoAsk": "이 결제를 뺄까요? 잘못 입력했을 때만 사용하세요.",
+      "byHand": "직접",
+      "byRazorpay": "Razorpay로",
+      "amount": "금액",
+      "how": "방법",
+      "payNote": "메모 (선택)",
+      "tellPaid": "고객에게 입금 확인 알리기",
+      "savePayment": "결제 저장",
+      "paymentWritten": "결제를 저장했습니다",
+      "refundAmount": "환불 금액 (최대 {max})",
+      "refundAsk": "지금 고객에게 {amount}을(를) 환불할까요? 나중에 멈출 수 없습니다.",
+      "refundAskHand": "{amount}을(를) 직접 돌려줬다고 기록할까요?",
+      "refundByHand": "현금이나 계좌로 직접 돌려줍니다",
+      "refundHandOnly": "WhatsApp으로 받은 결제가 아닙니다. 직접 돌려주고 여기에 기록하세요.",
+      "refundNow": "환불하기",
+      "refundDone": "환불을 기록했습니다",
+      "refundStarted": "환불이 진행 중입니다",
+      "note": "메모",
+      "addNote": "추가",
+      "noNote": "메모가 없습니다.",
+      "history": "기록",
+      "by": "{name}",
+      "cancelOrder": "주문 취소",
+      "cancelAsk": "주문 #{number}을(를) 취소할까요?",
+      "cancelPaid": "{amount}이(가) 결제되었습니다. 돌려줄 때까지 환불 필요로 표시됩니다.",
+      "cancelledNow": "주문을 취소했습니다",
+      "what": {
+        "step": "단계 메시지",
+        "paid": "입금 확인",
+        "refunded": "환불",
+        "cancelled": "주문 취소",
+        "documents": "서류 요청",
+        "pay_reminder": "결제 알림",
+        "document_reminder": "서류 알림"
+      },
+      "events": {
+        "made": "주문 생성, {source}",
+        "changed": "상품 변경, 현재 {to}",
+        "step": "{name}(으)로 이동",
+        "cancelled": "주문 취소",
+        "note": "메모 변경",
+        "address": "주소 저장",
+        "checked": "확인함, 문제없음",
+        "bill": "{amount} 청구서 보냄",
+        "bill_failed": "청구서 전송 실패: {problem}",
+        "bill_cancelled": "청구서 취소",
+        "bill_expired": "청구서 만료",
+        "paid": "{amount} 결제, {method}",
+        "payment_removed": "{amount} 결제 삭제",
+        "refund": "{amount} 환불 요청",
+        "refunded": "{amount} 환불됨",
+        "refund_failed": "{amount} 환불 실패: {problem}",
+        "file": "{name} 도착",
+        "file_ok": "{name} 확인됨",
+        "file_again": "{name} 다시 요청: {reason}",
+        "file_opened": "{name} 열람",
+        "files_deleted": "{count, plural, other {파일 #개 삭제}}",
+        "message": "메시지 보냄: {what}",
+        "message_failed": "메시지 전송 실패 ({what}): {problem}"
+      }
+    },
+    "docs": {
+      "title": "서류",
+      "none": "서류를 기다리는 주문이 없습니다.",
+      "look": "확인 필요",
+      "wait": "고객 대기 중",
+      "status": {
+        "missing": "없음",
+        "received": "확인 필요",
+        "ok": "확인됨",
+        "again": "다시 요청함"
+      },
+      "copyLink": "링크 복사",
+      "remind": "알림 보내기",
+      "asked": "고객에게 서류를 요청합니다",
+      "linkHint": "이 링크가 있으면 7일 동안 이 주문의 서류를 보낼 수 있습니다. 보낸 서류는 보이지 않습니다.",
+      "linkCopied": "링크를 복사했습니다",
+      "noneNeeded": "필요한 서류가 없습니다.",
+      "open": "열기",
+      "openNumber": "{number} 열기",
+      "ok": "확인",
+      "again": "다시 요청",
+      "upload": "올리기",
+      "fromChat": "대화에서",
+      "remove": "삭제",
+      "reason": "무엇이 잘못되었나요?",
+      "againHint": "파일은 삭제되고 고객이 이 이유를 읽습니다.",
+      "askAgain": "다시 요청",
+      "notYours": "소유자, 관리자, 이 리드의 담당자만 파일을 열 수 있습니다.",
+      "addName": "다른 서류",
+      "add": "추가",
+      "deleteFiles": "지금 모든 파일 삭제",
+      "deleteAsk": "이 주문의 모든 파일을 삭제할까요? 되돌릴 수 없습니다.",
+      "deleted": "파일을 삭제했습니다",
+      "markedOk": "확인됨으로 표시했습니다",
+      "markedAgain": "고객에게 다시 요청합니다",
+      "uploadFailed": "파일이 도착하지 않았습니다. 다시 시도하세요.",
+      "uploaded": "파일이 주문에 저장되었습니다",
+      "chatNone": "대화에 사진이나 파일이 없습니다.",
+      "chatHint": "파일이 대화에서 이 주문으로 옮겨집니다.",
+      "photo": "사진",
+      "file": "파일",
+      "use": "사용"
+    },
+    "payments": {
+      "problem": "지금 청구서를 결제할 수 없습니다. Meta: {status}",
+      "off": "WhatsApp 결제가 꺼져 있습니다. 주문에 현금과 계좌 이체는 입력할 수 있습니다.",
+      "setUp": "설정",
+      "received": "이번 달 받은 금액",
+      "due": "받을 금액",
+      "owed": "환불할 금액",
+      "none": "아직 결제가 없습니다."
+    },
+    "settings": {
+      "saved": "저장됨",
+      "save": "저장",
+      "kind": {
+        "title": "판매 종류",
+        "text": "새 종류에는 자체 단계가 생깁니다.",
+        "services": "서비스",
+        "products": "상품",
+        "both": "둘 다"
+      },
+      "steps": {
+        "title": "주문 단계",
+        "titleService": "서비스 단계",
+        "titleProduct": "상품 주문 단계",
+        "text": "주문은 첫 단계에서 시작합니다. 옮기면 고객이 메시지를 받습니다.",
+        "unnamed": "새 단계",
+        "noMessage": "메시지 없음",
+        "ends": "주문 종료",
+        "up": "{name} 위로",
+        "down": "{name} 아래로",
+        "name": "이름",
+        "messageOn": "이 단계에서 메시지 보내기",
+        "message": "메시지",
+        "putIn": "넣기:",
+        "blanks": {
+          "name": "이름",
+          "number": "주문 번호",
+          "items": "상품",
+          "total": "합계",
+          "documents": "없는 서류",
+          "link": "서류 링크"
+        },
+        "billShows": "WhatsApp 청구서에 표시",
+        "shows": {
+          "processing": "작업 중",
+          "shipped": "배송 중",
+          "completed": "완료"
+        },
+        "asksDocuments": "서류를 요청할 수 있게 되면 주문이 자동으로 여기로 옵니다",
+        "isDone": "이 단계에서 주문이 종료됩니다",
+        "remove": "단계 삭제",
+        "add": "단계 추가",
+        "save": "단계 저장",
+        "saved": "단계를 저장했습니다",
+        "endWrong": "첫 단계는 주문을 종료할 수 없고, 이후 단계 중 하나는 종료해야 합니다.",
+        "nameWrong": "모든 단계에 이름이 필요합니다."
+      },
+      "payment": {
+        "title": "WhatsApp 결제",
+        "text": "고객이 대화 안에서 UPI, 카드, 인터넷 뱅킹으로 결제합니다. 돈은 바로 본인의 Razorpay 계정으로 갑니다.",
+        "on": "WhatsApp으로 청구서 보내기",
+        "onHint": "주문이 들어오거나 직접 보낼 때 청구서가 나갑니다.",
+        "onFirst": "먼저 아래에 이름과 판매자 주소를 입력하세요.",
+        "problem": "지금 청구서를 결제할 수 없습니다. Meta: {status}",
+        "fine": "Meta에서 결제 설정이 활성 상태입니다.",
+        "how": "설정 방법",
+        "steps": {
+          "one": "사업자 이름으로 Razorpay 계정을 만들고 심사를 마치세요.",
+          "two": "WhatsApp Manager에서 결제, 결제 구성을 열고 인도용으로 하나 만드세요.",
+          "three": "제공업체로 Razorpay를 고르고 계정을 연결하세요. Meta에서 비즈니스 인증이 필요합니다.",
+          "four": "그 구성의 이름을 아래에 똑같이 입력하세요."
+        },
+        "configuration": "결제 구성 이름",
+        "configurationHint": "WhatsApp Manager에서 확인하세요.",
+        "sellerTitle": "청구서의 판매자",
+        "sellerHint": "인도 규정상 모든 청구서에 필요합니다. 청구서의 원산지는 인도로 표시되므로 수입품은 지원하지 않습니다.",
+        "seller": {
+          "name": "상호",
+          "address_line1": "집과 도로",
+          "address_line2": "지역 (선택)",
+          "city": "도시",
+          "zone_code": "주",
+          "postal_code": "PIN 코드"
+        },
+        "delivery": "배송비",
+        "deliveryHint": "모든 상품 주문에 더해집니다. 주문마다 바꿀 수 있습니다.",
+        "deliveryWrong": "50 또는 49.50처럼 금액을 입력하세요.",
+        "days": "결제 알림 (일 후)",
+        "daysHint": "예: 1, 3. 비우면 보내지 않습니다.",
+        "daysWrong": "1에서 60 사이 숫자를 5개까지 입력하세요. 예: 1, 3."
+      },
+      "documents": {
+        "title": "서류",
+        "text": "고객이 안전한 링크로 보냅니다. 파일은 잠기고 열람은 모두 기록됩니다.",
+        "on": "서류 받기",
+        "onHint": "가격표에 서류가 있는 상품에 적용됩니다.",
+        "days": "알림 (일 후)",
+        "daysHint": "예: 1, 3, 7. 비우면 보내지 않습니다.",
+        "daysWrong": "1에서 60 사이 숫자를 5개까지 입력하세요. 예: 1, 3, 7.",
+        "keep": "주문 종료 후 파일 삭제 (일)",
+        "keepHint": "0이면 바로 삭제합니다. 보관 기간은 변호사나 회계사에게 확인하세요."
+      },
+      "ai": {
+        "title": "AI 에이전트",
+        "label": "AI 에이전트가 판매할 수 있음",
+        "hint": "가격표를 알고 상품을 보내며 항상 정가로 주문을 받습니다. 할인은 하지 않습니다."
+      },
+      "templates": {
+        "title": "24시간 이후 메시지",
+        "text": "고객이 24시간 동안 메시지를 보내지 않으면 WhatsApp은 승인된 메시지만 받습니다. 이 세 가지를 한 번 만드세요.",
+        "names": {
+          "update": "주문 소식",
+          "payment": "결제 알림",
+          "documents": "서류 알림"
+        },
+        "make": "승인 요청",
+        "sent": "WhatsApp에 승인을 요청했습니다",
+        "status": {
+          "APPROVED": "승인됨",
+          "PENDING": "WhatsApp 대기 중",
+          "REJECTED": "거절됨",
+          "PAUSED": "일시 중지",
+          "DISABLED": "꺼짐"
+        }
+      },
+      "catalog": {
+        "title": "Meta 카탈로그 (선택)",
+        "text": "고객이 WhatsApp 안에서 상품을 보고 장바구니를 채울 수 있습니다.",
+        "steps": {
+          "one": "Meta Commerce Manager에서 카탈로그를 만들고 데이터 피드로 상품을 추가하세요.",
+          "two": "아래 링크를 피드로 붙여 넣고 매일 업데이트되게 하세요.",
+          "three": "WhatsApp Manager에서 카탈로그를 번호에 연결하고 카탈로그 번호를 여기에 입력하세요."
+        },
+        "feed": "상품 링크",
+        "feedHint": "링크가 있는 사람에게 이름, 가격, 사진만 보입니다.",
+        "copy": "복사",
+        "copied": "복사됨",
+        "id": "카탈로그 번호",
+        "idHint": "비우면 상품을 Order 버튼과 함께 하나씩 보냅니다."
+      }
+    },
+    "send": {
+      "title": "상품 보내기",
+      "text": "한 번에 {max}개까지. 사진, 가격, Order 버튼이 함께 갑니다.",
+      "search": "가격표 검색",
+      "none": "보낼 상품이 없습니다",
+      "moreFound": "이름을 입력하면 더 찾을 수 있습니다.",
+      "cancel": "취소",
+      "send": "보내기",
+      "sent": "{count, plural, other {상품 #개를 보냈습니다}}"
+    },
+    "lead": {
+      "label": "주문",
+      "none": "주문 없음",
+      "due": "미결제 {amount}",
+      "documents": "{count, plural, other {서류 #개 없음}}",
+      "new": "새 주문",
+      "all": "전체 {count}개",
+      "less": "접기"
+    },
+    "dash": {
+      "title": "스토어",
+      "openStore": "스토어 열기",
+      "open": "열린 주문",
+      "look": "확인할 서류",
+      "due": "받을 금액",
+      "received": "이번 달 받은 금액"
+    },
+    "upload": {
+      "title": "주문 #{number} 서류",
+      "overTitle": "페이지를 열 수 없습니다",
+      "overText": "링크가 만료되었거나 주문이 종료되었을 수 있습니다. WhatsApp 대화에서 새 링크를 요청하세요.",
+      "retry": "다시 시도",
+      "beforeTitle": "보내기 전에",
+      "why": "{business}은(는) 주문 #{number}에만 이 서류를 사용합니다.",
+      "locked": "잠긴 상태로 보관되며 주문을 처리하는 사람만 열 수 있습니다.",
+      "deleted": "주문이 끝나고 {days, plural, other {#일}} 후 삭제됩니다.",
+      "deletedAtOnce": "주문이 끝나면 바로 삭제됩니다.",
+      "masked": "Aadhaar는 마지막 4자리만 보이는 사본을 보내세요.",
+      "takeBack": "언제든 철회할 수 있습니다. WhatsApp에서 {business}에 말하면 파일을 삭제합니다.",
+      "list": "요청 서류: {documents}",
+      "agree": "{business}이(가) 이 주문에 내 서류를 사용하는 데 동의합니다.",
+      "continue": "계속",
+      "failed": "실패했습니다. 인터넷을 확인하고 다시 시도하세요.",
+      "allIn": "서류가 모두 도착했습니다. {business}에서 확인하고 WhatsApp으로 연락드립니다.",
+      "left": "{count, plural, other {서류 #개가 없습니다}}",
+      "choose": "파일 선택",
+      "received": "받음",
+      "ok": "확인됨",
+      "again": "다시 보내 주세요.",
+      "againBecause": "다시 보내 주세요: {reason}",
+      "sendNamed": "{name} 보내기",
+      "send": "사진 또는 PDF 보내기",
+      "sendMore": "다른 페이지 추가",
+      "sending": "보내는 중",
+      "kinds": "사진과 PDF 파일, 각 4MB까지. 큰 사진은 자동으로 줄어듭니다."
+    }
   }
 }
