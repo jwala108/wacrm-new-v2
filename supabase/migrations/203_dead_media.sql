@@ -54,13 +54,16 @@ CREATE OR REPLACE TRIGGER ad_picture_gone AFTER DELETE ON ad_clicks
 CREATE OR REPLACE FUNCTION public.take_dead_media(p_limit INTEGER) RETURNS SETOF dead_media
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
-  DELETE FROM dead_media d WHERE d.url IN (
-    SELECT media_url FROM messages WHERE media_url IS NOT NULL
+  -- The same file can be written with ?... or as an old public link.
+  DELETE FROM dead_media d WHERE regexp_replace(d.url, '[?#].*$', '') IN (
+    SELECT regexp_replace(storage_media_proxy_url(u.url), '[?#].*$', '') FROM (
+    SELECT media_url AS url FROM messages WHERE media_url IS NOT NULL
     UNION ALL SELECT picture FROM ad_clicks WHERE picture IS NOT NULL
     UNION ALL SELECT header_media_url FROM message_templates WHERE header_media_url IS NOT NULL
     UNION ALL SELECT header_media_url FROM broadcasts WHERE header_media_url IS NOT NULL
     UNION ALL SELECT photo_url FROM store_items WHERE photo_url IS NOT NULL
     UNION ALL SELECT config ->> 'media_url' FROM flow_nodes WHERE config ->> 'media_url' IS NOT NULL
+    ) u
   );
   RETURN QUERY SELECT * FROM dead_media ORDER BY id LIMIT p_limit;
 END $$;

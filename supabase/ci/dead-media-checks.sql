@@ -14,7 +14,7 @@ BEGIN
 END $$;
 -- The file names that are to go now.
 CREATE FUNCTION pg_temp.dead() RETURNS TEXT LANGUAGE sql AS $$
-  SELECT string_agg(DISTINCT regexp_replace(url, '.*/', ''), ',') FROM take_dead_media(100);
+  SELECT string_agg(DISTINCT regexp_replace(url, '.*/|[?#].*$', '', 'g'), ',') FROM take_dead_media(100);
 $$;
 
 DO $$
@@ -32,7 +32,7 @@ BEGIN
   END LOOP;
   INSERT INTO messages (conversation_id, sender_type, content_type, media_url) VALUES
     (v[1], 'customer', 'image', f || 'inbound/one.jpg'),
-    (v[1], 'agent', 'image', f || 'both.jpg'), (v[2], 'agent', 'image', f || 'both.jpg'),
+    (v[1], 'agent', 'image', f || 'both.jpg'), (v[2], 'agent', 'image', f || 'both.jpg?download=1#p'),
     (v[1], 'agent', 'image', f || 'photo.jpg'),
     -- Not ours: another account's folder, and Meta's own link.
     (v[1], 'agent', 'image', '/api/media/chat-media/account-58000000-0000-4000-8000-0000000000ff/x.jpg'),
