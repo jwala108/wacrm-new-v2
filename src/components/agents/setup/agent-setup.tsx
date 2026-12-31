@@ -51,6 +51,7 @@ export function AgentSetup({
   onTest,
   onUsage,
   onExam,
+  onLab,
   stamp,
 }: {
   view: SetupView;
@@ -58,6 +59,7 @@ export function AgentSetup({
   onTest?: () => void;
   onUsage?: () => void;
   onExam?: () => void;
+  onLab?: () => void;
   /** Another number: something changed elsewhere, load again. */
   stamp: number;
 }) {
@@ -164,6 +166,7 @@ export function AgentSetup({
       onTest={onTest}
       onUsage={onUsage}
       onExam={onExam}
+      onLab={onLab}
     />
   );
 }

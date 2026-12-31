@@ -94,6 +94,9 @@ const tablesWithoutDomainData = new Set([
   "exam_settings",
   "exam_questions",
   "exam_runs",
+  // 201: made by an admin of a set-up account; what it cost is in ai_usage_log.
+  "lab_customers",
+  "lab_runs",
   // 200: guarded by lines that 200 adds in place, with the calls and AI use
   // that are not on a bill yet (checked in supabase/ci/exam-checks.sql).
   "ai_bills",

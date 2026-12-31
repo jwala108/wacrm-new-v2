@@ -159,6 +159,16 @@ export async function loadEmbeddingsKey(
   }
 }
 
+/** A model by its id, without asking whether this account may choose it: never for an id that came from a browser. */
+export async function soldModel(db: SupabaseClient, accountId: string, id: string): Promise<ProviderConfig | null> {
+  const [model, account] = await Promise.all([
+    db.from('ai_models').select(SOLD_COLUMNS).eq('id', id).maybeSingle(),
+    db.from('accounts').select('agency_id').eq('id', accountId).single(),
+  ])
+  if (model.error ?? account.error) throw model.error ?? account.error
+  return model.data ? soldConfig(model.data as unknown as SoldRow, account.data!.agency_id) : null
+}
+
 /** One model somebody chose. Null when it is not offered to this account (any more). */
 export async function modelConfig(
   db: SupabaseClient,
@@ -166,17 +176,16 @@ export async function modelConfig(
   choice: { id: string } | { name: string },
 ): Promise<ProviderConfig | null> {
   if ('id' in choice) {
-    const [offered, live, model, account] = await Promise.all([
+    const [offered, live, model] = await Promise.all([
       db.rpc('ai_models_for', { p_account: accountId }),
       db.from('ai_configs').select('model_id').eq('account_id', accountId).maybeSingle(),
-      db.from('ai_models').select(SOLD_COLUMNS).eq('id', choice.id).maybeSingle(),
-      db.from('accounts').select('agency_id').eq('id', accountId).single(),
+      soldModel(db, accountId, choice.id),
     ])
-    const failed = offered.error ?? live.error ?? model.error ?? account.error
+    const failed = offered.error ?? live.error
     if (failed) throw failed
     // The browser may write a draft, so its model can be anybody's. The live one was checked when it was chosen (check_ai_model).
     if (choice.id !== live.data?.model_id && !(offered.data as { id: string }[]).some((m) => m.id === choice.id)) return null
-    return model.data ? soldConfig(model.data as unknown as SoldRow, account.data!.agency_id) : null
+    return model
   }
   const { data, error } = await db.from('ai_configs').select('provider, base_url, api_key').eq('account_id', accountId).maybeSingle()
   if (error) throw error

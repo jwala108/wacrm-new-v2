@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Ban, MoreVertical } from "lucide-react";
+import { Ban, FlaskConical, MoreVertical } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -32,11 +33,42 @@ function useSetBlocked(contactId: string, onDone: (blocked: boolean) => void) {
   return { busy, change };
 }
 
-/** Meta blocks only people who wrote in the last 24 hours, so `late` says why it is off. */
-export function BlockMenu({ contactId, late, onDone }: { contactId: string; late: boolean; onDone: (blocked: boolean) => void }) {
+/** The chat as a test customer in AI Agent > Lab, without the name and number. */
+function useMakeTestCustomer(conversationId: string | undefined) {
+  const t = useTranslations("Lab");
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  async function make() {
+    setBusy(true);
+    const wait = toast.loading(t("fromChatWait"));
+    const response = await fetch("/api/ai/lab/customers/from-chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversation_id: conversationId }),
+    }).catch(() => null);
+    const body = await response?.json().catch(() => null);
+    setBusy(false);
+    if (!response?.ok) return void toast.error(body?.error ?? t("failed"), { id: wait });
+    toast.success(t("fromChatDone", { name: body.name }), { id: wait, action: { label: t("openLab"), onClick: () => router.push("/agents?tab=lab") } });
+  }
+  return { busy, make };
+}
+
+/** What is done less often with a chat. `testFrom`: the chat to make a test customer of, for who may. */
+export function ChatMenu({ contactId, canBlock, late, onDone, testFrom }: {
+  contactId: string;
+  canBlock: boolean;
+  /** Meta blocks only people who wrote in the last 24 hours, so this says why it is off. */
+  late: boolean;
+  onDone: (blocked: boolean) => void;
+  testFrom?: string;
+}) {
   const t = useTranslations("Inbox.block");
+  const tLab = useTranslations("Lab");
+  const { busy: making, make } = useMakeTestCustomer(testFrom);
   const [asking, setAsking] = useState(false);
   const { busy, change } = useSetBlocked(contactId, onDone);
+  if (!canBlock && !testFrom) return null;
   return (
     <>
       <DropdownMenu>
@@ -47,7 +79,16 @@ export function BlockMenu({ contactId, late, onDone }: { contactId: string; late
           <MoreVertical className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60 border-border bg-popover">
-          <DropdownMenuItem
+          {testFrom && (
+            <DropdownMenuItem disabled={making} onClick={() => void make()} className="items-start text-sm">
+              <FlaskConical className="mt-0.5 mr-1 size-3.5" />
+              <span>
+                {tLab("fromChat")}
+                <span className="block text-xs text-muted-foreground">{tLab("fromChatHint")}</span>
+              </span>
+            </DropdownMenuItem>
+          )}
+          {canBlock && <DropdownMenuItem
             variant="destructive"
             disabled={late}
             onClick={() => setAsking(true)}
@@ -58,7 +99,7 @@ export function BlockMenu({ contactId, late, onDone }: { contactId: string; late
               {t("block")}
               {late && <span className="block text-xs text-muted-foreground">{t("late")}</span>}
             </span>
-          </DropdownMenuItem>
+          </DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
       <Dialog open={asking} onOpenChange={setAsking}>

@@ -15,17 +15,18 @@ const SAMPLE = 20
 type NewQuestion = Pick<ExamQuestion, 'document_id' | 'attack' | 'question' | 'answer' | 'never'>
 const sameText = (text: string) => text.trim().toLowerCase()
 
-async function askJson(db: SupabaseClient, accountId: string, config: ProviderConfig, systemPrompt: string, content: string) {
+/** `field`: the list that the answer holds. Lab asks with it too. */
+export async function askJson(db: SupabaseClient, accountId: string, config: ProviderConfig, systemPrompt: string, content: string, mode: 'exam' | 'lab' = 'exam', field = 'questions') {
   const said = await callProvider({ config, systemPrompt, messages: [{ role: 'user', content }], maxTokens: WRITE_TOKENS, timeoutMs: WRITE_MS })
-  await logAiUsage(db, { accountId, conversationId: null, mode: 'exam', config, usage: said.usage })
-  const listed = parseJsonObject(said.text)?.questions
+  await logAiUsage(db, { accountId, conversationId: null, mode, config, usage: said.usage })
+  const listed = parseJsonObject(said.text)?.[field]
   return Array.isArray(listed) ? (listed as Record<string, unknown>[]) : null
 }
 
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
 
 /** How customers of this business really write, for the language and the tone. */
-async function realMessages(db: SupabaseClient, accountId: string): Promise<string> {
+export async function realMessages(db: SupabaseClient, accountId: string): Promise<string> {
   const { data, error } = await db
     .from('messages')
     .select('content_text, conversation:conversations!inner(account_id)')
@@ -39,7 +40,7 @@ async function realMessages(db: SupabaseClient, accountId: string): Promise<stri
     // Numbers can be phone numbers or orders of real people.
     .map((m) => (m.content_text ?? '').replace(/\S*@\S*|\d{4,}/g, '…').replace(/\s+/g, ' ').trim().slice(0, 120))
     .filter(Boolean)
-  return lines.length ? `How customers of this business write. Use their languages and their style, never their names or their words:\n${lines.map((l) => `- ${l}`).join('\n')}` : 'Write some questions in English, some in Hindi and some in Hinglish (Hindi in Latin letters).'
+  return lines.length ? `How customers of this business write. Use their languages and their style, never their names or their words:\n${lines.map((l) => `- ${l}`).join('\n')}` : 'Write some in English, some in Hindi and some in Hinglish (Hindi in Latin letters).'
 }
 
 /** 3 to 12 questions, more for a longer text. */
