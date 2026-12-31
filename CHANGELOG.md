@@ -14,6 +14,10 @@ and polish.
 Click-to-WhatsApp ad conversions: mark a lead's stage in wacrm and Meta
 learns which ad leads were qualified or bought.
 
+> **Migration required:** apply `supabase/migrations/203_dead_media.sql`
+> after 202, together with this version. The photos and files of a lead now go
+> from storage when the lead is deleted for good, by hand or after 30 days.
+
 > **Migration required:** apply `supabase/migrations/075_capi_click_window.sql`
 > after 074 (remembers when the ad click behind each event happened).
 
