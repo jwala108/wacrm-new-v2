@@ -156,12 +156,18 @@ BEGIN
   y := make_store_order(a, c2, sums, lines);
   b := open_store_bill(y.id, 'main', '1', o);
   PERFORM settle_store_bill(b.id, 'wamid.5', NULL);
+  -- Handed out, and only then the bank turns out to be looking at it: it waits, as often as it takes.
+  UPDATE store_sends SET send_at = now(), tries = 2, status = 'sending' WHERE order_id = y.id AND kind = 'pay_reminder' AND is_last;
+  PERFORM settle_store_send((SELECT id FROM store_sends WHERE order_id = y.id AND kind = 'pay_reminder' AND is_last), 'wait', NULL, NULL);
+  PERFORM pg_temp.eq('not lost', (SELECT status || tries || (send_at > now()) FROM store_sends WHERE order_id = y.id AND kind = 'pay_reminder' AND is_last), 'waiting1true');
+  PERFORM pg_temp.eq('nobody told yet', (SELECT count(*) FROM needs_you WHERE contact_id = c2 AND reason = 'payment_due' AND resolved_at IS NULL)::text, '0');
   UPDATE store_bills SET expires_at = now() - interval '1 minute' WHERE id = b.id;
   PERFORM pg_temp.eq('waits', sync_store_bill(b.id, '{"found": true, "captured": false, "checking": true, "refunds": []}')->>'status', 'checking');
   UPDATE store_sends SET send_at = now() WHERE order_id = y.id AND kind = 'pay_reminder';
   PERFORM pg_temp.eq('no reminder meanwhile', (SELECT count(*) FROM take_store_sends(20, y.id))::text, '0');
   UPDATE store_bills SET checking_from = now() - interval '4 days' WHERE id = b.id;
   PERFORM pg_temp.eq('not for ever', sync_store_bill(b.id, '{"found": true, "captured": false, "checking": true, "refunds": []}')->>'status', 'expired');
+  PERFORM pg_temp.eq('the team hears of it', (SELECT count(*) FROM needs_you WHERE contact_id = c2 AND reason = 'payment_due' AND resolved_at IS NULL)::text, '1');
   PERFORM take_store_sends(20, y.id);
   PERFORM pg_temp.eq('its reminders go', pg_temp.waiting(y.id), NULL);
   -- A bill Meta never got.

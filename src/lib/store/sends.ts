@@ -32,7 +32,7 @@ interface Send {
 }
 
 interface Outcome {
-  outcome: 'sent' | 'failed' | 'again' | 'dropped'
+  outcome: 'sent' | 'failed' | 'again' | 'wait' | 'dropped'
   wamid?: string
   problem?: string
 }
@@ -48,7 +48,10 @@ async function sendOne(db: SupabaseClient, send: Send): Promise<Outcome> {
     if (send.kind === 'pay_reminder') {
       // Never remind one who paid a minute ago.
       const bill = await openBillOf(db, send.order_id)
-      if (!bill || (await checkBill(db, bill)).status !== 'open') return { outcome: 'dropped' }
+      const status = bill && (await checkBill(db, bill)).status
+      // The bank is still looking at a payment: when that comes to nothing, the reminder is due after all.
+      if (status === 'checking' || status === 'sending') return { outcome: 'wait' }
+      if (status !== 'open') return { outcome: 'dropped' }
     }
     const { order, lines } = await orderOf(db, send.order_id)
     if (!order.contact_id) return { outcome: 'dropped' }

@@ -629,7 +629,13 @@ BEGIN
       problem = left(p_seen->>'problem', 300),
       next_check_at = now() + least(interval '6 hours', greatest(interval '10 minutes', now() - b.created_at))
     WHERE id = b.id RETURNING status INTO b.status;
-    IF b.status = 'expired' THEN INSERT INTO store_events (order_id, kind) VALUES (o.id, 'bill_expired'); END IF;
+    IF b.status = 'expired' THEN
+      INSERT INTO store_events (order_id, kind) VALUES (o.id, 'bill_expired');
+      -- The last reminder tells the team; here it never went.
+      IF o.status <> 'cancelled' AND EXISTS (SELECT 1 FROM store_sends WHERE bill_id = b.id AND is_last AND status IN ('waiting', 'sending')) THEN
+        PERFORM raise_need(o.contact_id, 'payment_due', '#' || o.number);
+      END IF;
+    END IF;
   END IF;
 
   IF v_new THEN PERFORM after_store_payment(o.id, (p_seen->>'amount_paise')::bigint, o.status <> 'cancelled', FALSE); END IF;
@@ -818,14 +824,16 @@ BEGIN
 END $$;
 
 -- again: WhatsApp was not reachable, so a reminder tries later, 3 times in all.
+-- wait: a payment is being checked; looks again later, as often as it takes.
 -- dropped: not wanted any more, seen at the last moment.
 CREATE OR REPLACE FUNCTION public.settle_store_send(p_send BIGINT, p_outcome TEXT, p_wamid TEXT, p_problem TEXT) RETURNS VOID
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE x store_sends; v_contact UUID; v_number INTEGER;
 BEGIN
   UPDATE store_sends SET
-    status = CASE WHEN p_outcome IN ('sent', 'dropped') THEN p_outcome WHEN p_outcome = 'again' AND tries < 3 THEN 'waiting' ELSE 'failed' END,
-    send_at = CASE WHEN p_outcome = 'again' AND tries < 3 THEN now() + interval '30 minutes' ELSE send_at END,
+    status = CASE WHEN p_outcome IN ('sent', 'dropped') THEN p_outcome WHEN p_outcome = 'wait' OR (p_outcome = 'again' AND tries < 3) THEN 'waiting' ELSE 'failed' END,
+    send_at = CASE WHEN p_outcome = 'wait' OR (p_outcome = 'again' AND tries < 3) THEN now() + interval '30 minutes' ELSE send_at END,
+    tries = CASE WHEN p_outcome = 'wait' THEN tries - 1 ELSE tries END,
     wamid = p_wamid, problem = left(p_problem, 300)
   WHERE id = p_send AND status = 'sending' RETURNING * INTO x;
   IF NOT FOUND OR x.status IN ('waiting', 'dropped') THEN RETURN; END IF;
