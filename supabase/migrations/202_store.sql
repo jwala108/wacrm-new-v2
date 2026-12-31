@@ -563,7 +563,11 @@ DECLARE b store_bills;
 BEGIN
   UPDATE store_bills SET status = CASE WHEN p_wamid IS NULL THEN 'failed' ELSE 'open' END, wamid = p_wamid, problem = left(p_problem, 300)
   WHERE id = p_bill AND status = 'sending' RETURNING * INTO b;
-  IF NOT FOUND THEN RETURN; END IF;
+  IF NOT FOUND THEN
+    -- The lookup was quicker and has done the rest.
+    UPDATE store_bills SET wamid = p_wamid WHERE id = p_bill AND wamid IS NULL AND p_wamid IS NOT NULL;
+    RETURN;
+  END IF;
   INSERT INTO store_events (order_id, kind, detail, actor)
   VALUES (b.order_id, CASE WHEN p_wamid IS NULL THEN 'bill_failed' ELSE 'bill' END, jsonb_build_object('amount', b.amount_paise, 'problem', left(p_problem, 300)), b.created_by);
   IF p_wamid IS NOT NULL THEN PERFORM plan_store_reminders(b.order_id, 'pay_reminder', b.id); END IF;
@@ -576,13 +580,14 @@ END $$;
 CREATE OR REPLACE FUNCTION public.sync_store_bill(p_bill UUID, p_seen JSONB) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
-  b store_bills; o store_orders; r JSONB; v_payment UUID; v_new BOOLEAN := FALSE; v_refund store_refunds; v_failed BOOLEAN := FALSE; v_was BIGINT;
+  b store_bills; o store_orders; r JSONB; v_payment UUID; v_new BOOLEAN := FALSE; v_refund store_refunds; v_failed BOOLEAN := FALSE; v_was BIGINT; v_sending BOOLEAN;
 BEGIN
   SELECT * INTO b FROM store_bills WHERE id = p_bill;
   -- Always the order first, so that two at once wait for each other.
   SELECT * INTO o FROM store_orders WHERE id = b.order_id FOR UPDATE;
   SELECT * INTO b FROM store_bills WHERE id = p_bill FOR UPDATE;
   v_was := o.paid_paise;
+  v_sending := b.status = 'sending';
 
   IF (p_seen->>'captured')::boolean THEN
     INSERT INTO store_payments (order_id, account_id, bill_id, method, transaction_id, amount_paise)
@@ -629,6 +634,11 @@ BEGIN
       problem = left(p_seen->>'problem', 300),
       next_check_at = now() + least(interval '6 hours', greatest(interval '10 minutes', now() - b.created_at))
     WHERE id = b.id RETURNING status INTO b.status;
+    -- It did arrive, only the answer to us got lost.
+    IF v_sending AND b.status IN ('open', 'checking') THEN
+      INSERT INTO store_events (order_id, kind, detail, actor) VALUES (o.id, 'bill', jsonb_build_object('amount', b.amount_paise), b.created_by);
+      PERFORM plan_store_reminders(o.id, 'pay_reminder', b.id);
+    END IF;
     IF b.status = 'expired' THEN
       INSERT INTO store_events (order_id, kind) VALUES (o.id, 'bill_expired');
       -- The last reminder tells the team; here it never went.

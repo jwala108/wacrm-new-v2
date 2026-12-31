@@ -175,6 +175,13 @@ BEGIN
   PERFORM pg_temp.eq('not given up while it may be on its way', sync_store_bill(b.id, '{"found": false, "captured": false, "checking": false, "refunds": []}')->>'status', 'sending');
   UPDATE store_bills SET created_at = now() - interval '3 minutes' WHERE id = b.id;
   PERFORM pg_temp.eq('unknown there', sync_store_bill(b.id, '{"found": false, "captured": false, "checking": false, "refunds": []}')->>'status', 'failed');
+  -- One that arrived, though the answer to us got lost.
+  b := open_store_bill(y.id, 'main', '1', o);
+  PERFORM pg_temp.eq('found there', sync_store_bill(b.id, '{"found": true, "captured": false, "checking": false, "refunds": []}')->>'status', 'open');
+  PERFORM sync_store_bill(b.id, '{"found": true, "captured": false, "checking": false, "refunds": []}');
+  PERFORM settle_store_bill(b.id, 'wamid.6', NULL);
+  PERFORM pg_temp.eq('reminded like any other, once', pg_temp.waiting(y.id) || (SELECT wamid FROM store_bills WHERE id = b.id), 'pay_reminder,pay_reminderwamid.6');
+  PERFORM end_store_bill(b.id, 'cancelled', NULL, o);
   -- The same transaction on another order of the account is not new money.
   b := open_store_bill(y.id, 'main', '1', o);
   PERFORM pg_temp.eq('no money twice', sync_store_bill(b.id, paid)->>'paid_now', 'false');
