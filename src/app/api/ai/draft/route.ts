@@ -12,6 +12,7 @@ import { recentCustomerText } from '@/lib/ai/query'
 import { logAiUsage } from '@/lib/ai/usage'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { AiError } from '@/lib/ai/types'
+import { refuseUnpaid } from '@/lib/billing/stopped'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
         { status: 400 },
       )
     }
+    await refuseUnpaid(supabaseAdmin(), accountId, config)
 
     if (!config.draftEnabled) {
       return NextResponse.json(
@@ -135,8 +137,7 @@ export async function POST(request: Request) {
           accountId,
           conversationId,
           mode: 'draft',
-          provider: config.provider,
-          model: config.model,
+          config,
           usage,
         })
       } catch (logErr) {

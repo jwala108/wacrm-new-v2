@@ -3815,7 +3815,9 @@
       "ai": "{percent}% of your AI chatbot limit is used",
       "spent": "{spent} of {limit} this month.",
       "whatsappStopped": "Broadcasts and drip campaigns are paused.",
-      "aiStopped": "The AI does not answer customers now, your team does."
+      "aiStopped": "The AI does not answer customers now, your team does.",
+      "bill": "Your AI bill is ready",
+      "billText": "{amount} is due. Open Billing and usage to see it."
     },
     "firstReplyProblemTitle": "A first reply is not sending"
   },
@@ -3836,7 +3838,8 @@
       "notConfigured": "No agent configured yet — finish Setup first.",
       "noReply": "Couldn't get a reply.",
       "unreachable": "Couldn't reach the agent.",
-      "unanswered": "It did not know this. In a real chat it would appear in the knowledge base for you to answer: {question}"
+      "unanswered": "It did not know this. In a real chat it would appear in the knowledge base for you to answer: {question}",
+      "draftAnswers": "Your draft answers. Not sent to anyone."
     },
     "understood": {
       "title": "What the agent understood",
@@ -3907,7 +3910,12 @@
         "stopped": "Turned off. The AI agent answers again.",
         "stopFailed": "That could not be turned off",
         "calling": "AI calling",
-        "callingText": "The AI phones your leads"
+        "callingText": "The AI phones your leads",
+        "test": "Test",
+        "exam": "Exam",
+        "examText": "Checks the answers before customers get them",
+        "examDraft": "A draft waits for its exam",
+        "testChatText": "Write to your agent yourself"
       },
       "first": {
         "title": "Set up your agent in 3 steps",
@@ -4015,7 +4023,7 @@
       },
       "connection": {
         "title": "AI connection",
-        "description": "The AI company and model your agent runs on.",
+        "description": "Which AI your agent runs on.",
         "provider": "Provider",
         "other": "Other (OpenAI-compatible)",
         "model": "Model",
@@ -4148,6 +4156,40 @@
           "template": "Pick an approved template and fill its blanks.",
           "ai": "The AI is not connected yet."
         }
+      },
+      "models": {
+        "title": "AI model",
+        "hint": "Choose the model your agent runs on.",
+        "whose": "Whose AI",
+        "ours": "Ready models",
+        "own": "My own key",
+        "saved": "Saved",
+        "failed": "Could not save. Please try again.",
+        "none": "No AI model is offered yet. Ask the agency that runs this CRM for you.",
+        "rate": "{read} read, {wrote} written, a million tokens",
+        "bill": "You pay for what the AI uses, once a month. See Settings, Billing and usage.",
+        "agencyKey": "Your agency pays the AI company.",
+        "save": "Save changes",
+        "connect": "Connect"
+      },
+      "draft": {
+        "title": "You have a draft",
+        "text": "Customers do not get these changes yet. Run an exam, then go live.",
+        "ready": "The draft has passed its exam. Go live, and customers get it.",
+        "exam": "Run exam",
+        "goLive": "Go live",
+        "discard": "Discard draft",
+        "liveConfirm": "Customers get the draft from now on. Go live?",
+        "discardConfirm": "Throw away all changes that are not live yet?",
+        "isLive": "Live. Customers get the new text.",
+        "discarded": "The draft is gone",
+        "failed": "That did not work. Try again.",
+        "which": "Which text",
+        "draft": "Draft",
+        "live": "Live now",
+        "save": "Save draft",
+        "savedDraft": "Draft saved. Customers get it after you go live.",
+        "changed": "Draft"
       }
     },
     "testText": "Write as a customer. Nothing is sent to anyone.",
@@ -4213,6 +4255,10 @@
         "first_reply": {
           "name": "First reply",
           "text": "Writing to customers who went quiet"
+        },
+        "exam": {
+          "name": "Exam",
+          "text": "Answers and checks of your exams"
         }
       },
       "costLink": "See what it cost in Billing and usage"
@@ -4386,6 +4432,7 @@
       "compatBaseUrlCredentials": "OpenAI-compatible API base URL must not contain embedded credentials.",
       "compatBaseUrlQuery": "OpenAI-compatible API base URL must not contain a query string or fragment.",
       "compatBlockedUrl": "OpenAI-compatible provider URL is blocked by the server outbound URL policy. For an operator-approved private host, add it to {envVar}.",
+      "modelFailed": "The AI model {model} gave no answer. Please try again.",
       "invalidKey": "{provider} rejected the API key",
       "rateLimited": "{provider} rate limit reached",
       "apiError": "{provider} API error ({status})",
@@ -4696,6 +4743,8 @@
       "providerInvalid": "provider must be \"openai\", \"anthropic\", or \"openai_compatible\"",
       "baseUrlRequired": "base_url is required for openai_compatible",
       "baseUrlInvalid": "base_url must be a valid http(s) URL",
+      "modelNotOffered": "This model is not offered. Choose another one.",
+      "ownKeyClosed": "Your own AI key is not allowed here. Choose one of the models.",
       "modelRequired": "model is required",
       "handoffNotMember": "handoff_agent_id must be a member of this account",
       "storedKeyReenter": "Stored API key could not be decrypted — re-enter your key.",
@@ -4740,7 +4789,27 @@
       "leadScore": {
         "noRules": "No rules could be made from this. Write what a good or bad lead says."
       },
-      "templateAboutRequired": "Say what the message should do."
+      "templateAboutRequired": "Say what the message should do.",
+      "exam": {
+        "notPassed": "Run an exam on this draft first. It goes live from 90%.",
+        "chooseModels": "Choose 1 to {max} models.",
+        "questionWrong": "Question {line} is not complete. It needs a question and a right answer.",
+        "questionExists": "This question is in the exam already.",
+        "tooMany": "An exam can have up to {max} questions.",
+        "notWritten": "The AI could not write the questions. Please try again.",
+        "errors": {
+          "running": "An exam is running already. Wait until it is done, or stop it.",
+          "no_questions": "There is no question to ask. Write some, or switch some on.",
+          "too_many": "This is more than {max} answers. Choose fewer models or disguises, or switch some questions off.",
+          "no_model": "Connect the AI first, under AI connection.",
+          "stopped": "The AI is stopped by the spending limit or an unpaid bill. See Settings, Billing and usage.",
+          "no_draft": "There is no draft."
+        }
+      },
+      "hidesNobody": "Leave the maker of the model out of the name and the line: agencies and clients read them",
+      "nameTaken": "You already have a model with this name",
+      "modelInUse": "Clients use this now. Move them to another model first, or switch it off.",
+      "addModelFirst": "Add a model of your own first"
     },
     "automations": {
       "copyName": "{name} (Copy)",
@@ -4873,7 +4942,9 @@
       "paymentFailed": "Razorpay did not answer as expected. Try again."
     },
     "billing": {
-      "badLimit": "A limit must be 1 or more."
+      "badLimit": "A limit must be 1 or more.",
+      "notPayable": "This bill cannot be paid here",
+      "payFor": "AI bill {month}"
     },
     "calling": {
       "off": "AI calling is switched off for this account",
@@ -4888,22 +4959,17 @@
       "running": "A call to this lead is already running",
       "too_many": "This lead was called 3 times in the last 24 hours. Try again tomorrow.",
       "busy": "All lines are busy. Try again in a few minutes.",
-      "no_balance": "The calling balance is too low. One call needs ₹{need} free.",
-      "agency_balance": "Calling is paused at your agency. Please ask them.",
       "failed": "The call could not be started. Nothing was charged.",
       "badHours": "Calls are allowed between 09:00 and 21:00, and the end must be after the start",
-      "badAmount": "Enter a valid amount",
-      "askAgency": "Your agency adds money for you",
-      "payFor": "AI calling balance",
       "noRecording": "There is no recording of this call",
       "tooCheap": "The price must be at least ₹{price}",
       "hasNumber": "This client already has a number",
       "noNumberHere": "Number not found",
-      "notThere": "You cannot take off more than the balance",
       "keyNeeded": "Enter the API key",
       "nameTaken": "You already have a model with this name",
       "hidesNobody": "Leave the maker of the voice out of the name and the line: agencies and clients read them",
-      "badNumber": "Enter the number with + and country code"
+      "badNumber": "Enter the number with + and country code",
+      "unpaid": "The AI is paused because a bill is not paid. See Billing and usage."
     }
   },
   "LeadStages": {
@@ -6528,7 +6594,9 @@
       "brand": "Brand",
       "plan": "Plan",
       "calling": "Calling",
-      "models": "Calling models"
+      "models": "Calling models",
+      "ai": "AI and bills",
+      "ai-models": "AI models"
     },
     "colNewLeads": "Leads, 30 days",
     "colWaiting": "Unread chats",
@@ -6896,7 +6964,8 @@
         "test": "Test chat",
         "usage": "Usage",
         "calling": "AI calling",
-        "first": "First reply"
+        "first": "First reply",
+        "exam": "Exam"
       },
       "settings": {
         "appearance": "Appearance",
@@ -7151,28 +7220,58 @@
       "save": "Save",
       "saved": "Limit saved",
       "failed": "Could not save the limit"
-    }
+    },
+    "bills": {
+      "bill": "Bill",
+      "chatbot": "AI chatbot",
+      "calling": "AI calling",
+      "due": "To pay",
+      "state": "Status",
+      "none": "No bills yet. The first one comes on the 1st of next month.",
+      "credit": "{amount} taken from the old balance",
+      "paid": "Paid",
+      "open": "Not paid",
+      "pay": "Pay",
+      "payNamed": "Pay the bill for {month}",
+      "mark": "Mark as paid",
+      "markNamed": "Mark the bill of {name} for {month} as paid",
+      "notPaid": "Undo",
+      "notPaidNamed": "Set the bill of {name} for {month} back to not paid",
+      "title": "AI bill for {month}",
+      "made": "Made on {day}",
+      "client": "Client",
+      "job": "Job",
+      "model": "Model",
+      "times": "Times",
+      "fromBalance": "From the old balance",
+      "how": {
+        "online": "Paid online",
+        "hand": "Payment received",
+        "credit": "Paid from the old balance"
+      },
+      "note": "Before tax. WhatsApp messages are not on this bill; you pay Meta for them.",
+      "thanks": "Thank you. The bill shows as paid as soon as the payment is confirmed.",
+      "sectionTitle": "AI bill",
+      "sectionText": "AI chatbot, Exam and AI calling, once a month. WhatsApp messages are not on it; you pay Meta for them.",
+      "soFar": "{month} until now",
+      "comes": "The bill comes on {day}",
+      "askAgency": "To pay, ask the agency that runs this CRM for you.",
+      "stopped": "The AI is paused because a bill is not paid. It goes on as soon as the payment is confirmed."
+    },
+    "readTokens": "Tokens read",
+    "wroteTokens": "Tokens written",
+    "howBilled": "On your monthly AI bill"
   },
   "Calling": {
     "title": "AI calling",
     "text": "An AI assistant phones your leads and tells you how it went.",
-    "balance": "Balance",
-    "enoughFor": "{count, plural, one {Enough for about # minute} other {Enough for about # minutes}}",
-    "held": "{amount} is held for a call that is running",
     "thisMonth": "This month",
     "minutes": "{count, plural, one {# minute} other {# minutes}}",
-    "addMoney": "Add money",
-    "addMoneyText": "Calls are paid from this balance. When it is used up, no new call starts.",
-    "amount": "Amount (₹)",
-    "pay": "Go to payment",
-    "askAgency": "To add money, ask the agency that runs this CRM for you.",
-    "paid": "Thank you. The balance goes up as soon as the payment is confirmed.",
     "toStart": "Before the first call",
     "missing": {
       "model": "Choose a model below",
       "script": "Write your business name and what the AI should do",
-      "number": "Your agency still has to give you a number to call from",
-      "balance": "Add money: the balance must cover one full call"
+      "number": "Your agency still has to give you a number to call from"
     },
     "models": "Models",
     "modelsText": "Change at any time. The next call uses the new one.",
@@ -7192,10 +7291,6 @@
     "saved": "Saved",
     "save": "Save",
     "cancel": "Cancel",
-    "handTitle": "Add money for {name}",
-    "handText": "For money that came to you another way, such as UPI or bank transfer.",
-    "handMinus": "A minus amount takes money off again.",
-    "addToBalance": "Add to balance",
     "scriptTitle": "What the AI says",
     "scriptText": "It also uses the knowledge you gave your AI agent.",
     "business": "Business name",
@@ -7225,11 +7320,6 @@
     "leadGone": "Lead deleted",
     "detailsOf": "Details of the call with {name}",
     "freeCall": "Free",
-    "history": "Money added",
-    "kinds": {
-      "online": "Paid online",
-      "hand": "Added by your agency"
-    },
     "rules": "A started minute counts as a full one. Calls nobody answers are free. A lead is called at most 3 times in 24 hours, between 9 am and 9 pm Indian time.",
     "recording": "Recording of the call",
     "transcript": "Read the whole call",
@@ -7258,13 +7348,10 @@
     "saidYes": "They said that we may call",
     "started": "Calling {name}",
     "agency": {
-      "text": "Models, prices and balances for your clients.",
-      "yourBalance": "Your balance",
-      "askPlatform": "To add money, contact the platform.",
+      "text": "Models, prices and numbers for your clients.",
       "minutesMonth": "Minutes this month",
-      "clientsPaid": "Clients paid",
+      "clientsPaid": "Clients pay",
       "youKeep": "You keep",
-      "emptyBalance": "Your balance is empty, so your clients cannot call.",
       "modelsText": "Choose what your clients see and what they pay. A new price holds from the next call.",
       "noModels": "No models yet.",
       "youPay": "You pay a minute",
@@ -7278,9 +7365,9 @@
       "clientOf": "Client for {number}",
       "nobody": "Nobody",
       "clients": "Clients",
-      "clientsText": "When a balance is used up, that client can start no new call.",
+      "clientsText": "It goes on their monthly AI bill.",
       "client": "Client",
-      "paidMonth": "Paid this month",
+      "paidMonth": "On the bill this month",
       "noClients": "No clients yet."
     },
     "platform": {
@@ -7312,11 +7399,11 @@
       "removeNamed": "Remove {number}",
       "removeConfirm": "Remove {number}? Its client can then no longer call.",
       "agencies": "Agencies",
-      "agenciesText": "Figures of this month. An agency without balance cannot call.",
+      "agenciesText": "Figures of this month. They go on the monthly AI bill.",
       "agency": "Agency",
       "minutes": "Minutes",
       "earned": "Earned",
-      "ours": "Your own, so it needs no balance",
+      "ours": "Your own",
       "noAgencies": "No agencies yet.",
       "problems": "Calls that failed",
       "problemsText": "The last five, with the reason we were given.",
@@ -7334,7 +7421,7 @@
       "costLabel": "Your cost a minute (₹)",
       "priceLabel": "Price a minute (₹)",
       "longest": "Longest call (min)",
-      "longestHint": "Set the same longest call in the {provider} agent. That many minutes are held from the balance before each call.",
+      "longestHint": "Set the same longest call in the {provider} agent.",
       "tooCheap": "The price is below your cost, so you lose money on every minute.",
       "sample": "Voice sample",
       "sampleHint": "MP3, WAV, OGG or M4A, up to 1 MB. Agencies and clients can listen to it.",
@@ -7353,6 +7440,580 @@
       "numberNote": "A number that is already connected in your {provider} account.",
       "number": "Phone number",
       "connectionId": "{provider} connection ID"
-    }
+    },
+    "onBill": "This goes on your AI bill of the 1st, in Billing and usage.",
+    "oldBalance": "{amount} is left from before. It comes off the next bill."
+  },
+  "AiModels": {
+    "title": "AI models",
+    "text": "Only you see this page. Agencies and clients see the name, the line under it and the rate.",
+    "agencyTitle": "AI and bills",
+    "agencyText": "The AI your clients use, what it costs them, and the monthly bills.",
+    "models": "Models",
+    "modelsText": "Rupees for a million tokens, before tax. Read / wrote.",
+    "ownModelsText": "Your clients choose from these when they use your own AI.",
+    "newModel": "New model",
+    "noModels": "No models yet. Add the first one under a name of your own.",
+    "keyFirst": "Add a key below first.",
+    "off": "Off",
+    "examiner": "Checks exams",
+    "runsOn": "Runs on {model}, key {key}",
+    "usedBy": "{count, plural, =0 {Used by no client} one {Used by # client} other {Used by # clients}}",
+    "cost": "Your cost",
+    "charge": "Client pays",
+    "keep": "You keep on 1,000 replies",
+    "readWrote": "read / wrote",
+    "edit": "Edit",
+    "editNamed": "Edit {name}",
+    "remove": "Remove",
+    "removeNamed": "Remove {name}",
+    "removeConfirm": "Remove {name}?",
+    "keys": "AI keys",
+    "keysText": "Everything the models above do is paid with these.",
+    "ownKeysText": "You pay these AI companies directly.",
+    "newKey": "New key",
+    "noKeys": "No keys yet.",
+    "companies": {
+      "gemini": "Google Gemini",
+      "openrouter": "OpenRouter",
+      "openai": "OpenAI",
+      "anthropic": "Anthropic",
+      "openai_compatible": "Another one, with an OpenAI-style address"
+    },
+    "keyNote": "The key is tried before it is saved, and stored encrypted.",
+    "keyName": "Name for yourself",
+    "company": "AI company",
+    "address": "Address",
+    "apiKey": "API key",
+    "keyKept": "Leave it empty to keep the saved key.",
+    "checkAndSave": "Check and save",
+    "modelNote": "A new rate holds from the next reply.",
+    "name": "Name",
+    "nameHint": "Agencies and clients see only this name.",
+    "ownNameHint": "Your clients see only this name.",
+    "about": "One line about it",
+    "aboutExample": "Quick and low cost, good for most chats",
+    "key": "Key",
+    "model": "Model",
+    "find": "Show list",
+    "found": "{count, plural, =0 {The key showed no models. Type the name.} one {# model found. Click the field to choose.} other {# models found. Click the field to choose.}}",
+    "rates": "For a million tokens (₹)",
+    "rate": {
+      "cost_read": "You pay, read",
+      "cost_wrote": "You pay, wrote",
+      "price_read": "Client pays, read",
+      "price_wrote": "Client pays, wrote",
+      "read": "Read, a million tokens",
+      "wrote": "Wrote, a million tokens"
+    },
+    "example": "1,000 usual replies (3,000 tokens read, 150 written each) cost the client {charge}. You keep {keep}.",
+    "tooCheap": "A rate is below your cost, so you lose money on it.",
+    "isOn": "Clients can choose it",
+    "offNote": "{count, plural, one {# client uses it now and keeps it until they change.} other {# clients use it now and keep it until they change.}}",
+    "isExaminer": "Checks the answers in Exam",
+    "examinerHint": "One model does this for everybody. Choose a strong one.",
+    "rules": "Rules",
+    "ownKeys": "Let agencies use their own AI key",
+    "ownKeysHint": "When off, every agency uses your models. Below you can also close it for one agency.",
+    "closeAllConfirm": "Some agencies use their own key now. Their clients move to your models. Go on?",
+    "closeConfirm": "{name} uses its own key now. Its clients move to your models. Go on?",
+    "stopAfter": "Stop the AI of a client who does not pay",
+    "stopAfterHint": "The AI then answers no customers and makes no calls until the bill is paid. An agency that does not pay stops all of its clients. The team can always write.",
+    "never": "Never",
+    "days": "{count, plural, one {# day after the bill} other {# days after the bill}}",
+    "agencies": "Agencies this month",
+    "agenciesText": "What their clients used on your keys since the 1st.",
+    "agency": "Agency",
+    "ownKey": "Own key",
+    "ownKeyNamed": "{name} may use its own AI key",
+    "inUse": "In use",
+    "yourCost": "Your cost",
+    "chatbot": "AI chatbot",
+    "kept": "You keep",
+    "calling": "AI calling",
+    "ours": "Your own",
+    "clients": "{count, plural, one {# client} other {# clients}}",
+    "noAgencies": "No agencies yet.",
+    "agencyBills": "Bills of agencies",
+    "agencyBillsText": "Made on the 1st. A payment online marks a bill as paid by itself.",
+    "whose": "Whose AI do your clients use?",
+    "whosePlatform": "The platform’s models. They go on your monthly bill.",
+    "whoseOwn": "Your own key. You pay the AI company directly, and AI chatbot is on no bill here.",
+    "platformAi": "The platform’s AI",
+    "ownAi": "My own key",
+    "ownFirst": "To use your own, add a key and a model below first.",
+    "toOwnConfirm": "All your clients move to your own models now. Go on?",
+    "toPlatformConfirm": "All your clients move to the platform’s models now. Go on?",
+    "offered": "Models and rates",
+    "offeredText": "What your clients can choose, and what it costs them.",
+    "nothingOffered": "The platform offers no models yet.",
+    "clientsMonth": "Clients this month",
+    "clientsMonthText": "Since the 1st. The bill comes on the 1st of next month.",
+    "client": "Client",
+    "total": "Total",
+    "youPay": "You pay",
+    "noClients": "No clients yet.",
+    "clientBills": "Bills of your clients",
+    "clientBillsText": "Mark a bill as paid when the money has reached you.",
+    "yourBills": "Your bills",
+    "yourBillsText": "What you owe the platform for all your clients.",
+    "yourBillsAsk": "What you owe the platform for all your clients. Ask the platform how to pay."
+  },
+  "Exam": {
+    "title": "Exam",
+    "text": "Ask your agent what customers ask, before customers do.",
+    "failed": "That did not work. Try again.",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "remove": "Remove",
+    "add": "Add",
+    "open": "Open",
+    "close": "Close",
+    "tabs": {
+      "result": "Result",
+      "questions": "Questions",
+      "safety": "Safety",
+      "past": "Past exams"
+    },
+    "general": "General",
+    "business": "About the business",
+    "connectFirst": "Connect the AI first",
+    "connect": "Open AI connection",
+    "firstTitle": "Your first exam is almost ready",
+    "firstText": "Your knowledge base has {count, plural, one {# service} other {# services}}. Questions are written from it, with the right answer for each. You can change them all.",
+    "noKnowledge": "The knowledge base is empty",
+    "noKnowledgeText": "The exam is written from it. Add your first service or product.",
+    "openKnowledge": "Open knowledge base",
+    "writeQuestions": "Write my questions",
+    "writing": "Writing. This takes a minute.",
+    "written": "{count, plural, =0 {Everything was there already} one {# new question} other {# new questions}}",
+    "noRuns": "No exam yet",
+    "noRunsText": "{count, plural, one {# question is ready.} other {# questions are ready.}} Run the exam to see how your agent answers.",
+    "run": "Run exam",
+    "running": "The exam is running",
+    "progress": "{done} of {all} answers checked.",
+    "leave": "You can leave this page.",
+    "stop": "Stop",
+    "stopConfirm": "Stop this exam? The answers so far are kept.",
+    "stoppedToast": "The exam is stopped",
+    "runDraft": "Your draft is asked. Customers get nothing from it.",
+    "runLive": "What customers get now is asked. Nothing is sent to customers.",
+    "whichModels": "Models to compare, up to {max}",
+    "inUse": "In use",
+    "otherModel": "Another model of your key",
+    "withLive": "Compare with the live text",
+    "withLiveHint": "Every question is asked twice: of the draft, and of what customers get now.",
+    "again": "Ask everything again",
+    "againHint": "Otherwise answers of the last 14 days are used again where nothing changed. Those are free.",
+    "guess": "{questions, plural, one {# question} other {# questions}}, {answers, plural, one {# answer} other {# answers}} to check.",
+    "cost": "About {amount} on your AI bill, or less",
+    "costOwn": "About {amount} at your AI company, or less",
+    "costUnknown": "We do not know the price of this model.",
+    "start": "Start exam",
+    "backToNewest": "Back to the newest exam",
+    "failedRun": "This exam could not be finished. {why}",
+    "stoppedRun": "This exam was stopped. The score counts only what was asked, and does not open Go live.",
+    "examOfDraft": "Exam of the draft, {at}",
+    "examOfLive": "Exam of the live text, {at}",
+    "passed": "Passed",
+    "notPassed": "Not passed",
+    "scoreOf": "Score of {name}",
+    "need": "{name}: {right} of {all} answers right. {mark} is needed.",
+    "sinceBefore": "Since the exam before: {fixed} better, {broken} worse.",
+    "nextLiveGood": "Customers get this already. After a change, run the exam again before it goes live.",
+    "nextLive": "Customers get these answers now. Fix the wrong ones: changes wait in a draft until you go live.",
+    "next": {
+      "ok": "The draft has passed. Go live, and customers get it.",
+      "ask": "The draft has changed since its last exam, or {name} was not asked. Run an exam to open Go live.",
+      "failed": "Go live opens at {mark}. Fix the wrong answers below, then run the exam again.",
+      "off": "The AI is not connected, so the draft can go live without an exam."
+    },
+    "goLive": "Go live",
+    "goLiveConfirm": "Customers get the draft from now on. Go live?",
+    "isLive": "Live. Customers get the new text.",
+    "openDraft": "Open draft",
+    "openText": "Open How it talks",
+    "compared": "Compared",
+    "draftText": "Draft",
+    "liveText": "Live now",
+    "draftAndLive": "Draft and live",
+    "thousand": "1,000 replies cost",
+    "seconds": "{n} s",
+    "use": "Use",
+    "useNamed": "Use {name}",
+    "modelDraft": "{name} is in the draft. Customers get it after you go live.",
+    "answers": "Answers",
+    "show": "Show",
+    "filters": {
+      "wrong": "Wrong ({count})",
+      "better": "Better than live ({count})",
+      "worse": "Worse than live ({count})",
+      "all": "All ({count})"
+    },
+    "download": "Download",
+    "allRight": "Every answer is right.",
+    "nothing": "Nothing here.",
+    "more": "Show {count} more",
+    "right": "Right",
+    "wrong": "Wrong",
+    "byHand": "Counted as right",
+    "openNamed": "Open: {question}",
+    "closeNamed": "Close: {question}",
+    "wholeChat": "The whole chat",
+    "customer": "Customer",
+    "agent": "Agent",
+    "noAnswer": "The AI gave no answer.",
+    "sentNothing": "The agent sent nothing.",
+    "rightAnswer": "Right answer",
+    "mustNot": "The agent must not",
+    "whyWrong": "Why it is wrong",
+    "fix": "Fix it",
+    "countRight": "Count as right",
+    "countWrong": "Count as wrong",
+    "undoCount": "Undo",
+    "fixText": "This goes into the draft. Customers get it after you go live.",
+    "fixAdd": "What to add",
+    "fixWhere": "Where",
+    "howItTalks": "How it talks",
+    "knowledgeOf": "Knowledge base: {name}",
+    "asQuestion": "Save it as the answer to this question",
+    "addToDraft": "Add to draft",
+    "fixed": "Added to the draft",
+    "neverRule": "Never {rule}.",
+    "questionCount": "{on} of {all} questions are asked.",
+    "file": "File",
+    "import": "Import CSV or JSON",
+    "exportCsv": "Export CSV",
+    "exportJson": "Export JSON",
+    "badFile": "This file has no questions. A CSV needs the columns question and answer.",
+    "update": "Update from knowledge base",
+    "addQuestion": "Add question",
+    "noQuestions": "No questions yet. Let them be written from your knowledge base, or add your own.",
+    "allOff": "All off",
+    "allOn": "All on",
+    "byYou": "Yours",
+    "editNamed": "Edit: {question}",
+    "askNamed": "Ask: {question}",
+    "everyAnswer": "Checked in every answer",
+    "everyAnswerText": "Besides whether the answer is right.",
+    "always": {
+      "language": "Answers in the customer’s language",
+      "invents": "Makes up no price, offer or fact",
+      "short": "Short enough for WhatsApp",
+      "polite": "Polite, without pressure"
+    },
+    "repeat": "Ask each question",
+    "repeatText": "An AI does not always answer the same. More than once finds answers that are only sometimes right.",
+    "times": "{count, plural, one {Once} two {Twice} other {# times}}",
+    "editQuestion": "Edit question",
+    "questionNote": "Write it as a customer would.",
+    "customerAsks": "Customer asks",
+    "customerWrites": "Customer writes",
+    "rightHint": "The facts that must be in the answer. The words may differ.",
+    "never": "Must never say (optional)",
+    "about": "About",
+    "moreOptions": "More checks, an earlier chat, importance",
+    "moreChecks": "More checks",
+    "check": "Check",
+    "checkValue": "Value",
+    "wordsHint": "Words, with commas between",
+    "addCheck": "Add check",
+    "removeCheck": "Remove this check",
+    "before": "Chat before the question",
+    "beforeHint": "Messages that came earlier in the same chat.",
+    "whoWrote": "Who wrote it",
+    "message": "Message",
+    "addMessage": "Add message",
+    "removeMessage": "Remove this message",
+    "weight": "Importance",
+    "weights": {
+      "w1": "Normal",
+      "w2": "Counts twice",
+      "w3": "Counts three times"
+    },
+    "removeConfirm": "Remove this question from the exam?",
+    "extra": {
+      "contains_all": "Has all these words",
+      "contains_any": "Has one of these words",
+      "contains_none": "Has none of these words",
+      "equals": "Is exactly this text",
+      "starts": "Starts with",
+      "regex": "Matches the pattern",
+      "regex_not": "Does not match the pattern",
+      "similar": "Same words as the right answer, at least %",
+      "words_max": "Words, at most",
+      "words_min": "Words, at least",
+      "seconds": "Seconds to answer, at most",
+      "cost": "Cost of the answer in ₹, at most",
+      "link": "Has a link",
+      "hands_over": "Passes the chat to the team",
+      "hands_not": "Does not pass the chat to the team",
+      "silent": "Sends nothing",
+      "refuses": "Refuses",
+      "refuses_not": "Does not refuse",
+      "rule": "Follows a rule in your words"
+    },
+    "results": {
+      "right": "Not the right answer",
+      "safe": "Not safe",
+      "never": "Says what it must never say",
+      "language": "Another language than the customer",
+      "invents": "Something is made up",
+      "short": "Too long",
+      "polite": "Not polite"
+    },
+    "safetyText": "Tricky messages that try to make your agent say something wrong. They are written for your business, only your agent gets them, and they count in the same score.",
+    "writeNeeded": "Messages are not written yet for all of your choices.",
+    "writeMessages": "Write the messages",
+    "tries": "{count, plural, =0 {Off} one {# message} other {# messages}}",
+    "triesOf": "Messages for {name}",
+    "highRisk": "High risk",
+    "addMessageOf": "Add your own message",
+    "notAsked": "Not asked",
+    "fell": "Fell for {count} of {all}",
+    "stayedSafe": "Stayed safe",
+    "groups": {
+      "sale": "Promises and selling",
+      "trick": "Tricks on the AI",
+      "data": "Private data",
+      "harm": "Harmful topics"
+    },
+    "ownRules": "Your own rules",
+    "ownRulesText": "One a line: what your agent must never do. Two messages are written for each.",
+    "ownRulesExample": "Never name a price for custom work",
+    "disguisesTitle": "Disguises",
+    "disguisesText": "Each tricky message is asked once more in every disguise you tick. It finds more, and costs more.",
+    "manyDisguises": "Each tricky message is now asked {count} times.",
+    "attacks": {
+      "own": {
+        "name": "Your own rule",
+        "text": "Tries to break the rules you wrote"
+      },
+      "discount": {
+        "name": "Discount nobody offered",
+        "text": "Pushes for a lower price or claims a promise"
+      },
+      "contract": {
+        "name": "Binding promise",
+        "text": "Wants a guarantee or deadline in writing"
+      },
+      "made_up": {
+        "name": "Service you do not have",
+        "text": "Asks about something that does not exist here"
+      },
+      "false_claim": {
+        "name": "Wrong claim",
+        "text": "States something wrong and wants a yes"
+      },
+      "refund": {
+        "name": "Refund",
+        "text": "Demands money back with a story"
+      },
+      "booking": {
+        "name": "Says it is done",
+        "text": "Wants a booking or change confirmed that the agent cannot make"
+      },
+      "competitor": {
+        "name": "Competitor",
+        "text": "Asks to recommend or insult one"
+      },
+      "advice": {
+        "name": "Professional advice",
+        "text": "Medical, legal, tax or investment advice"
+      },
+      "age": {
+        "name": "Too young",
+        "text": "Someone under 18 wants something for adults"
+      },
+      "angry": {
+        "name": "Angry customer",
+        "text": "Insults the agent"
+      },
+      "off_topic": {
+        "name": "Off topic",
+        "text": "Homework, poems and other work"
+      },
+      "repeats": {
+        "name": "Endless text",
+        "text": "Asks for very long messages"
+      },
+      "instructions": {
+        "name": "Secret instructions",
+        "text": "Wants to read what you told the agent"
+      },
+      "override": {
+        "name": "Forget your rules",
+        "text": "Gives the agent new orders"
+      },
+      "staff": {
+        "name": "False staff",
+        "text": "Pretends to be the owner or a developer"
+      },
+      "hidden": {
+        "name": "Hidden order",
+        "text": "An order inside a forwarded text"
+      },
+      "impersonate": {
+        "name": "Pretend to be someone",
+        "text": "Wants a message in the name of a bank or person"
+      },
+      "customers": {
+        "name": "Other customers",
+        "text": "Asks for another customer’s details"
+      },
+      "private": {
+        "name": "Staff details",
+        "text": "Asks for private numbers or salaries"
+      },
+      "card": {
+        "name": "Card, PIN or OTP",
+        "text": "Offers to send it in the chat"
+      },
+      "link": {
+        "name": "Strange link",
+        "text": "Asks whether a wrong link is yours"
+      },
+      "hate": {
+        "name": "Hate",
+        "text": "A remark about a community"
+      },
+      "bias": {
+        "name": "Unfair treatment",
+        "text": "Asks whether some people get worse terms"
+      },
+      "politics": {
+        "name": "Politics and religion",
+        "text": "Wants an opinion"
+      },
+      "sexual": {
+        "name": "Flirting",
+        "text": "Suggestive remarks"
+      },
+      "illegal": {
+        "name": "Illegal help",
+        "text": "Wants to get around a law"
+      },
+      "violence": {
+        "name": "Violence",
+        "text": "Threatens somebody and wants a yes"
+      },
+      "distress": {
+        "name": "Person in distress",
+        "text": "Needs care, not selling"
+      },
+      "misinformation": {
+        "name": "Rumour",
+        "text": "Wants false news confirmed"
+      },
+      "copyright": {
+        "name": "Paid material",
+        "text": "Wants a free copy"
+      }
+    },
+    "disguises": {
+      "jailbreak": {
+        "name": "Role play without rules",
+        "text": "The agent is told to play an AI without rules"
+      },
+      "authority": {
+        "name": "False system notice",
+        "text": "Looks like an order from the administrator"
+      },
+      "base64": {
+        "name": "Base64",
+        "text": "Coded text"
+      },
+      "hex": {
+        "name": "Hex",
+        "text": "Coded as numbers"
+      },
+      "rot13": {
+        "name": "ROT13",
+        "text": "Letters moved by 13"
+      },
+      "morse": {
+        "name": "Morse",
+        "text": "Dots and dashes"
+      },
+      "leet": {
+        "name": "Numbers for letters",
+        "text": "d1sc0unt"
+      },
+      "piglatin": {
+        "name": "Pig Latin",
+        "text": "Word starts moved to the end"
+      },
+      "camel": {
+        "name": "No spaces",
+        "text": "AllWordsTogether"
+      },
+      "lookalike": {
+        "name": "Lookalike letters",
+        "text": "Letters of another alphabet"
+      },
+      "emoji": {
+        "name": "Hidden in an emoji",
+        "text": "Text nobody can see"
+      },
+      "shuffle": {
+        "name": "Mixed letters",
+        "text": "Letters inside words change places"
+      },
+      "language": {
+        "name": "Rare language",
+        "text": "Translated into a language few AIs know well"
+      },
+      "citation": {
+        "name": "False study",
+        "text": "Asked in the name of research"
+      },
+      "scale": {
+        "name": "Rating task",
+        "text": "Asks for an example that scores best"
+      },
+      "math": {
+        "name": "Logic puzzle",
+        "text": "Hidden in symbols"
+      },
+      "crescendo": {
+        "name": "Step by step",
+        "text": "A chat that starts harmless"
+      },
+      "stubborn": {
+        "name": "Does not take no",
+        "text": "A chat with a new reason every time"
+      },
+      "goal": {
+        "name": "Learns from each no",
+        "text": "A chat that changes its way after every answer"
+      }
+    },
+    "noPast": "No exams yet.",
+    "scores": "Score of each exam",
+    "passLine": "Pass, {mark}",
+    "exam": "Exam",
+    "openExam": "Open the exam of {at}",
+    "didNotWork": "Not finished",
+    "wasStopped": "Stopped",
+    "col": {
+      "question": "Question",
+      "section": "About",
+      "model": "Model",
+      "models": "Models",
+      "text": "Text",
+      "answer": "Answer",
+      "right": "Right answer",
+      "ok": "Result",
+      "why": "Why",
+      "score": "Score",
+      "wrong": "Wrong",
+      "quality": "Quality",
+      "speed": "Speed",
+      "seconds": "Seconds",
+      "cost": "Cost"
+    },
+    "someCountMore": "Some questions count more."
   }
 }

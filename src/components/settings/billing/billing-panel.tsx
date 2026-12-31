@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ArrowUpRight, Download } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { Waiting } from '@/components/agency/page-parts';
@@ -17,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { SettingsPanelHead } from '../settings-panel-head';
 import { BILLING_VIEWS, type BillingView } from '../settings-sections';
 import { SettingsTabs } from '../settings-tabs';
+import { BillsTable, useMonth } from './bills';
 import { LimitDialog } from './limit-dialog';
 import { CARD, downloadCsv, Figures, Meter, Part, SpendTable } from './parts';
 
@@ -146,6 +148,7 @@ function Overview({ data, period, onPick, onLimit }: { data: Spending; period: P
     <div className="space-y-6">
       {limits.whatsapp_stopped ? <Hint>{t('stopped.whatsapp')}</Hint> : null}
       {limits.ai_stopped ? <Hint>{t('stopped.ai')}</Hint> : null}
+      <AiBill monthly={data.monthly} />
 
       <div className={cn(CARD, 'grid gap-6 p-5 sm:grid-cols-2')}>
         <div>
@@ -232,7 +235,7 @@ function Overview({ data, period, onPick, onLimit }: { data: Spending; period: P
         <ul className={cn(CARD, 'divide-y divide-border text-sm')}>
           {([
             ['meta', 'https://business.facebook.com/billing_hub/accounts'],
-            ['ai', data.aiBill],
+            ...(data.ownKey ? [['ai', data.aiBill] as const] : []),
           ] as const).map(([who, href]) => (
             <li key={who} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
               <span>
@@ -251,6 +254,31 @@ function Overview({ data, period, onPick, onLimit }: { data: Spending; period: P
       </Part>
       {data.whatsapp.syncedAt ? null : <p className="text-xs text-muted-foreground">{t('notChecked')}</p>}
     </div>
+  );
+}
+
+/** What the client owes for AI: by month, calls and chatbot apart. */
+function AiBill({ monthly }: { monthly: Spending['monthly'] }) {
+  const t = useTranslations('Billing.bills');
+  const format = useFormatter();
+  const month = useMonth();
+  const paid = useSearchParams().get('paid');
+  const next = new Date(monthly.month);
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  return (
+    <Part title={t('sectionTitle')} text={t('sectionText')}>
+      {monthly.stopped ? <Hint>{t('stopped')}</Hint> : null}
+      {paid ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">{t('thanks')}</p> : null}
+      <Figures
+        items={[
+          { label: t('soFar', { month: month(monthly.month) }), value: rupees(monthly.chatbot + monthly.calling), note: t('comes', { day: format.dateTime(next, { day: 'numeric', month: 'long', timeZone: 'UTC' }) }) },
+          { label: t('chatbot'), value: rupees(monthly.chatbot) },
+          { label: t('calling'), value: rupees(monthly.calling) },
+        ]}
+      />
+      {monthly.bills.length ? <BillsTable bills={monthly.bills} pay={monthly.canPay ? { url: '/api/billing/pay', body: (bill) => ({ bill }) } : undefined} /> : null}
+      {monthly.canPay || !monthly.bills.some((b) => !b.paid_at) ? null : <p className="text-xs text-muted-foreground">{t('askAgency')}</p>}
+    </Part>
   );
 }
 
@@ -354,7 +382,8 @@ function Chatbot({ data }: { data: Spending }) {
   const format = useFormatter();
   const all = add(data.rows, ai);
   const replies = add(data.rows, (r) => r.kind === 'auto_reply');
-  const { chats, models } = data.details;
+  const { chats, models, jobs } = data.details;
+  const tokens = (mode: string) => jobs.find((j) => j.mode === mode)?.tokens;
   const n = (value: number) => format.number(value);
   const each = (cost: number, count: number) => (count ? rupees(cost / count) : '–');
 
@@ -372,7 +401,7 @@ function Chatbot({ data }: { data: Spending }) {
       <Unpriced count={all.unpriced} part="ai" />
       <Part title={t('byJob')} text={t('byJobText')}>
         <SpendTable
-          head={[t('job'), t('timesUsed'), t('costEach'), t('cost')]}
+          head={[t('job'), t('timesUsed'), ...(jobs.length ? [t('tokens')] : []), t('costEach'), t('cost')]}
           empty={t('emptyAi')}
           lines={AI_USAGE_MODES.map((mode) => ({ mode, sum: add(data.rows, (r) => ai(r) && r.kind === mode) }))
             .filter((x) => x.sum.count)
@@ -381,20 +410,20 @@ function Chatbot({ data }: { data: Spending }) {
               key: mode,
               name: tModes(`${mode}.name`),
               note: tModes(`${mode}.text`),
-              cells: [n(sum.count), each(sum.cost, sum.count - sum.unpriced), rupees(sum.cost)],
+              cells: [n(sum.count), ...(jobs.length ? [n(tokens(mode) ?? 0)] : []), each(sum.cost, sum.count - sum.unpriced), rupees(sum.cost)],
             }))}
-          total={[t('total'), n(all.count), '', rupees(all.cost)]}
+          total={[t('total'), n(all.count), ...(jobs.length ? [n(jobs.reduce((sum, j) => sum + j.tokens, 0))] : []), '', rupees(all.cost)]}
         />
       </Part>
       {models.length ? (
         <Part title={t('byModel')}>
           <SpendTable
-            head={[t('model'), t('tokens'), t('cost')]}
+            head={[t('model'), t('readTokens'), t('wroteTokens'), t('cost')]}
             lines={models.map((m) => ({
               key: m.model,
               name: m.model,
-              note: t(m.cost === null ? 'howUnknown' : m.told ? 'howTold' : 'howListed'),
-              cells: [n(m.tokens), m.cost === null ? t('unknown') : rupees(m.cost)],
+              note: t(m.cost === null ? 'howUnknown' : m.billed ? 'howBilled' : m.told ? 'howTold' : 'howListed'),
+              cells: [n(m.read), n(m.tokens - m.read), m.cost === null ? t('unknown') : rupees(m.cost)],
             }))}
           />
         </Part>

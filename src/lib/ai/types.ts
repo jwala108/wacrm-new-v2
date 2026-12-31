@@ -41,10 +41,26 @@ export interface AiConfig {
   /** The reply count of a chat starts again after this long without an
    *  agent reply. 0 = never. */
   replyCountResetHours: number
+  /** Set when the model is not on a key of the account itself. */
+  sold?: SoldModel
+}
+
+/**
+ * A model somebody else pays the AI company for: the platform, or an agency.
+ * The account only ever sees `name`; rates are rupees for a million tokens.
+ */
+export interface SoldModel {
+  id: string
+  name: string
+  agencyId: string | null
+  /** On the platform's key, so the account pays by the price. */
+  billed: boolean
+  price: { read: number; wrote: number }
+  cost: { read: number; wrote: number }
 }
 
 /** The part of the setup a provider call needs. */
-export type ProviderConfig = Pick<AiConfig, 'provider' | 'model' | 'baseUrl' | 'apiKey'>
+export type ProviderConfig = Pick<AiConfig, 'provider' | 'model' | 'baseUrl' | 'apiKey' | 'sold'>
 
 /** A single conversation turn in the shape both providers accept. */
 export interface ChatMessage {

@@ -40,6 +40,7 @@ export async function loadGoals(db: SupabaseClient, accountId: string, settings:
     .eq('account_id', accountId)
     .eq('kind', 'service')
     .eq('is_active', true)
+    .eq('live', true)
   if (error) throw error
   return (data ?? []).map((s) => ({ title: s.title as string, goal: settings.goals[s.id as string] ?? '' }))
 }
@@ -93,8 +94,7 @@ export async function readScore(
     accountId,
     conversationId,
     mode: 'lead_score',
-    provider: config.provider,
-    model: config.model,
+    config,
     usage: result.usage,
   })
   return scoreChat(result.text, rules, messages)

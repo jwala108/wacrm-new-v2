@@ -4,6 +4,7 @@ const h = vi.hoisted(() => ({
   stored: null as Record<string, unknown> | null,
   validateCalls: [] as { provider: string; apiKey: string; baseUrl: string | null }[],
   updates: [] as Record<string, unknown>[],
+  mayUseOwnKey: true,
 }))
 
 vi.mock('next/server', () => ({
@@ -24,10 +25,12 @@ vi.mock('@/lib/auth/account', () => ({
     userId: 'user-1',
     role: 'admin',
     supabase: {
+      rpc: async (name: string) => ({ data: name === 'may_use_own_ai_key' && h.mayUseOwnKey, error: null }),
       from: () => ({
         select: () => ({
           eq: () => ({
             maybeSingle: async () => ({ data: h.stored, error: null }),
+            single: async () => ({ data: h.stored, error: null }),
           }),
         }),
         update: (patch: Record<string, unknown>) => ({
@@ -82,6 +85,7 @@ beforeEach(() => {
   __resetRateLimitForTests()
   h.validateCalls = []
   h.updates = []
+  h.mayUseOwnKey = true
   h.stored = {
     id: 'cfg-1',
     provider: 'openai_compatible',
@@ -140,6 +144,22 @@ describe('POST /api/ai/config stored key reuse', () => {
     ])
     expect(h.updates[0]).toMatchObject({ base_url: 'https://1.1.1.1/v1', api_key: 'enc:new-key' })
   })
+
+  it('keeps another model as a draft while the agent answers customers', async () => {
+    h.stored = { ...h.stored, is_active: true, auto_reply_enabled: true, draft: null }
+    const res = await post({ provider: 'openai_compatible', model: 'm2', base_url: 'https://8.8.8.8/v1' })
+    expect(res.body).toEqual({ success: true, draft: true })
+    expect(h.updates).toEqual([{ provider: 'openai_compatible', base_url: 'https://8.8.8.8/v1' }, { draft: { model: { name: 'm2' } } }])
+  })
+
+  it('takes no new key when the platform does not offer it, and leaves the old one alone', async () => {
+    h.mayUseOwnKey = false
+    const same = { provider: 'openai_compatible', model: 'm', base_url: 'https://8.8.8.8/v1' }
+    expect((await post({ ...same, api_key: 'new-key' })).status).toBe(403)
+    expect(h.validateCalls).toHaveLength(0)
+    expect(h.updates).toHaveLength(0)
+    expect((await post(same)).status).toBe(200)
+  })
 })
 
 describe('PATCH /api/ai/config', () => {
@@ -158,6 +178,12 @@ describe('PATCH /api/ai/config', () => {
     h.stored = { is_active: true }
     await patch({ system_prompt: null })
     expect(h.updates).toEqual([{ system_prompt: null }])
+  })
+
+  it('keeps new instructions as a draft while the agent answers customers', async () => {
+    h.stored = { is_active: true, auto_reply_enabled: true, draft_enabled: true, system_prompt: 'old', draft: null }
+    await patch({ system_prompt: 'new' })
+    expect(h.updates).toEqual([{ draft: { prompt: 'new' } }])
   })
 
   it('keeps drafts working when the agent is switched off', async () => {

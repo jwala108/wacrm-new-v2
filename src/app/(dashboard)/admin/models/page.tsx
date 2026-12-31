@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import type { PlatformCalling, PlatformModel } from '@/app/api/admin/calling/platform/route';
 import { PageHead, Waiting } from '@/components/agency/page-parts';
 import { useLoad } from '@/components/agency/use-load';
-import { Field, HandMoneyDialog, Listen, useSend } from '@/components/calling/parts';
+import { Field, Listen, useSend } from '@/components/calling/parts';
 import { Box, Hint, Pick, Pill } from '@/components/drip/parts';
 import { Part, SpendTable } from '@/components/settings/billing/parts';
 import { Button } from '@/components/ui/button';
@@ -27,7 +27,6 @@ export default function CallingModelsPage() {
   const [editing, setEditing] = useState<PlatformModel | 'new' | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [numbering, setNumbering] = useState(false);
-  const [filling, setFilling] = useState<{ id: string; name: string } | null>(null);
   const { busy, send } = useSend();
   if (!data) return <Waiting failed={failed} onRetry={load} />;
   const { provider, connection, models, numbers, agencies, problems } = data;
@@ -106,16 +105,13 @@ export default function CallingModelsPage() {
 
       <Part title={t('agencies')} text={t('agenciesText')}>
         <SpendTable
-          head={[t('agency'), tCalling('balance'), t('minutes'), t('cost'), t('earned'), ' ']}
+          head={[t('agency'), t('minutes'), t('cost'), t('earned')]}
           empty={t('noAgencies')}
           lines={agencies.map((a) => ({
             key: a.id,
             name: a.name,
             note: a.isOurs ? t('ours') : undefined,
-            cells: [
-              a.isOurs ? '–' : rupees(a.balance), a.minutes, rupees(a.cost), rupees(a.earned),
-              a.isOurs ? '' : <Button key="add" size="sm" variant="outline" aria-label={tCalling('handTitle', { name: a.name })} onClick={() => setFilling(a)}>{tCalling('addToBalance')}</Button>,
-            ],
+            cells: [a.minutes, rupees(a.cost), rupees(a.earned)],
           }))}
         />
       </Part>
@@ -136,7 +132,6 @@ export default function CallingModelsPage() {
       {editing ? <ModelDialog model={editing === 'new' ? null : editing} provider={provider} agentText={data.agentText} onClose={() => setEditing(null)} onSaved={load} /> : null}
       {connecting ? <ConnectionDialog now={connection} provider={provider} onClose={() => setConnecting(false)} onSaved={load} /> : null}
       {numbering ? <NumberDialog agencies={agencies} provider={provider} onClose={() => setNumbering(false)} onSaved={load} /> : null}
-      {filling ? <HandMoneyDialog url="/api/admin/calling/platform/money" who={{ agencyId: filling.id }} name={filling.name} onClose={() => setFilling(null)} onSaved={load} /> : null}
     </div>
   );
 }

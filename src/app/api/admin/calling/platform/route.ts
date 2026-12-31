@@ -8,7 +8,7 @@ import { NextResponse } from 'next/server'
 import { authorizePlatform } from '@/lib/admin/clients'
 import { toErrorResponse } from '@/lib/auth/account'
 import { PROVIDERS, type ProviderName } from '@/lib/calling/provider'
-import { balancesOf, callTotals, EMPTY, type Balance } from '@/lib/calling/server'
+import { callTotals } from '@/lib/calling/server'
 import { getT } from '@/lib/i18n/translate'
 import { encrypt } from '@/lib/whatsapp/encryption'
 
@@ -26,7 +26,7 @@ export interface PlatformCalling {
   connection: { orgId: string; workspaceId: string; atOnce: number } | null
   models: PlatformModel[]
   numbers: { phone: string; connection_id: string; agency_id: string | null; account_id: string | null }[]
-  agencies: ({ id: string; name: string; isOurs: boolean; minutes: number; cost: number; earned: number } & Balance)[]
+  agencies: { id: string; name: string; isOurs: boolean; minutes: number; cost: number; earned: number }[]
   /** The last calls that did not start or never told how they ended. */
   problems: { id: string; at: string; model: string; reason: string | null }[]
 }
@@ -47,7 +47,6 @@ export async function GET() {
     ])
     const failed = connection.error ?? models.error ?? numbers.error ?? agencies.error ?? problems.error ?? admins.error
     if (failed) throw failed
-    const balances = await balancesOf(db, [], agencies.data!.map((a) => a.id))
     const ours = new Set(admins.data!.map((x) => x.user_id))
     return NextResponse.json({
       provider: PROVIDERS[PROVIDER].label,
@@ -59,7 +58,7 @@ export async function GET() {
         const isOurs = a.owner.some((o) => ours.has(o.user_id))
         const mine = totals.filter((x) => x.agency_id === a.id)
         const sum = (key: 'minutes' | 'cost' | 'charge' | 'agency_charge') => mine.reduce((n, x) => n + x[key], 0)
-        return { id: a.id, name: a.name, isOurs, ...(balances.get(a.id) ?? EMPTY), minutes: sum('minutes'), cost: sum('cost'), earned: sum(isOurs ? 'charge' : 'agency_charge') }
+        return { id: a.id, name: a.name, isOurs, minutes: sum('minutes'), cost: sum('cost'), earned: sum(isOurs ? 'charge' : 'agency_charge') }
       }),
       problems: problems.data!.map((c) => ({ id: c.id, at: c.created_at, model: c.model_name, reason: c.failure })),
     } satisfies PlatformCalling)

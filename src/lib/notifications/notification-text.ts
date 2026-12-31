@@ -1,5 +1,5 @@
 import type { Notification } from '@/types';
-import { wholeRupees } from '@/lib/billing/spend';
+import { rupees, wholeRupees } from '@/lib/billing/spend';
 import type { Translate } from '@/lib/i18n/translate';
 
 /** News about a Facebook Page and its lead forms: opens the settings of the Pages. */
@@ -62,6 +62,10 @@ export function notificationText(
   }
   if (notification.template_alert) {
     return { title: t(`templateAlert.${notification.template_alert}`), body: notification.body?.replaceAll('_', ' ') };
+  }
+  if (notification.spend_alert === 'bill') {
+    const { due } = JSON.parse(notification.body || '{}') as { due: number };
+    return { title: t('spendAlert.bill'), body: t('spendAlert.billText', { amount: rupees(due) }) };
   }
   if (notification.spend_alert) {
     const { percent, spent, limit, stopped } = JSON.parse(notification.body || '{}') as { percent: number; spent: number; limit: number; stopped: boolean };

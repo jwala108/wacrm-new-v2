@@ -4,6 +4,8 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { ensureBusinessSection } from '@/lib/ai/sections'
 import { MAX_ANSWER, MAX_QUESTION } from '@/lib/ai/section-limits'
 import { refreshSectionIndex } from '@/lib/ai/section-index'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
+import { addDraftQuestion, savesToDraft } from '@/lib/ai/agent-draft'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -36,6 +38,12 @@ export async function POST(request: Request) {
 
     const sectionId =
       requested === 'business' ? await ensureBusinessSection(supabase, accountId, userId) : requested
+    if (await savesToDraft(supabaseAdmin(), accountId)) {
+      const added = await addDraftQuestion(supabaseAdmin(), accountId, sectionId, question, answer)
+      if (added === 'taken') return NextResponse.json({ error: t('ai.knowledge.questionExists') }, { status: 409 })
+      if (added === 'no_section') return NextResponse.json({ error: t('common.notFound') }, { status: 404 })
+      return NextResponse.json({ success: true, id: added.id })
+    }
     const { data, error } = await supabase
       .from('ai_knowledge_questions')
       .insert({ account_id: accountId, document_id: sectionId, question, answer })

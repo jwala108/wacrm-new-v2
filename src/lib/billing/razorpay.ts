@@ -63,7 +63,7 @@ export function readNews(event: unknown): { id: string; status: string; until: s
 /** A page where somebody pays once. `id` comes back with the payment. */
 export const createPaymentLink = (id: string, rupees: number, description: string, backUrl: string) =>
   call<{ id: string; short_url: string }>('payment_links', {
-    amount: rupees * 100,
+    amount: Math.round(rupees * 100),
     currency: 'INR',
     reference_id: id,
     description,

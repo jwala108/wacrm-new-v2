@@ -20,7 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
-import { ConnectionForm } from './connection-form';
+import { ModelChoice } from './model-choice';
 import {
   Box,
   BoxHead,
@@ -41,7 +41,7 @@ export function ConnectionPanel({ data, canEdit, onBack, reload }: PanelProps) {
       canEdit={canEdit}
     >
       <Box>
-        <ConnectionForm
+        <ModelChoice
           config={data.config}
           canEdit={canEdit}
           onSaved={reload}
@@ -64,7 +64,7 @@ export function ConnectionPanel({ data, canEdit, onBack, reload }: PanelProps) {
         </button>
         {advanced && (
           <div className="mt-4 space-y-6">
-            <SearchKey data={data} canEdit={canEdit} reload={reload} />
+            {data.config.model_id ? null : <SearchKey data={data} canEdit={canEdit} reload={reload} />}
             <RemoveConnection
               canEdit={canEdit}
               onRemoved={async () => {

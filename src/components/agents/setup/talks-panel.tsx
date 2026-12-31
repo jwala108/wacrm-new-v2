@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { Segments } from '@/components/ui/segments';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -14,7 +15,8 @@ import {
   storedOrNull,
 } from '@/lib/ai/instructions';
 
-import { Box, PanelFrame, api, errorText, type PanelProps } from './shared';
+import { DraftBar } from './draft-bar';
+import { Box, PanelFrame, api, errorText, isAgentOn, type PanelProps } from './shared';
 
 /** One editable text for how the agent sells, filled in from the start. */
 export function TalksPanel({
@@ -23,9 +25,16 @@ export function TalksPanel({
   onBack,
   reload,
   onTest,
+  onExam,
 }: PanelProps & { onTest?: () => void }) {
   const t = useTranslations('Agents.setup');
-  const stored = effectiveInstructions(data.config.system_prompt);
+  const live = effectiveInstructions(data.config.system_prompt);
+  const { draft } = data.config;
+  const waits = Boolean(draft && 'prompt' in draft);
+  const stored = waits ? effectiveInstructions(draft!.prompt) : live;
+  // While the agent answers customers, a save is a draft.
+  const toDraft = data.config.has_draft || isAgentOn(data.config);
+  const [seeLive, setSeeLive] = useState(false);
   const [text, setText] = useState(stored);
   const [saving, setSaving] = useState(false);
   const changed = text.trim() !== stored.trim();
@@ -40,7 +49,7 @@ export function TalksPanel({
       await reload();
       // An emptied box means the ready-made text.
       if (!text.trim()) setText(READY_MADE_INSTRUCTIONS);
-      toast.success(t('saved'));
+      toast.success(t(toDraft ? 'draft.savedDraft' : 'saved'));
       return true;
     } catch (err) {
       toast.error(errorText(err, t('saveFailed')));
@@ -59,12 +68,28 @@ export function TalksPanel({
         if (!changed || window.confirm(t('unsaved'))) onBack();
       }}
     >
+      <DraftBar data={data} canEdit={canEdit} reload={async () => {
+        await reload();
+        setSeeLive(false);
+      }} onExam={onExam} />
       <Box className="space-y-3">
-        <Label htmlFor="agent-instructions">{t('talks.label')}</Label>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Label htmlFor="agent-instructions">{t('talks.label')}</Label>
+          {waits ? (
+            <Segments
+              label={t('draft.which')}
+              value={seeLive ? 'live' : 'draft'}
+              options={[{ value: 'draft', label: t('draft.draft') }, { value: 'live', label: t('draft.live') }]}
+              className="w-48"
+              onPick={(v) => setSeeLive(v === 'live')}
+            />
+          ) : null}
+        </div>
         <Textarea
           id="agent-instructions"
-          value={text}
+          value={seeLive && waits ? live : text}
           rows={20}
+          readOnly={seeLive && waits}
           disabled={!canEdit}
           onChange={(e) => setText(e.target.value)}
           className="max-h-[60vh] leading-relaxed"
@@ -98,7 +123,7 @@ export function TalksPanel({
               disabled={!canEdit || saving || !changed}
             >
               {saving && <Loader2 className="animate-spin" />}{' '}
-              {t('saveChanges')}
+              {t(toDraft ? 'draft.save' : 'saveChanges')}
             </Button>
           </div>
         </div>

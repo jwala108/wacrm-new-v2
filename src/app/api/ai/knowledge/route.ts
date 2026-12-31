@@ -4,18 +4,24 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { loadKnowledgeSections } from '@/lib/ai/sections'
 import { MAX_SECTION_CONTENT, MAX_SECTION_TITLE } from '@/lib/ai/section-limits'
 import { refreshSectionIndex } from '@/lib/ai/section-index'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
+import { hasDraft, savesToDraft } from '@/lib/ai/agent-draft'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
 
 /**
  * GET /api/ai/knowledge — every section with its text, questions and
- * answers (any member).
+ * answers, as the draft has them (any member).
  */
 export async function GET() {
   try {
     const { supabase, accountId } = await getCurrentAccount()
-    return NextResponse.json({ sections: await loadKnowledgeSections(supabase, accountId) })
+    const [sections, has_draft] = await Promise.all([
+      loadKnowledgeSections(supabase, accountId, { draft: true }),
+      hasDraft(supabaseAdmin(), accountId),
+    ])
+    return NextResponse.json({ sections, has_draft })
   } catch (err) {
     console.error('[ai/knowledge GET] error:', err)
     return toErrorResponse(err)
@@ -47,16 +53,17 @@ export async function POST(request: Request) {
       )
     }
 
+    const live = !(await savesToDraft(supabaseAdmin(), accountId))
     const { data, error } = await supabase
       .from('ai_knowledge_documents')
-      .insert({ account_id: accountId, created_by: userId, kind: 'service', title, content })
+      .insert({ account_id: accountId, created_by: userId, kind: 'service', title, content, live })
       .select('id')
       .single()
     if (error || !data) {
       console.error('[ai/knowledge POST] insert error:', error)
       return NextResponse.json({ error: t('ai.knowledge.saveDocFailed') }, { status: 500 })
     }
-    if (content) await refreshSectionIndex(supabase, accountId, data.id)
+    if (content && live) await refreshSectionIndex(supabase, accountId, data.id)
     return NextResponse.json({ success: true, id: data.id })
   } catch (err) {
     return toErrorResponse(err)

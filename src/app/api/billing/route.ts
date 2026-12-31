@@ -3,7 +3,10 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { zonedDayKey } from '@/lib/ai/usage-days'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
+import { loadBills, thisMonth, usedSoFar } from '@/lib/billing/bills'
+import { paymentsReady } from '@/lib/billing/razorpay'
 import { NO_LIMITS, PERIODS, add, periodDays, readLimits, type SpendRow, type Spending } from '@/lib/billing/spend'
+import { isPlatformAgency } from '@/lib/calling/server'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -29,16 +32,23 @@ export async function GET(request: Request) {
     const { from, to, before } = periodDays(period, zonedDayKey(new Date(), zone.data))
 
     const rowsOf = (p_from: string, p_to: string) => db.rpc('spend_rows', { p_accounts: [accountId], p_from, p_to })
-    const [rows, old, details, limits, whatsapp, ai] = await Promise.all([
+    const month = thisMonth(zone.data)
+    const [rows, old, details, limits, whatsapp, ai, used, bills, account, late] = await Promise.all([
       rowsOf(from, to),
       before ? rowsOf(before.from, before.to) : null,
       db.rpc('spend_details', { p_account: accountId, p_from: from, p_to: to }),
       db.from('spend_limits').select('total, whatsapp, ai, alert_at, whatsapp_stop, ai_stop, whatsapp_stopped, ai_stopped').eq('account_id', accountId).maybeSingle(),
       db.from('whatsapp_config').select('status, costs_synced_at').eq('account_id', accountId).maybeSingle(),
-      db.from('ai_configs').select('provider, base_url').eq('account_id', accountId).maybeSingle(),
+      db.from('ai_configs').select('provider, base_url, model_id').eq('account_id', accountId).maybeSingle(),
+      usedSoFar(db, [accountId], month),
+      loadBills(db, { accounts: [accountId] }),
+      db.from('accounts').select('agency_id').eq('id', accountId).single(),
+      db.rpc('ai_bill_late', { p_account: accountId }),
     ])
-    const failed = rows.error ?? old?.error ?? details.error ?? limits.error ?? whatsapp.error ?? ai.error
+    const failed = rows.error ?? old?.error ?? details.error ?? limits.error ?? whatsapp.error ?? ai.error ?? account.error ?? late.error
     if (failed) throw failed
+    const sum = (part: 'ai' | 'calling') => used.filter((x) => x.part === part).reduce((n, x) => n + x.cost, 0)
+    const ownKey = !!ai.data && !ai.data.model_id
     return NextResponse.json({
       from,
       to,
@@ -47,7 +57,10 @@ export async function GET(request: Request) {
       limits: limits.data ?? { ...NO_LIMITS, whatsapp_stopped: false, ai_stopped: false },
       details: details.data,
       whatsapp: { connected: whatsapp.data?.status === 'connected', syncedAt: whatsapp.data?.costs_synced_at ?? null },
-      aiBill: billPage(ai.data?.provider, ai.data?.base_url),
+      aiBill: ownKey ? billPage(ai.data?.provider, ai.data?.base_url) : null,
+      ownKey,
+      // Online the money comes to the platform; other agencies take it in their own way.
+      monthly: { month, chatbot: sum('ai'), calling: sum('calling'), bills, canPay: paymentsReady() && (await isPlatformAgency(db, account.data!.agency_id)), stopped: late.data === true },
     } satisfies Spending)
   } catch (err) {
     return toErrorResponse(err)

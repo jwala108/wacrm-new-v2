@@ -1,5 +1,7 @@
 // Shapes and sums of Settings > Billing and usage, shared by server and page.
 
+import type { Bill } from './bills'
+
 /** One day of one kind, see spend_rows() in migration 192. */
 export interface SpendRow {
   account_id: string
@@ -37,12 +39,20 @@ export interface Spending {
   details: {
     sources: { source: 'broadcast' | 'drip' | 'date' | 'ai' | 'team' | 'auto'; charged: number; cost: number }[]
     top: { source: 'broadcast' | 'drip'; name: string; cost: number }[]
-    models: { model: string; tokens: number; cost: number | null; told: boolean }[]
+    /** `billed`: on the monthly AI bill, not paid by the client's own key. */
+    models: { model: string; tokens: number; read: number; cost: number | null; told: boolean; billed: boolean }[]
+    /** Only what is billed. */
+    jobs: { mode: string; count: number; tokens: number; cost: number }[]
+    exams: number
     chats: number
   }
   whatsapp: { connected: boolean; syncedAt: string | null }
   /** Where the AI company shows its own bill, when we know the company. */
   aiBill: string | null
+  /** The chatbot runs on the client's own key. */
+  ownKey: boolean
+  /** The monthly AI bill: what this month has until now, and the bills made. */
+  monthly: { month: string; chatbot: number; calling: number; bills: Bill[]; canPay: boolean; stopped: boolean }
 }
 
 const day = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10)

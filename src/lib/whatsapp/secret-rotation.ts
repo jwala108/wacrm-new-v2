@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export const ENCRYPTED_COLUMNS = [
   { table: 'whatsapp_config', columns: ['access_token', 'verify_token'] },
   { table: 'ai_configs', columns: ['api_key', 'embeddings_api_key'] },
+  { table: 'ai_model_keys', columns: ['api_key'] },
   { table: 'webhook_endpoints', columns: ['secret'] },
 ] as const
 

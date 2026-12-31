@@ -7,6 +7,7 @@ import { analyzeChat, secondCheck } from '@/lib/ai/stage-analysis'
 import { canMove, loadStagesWithRules } from '@/lib/ai/stage-rules'
 import { AiError } from '@/lib/ai/types'
 import { logAiUsage } from '@/lib/ai/usage'
+import { refuseUnpaid } from '@/lib/billing/stopped'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
 
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
         { status: 400 },
       )
     }
+    await refuseUnpaid(supabaseAdmin(), accountId, config)
 
     const stages = await loadStagesWithRules(supabase, accountId)
     const start = stages.find((s) => s.is_default) ?? null
@@ -50,8 +52,7 @@ export async function POST(request: Request) {
         accountId,
         conversationId: null,
         mode: 'test_chat',
-        provider: config.provider,
-        model: config.model,
+        config,
         usage,
       })
     }

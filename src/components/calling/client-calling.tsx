@@ -1,7 +1,6 @@
 'use client';
 
 import { Fragment, useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { Check, ChevronRight, Loader2 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -20,52 +19,42 @@ import type { CallingAnswer, CallRow, CallSettings } from '@/lib/calling/calls';
 import { cn } from '@/lib/utils';
 
 import { CallDetails, CallStatusPill } from './call-details';
-import { Field, Listen, RechargeDialog, useSend } from './parts';
+import { Field, Listen, useSend } from './parts';
 
-/** A client's own page: balance, model, what the AI says, and the calls. */
+/** A client's own page: this month, model, what the AI says, and the calls. */
 export function ClientCalling() {
   const t = useTranslations('Calling');
   const { data, failed, load } = useLoad<CallingAnswer>('/api/calling');
-  const paid = useSearchParams().get('paid');
-  const [paying, setPaying] = useState(false);
   const running = data?.calls.some((c) => c.status === 'calling');
-  // Razorpay and the call tell the server, not this page.
+  // The call tells the server, not this page.
   useEffect(() => {
-    if (!running && !paid) return;
+    if (!running) return;
     const timer = setInterval(() => void load(), 8000);
     return () => clearInterval(timer);
-  }, [running, paid, load]);
+  }, [running, load]);
   if (!data) return <Waiting failed={failed} onRetry={load} />;
 
   const { settings, models } = data;
   const model = models.find((m) => m.id === settings.model_id);
-  const free = data.balance - data.held;
   const missing = [
     ...(!model ? ['model' as const] : []),
     ...(!settings.business || !settings.script ? ['script' as const] : []),
     ...(!data.number ? ['number' as const] : []),
-    ...(model && free < model.price * model.max_minutes ? ['balance' as const] : []),
   ];
 
   return (
     <div className="space-y-5">
-      <section aria-label={t('balance')} className={cn(CARD, 'grid gap-5 p-5 sm:grid-cols-3')}>
-        <div className="sm:col-span-1">
-          <p className="text-sm text-muted-foreground">{t('balance')}</p>
-          <p className="mt-1 text-3xl font-semibold tabular-nums">{rupees(data.balance)}</p>
-          {model ? <p className="mt-1 text-xs text-muted-foreground">{t('enoughFor', { count: Math.floor(Math.max(free, 0) / model.price) })}</p> : null}
-          {data.held ? <p className="text-xs text-muted-foreground">{t('held', { amount: rupees(data.held) })}</p> : null}
-        </div>
+      <section aria-label={t('thisMonth')} className={cn(CARD, 'flex flex-wrap items-end justify-between gap-5 p-5')}>
         <div>
           <p className="text-sm text-muted-foreground">{t('thisMonth')}</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums">{t('minutes', { count: data.month.minutes })}</p>
-          <p className="mt-1 text-xs text-muted-foreground tabular-nums">{rupees(data.month.charge)}</p>
+          <p className="mt-1 text-3xl font-semibold tabular-nums">{rupees(data.month.charge)}</p>
+          <p className="mt-1 text-xs text-muted-foreground tabular-nums">{t('minutes', { count: data.month.minutes })}</p>
         </div>
-        <div className="flex items-start sm:justify-end">
-          {data.canPay ? <Button className="min-h-10" onClick={() => setPaying(true)}>{t('addMoney')}</Button> : <p className="max-w-[28ch] text-sm text-muted-foreground sm:text-right">{t('askAgency')}</p>}
+        <div className="max-w-[40ch] text-sm text-muted-foreground sm:text-right">
+          <p>{t('onBill')}</p>
+          {data.balance ? <p>{t('oldBalance', { amount: rupees(data.balance) })}</p> : null}
         </div>
       </section>
-      {paid ? <p className="text-sm text-emerald-700 dark:text-emerald-300">{t('paid')}</p> : null}
       {missing.length ? (
         <div className={cn(CARD, 'px-5 py-4')}>
           <p className="text-sm font-medium">{t('toStart')}</p>
@@ -79,9 +68,7 @@ export function ClientCalling() {
       <Box title={t('numberTitle')} text={data.number ? t('numberText', { number: data.number }) : t('missing.number')} />
 
       <Calls calls={data.calls} onChanged={load} />
-      {data.money.length ? <Money money={data.money} /> : null}
       <p className="text-xs text-muted-foreground">{t('rules')}</p>
-      {paying ? <RechargeDialog url="/api/calling/recharge" onClose={() => setPaying(false)} /> : null}
     </div>
   );
 }
@@ -221,24 +208,6 @@ function Calls({ calls, onChanged }: { calls: CallRow[]; onChanged: () => Promis
         </div>
       )}
       <ContactDetailView open={lead !== null} onOpenChange={(on) => !on && setLead(null)} contactId={lead} onUpdated={() => void onChanged()} />
-    </section>
-  );
-}
-
-function Money({ money }: { money: CallingAnswer['money'] }) {
-  const t = useTranslations('Calling');
-  const format = useFormatter();
-  return (
-    <section aria-label={t('history')} className="space-y-3">
-      <h2 className="text-base font-semibold">{t('history')}</h2>
-      <ul className={cn(CARD, 'divide-y divide-border text-sm')}>
-        {money.map((x) => (
-          <li key={x.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-            <span>{t(`kinds.${x.kind}`)}<span className="block text-xs text-muted-foreground">{format.dateTime(new Date(x.created_at), { dateStyle: 'medium' })}</span></span>
-            <span className="font-medium tabular-nums">{x.amount > 0 ? '+' : ''}{rupees(x.amount)}</span>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

@@ -6,10 +6,12 @@ import { useTranslations } from 'next-intl';
 import {
   BookOpen,
   ChevronRight,
+  ClipboardCheck,
   Clock,
   Gauge,
   MessageCircle,
   MessageSquareText,
+  MessagesSquare,
   PhoneCall,
   Plug,
   UserCheck,
@@ -31,6 +33,7 @@ import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 
 import type { SetupView } from './agent-setup';
+import { DraftBar } from './draft-bar';
 import { useProviderLabel } from './connection-form';
 import {
   Box,
@@ -49,6 +52,7 @@ export interface HomeProps {
   onTest?: () => void;
   /** Not there for who may not see it. */
   onUsage?: () => void;
+  onExam?: () => void;
 }
 
 export function SetupHome({
@@ -58,6 +62,7 @@ export function SetupHome({
   onOpen,
   onTest,
   onUsage,
+  onExam,
   isNew,
 }: HomeProps & { isNew: boolean }) {
   const t = useTranslations('Agents.setup');
@@ -110,9 +115,6 @@ export function SetupHome({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {onTest && <Button variant="outline" size="lg" onClick={onTest}>
-            {t('home.testChat')}
-          </Button>}
           {onUsage ? (
             <Button variant="outline" size="lg" onClick={onUsage}>
               {t('home.usage')}
@@ -127,6 +129,7 @@ export function SetupHome({
         </div>
       </Box>
 
+      <DraftBar data={data} canEdit={canEdit} reload={reload} onExam={onExam} />
       {questions + leads > 0 && (
         <Box
           tone="attention"
@@ -184,7 +187,9 @@ export function SetupHome({
           icon={Plug}
           title={t('connection.title')}
           status={
-            config.configured
+            config.configured && config.model_id
+              ? t('home.connected', { provider: config.model_name ?? '' })
+              : config.configured
               ? t('home.connected', {
                   provider: providerLabel(
                     choiceFromConfig(
@@ -197,6 +202,16 @@ export function SetupHome({
           }
           onClick={() => onOpen('connection')}
         />}
+      </Group>
+
+      <Group title={t('home.test')}>
+        {onExam && <HomeCard
+          icon={ClipboardCheck}
+          title={t('home.exam')}
+          status={t(config.has_draft ? 'home.examDraft' : 'home.examText')}
+          onClick={onExam}
+        />}
+        {onTest && <HomeCard icon={MessagesSquare} title={t('home.testChat')} status={t('home.testChatText')} onClick={onTest} />}
       </Group>
 
       <Group title={t('home.leads')}>

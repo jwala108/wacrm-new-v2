@@ -20,6 +20,7 @@ import {
 } from '@/lib/ai/section-limits';
 import { cn } from '@/lib/utils';
 
+import { DraftBar } from './draft-bar';
 import { NewServiceForm } from './new-service-form';
 import {
   Box,
@@ -43,7 +44,7 @@ const EMPTY_BUSINESS: KnowledgeSection = {
   questions: [],
 };
 
-export function KnowledgePanel({ data, canEdit, onBack, reload }: PanelProps) {
+export function KnowledgePanel({ data, canEdit, onBack, reload, onExam }: PanelProps) {
   const t = useTranslations('Agents.setup');
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<KnowledgeSection | null>(null);
@@ -119,6 +120,7 @@ export function KnowledgePanel({ data, canEdit, onBack, reload }: PanelProps) {
       onBack={leave}
       canEdit={canEdit}
     >
+      <DraftBar data={data} canEdit={canEdit} reload={reload} onExam={onExam} />
       {removing && (
         <Box
           tone="attention"
@@ -246,6 +248,7 @@ function SectionBox({
           <span className="min-w-0">
             <span className="text-foreground flex flex-wrap items-center gap-2 text-base font-semibold">
               <span className="break-words">{name}</span>
+              {section.changed && <Badge variant="outline">{t('draft.changed')}</Badge>}
               {waiting.length > 0 && (
                 <Badge
                   variant="outline"

@@ -5,7 +5,9 @@ import { loadAiConfig } from '@/lib/ai/config'
 import { callProvider } from '@/lib/ai/generate'
 import { MAX_RULE_TEXT } from '@/lib/ai/lead-score'
 import { parseJsonObject } from '@/lib/ai/stage-analysis'
+import { logAiUsage } from '@/lib/ai/usage'
 import { AiError } from '@/lib/ai/types'
+import { refuseUnpaid } from '@/lib/billing/stopped'
 import { getT } from '@/lib/i18n/translate'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 
@@ -34,13 +36,15 @@ export async function POST(request: Request) {
     }
     const config = await loadAiConfig(supabaseAdmin(), accountId, { requireActive: false })
     if (!config) return NextResponse.json({ error: t('ai.noAgentConfigured') }, { status: 400 })
+    await refuseUnpaid(supabaseAdmin(), accountId, config)
 
-    const { text } = await callProvider({
+    const { text, usage } = await callProvider({
       config,
       systemPrompt: PROMPT,
       messages: [{ role: 'user', content: words }],
       maxTokens: 2_000,
     })
+    await logAiUsage(supabaseAdmin(), { accountId, conversationId: null, mode: 'lead_score', config, usage })
     const listed = parseJsonObject(text)?.rules
     const rules = (Array.isArray(listed) ? (listed as Record<string, unknown>[]) : [])
       .filter((r) => typeof r?.text === 'string' && r.text.trim() && Number.isFinite(r.points))

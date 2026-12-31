@@ -294,8 +294,8 @@ export interface Notification {
   ad_alert?: 'rejected' | 'rule' | 'rule_off' | 'event_failed' | null;
   /** WhatsApp stopped, and why, or is back: a `needs_you` row without a contact. */
   whatsapp_alert?: StopReason | 'back' | null;
-  /** Which monthly limit this is about; `body` is JSON, see check_spend_limits(). */
-  spend_alert?: 'total' | 'whatsapp' | 'ai' | null;
+  /** Which monthly limit this is about, or the monthly bill; `body` is JSON, see check_spend_limits() and make_ai_bills(). */
+  spend_alert?: 'total' | 'whatsapp' | 'ai' | 'bill' | null;
   /** News from Meta about a template, named in `body`: a `needs_you` row without a contact. */
   template_alert?: 'approved' | 'rejected' | 'paused' | 'disabled' | 'marketing' | 'utility' | null;
   /** Who triggered it. Null when an automation/system assigned it. */

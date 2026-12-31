@@ -4,6 +4,8 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { ensureBusinessSection } from '@/lib/ai/sections'
 import { MAX_SECTION_CONTENT, MAX_SECTION_TITLE } from '@/lib/ai/section-limits'
 import { refreshSectionIndex } from '@/lib/ai/section-index'
+import { supabaseAdmin } from '@/lib/flows/admin-client'
+import { draftChange, savesToDraft } from '@/lib/ai/agent-draft'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -48,6 +50,12 @@ export async function PATCH(request: Request, { params }: Params) {
     }
 
     const sectionId = isBusiness ? await ensureBusinessSection(supabase, accountId, userId) : id
+    if (await savesToDraft(supabaseAdmin(), accountId)) {
+      const found = await draftChange(supabaseAdmin(), accountId, 'section', sectionId, update)
+      return found
+        ? NextResponse.json({ success: true, id: sectionId })
+        : NextResponse.json({ error: t('common.notFound') }, { status: 404 })
+    }
     const { data: updated, error } = await supabase
       .from('ai_knowledge_documents')
       .update(update)
@@ -78,6 +86,12 @@ export async function DELETE(_request: Request, { params }: Params) {
   try {
     const { supabase, accountId } = await requireRole('admin')
     const { id } = await params
+    if (await savesToDraft(supabaseAdmin(), accountId)) {
+      const { data } = await supabase
+        .from('ai_knowledge_documents').select('id').eq('account_id', accountId).eq('id', id).eq('kind', 'service').maybeSingle()
+      if (data) await draftChange(supabaseAdmin(), accountId, 'section', id, 'delete')
+      return NextResponse.json({ success: true })
+    }
     const { error } = await supabase
       .from('ai_knowledge_documents')
       .delete()

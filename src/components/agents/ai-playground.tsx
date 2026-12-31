@@ -35,6 +35,7 @@ export function AiPlayground({ onGoToSetup }: { onGoToSetup?: () => void }) {
   const [sending, setSending] = useState(false);
   const [understood, setUnderstood] = useState<Understanding | null>(null);
   const [reading, setReading] = useState(false);
+  const [isDraft, setIsDraft] = useState(false);
   // Only the newest answer counts; a slow older one is dropped.
   const readRun = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -115,6 +116,7 @@ export function AiPlayground({ onGoToSetup }: { onGoToSetup?: () => void }) {
           unanswered: data.unanswered?.[0]?.question,
         },
       ]);
+      setIsDraft(data.draft === true);
       void readChat(next);
     } catch {
       toast.error(t('unreachable'));
@@ -143,7 +145,7 @@ export function AiPlayground({ onGoToSetup }: { onGoToSetup?: () => void }) {
               {t('title')}
             </span>
             <span className="text-muted-foreground text-xs">
-              {t('subtitle')}
+              {t(isDraft ? 'draftAnswers' : 'subtitle')}
             </span>
           </div>
           <Button

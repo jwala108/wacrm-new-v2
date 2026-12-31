@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { loadAiConfig } from '@/lib/ai/config'
 import { callProvider } from '@/lib/ai/generate'
 import { AiError } from '@/lib/ai/types'
+import { refuseUnpaid } from '@/lib/billing/stopped'
 import { logAiUsage } from '@/lib/ai/usage'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { getT } from '@/lib/i18n/translate'
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
     if (!config) {
       return NextResponse.json({ error: t('ai.notConfigured'), code: 'ai_not_configured' }, { status: 400 })
     }
+    await refuseUnpaid(supabaseAdmin(), accountId, config)
 
     const { text, usage } = await callProvider({
       config,
@@ -88,8 +90,7 @@ export async function POST(request: Request) {
           accountId,
           conversationId: null,
           mode: 'draft',
-          provider: config.provider,
-          model: config.model,
+          config,
           usage,
         })
       } catch (err) {

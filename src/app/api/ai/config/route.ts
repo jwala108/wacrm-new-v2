@@ -12,6 +12,7 @@ import { MAX_PAUSE_HOURS } from '@/lib/ai/defaults'
 import { AiError, type AiProvider } from '@/lib/ai/types'
 import { normalizeOpenAiCompatibleBaseUrl } from '@/lib/ai/providers/openai-compatible'
 import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
+import { draftAgent, hasDraft, savesToDraft, type AgentDraft } from '@/lib/ai/agent-draft'
 import { getT } from '@/lib/i18n/translate'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 
@@ -21,6 +22,9 @@ const t = getT('Api')
 const MAX_REPLIES_LIMIT = 20
 const MAX_INSTRUCTIONS_LENGTH = 40_000
 const MAX_HANDOFF_MESSAGE_LENGTH = 1_000
+
+/** Drafts for the team work at once; customers get no replies until the agent is switched on. */
+const NEW_AGENT = { is_active: true, auto_reply_enabled: false, auto_reply_max_per_conversation: MAX_REPLIES_LIMIT }
 
 function bad(message: string) {
   return NextResponse.json({ error: message }, { status: 400 })
@@ -35,14 +39,14 @@ function bad(message: string) {
  */
 export async function GET() {
   try {
-    const { supabase, accountId } = await getCurrentAccount()
+    const { accountId } = await getCurrentAccount()
 
     const { data, error } = await supabaseAdmin()
       .from('ai_configs')
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, handoff_message, draft_enabled, resume_after_hours, reply_count_reset_hours, api_key, embeddings_api_key',
+        'provider, model, model_id, draft, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, handoff_message, draft_enabled, resume_after_hours, reply_count_reset_hours, api_key, embeddings_api_key',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -55,15 +59,31 @@ export async function GET() {
       )
     }
 
-    if (!data) return NextResponse.json({ configured: false })
+    const { data: agency } = await supabaseAdmin().from('accounts').select('agency_id').eq('id', accountId).single()
+    const [offered, own] = await Promise.all([
+      supabaseAdmin().rpc('ai_models_for', { p_account: accountId }),
+      supabaseAdmin().rpc('may_use_own_ai_key', { p_agency: agency?.agency_id ?? null }),
+    ])
+    if (offered.error ?? own.error) throw offered.error ?? own.error
+    const choices = { models: offered.data, own_key: own.data === true }
+    if (!data) return NextResponse.json({ configured: false, ...choices })
     // The keys are selected only to derive the has_* flags; neither is
     // returned to the client.
-    const { api_key, embeddings_api_key, ...safe } = data
+    const { api_key, embeddings_api_key, draft, ...safe } = data
+    let modelName = data.model
+    if (data.model_id) {
+      const { data: model } = await supabaseAdmin().from('ai_models').select('name').eq('id', data.model_id).single()
+      modelName = model?.name ?? null
+    }
     return NextResponse.json({
-      configured: true,
+      configured: !!data.model_id || !!api_key,
       has_key: !!api_key,
       has_embeddings_key: !!embeddings_api_key,
+      ...choices,
       ...safe,
+      model_name: modelName,
+      draft: draft as AgentDraft | null,
+      has_draft: await hasDraft(supabaseAdmin(), accountId),
     })
   } catch (err) {
     return toErrorResponse(err)
@@ -90,6 +110,30 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null)
     if (!body || typeof body !== 'object') return bad(t('common.invalidRequestBody'))
 
+    const { data: existing } = await supabaseAdmin()
+      .from('ai_configs')
+      .select('id, provider, model, model_id, base_url, api_key')
+      .eq('account_id', accountId)
+      .maybeSingle()
+
+    // While customers get answers another model is a draft, like the texts.
+    const toDraft = async () => Boolean(existing && (existing.model_id || existing.api_key)) && savesToDraft(supabaseAdmin(), accountId)
+
+    // A model of the platform or the agency; it has its own key.
+    if (typeof body.model_id === 'string') {
+      const { data: offered } = await supabaseAdmin().rpc('ai_models_for', { p_account: accountId })
+      if (!(offered as { id: string }[] | null)?.some((m) => m.id === body.model_id)) return bad(t('ai.modelNotOffered'))
+      if (await toDraft()) {
+        await draftAgent(supabaseAdmin(), accountId, { model: { id: body.model_id } })
+        return NextResponse.json({ success: true, draft: true })
+      }
+      const { error: failed } = existing
+        ? await supabaseAdmin().from('ai_configs').update({ model_id: body.model_id }).eq('account_id', accountId)
+        : await supabaseAdmin().from('ai_configs').insert({ ...NEW_AGENT, account_id: accountId, created_by: userId, model_id: body.model_id })
+      if (failed) throw failed
+      return NextResponse.json({ success: true })
+    }
+
     const provider = body.provider as AiProvider
     if (provider !== 'openai' && provider !== 'anthropic' && provider !== 'openai_compatible') {
       return bad(t('ai.providerInvalid'))
@@ -111,13 +155,14 @@ export async function POST(request: Request) {
         : ''
     const clearEmbeddingsKey = body.embeddings_api_key === null
 
-    // Reuse the stored key when the form didn't send a fresh one.
-    const { data: existing } = await supabaseAdmin()
-      .from('ai_configs')
-      .select('id, provider, model, base_url, api_key')
-      .eq('account_id', accountId)
-      .maybeSingle()
+    // A key that is already there keeps working; a new one needs the word of the platform.
+    if (rawKey) {
+      const { data: agency } = await supabaseAdmin().from('accounts').select('agency_id').eq('id', accountId).single()
+      const { data: may } = await supabaseAdmin().rpc('may_use_own_ai_key', { p_agency: agency?.agency_id ?? null })
+      if (!may) return NextResponse.json({ error: t('ai.ownKeyClosed') }, { status: 403 })
+    }
 
+    // Reuse the stored key when the form didn't send a fresh one.
     let apiKeyPlain: string
     let baseUrl: string | null = null
     if (provider === 'openai_compatible') {
@@ -194,6 +239,7 @@ export async function POST(request: Request) {
 
     const encryptedKey = rawKey ? encrypt(rawKey) : null
     const shared: Record<string, unknown> = {
+      model_id: null,
       provider,
       model,
       base_url: baseUrl,
@@ -202,6 +248,15 @@ export async function POST(request: Request) {
       shared.embeddings_api_key = encrypt(rawEmbeddingsKey)
     } else if (clearEmbeddingsKey) {
       shared.embeddings_api_key = null
+    }
+
+    // shortcut: a key of another company answers customers at once when the live
+    // model runs on the old key. A row holds one key; keep two when somebody needs it.
+    const sameCompany = existing?.provider === provider && (existing.base_url ?? null) === baseUrl
+    const asDraft = Boolean(existing?.model_id || sameCompany) && (await toDraft())
+    if (asDraft) {
+      delete shared.model_id
+      delete shared.model
     }
 
     if (existing) {
@@ -220,11 +275,7 @@ export async function POST(request: Request) {
       const { error: insErr } = await supabase.from('ai_configs').insert({
         account_id: accountId,
         created_by: userId,
-        // Drafts for the team work at once; customers get no replies until
-        // the agent is switched on.
-        is_active: true,
-        auto_reply_enabled: false,
-        auto_reply_max_per_conversation: MAX_REPLIES_LIMIT,
+        ...NEW_AGENT,
         api_key: encryptedKey, // guaranteed non-null: rawKey required when no existing row
         ...shared,
       })
@@ -237,7 +288,9 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({ success: true })
+    // The search key alone says nothing about the model.
+    if (asDraft && !('embeddings_api_key' in body)) await draftAgent(supabaseAdmin(), accountId, { model: { name: model } })
+    return NextResponse.json({ success: true, ...(asDraft && { draft: true }) })
   } catch (err) {
     return toErrorResponse(err)
   }
@@ -335,6 +388,13 @@ export async function PATCH(request: Request) {
     }
 
     if (Object.keys(update).length === 0) return bad(t('common.invalidRequestBody'))
+
+    // How it talks waits for "Go live" while customers get answers.
+    if ('system_prompt' in update && (await savesToDraft(supabaseAdmin(), accountId))) {
+      await draftAgent(supabaseAdmin(), accountId, { prompt: update.system_prompt as string | null })
+      delete update.system_prompt
+      if (Object.keys(update).length === 0) return NextResponse.json({ success: true, draft: true })
+    }
 
     const { error } = await supabase
       .from('ai_configs')

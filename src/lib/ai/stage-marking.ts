@@ -97,8 +97,7 @@ export async function markLeadStage(args: MarkArgs): Promise<MarkOutcome> {
       accountId,
       conversationId,
       mode: 'stage_check',
-      provider: config.provider,
-      model: config.model,
+      config,
       usage,
     })
 

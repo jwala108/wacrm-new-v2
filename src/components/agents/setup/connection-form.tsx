@@ -82,6 +82,7 @@ export function ConnectionForm({
   short?: boolean;
 }) {
   const t = useTranslations('Agents.setup');
+  const td = useTranslations('Agents.setup.draft');
   const label = useProviderLabel();
   const savedChoice = config.provider
     ? choiceFromConfig(config.provider, config.base_url)
@@ -144,7 +145,7 @@ export function ConnectionForm({
   const run = async (kind: 'test' | 'save') => {
     setBusy(kind);
     try {
-      await api(kind === 'test' ? '/api/ai/test' : '/api/ai/config', 'POST', {
+      const { draft } = await api<{ draft?: boolean }>(kind === 'test' ? '/api/ai/test' : '/api/ai/config', 'POST', {
         ...configFromChoice(choice, baseUrl),
         model: model.trim(),
         api_key: apiKey.trim() || undefined,
@@ -153,7 +154,7 @@ export function ConnectionForm({
         setApiKey('');
         await onSaved();
       }
-      toast.success(kind === 'test' ? t('connection.works') : t('saved'));
+      toast.success(kind === 'test' ? t('connection.works') : draft ? td('savedDraft') : t('saved'));
     } catch (err) {
       toast.error(
         errorText(

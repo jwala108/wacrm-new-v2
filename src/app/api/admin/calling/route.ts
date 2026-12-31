@@ -7,19 +7,18 @@ import { NextResponse } from 'next/server'
 import { authorizeAgency, listClients } from '@/lib/admin/clients'
 import { isUuid } from '@/lib/api/v1/pagination'
 import { toErrorResponse } from '@/lib/auth/account'
-import { paymentsReady } from '@/lib/billing/razorpay'
 import { readRupees } from '@/lib/calling/calls'
-import { balancesOf, callTotals, EMPTY, isPlatformAgency, type Balance } from '@/lib/calling/server'
+import { balancesOf, callTotals, isPlatformAgency } from '@/lib/calling/server'
 import { getT } from '@/lib/i18n/translate'
 
 export interface AgencyCalling {
   /** `youPay` is also the least a client pays. */
   models: { id: string; name: string; about: string; hasSample: boolean; youPay: number; price: number; isOn: boolean }[]
   numbers: { phone: string; accountId: string | null }[]
-  clients: ({ accountId: string; name: string; minutes: number; paid: number; youPaid: number } & Balance)[]
-  /** Null for the platform's own agency, which pays nobody. */
-  wallet: Balance | null
-  canPay: boolean
+  /** This month; it goes on the bill of the 1st. `balance`: paid before, comes off that bill. */
+  clients: { accountId: string; name: string; minutes: number; paid: number; youPaid: number; balance: number }[]
+  /** False for the platform's own agency, which pays nobody. */
+  pays: boolean
 }
 
 export async function GET() {
@@ -32,7 +31,7 @@ export async function GET() {
       db.from('call_models').select('id, name, about, price, has_sample').eq('is_on', true).eq('permitted', true).order('price'),
       db.from('agency_call_models').select('model_id, price, is_on').eq('agency_id', agency.id),
       db.from('call_numbers').select('phone, account_id').eq('agency_id', agency.id).order('phone'),
-      balancesOf(db, clients.map((c) => c.accountId), [agency.id]),
+      balancesOf(db, clients.map((c) => c.accountId)),
       callTotals(db, agency.id),
     ])
     const failed = models.error ?? own.error ?? numbers.error
@@ -45,10 +44,9 @@ export async function GET() {
       numbers: numbers.data!.map((n) => ({ phone: n.phone, accountId: n.account_id })),
       clients: clients.map(({ accountId, name }) => {
         const used = totals.find((x) => x.account_id === accountId)
-        return { accountId, name, ...(balances.get(accountId) ?? EMPTY), minutes: used?.minutes ?? 0, paid: used?.charge ?? 0, youPaid: used?.agency_charge ?? 0 }
+        return { accountId, name, balance: balances.get(accountId) ?? 0, minutes: used?.minutes ?? 0, paid: used?.charge ?? 0, youPaid: used?.agency_charge ?? 0 }
       }),
-      wallet: ours ? null : (balances.get(agency.id) ?? EMPTY),
-      canPay: paymentsReady(),
+      pays: !ours,
     } satisfies AgencyCalling)
   } catch (err) {
     return toErrorResponse(err)

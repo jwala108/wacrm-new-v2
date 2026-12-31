@@ -13,6 +13,9 @@ import { generateOpenAi } from './providers/openai'
 import { generateOpenAiCompatible } from './providers/openai-compatible'
 import { generateAnthropic } from './providers/anthropic'
 import { mergeConsecutive } from './providers/shared'
+import { getT } from '@/lib/i18n/translate'
+
+const t = getT('LibErrors')
 
 export interface GenerateArgs {
   config: ProviderConfig
@@ -30,6 +33,17 @@ export interface GenerateArgs {
 
 /** One raw call to the account's configured provider. */
 export async function callProvider(args: GenerateArgs): Promise<ProviderResult> {
+  try {
+    return await callRaw(args)
+  } catch (err) {
+    // Who makes a sold model is not for the people who use it.
+    if (!args.config.sold || !(err instanceof AiError)) throw err
+    console.error(`[ai] model ${args.config.sold.id} failed:`, err.message)
+    throw new AiError(t('ai.modelFailed', { model: args.config.sold.name }), { code: err.code, status: err.status })
+  }
+}
+
+async function callRaw(args: GenerateArgs): Promise<ProviderResult> {
   const { config, systemPrompt, messages } = args
   const providerArgs = {
     apiKey: config.apiKey,
