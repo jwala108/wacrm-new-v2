@@ -105,7 +105,7 @@ export async function makeOrder(
 export async function changeOrder(db: SupabaseClient, orderId: string, lines: NewLine[], discount: number, delivery: number, actor: string): Promise<Sums> {
   await cancelOpenBill(db, orderId, actor)
   const sums = sumsOf(lines, delivery, discount)
-  const { error } = await db.rpc('change_store_order', { p_order: orderId, p_sums: sums, p_lines: lines, p_actor: actor })
+  const { error } = await db.rpc('change_store_order', { p_order: orderId, p_sums: { ...sums, kind: itemKindOf(lines) }, p_lines: lines, p_actor: actor })
   if (error) throw storeError(error)
   return sums
 }
@@ -221,6 +221,14 @@ async function settle(db: SupabaseClient, billId: string, wamid: string | null, 
   if (error) throw new Error(error.message)
 }
 
+/** Meta does not know a bill that never arrived there. A limit, a permission or a token says nothing about the bill. */
+export function billUnknown(err: unknown): boolean {
+  if (!(err instanceof MetaApiError) || (err.httpStatus !== 400 && err.httpStatus !== 404)) return false
+  const code = err.code ?? 0
+  const noAnswer = [1, 2, 3, 4, 10, 17, 32, 190, 368, 613, 80007, 130429, 130497, 131000, 131005, 131016, 131031, 131048, 131056, 131057, 133004]
+  return !noAnswer.includes(code) && !(code >= 200 && code <= 299)
+}
+
 /** Asks Meta how a bill stands and writes it down. Safe to run again and again. */
 export async function checkBill(db: SupabaseClient, bill: StoreBill): Promise<{ status: StoreBill['status']; paid_now: boolean }> {
   const { data: config, error: unset } = await db.from('whatsapp_config').select('access_token').eq('account_id', bill.account_id).single()
@@ -229,8 +237,7 @@ export async function checkBill(db: SupabaseClient, bill: StoreBill): Promise<{ 
   try {
     seen = await lookupBill(bill, decrypt(config.access_token))
   } catch (err) {
-    // Meta does not know a bill that never arrived there.
-    if (!(bill.status === 'sending' && err instanceof MetaApiError && err.httpStatus >= 400 && err.httpStatus < 500 && err.code !== 190)) throw err
+    if (bill.status !== 'sending' || !billUnknown(err)) throw err
     seen = { found: false, captured: false, checking: false, refunds: [] }
   }
   const { data, error } = await db.rpc('sync_store_bill', { p_bill: bill.id, p_seen: seen })

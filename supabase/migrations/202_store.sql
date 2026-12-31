@@ -452,9 +452,10 @@ $$;
 -- Other items or sums. Not while a bill is out, and not once money came in.
 CREATE OR REPLACE FUNCTION public.change_store_order(p_order UUID, p_sums JSONB, p_lines JSONB, p_actor UUID) RETURNS VOID
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE o store_orders;
+DECLARE o store_orders; v_kind TEXT;
 BEGIN
   SELECT * INTO o FROM store_orders WHERE id = p_order FOR UPDATE;
+  v_kind := coalesce(p_sums->>'kind', o.kind);
   IF o.status <> 'open' THEN RAISE EXCEPTION 'order_ended' USING ERRCODE = '22023'; END IF;
   IF o.paid_paise > 0 THEN RAISE EXCEPTION 'already_paid' USING ERRCODE = '22023'; END IF;
   IF EXISTS (SELECT 1 FROM store_bills WHERE order_id = o.id AND status IN ('sending', 'open', 'checking')) THEN
@@ -462,8 +463,14 @@ BEGIN
   END IF;
   UPDATE store_orders SET subtotal_paise = (p_sums->>'subtotal_paise')::bigint, tax_paise = (p_sums->>'tax_paise')::bigint,
     delivery_paise = (p_sums->>'delivery_paise')::bigint, discount_paise = (p_sums->>'discount_paise')::bigint,
-    total_paise = (p_sums->>'total_paise')::bigint, problem = NULL
+    total_paise = (p_sums->>'total_paise')::bigint, problem = NULL, kind = v_kind,
+    -- A product goes other steps than a service: from the first one.
+    step_id = CASE WHEN v_kind = o.kind THEN o.step_id
+      ELSE (SELECT s.id FROM store_steps s WHERE s.account_id = o.account_id AND s.kind = v_kind ORDER BY s.position LIMIT 1) END
   WHERE id = o.id;
+  IF v_kind <> o.kind THEN
+    UPDATE store_sends SET status = 'dropped' WHERE order_id = o.id AND kind IN ('step', 'document_reminder') AND status = 'waiting';
+  END IF;
   PERFORM store_lines(o.id, p_lines);
   INSERT INTO store_events (order_id, kind, detail, actor)
   VALUES (o.id, 'changed', jsonb_build_object('from', o.total_paise, 'to', (p_sums->>'total_paise')::bigint), p_actor);
@@ -614,7 +621,9 @@ BEGIN
         -- A payment under way is waited for, 3 days at most.
         WHEN (p_seen->>'checking')::boolean AND coalesce(b.checking_from, now()) > now() - interval '3 days' THEN 'checking'
         WHEN b.expires_at < now() THEN 'expired'
-        WHEN b.status = 'sending' AND NOT coalesce((p_seen->>'found')::boolean, TRUE) THEN 'failed'
+        WHEN b.status = 'sending' AND NOT coalesce((p_seen->>'found')::boolean, TRUE) THEN
+          -- It may be on its way to Meta this moment.
+          CASE WHEN b.created_at < now() - interval '2 minutes' THEN 'failed' ELSE 'sending' END
         ELSE 'open' END,
       checking_from = CASE WHEN (p_seen->>'checking')::boolean THEN coalesce(b.checking_from, now()) END,
       problem = left(p_seen->>'problem', 300),

@@ -72,6 +72,12 @@ BEGIN
   PERFORM change_store_order(x.id, sums || '{"total_paise": 118000}', jsonb_set(lines, '{0,documents}', '["PAN", "Bill"]'), o);
   PERFORM pg_temp.eq('documents follow the items', (SELECT string_agg(name, ',' ORDER BY name) FROM store_documents WHERE order_id = x.id), 'Bill,PAN');
 
+  -- ---- a service that becomes a product, and back ----
+  PERFORM change_store_order(x.id, sums || '{"kind": "product"}', lines, o);
+  PERFORM pg_temp.eq('other steps', (SELECT q.kind || s.kind || s.position FROM store_orders q JOIN store_steps s ON s.id = q.step_id WHERE q.id = x.id), 'productproduct1');
+  PERFORM change_store_order(x.id, sums, jsonb_set(lines, '{0,documents}', '["PAN", "Bill"]'), o);
+  PERFORM pg_temp.eq('and back', (SELECT q.kind || s.kind || s.position FROM store_orders q JOIN store_steps s ON s.id = q.step_id WHERE q.id = x.id), 'serviceservice1');
+
   -- ---- one bill at a time ----
   b := open_store_bill(x.id, 'main', '1', o);
   PERFORM pg_temp.eq('no second bill', pg_temp.no(format('SELECT open_store_bill(%L, %L, %L, NULL)', x.id, 'main', '1')), 'bill_open');
@@ -160,6 +166,8 @@ BEGIN
   PERFORM pg_temp.eq('its reminders go', pg_temp.waiting(y.id), NULL);
   -- A bill Meta never got.
   b := open_store_bill(y.id, 'main', '1', o);
+  PERFORM pg_temp.eq('not given up while it may be on its way', sync_store_bill(b.id, '{"found": false, "captured": false, "checking": false, "refunds": []}')->>'status', 'sending');
+  UPDATE store_bills SET created_at = now() - interval '3 minutes' WHERE id = b.id;
   PERFORM pg_temp.eq('unknown there', sync_store_bill(b.id, '{"found": false, "captured": false, "checking": false, "refunds": []}')->>'status', 'failed');
   -- The same transaction on another order of the account is not new money.
   b := open_store_bill(y.id, 'main', '1', o);

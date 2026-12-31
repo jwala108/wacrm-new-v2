@@ -10,10 +10,12 @@ import { readCart } from './inbound'
 import { feedCsv, itemsFromCsv, itemsToCsv, readItem } from './list'
 import { readShopMarkers } from './markers'
 import { dueOf, lineOf, owedOf, payState, rupees, sumsOf, toPaise } from './money'
+import { billUnknown } from './orders'
 import { readForm } from './read'
 import { readSettings, readSteps } from './settings'
 import { STATES } from './states'
 import { readTap, retailerId, tapId } from './tap'
+import { MetaApiError } from '@/lib/whatsapp/meta-api'
 import { READY_MESSAGES } from './templates'
 import { documentsText, fillText } from './text'
 import type { OrderLine, StoreItem, StoreOrder, StoreSettings } from './types'
@@ -74,6 +76,12 @@ describe('money', () => {
 })
 
 describe('the bill', () => {
+  it('gives a bill up only when Meta says it does not know it', () => {
+    const err = (httpStatus: number, code: number | null) => billUnknown(new MetaApiError('x', { httpStatus, code }))
+    expect([err(400, 100), err(404, null)]).toEqual([true, true])
+    expect([err(429, null), err(400, 80007), err(400, 130429), err(403, 10), err(400, 200), err(401, 190), err(500, 1), billUnknown(new TypeError('fetch failed'))]).not.toContain(true)
+  })
+
   const seller = { name: 'Shop', address_line1: '1 MG Road', city: 'Pune', zone_code: 'MH', postal_code: '411001' }
   const line: OrderLine = { item_id: ID, option_id: null, name: 'x'.repeat(80), quantity: 2, net_paise: 100, total_paise: 236, gst_percent: 18 }
   const order = { number: 1001, kind: 'service' as const, address: null, subtotal_paise: 200, tax_paise: 36, delivery_paise: 0, discount_paise: 0, total_paise: 236 }

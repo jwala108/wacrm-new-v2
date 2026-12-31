@@ -42,7 +42,11 @@ export function StoreSettingsForm({ state, onSaved }: { state: StoreState; onSav
       <Box title={t('kind.title')} text={t('kind.text')}>
         <Segments label={t('kind.title')} value={s.kind} disabled={busy} options={(['services', 'products', 'both'] as const).map((value: StoreKind) => ({ value, label: t(`kind.${value}`) }))} onPick={(kind) => void save({ kind })} />
       </Box>
-      {kinds.map((kind) => <Steps key={kind} kind={kind} steps={state.steps.filter((x) => x.kind === kind)} both={s.kind === 'both'} onSaved={onSaved} />)}
+      {kinds.map((kind) => {
+        const steps = state.steps.filter((x) => x.kind === kind);
+        // Starts again from what is saved when a step came or went: a new one has its id only then.
+        return <Steps key={steps.map((x) => x.id).sort().join()} kind={kind} steps={steps} both={s.kind === 'both'} onSaved={onSaved} />;
+      })}
       {features.has('store_payments') ? <PaymentBox settings={s} busy={busy} save={save} /> : null}
       {features.has('store_documents') ? <DocumentsBox settings={s} busy={busy} save={save} /> : null}
       <Box title={t('ai.title')}>
