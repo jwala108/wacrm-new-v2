@@ -4116,6 +4116,9 @@
         "live": "Publicado",
         "save": "Guardar borrador",
         "savedDraft": "Borrador guardado. Los clientes lo reciben cuando publiques.",
+        "draftHint": "Los clientes no reciben este texto. Pruébalo y cópialo en Publicado, o haz un examen y publícalo.",
+        "liveHint": "Los clientes reciben este texto. Lo que guardes aquí vale al instante, sin examen.",
+        "saveLive": "Guardar en Publicado",
         "changed": "Borrador"
       }
     },

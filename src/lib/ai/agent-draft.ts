@@ -7,6 +7,7 @@ import { refreshSectionIndex } from './section-index'
 // The draft of the agent: what the team writes while the agent is answering
 // customers waits here until "Go live" (migration 198). While the agent is
 // off nobody can be hurt by a save, so then it is live at once, as before.
+// "How it talks" can also be written into Live directly, without an exam.
 // Every function needs the service-role client.
 // ============================================================
 

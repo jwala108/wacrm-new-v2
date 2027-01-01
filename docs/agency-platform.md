@@ -101,7 +101,8 @@ AI models; its clients move to them and get no chatbot bill from the platform.
 AI Agent, Test, Exam, for owners and admins. Questions are written from the
 knowledge base. While the agent answers customers, changes to "How it talks",
 the knowledge base and the model are kept as a draft; Go live opens when an exam
-on exactly that draft has 90% right. Exams run on the server every minute, so
+on exactly that draft has 90% right. "How it talks" shows Draft and Live side by
+side: a text saved in Live reaches customers at once, without an exam. Exams run on the server every minute, so
 the page may be closed.
 
 ## Lab

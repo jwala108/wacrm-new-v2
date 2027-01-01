@@ -302,6 +302,8 @@ export async function POST(request: Request) {
  * Change how the agent behaves. Only the fields that are sent are
  * touched, so each box in Setup saves by itself:
  *   system_prompt, handoff_message   text, or null for the ready-made one
+ *   target                           where system_prompt goes: 'draft' or 'live'. Without it,
+ *                                    the draft while customers get answers.
  *   auto_reply_enabled               the agent answers customers
  *   draft_enabled                    "Draft with AI" in the inbox
  *   auto_reply_max_per_conversation  1 to 20
@@ -330,6 +332,8 @@ export async function PATCH(request: Request) {
     }
     if (!existing) return bad(t('ai.noAgentConfigured'))
 
+    const { target } = body
+    if (target !== undefined && target !== 'draft' && target !== 'live') return bad(t('common.invalidRequestBody'))
     const update: Record<string, unknown> = {}
 
     for (const [field, max] of [
@@ -389,8 +393,7 @@ export async function PATCH(request: Request) {
 
     if (Object.keys(update).length === 0) return bad(t('common.invalidRequestBody'))
 
-    // How it talks waits for "Go live" while customers get answers.
-    if ('system_prompt' in update && (await savesToDraft(supabaseAdmin(), accountId))) {
+    if ('system_prompt' in update && target !== 'live' && (target === 'draft' || (await savesToDraft(supabaseAdmin(), accountId)))) {
       await draftAgent(supabaseAdmin(), accountId, { prompt: update.system_prompt as string | null })
       delete update.system_prompt
       if (Object.keys(update).length === 0) return NextResponse.json({ success: true, draft: true })
@@ -404,6 +407,8 @@ export async function PATCH(request: Request) {
       console.error('[ai/config PATCH] update error:', error)
       return NextResponse.json({ error: t('ai.saveConfigFailed') }, { status: 500 })
     }
+    // A draft pasted into Live waits for nothing any more.
+    if ('system_prompt' in update && target === 'live') await draftAgent(supabaseAdmin(), accountId, {})
     return NextResponse.json({ success: true })
   } catch (err) {
     return toErrorResponse(err)

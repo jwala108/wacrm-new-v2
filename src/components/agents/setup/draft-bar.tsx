@@ -12,7 +12,7 @@ import type { GoLive } from '@/lib/exam/golive';
 import { Box, api, errorText, type PanelProps } from './shared';
 
 /** While changes wait: customers get them after an exam and "Go live". */
-export function DraftBar({ data, canEdit, reload, onExam }: Pick<PanelProps, 'data' | 'canEdit' | 'reload'> & { onExam?: () => void }) {
+export function DraftBar({ data, canEdit, reload, onExam, unsaved }: Pick<PanelProps, 'data' | 'canEdit' | 'reload'> & { onExam?: () => void; /** Text that is not in the draft yet: no going live without it. */ unsaved?: boolean }) {
   const t = useTranslations('Agents.setup.draft');
   const shows = useShows();
   const [state, setState] = useState<GoLive | null>(null);
@@ -50,7 +50,7 @@ export function DraftBar({ data, canEdit, reload, onExam }: Pick<PanelProps, 'da
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="lg" disabled={busy} onClick={() => void run('DELETE', t('discarded'))}>{t('discard')}</Button>
           {state?.can ? (
-            <Button size="lg" disabled={busy} onClick={() => void run('POST', t('isLive'))}>{busy ? <Loader2 className="animate-spin" /> : null}{t('goLive')}</Button>
+            <Button size="lg" disabled={busy || unsaved} onClick={() => void run('POST', t('isLive'))}>{busy ? <Loader2 className="animate-spin" /> : null}{t('goLive')}</Button>
           ) : onExam && shows('ai.exam') ? <Button size="lg" onClick={onExam}>{t('exam')}</Button> : null}
         </div>
       ) : null}

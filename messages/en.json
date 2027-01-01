@@ -4116,6 +4116,9 @@
         "live": "Live now",
         "save": "Save draft",
         "savedDraft": "Draft saved. Customers get it after you go live.",
+        "draftHint": "Customers do not get this text. Test it, then copy it into Live, or run an exam and go live.",
+        "liveHint": "Customers get this text. What you save here counts at once, without an exam.",
+        "saveLive": "Save to Live",
         "changed": "Draft"
       }
     },
