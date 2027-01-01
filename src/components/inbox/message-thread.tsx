@@ -186,9 +186,9 @@ const isOurs = (m: Message) => m.sender_type === "agent" || m.sender_type === "b
 const NEAR_BOTTOM_PX = 80;
 
 /** Round buttons of the top row. */
-const TOP_BUTTON = "size-9 border-0 text-muted-foreground hover:bg-muted hover:text-foreground sm:size-10";
+const TOP_BUTTON = "tap size-9 border-0 text-muted-foreground hover:bg-muted hover:text-foreground sm:size-10";
 const TOP_PILL =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground @2xl:px-3.5";
+  "tap inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground @2xl:px-3.5";
 
 export function MessageThread({
   conversation,
@@ -1115,7 +1115,7 @@ export function MessageThread({
               type="button"
               onClick={onBack}
               aria-label={t("backToConversations")}
-              className="flex h-11 w-9 flex-shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+              className="tap flex h-11 w-9 flex-shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
@@ -1276,7 +1276,7 @@ export function MessageThread({
 
       {/* Messages Area */}
       <div className="relative min-h-0 flex-1">
-      <div ref={scrollRef} onScroll={handleScroll} data-testid="thread" className="absolute inset-0 overflow-y-auto px-3.5 pt-2.5 pb-3 @xl:px-[5%]">
+      <div ref={scrollRef} onScroll={handleScroll} role="log" aria-busy={loading} data-testid="thread" className="absolute inset-0 overflow-y-auto px-3.5 pt-2.5 pb-3 @xl:px-[5%]">
         {messages.length === 0 && (loading || olderPages?.conversationId !== conversationId) ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -1406,7 +1406,7 @@ export function MessageThread({
       {away && messages.length > 0 && (
         <button
           type="button"
-          onClick={() => toBottom("smooth")}
+          onClick={() => toBottom(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth")}
           aria-label={arrived > 0 ? t("newMessages", { count: arrived }) : t("toNewest")}
           title={t("toNewest")}
           className="absolute right-4 bottom-3 z-10 flex size-10.5 items-center justify-center rounded-full bg-bubble-in text-muted-foreground shadow-md hover:text-foreground"

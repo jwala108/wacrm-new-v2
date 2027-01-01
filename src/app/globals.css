@@ -50,7 +50,6 @@
   --color-primary-soft-2: var(--primary-soft-2);
   --color-chat: var(--chat);
   --color-bubble: var(--bubble);
-  --color-accent-ink: var(--accent-ink);
   --color-bubble-in: var(--bubble-in);
   --color-status-good: var(--status-good);
   --color-status-warning: var(--status-warning);
@@ -120,7 +119,7 @@ html[data-mode="dark"] {
   /* The inbox: behind the chat, and our own messages in the account's colour. */
   --chat: #0d1014;
   --bubble: color-mix(in oklab, var(--primary) 30%, #14181d);
-  --accent-ink: color-mix(in oklab, var(--primary) 60%, white);
+  --accent-ink: oklch(from var(--primary) max(l, 0.75) c h);
   --bubble-in: #1f252d;
   --sidebar: oklch(0.16 0.01 260);
   --sidebar-foreground: oklch(0.985 0 0);
@@ -204,7 +203,7 @@ html[data-mode="light"] {
   --color-cyan-400: #0e7490;
   --chat: #f1f4f8;
   --bubble: color-mix(in oklab, var(--primary) 15%, white);
-  --accent-ink: var(--primary);
+  --accent-ink: oklch(from var(--primary) min(l, 0.49) c h);
   --bubble-in: #fff;
 }
 
@@ -292,5 +291,28 @@ html[data-theme="rose"] {
   }
   html {
     @apply font-sans;
+  }
+}
+
+@layer utilities {
+  /* Words in the brand colour stay readable on light and dark, whatever
+     colour the account picks. Backgrounds keep the exact colour. */
+  .text-primary {
+    color: var(--accent-ink);
+  }
+}
+
+/* A small round button that a finger can still hit (about 44px). */
+@utility tap {
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -6px -3px;
+    }
+    &:active {
+      opacity: 0.6;
+    }
   }
 }

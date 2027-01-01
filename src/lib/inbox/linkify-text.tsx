@@ -37,7 +37,7 @@ export function LinkifyText({ text, className }: LinkifyTextProps) {
         target: '_blank',
         rel: 'noopener noreferrer nofollow',
         className:
-          'text-blue-600 underline underline-offset-2 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300',
+          'text-blue-700 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200',
         validate: {
           url: (url) => /^https?:\/\//i.test(url) || /^www\./i.test(url),
         },

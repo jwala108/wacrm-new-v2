@@ -34,7 +34,7 @@ export function ReplyQuote({
     >
       <div className="min-w-0 flex-1 overflow-hidden">
         <div
-          className="truncate text-[13px] leading-4.5 font-medium text-accent-ink"
+          className="truncate text-[13px] leading-4.5 font-medium text-primary"
         >
           {authorLabel}
         </div>

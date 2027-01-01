@@ -360,7 +360,7 @@ export function ConversationList({
                 aria-pressed={on}
                 onClick={() => setFilter(f.value)}
                 className={cn(
-                  "h-8 rounded-full border px-2.25 text-[13.5px] font-medium whitespace-nowrap lg:px-2.75 lg:text-sm",
+                  "tap h-8 rounded-full border px-2.25 text-[13.5px] font-medium whitespace-nowrap lg:px-2.75 lg:text-sm",
                   on
                     ? "border-primary/40 bg-primary-soft text-primary"
                     : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -379,7 +379,7 @@ export function ConversationList({
               aria-label={t("filterMore")}
               title={t("filterMore")}
               className={cn(
-                "inline-flex size-8 shrink-0 items-center justify-center rounded-full border hover:bg-muted",
+                "tap inline-flex size-8 shrink-0 items-center justify-center rounded-full border hover:bg-muted",
                 chosen.length > 0 ? "border-primary/40 bg-primary-soft text-primary" : "border-border text-muted-foreground hover:text-foreground",
               )}
             >
@@ -624,7 +624,7 @@ function ConversationItem({
       data-testid="conversation-row"
       className={cn(
         "group relative rounded-xl transition-colors",
-        isActive ? "bg-primary-soft" : "hover:bg-muted/60",
+        isActive ? "bg-primary-soft" : "hover:bg-muted/60 active:bg-muted/60",
       )}
     >
       <button
@@ -668,7 +668,7 @@ function ConversationItem({
             <span
               className={cn(
                 "ml-auto shrink-0 text-xs pointer-fine:group-hover:invisible pointer-fine:group-has-focus-visible:invisible",
-                unread > 0 ? "font-medium text-accent-ink" : "text-muted-foreground",
+                unread > 0 ? "font-medium text-primary" : "text-muted-foreground",
               )}
             >
               {conversation.last_message_at && rowTime(conversation.last_message_at, now, locale)}
@@ -676,7 +676,7 @@ function ConversationItem({
           </span>
           <span className={cn("mt-px flex items-center gap-1 text-sm leading-5", unread > 0 ? "text-foreground" : "text-muted-foreground")}>
             {row?.last_sent && unread === 0 && !showDraft && <SentTicks status={row.last_sent} />}
-            {showDraft && <span className="shrink-0 font-medium text-accent-ink">{t("draft")}</span>}
+            {showDraft && <span className="shrink-0 font-medium text-primary">{t("draft")}</span>}
             <span className="truncate">{showDraft ? draft : conversation.last_message_text || t("noMessagesYet")}</span>
             {(pinned || unread > 0) && (
               <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-1">

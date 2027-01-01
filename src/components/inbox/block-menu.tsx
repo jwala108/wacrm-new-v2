@@ -75,7 +75,7 @@ export function ChatMenu({ contactId, canBlock, late, onDone, testFrom, children
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={t("more")}
-          className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:size-10"
+          className="tap inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:size-10"
         >
           <MoreVertical className="size-5" />
         </DropdownMenuTrigger>

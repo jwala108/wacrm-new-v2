@@ -1,4 +1,4 @@
--- Checks for migration 205: the name a customer gives in the chat.
+-- Checks for migration 206: the name a customer gives in the chat.
 -- Runs in one transaction that is rolled back.
 BEGIN;
 CREATE FUNCTION pg_temp.is(what TEXT, got ANYELEMENT, want ANYELEMENT) RETURNS VOID LANGUAGE plpgsql AS $$
@@ -7,11 +7,11 @@ BEGIN
 END $$;
 DO $$
 DECLARE
-  o UUID := 'b2050000-0000-4000-8000-000000000001';
-  p UUID := 'b2050000-0000-4000-8000-000000000002';
+  o UUID := 'b2060000-0000-4000-8000-000000000001';
+  p UUID := 'b2060000-0000-4000-8000-000000000002';
   a UUID; b UUID; c UUID; v UUID;
 BEGIN
-  INSERT INTO auth.users (id, email) VALUES (o, 'o205@test.local'), (p, 'p205@test.local');
+  INSERT INTO auth.users (id, email) VALUES (o, 'o206@test.local'), (p, 'p206@test.local');
   SELECT account_id INTO a FROM profiles WHERE user_id = o;
   SELECT account_id INTO b FROM profiles WHERE user_id = p;
 

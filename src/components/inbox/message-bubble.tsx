@@ -292,7 +292,7 @@ function MessageContent({
                 return (
                   <span
                     key={i}
-                    className="flex items-center justify-center gap-1.5 border-t border-foreground/10 py-2 text-sm font-medium text-accent-ink first:border-t-0"
+                    className="flex items-center justify-center gap-1.5 border-t border-foreground/10 py-2 text-sm font-medium text-primary first:border-t-0"
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{button.text}</span>
@@ -429,7 +429,7 @@ export function MessageBubble({
       <div
         data-testid="bubble"
         className={cn(
-          "relative max-w-full rounded-[14px] px-2.25 py-1.5 text-foreground shadow-[0_1px_0.5px_rgb(11_20_26/0.13)]",
+          "relative max-w-full rounded-[14px] px-2.25 py-1.5 text-foreground [--muted-foreground:color-mix(in_oklab,var(--foreground)_70%,transparent)] shadow-[0_1px_0.5px_rgb(11_20_26/0.13)]",
           isAgent ? "rounded-br-sm bg-bubble" : "rounded-bl-sm bg-bubble-in",
           comment?.hidden && "opacity-60",
         )}
@@ -464,7 +464,7 @@ export function MessageBubble({
         </p>
       )}
       {onRetry && (
-        <button type="button" onClick={onRetry} className="mt-0.5 px-1 text-xs font-medium text-accent-ink hover:underline">
+        <button type="button" onClick={onRetry} className="mt-0.5 px-1 text-xs font-medium text-primary hover:underline">
           {t("sendAgain")}
         </button>
       )}

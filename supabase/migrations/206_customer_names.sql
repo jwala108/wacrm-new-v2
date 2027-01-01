@@ -1,5 +1,5 @@
 -- ============================================================
--- 205_customer_names: the name a customer gives in the chat becomes the
+-- 206_customer_names: the name a customer gives in the chat becomes the
 -- contact's name, unless somebody of the team typed one.
 --   1. Who a name is from
 --   2. What it was before, for the lead's history
