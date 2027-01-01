@@ -16,10 +16,12 @@ import { HotLeads, NeedsList, PlacesList } from '@/components/dashboard/short-li
 import { StageRow } from '@/components/dashboard/stage-row'
 import { TodayList } from '@/components/dashboard/today-list'
 import { EventsCard, NewLeadsCard, PlanCard, RepliesCard } from '@/components/dashboard/trend-cards'
+import { IN_BOXES, WaitingBoxes } from '@/components/dashboard/waiting-boxes'
 import { WorksRow } from '@/components/dashboard/works-row'
 import { SetupSkipButton } from '@/components/setup-skip-button'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { usePhone } from '@/hooks/use-media-query'
 import { useAdReport } from '@/hooks/use-ad-report'
 import { useAuth } from '@/hooks/use-auth'
 import { useRealtime } from '@/hooks/use-realtime'
@@ -45,6 +47,7 @@ export default function DashboardPage() {
 
 function Dashboard() {
   const t = useTranslations('Dashboard.board')
+  const phone = usePhone()
   const period = usePeriod()
   const { from, to } = period
   const { defaultCurrency } = useAuth()
@@ -54,7 +57,7 @@ function Dashboard() {
 
   const [loaded, setLoaded] = useState<{ board: Board; today: Today } | null>(null)
   const [failed, setFailed] = useState(false)
-  const [phone, setPhone] = useState<PhoneHealth | null>(null)
+  const [number, setNumber] = useState<PhoneHealth | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [people, setPeople] = useState<PeopleOf | null>(null)
   const [details, setDetails] = useState(false)
@@ -81,7 +84,7 @@ function Dashboard() {
     fetch('/api/whatsapp/health')
       .then((res) => (res.ok ? (res.json() as Promise<PhoneHealth>) : null))
       .then((health) => {
-        if (health) setPhone(health)
+        if (health) setNumber(health)
       })
       .catch(() => {})
   }, [])
@@ -134,25 +137,27 @@ function Dashboard() {
   }
 
   const { today } = current
-  const health = featureHealth(board, today, phone?.state, ads.report)
+  const health = featureHealth(board, today, number?.state, ads.report)
+  const todo = todayItems(board, today, health, ads.report).filter((item) => !phone || !IN_BOXES.includes(item.kind))
   const spent = ads.report?.currency ?? defaultCurrency
 
   return (
-    <div className="mx-auto max-w-[1160px] space-y-10 pb-6">
+    <div className="mx-auto max-w-[1160px] space-y-10 pb-6 max-lg:flex max-lg:flex-col max-lg:gap-7 max-lg:space-y-0">
+      <WaitingBoxes today={today} onHot={() => setPeople({ kind: 'hot' })} />
       <div className="flex flex-wrap items-center justify-end gap-3">
         {board.setup.hasConversations ? null : <SetupSkipButton page="dashboard" className="mr-auto px-0" />}
         {failed ? <p role="alert" className="mr-auto text-sm text-status-critical">{t('loadFailed')}</p> : null}
         <PeriodPicker />
       </div>
-      {shows('dash.works') && <WorksRow board={board} today={today} health={health} phone={phone} asking={!ads.report && !ads.failed} now={now} />}
-      <TodayList
-        items={todayItems(board, today, health, ads.report)}
+      {shows('dash.works') && <div className="max-lg:order-last"><WorksRow board={board} today={today} health={health} phone={number} asking={!ads.report && !ads.failed} now={now} /></div>}
+      {(!phone || todo.length > 0) && <TodayList
+        items={todo}
         board={board}
         today={today}
         now={now}
         money={(value) => formatCurrency(value, spent)}
         onHot={() => setPeople({ kind: 'hot' })}
-      />
+      />}
       {shows('dash.stages') && <StageRow
         funnel={board.funnel}
         today={today}

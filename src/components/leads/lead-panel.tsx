@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLocale, useNow, useTranslations } from "next-intl";
 import {
+  ArrowLeft,
   BellOff,
+  CalendarClock,
   Check,
   Copy,
   Ellipsis,
@@ -15,6 +18,7 @@ import {
   Phone,
   Plus,
   SendHorizontal,
+  StickyNote,
   Trash2,
   UsersRound,
   X,
@@ -31,7 +35,7 @@ import { FormAnswers } from "@/components/contacts/form-answers";
 import { SourceDetails, SourceLine, SourceQuestion, useLeadOrigin } from "@/components/contacts/lead-origin";
 import { LeadStageControl } from "@/components/contacts/lead-stage-control";
 import { PhoneNumbers } from "@/components/contacts/phone-numbers";
-import { NextFollowUpRow } from "@/components/drip/next-follow-up";
+import { NextFollowUpRow, ScheduleFollowUp } from "@/components/drip/next-follow-up";
 import { AfterCallDialog } from "@/components/inbox/after-call-dialog";
 import { JoinBox } from "@/components/inbox/join-box";
 import { ChannelIcon } from "@/components/inbox/row-icons";
@@ -52,6 +56,7 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
+import { usePhone } from "@/hooks/use-media-query";
 import { memberName, useMembers } from "@/hooks/use-members";
 import { planCustomValueWrites } from "@/lib/contacts/custom-value-writes";
 import { setOptOut } from "@/lib/contacts/opt-out";
@@ -112,6 +117,7 @@ export function LeadPanel({
   const canEdit = useCan("send-messages");
   const shows = useShows();
 
+  const router = useRouter();
   const [lead, setLead] = useState<Lead | null>(null);
   const [gone, setGone] = useState(false);
   const [changes, setChanges] = useState(0);
@@ -122,6 +128,8 @@ export function LeadPanel({
   const [finding, setFinding] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [calling, setCalling] = useState(false);
+  const phone = usePhone();
+  const [planning, setPlanning] = useState(false);
   const [picking, setPicking] = useState(false);
   const [sending, setSending] = useState(false);
   const detailsRef = useRef<HTMLDivElement>(null);
@@ -203,6 +211,14 @@ export function LeadPanel({
   const optedOut = Boolean(contact.opted_out_at);
   const canJoin = canEdit && !contact.phone && Boolean(contact.instagram_id || contact.messenger_id);
   const href = dialLink(contact.phone);
+  const quick: { key: string; label: string; Icon: typeof Phone; href?: string; run: () => void }[] = [
+    ...(inChat && onClose ? [{ key: "chat", label: t("chat"), Icon: MessageCircle, run: onClose }]
+      : lead.chatId ? [{ key: "chat", label: t("chat"), Icon: MessageCircle, run: () => router.push(`/inbox?c=${lead.chatId}`) }]
+      : canEdit && onWhatsApp ? [{ key: "chat", label: t("template"), Icon: LayoutTemplate, run: () => setPicking(true) }] : []),
+    ...(href ? [{ key: "call", label: t("call"), Icon: Phone, href, run: () => canEdit && setCalling(true) }] : []),
+    ...(canEdit && shows("lead.followup") ? [{ key: "plan", label: t("followUp"), Icon: CalendarClock, run: () => setPlanning(true) }] : []),
+    ...(canEdit && shows("lead.notes") ? [{ key: "note", label: t("note"), Icon: StickyNote, run: () => document.getElementById(`note-${contactId}`)?.focus() }] : []),
+  ];
 
   function toggle(section: Section) {
     setOpen((prev) => {
@@ -249,8 +265,13 @@ export function LeadPanel({
   return (
     <div className={cn("flex h-full min-h-0 flex-col bg-card text-foreground", className)} data-testid="lead-panel">
       <header className="shrink-0 border-b border-border px-4 pt-3 pb-3">
-        <div className="flex items-start gap-1.5">
-          <h2 className="min-w-0 flex-1 pt-0.5 text-[17px] leading-6 font-semibold wrap-break-word">{name}</h2>
+        <div className="flex items-start gap-1.5 max-lg:items-center">
+          {phone && onClose && (
+            <button type="button" aria-label={t("close")} onClick={onClose} className="-ml-2.5 flex size-11 shrink-0 items-center justify-center rounded-full text-primary active:bg-muted">
+              <ArrowLeft className="size-6" />
+            </button>
+          )}
+          <h2 className="max-lg:text-xl min-w-0 flex-1 pt-0.5 text-[17px] leading-6 font-semibold wrap-break-word">{name}</h2>
           {shows("lead.score") && <ChatLeadScore contactId={contactId} canEdit={canEdit} changed={version} full />}
           {canEdit && (
             <DropdownMenu>
@@ -273,7 +294,7 @@ export function LeadPanel({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {onClose && <CloseButton onClick={onClose} />}
+          {!phone && onClose && <CloseButton onClick={onClose} />}
         </div>
 
         <div className="flex min-h-8 items-center gap-2 text-sm">
@@ -300,7 +321,16 @@ export function LeadPanel({
             {t("noOffers")} {contact.opted_out_source && tCare(`source.${contact.opted_out_source}`)}
           </p>
         )}
-        {!inChat && (lead.chatId || (canEdit && onWhatsApp) || href) && (
+        {phone && quick.length > 0 && (
+          <div className="mt-3 flex gap-2" data-testid="lead-quick">
+            {quick.map(({ key, label, Icon, href: to, run }) => {
+              const face = <><Icon aria-hidden className="size-5.5 text-primary" />{label}</>;
+              return to ? <a key={key} href={to} onClick={run} className={QUICK}>{face}</a>
+                : <button key={key} type="button" onClick={run} className={QUICK}>{face}</button>;
+            })}
+          </div>
+        )}
+        {!phone && !inChat && (lead.chatId || (canEdit && onWhatsApp) || href) && (
           <div className="mt-3 flex flex-wrap gap-2">
             {lead.chatId && <Button variant="outline" render={<Link href={`/inbox?c=${lead.chatId}`} />} nativeButton={false}><MessageCircle />{t("chat")}</Button>}
             {href && (
@@ -331,7 +361,7 @@ export function LeadPanel({
         )}
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)]">
         <div className="border-b border-border px-4 py-1.5">
           {origin && shows("lead.source") && <SourceQuestion origin={origin} />}
           {lead.waitingSince && (
@@ -389,11 +419,14 @@ export function LeadPanel({
           onRestored={changed}
         />
       )}
+      {planning && <ScheduleFollowUp contact={contact} onClose={() => setPlanning(false)} onSaved={changed} />}
       {calling && <AfterCallDialog contact={contact} onClose={() => setCalling(false)} onSaved={changed} />}
       <TemplatePicker open={picking} onOpenChange={setPicking} onSelect={(template, values) => void sendTemplate(template, values)} />
     </div>
   );
 }
+
+const QUICK = "flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl bg-muted text-[13px] font-medium active:bg-muted/60";
 
 function CloseButton({ onClick, className }: { onClick: () => void; className?: string }) {
   const t = useTranslations("LeadPanel");
@@ -612,6 +645,7 @@ function Notes({ contactId, notes, onChanged }: { contactId: string; notes: Cont
           }}
         >
           <textarea
+            id={`note-${contactId}`}
             value={draft}
             rows={1}
             aria-label={t("writeNote")}

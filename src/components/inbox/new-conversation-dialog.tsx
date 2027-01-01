@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useView } from "@/hooks/use-view";
+import { hrefClosed } from "@/lib/features/view";
 import { toast } from "sonner";
-import { AlertCircle, ChevronRight, Loader2, Search } from "lucide-react";
+import { AlertCircle, ChevronRight, ClipboardList, Loader2, Search, UserPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import type { MessageTemplate } from "@/types";
@@ -52,6 +55,7 @@ export function NewConversationDialog({
 }: NewConversationDialogProps) {
   const t = useTranslations("Inbox.newConversation");
   const { accountId, user } = useAuth();
+  const { closed } = useView();
 
   const [search, setSearch] = useState("");
   const [contacts, setContacts] = useState<NewConversationContact[]>([]);
@@ -174,6 +178,17 @@ export function NewConversationDialog({
             </DialogDescription>
           </DialogHeader>
 
+          {/* One + for everything new on a phone. */}
+          <div className="flex gap-2 lg:hidden">
+            {([["/contacts?new=1", UserPlus, "newLead"], ["/tasks?new=1", ClipboardList, "newTask"]] as const)
+              .filter(([href]) => !hrefClosed(closed, href))
+              .map(([href, Icon, label]) => (
+                <Link key={href} href={href} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary-soft text-[15px] font-medium text-primary">
+                  <Icon aria-hidden className="size-5" />{t(label)}
+                </Link>
+              ))}
+          </div>
+
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -181,7 +196,7 @@ export function NewConversationDialog({
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("searchPlaceholder")}
               aria-label={t("searchPlaceholder")}
-              className="border-border bg-muted pl-9 text-sm text-foreground placeholder:text-muted-foreground"
+              className="border-border bg-muted pl-9 text-foreground max-lg:h-11 lg:text-sm placeholder:text-muted-foreground"
             />
           </div>
 
@@ -302,14 +317,14 @@ function ContactOption({
       type="button"
       disabled={disabled}
       onClick={() => onPick(contact)}
-      className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex w-full items-center gap-3 rounded-md px-2 py-2 max-lg:min-h-14 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
     >
       <Avatar>
         {contact.avatar_url && <AvatarImage src={contact.avatar_url} alt="" />}
         <AvatarFallback>{displayName.charAt(0).toUpperCase()}</AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-popover-foreground">{displayName}</p>
+        <p className="truncate text-sm text-popover-foreground max-lg:text-base">{displayName}</p>
         {handle && handle !== displayName && (
           <p className="truncate text-xs text-muted-foreground">{handle}</p>
         )}

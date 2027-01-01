@@ -746,7 +746,7 @@ function InboxPageInner() {
   };
 
   return (
-    <div className="-m-4 flex h-[calc(100dvh-3.5rem-var(--visit-bar,0rem))] flex-col overflow-hidden sm:-m-6">
+    <div data-chat-open={hasActiveConv ? "" : undefined} className="-m-4 flex h-[calc(100dvh-var(--bars)-var(--visit-bar,0rem))] flex-col overflow-hidden sm:-m-6">
       {/* WhatsApp connection banner — in the flex column, not absolute,
           so it pushes the panels down instead of overlapping them. */}
       {whatsappConnected === false && (
@@ -785,6 +785,7 @@ function InboxPageInner() {
             now={now}
             onMarkUnread={handleMarkUnread}
             onNoReplyNeeded={handleNoReplyNeeded}
+            onPlanned={refreshRows}
           />
         </div>
 
@@ -829,6 +830,9 @@ function InboxPageInner() {
             onJumped={handleJumped}
             contactPanelOpen={contactPanelOpen}
             onToggleContactPanel={handleToggleContactPanel}
+            unreadElsewhere={conversations.filter((c) => c.unread_count > 0 && c.id !== activeConversation?.id).length}
+            stage={openChat ? rows?.[openChat.id]?.stage : undefined}
+            onLeadChanged={handleLeadUpdated}
             onOpenLead={panelFits ? undefined : () => setLeadOpen(true)}
             next={openChat ? rows?.[openChat.id]?.next : undefined}
             waiting={Boolean(openChat && waitingSince(openChat, rows?.[openChat.id]))}
@@ -868,7 +872,7 @@ function InboxPageInner() {
 
       {!panelFits && (
         <Sheet open={leadOpen && hasActiveConv} onOpenChange={setLeadOpen}>
-          <SheetContent side="bottom" showCloseButton={false} className="gap-0 overflow-hidden rounded-t-2xl bg-card data-[side=bottom]:h-[88dvh]">
+          <SheetContent side="bottom" showCloseButton={false} className="gap-0 overflow-hidden bg-card data-[side=bottom]:h-dvh data-[side=bottom]:border-t-0">
             <SheetTitle className="sr-only">{t("leadDetails")}</SheetTitle>
             {activeContact && (
               <LeadPanel

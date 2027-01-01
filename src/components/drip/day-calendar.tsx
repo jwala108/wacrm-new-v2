@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { dayInZone, isoDay, utcDay } from "@/lib/days";
+import { dayInZone, isoDay, soonDays, utcDay } from "@/lib/days";
 import { cn } from "@/lib/utils";
 
 // 5 January 2026 was a Monday.
@@ -77,7 +77,7 @@ export function MonthGrid({
               aria-label={format(day, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
               onClick={() => onPick(day)}
               className={cn(
-                "h-9 rounded-md bg-muted text-foreground hover:bg-primary/20 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground/50",
+                "h-9 rounded-md bg-muted max-lg:h-11 max-lg:text-base text-foreground hover:bg-primary/20 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted-foreground/50",
                 look === "picked" && "bg-primary text-primary-foreground hover:bg-primary",
                 look === "between" && "bg-primary/15",
               )}
@@ -108,12 +108,31 @@ export function DayCalendar({
 }) {
   const t = useTranslations("Drip.calendar");
   const format = useDayFormat();
+  const inDays = new Intl.RelativeTimeFormat(useLocale(), { numeric: "auto" });
   const [today] = useState(() => dayInZone(new Date(), timezone));
   const isClosed = (day: string) => !openDays.includes(utcDay(day).getUTCDay());
   const closed = WEEK.filter(isClosed);
 
   return (
     <div className="rounded-lg border border-border bg-background p-3" data-testid="day-calendar">
+      {/* One tap for the usual days on a phone. */}
+      <div className="mb-3 flex gap-2 lg:hidden">
+        {soonDays(today, openDays).map(({ day, away }) => (
+          <button
+            key={day}
+            type="button"
+            disabled={disabled}
+            aria-pressed={day === value}
+            onClick={() => onPick(day)}
+            className={cn(
+              "h-11 min-w-0 flex-1 rounded-lg border px-1 text-sm font-medium first-letter:uppercase",
+              day === value ? "border-primary bg-primary-soft text-primary" : "border-border text-foreground active:bg-muted",
+            )}
+          >
+            {inDays.format(away, "day")}
+          </button>
+        ))}
+      </div>
       <MonthGrid
         start={value ?? today}
         first={today}

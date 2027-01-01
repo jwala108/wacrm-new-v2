@@ -165,7 +165,7 @@ export default function AutomationsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <BackToAgent />
-          <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
+          <h1 className="max-lg:hidden text-2xl font-bold text-foreground">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("subtitle")}
           </p>

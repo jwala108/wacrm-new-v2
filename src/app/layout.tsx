@@ -56,6 +56,8 @@ const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#fcfcfd",
   colorScheme: "light dark",
+  // For env(safe-area-inset-bottom) under the phone's bar.
+  viewportFit: "cover",
 };
 
 // Inline boot script — runs before React hydrates so the user's
