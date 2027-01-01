@@ -22,7 +22,6 @@
     "inbox": "Bandeja de entrada",
     "contacts": "Contactos",
     "aiAgents": "Agente de IA",
-    "settings": "Configuración",
     "unreadConversations": "{count} {count, plural, =1 {conversación sin leer} other {conversaciones sin leer}}",
     "roleOwner": "Propietario",
     "roleAdmin": "Administrador",
