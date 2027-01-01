@@ -49,7 +49,7 @@ export function useColumns() {
     try {
       const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (Array.isArray(stored)) setHidden(COLUMNS.filter((c) => stored.includes(c)));
+      setHidden(Array.isArray(stored) ? COLUMNS.filter((c) => stored.includes(c)) : HIDDEN_AT_FIRST);
     } catch {
       // Storage can be blocked or hold junk: the usual columns show then.
     }

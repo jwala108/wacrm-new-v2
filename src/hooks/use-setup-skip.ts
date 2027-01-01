@@ -22,7 +22,7 @@ export function useSetupSkip(page: 'dashboard' | 'agents') {
   const [saving, setSaving] = useState(false)
   const key = `setup_skipped_${page}`
   const clientKey = `${key}.${usePersonKey()}`
-  const skippedHere = useSyncExternalStore(subscribe, () => localStorage.getItem(clientKey) === '1', () => false)
+  const skippedHere = useSyncExternalStore(subscribe, () => visiting && localStorage.getItem(clientKey) === '1', () => false)
   const skipped = visiting ? skippedHere : user?.user_metadata?.[key] === true
 
   // The new user reaches `useAuth` through onAuthStateChange.
