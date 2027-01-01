@@ -5,23 +5,16 @@
     "failed": "Could not save. Please try again."
   },
   "LoginPage": {
-    "titleAccept": "Sign in to accept",
     "titleWelcome": "Welcome to {brand}",
-    "descAccept": "Sign in and we'll take you to the invitation.",
     "descWelcome": "Sign in to your account",
     "emailLabel": "Email",
     "emailPlaceholder": "you@example.com",
     "passwordLabel": "Password",
-    "forgotPassword": "Forgot password?",
     "passwordPlaceholder": "Enter your password",
     "signingIn": "Signing in...",
     "signIn": "Sign in",
-    "noAccount": "Don't have an account?",
-    "createAccount": "Create account",
-    "noLoginAskAdmin": "No login yet? Ask your admin for one.",
-    "linkExpired": "That link has expired. For a password reset, use “Forgot password?” to request a new one; if you were confirming your email, sign up again.",
-    "linkInvalid": "That link couldn’t be used to sign you in. If you were confirming your email, it may already be verified — just sign in below. For a password reset, request a new link and open it in the same browser you requested it from.",
-    "blocked": "Your access is blocked. Ask an admin of your team."
+    "blocked": "Your access is blocked. Ask an admin of your team.",
+    "askAdmin": "No login yet, or forgot your email or password? Ask your admin."
   },
   "Sidebar": {
     "primaryNav": "Primary",
@@ -3309,7 +3302,6 @@
       "email": "Email",
       "clientProfile": "This is the profile of the client's owner. Your own profile does not change.",
       "clientEmailHint": "The client's login email cannot be changed here.",
-      "emailChangeHint": "Check the inbox for <bold>{oldEmail}</bold> and <bold>{newEmail}</bold> — both need to confirm before the change takes effect.",
       "accountDetails": "Account details",
       "role": "Role",
       "joined": "Joined",
@@ -3322,25 +3314,14 @@
       "imageTooLarge": "Image is too large",
       "imageTooLargeDesc": "Maximum 2 MB.",
       "nameRequired": "Display name is required",
-      "invalidEmail": "Enter a valid email address",
       "uploadFailed": "Upload failed: {message}",
       "saveFailed": "Save failed: {message}",
       "profileSaved": "Profile saved",
-      "emailChangeFailed": "Email change failed: {message}",
-      "profileSavedEmailCheck": "Profile saved — check your email to confirm the address change",
       "passwordTitle": "Password",
-      "passwordDesc": "Use at least {min} characters. You will stay signed in on this device after changing it.",
       "currentPassword": "Current password",
       "newPassword": "New password",
       "confirmPassword": "Confirm new password",
-      "updating": "Updating…",
-      "updatePassword": "Update password",
-      "cannotChangeNoEmail": "Cannot change password without a current email",
-      "passwordTooShort": "Password must be at least {min} characters",
       "passwordMismatch": "New password and confirmation do not match",
-      "currentPasswordIncorrect": "Current password is incorrect",
-      "passwordUpdateFailed": "Password update failed: {message}",
-      "passwordUpdated": "Password updated",
       "sessionsTitle": "Active sessions",
       "sessionsDesc": "Sign out of every device where you're logged in — including this one. Useful if you lost a laptop or shared your password.",
       "signOutAll": "Sign out of all devices",
@@ -3351,7 +3332,8 @@
       "signOutEverywhere": "Sign out everywhere",
       "signOutFailed": "Sign-out failed: {message}",
       "avatarAlt": "Avatar",
-      "fullNamePlaceholder": "Ada Lovelace"
+      "fullNamePlaceholder": "Ada Lovelace",
+      "emailAsk": "This is your login email. Only your admin can change it."
     },
     "appearance": {
       "title": "Appearance",
@@ -3397,7 +3379,11 @@
       "adminAccessDesc": "Each time your agency opened your CRM.",
       "adminAccessEntry": "{who}, {from} to {to}",
       "adminAccessOpen": "{who}, {from}",
-      "adminAccessAdmin": "Administrator"
+      "adminAccessAdmin": "Administrator",
+      "loginTitle": "Email and password",
+      "loginAsk": "To change your email or password, ask your admin. They can set a new one at any time.",
+      "loginOwner": "Only you, the owner of this platform, can change your own login. You sign in again after a change.",
+      "newEmail": "New email"
     },
     "browserNotifications": {
       "title": "Browser notifications",
@@ -3638,107 +3624,6 @@
       "saved": "Saved",
       "saveFailed": "Could not save. Try again."
     }
-  },
-  "SignupPage": {
-    "passwordsMismatch": "Passwords do not match",
-    "passwordTooShort": "Password must be at least {min} characters",
-    "backToSignIn": "Back to sign in",
-    "titleJoin": "Create account & join",
-    "descJoin": "Create your login, then accept the invitation to join your team.",
-    "fullNameLabel": "Full name",
-    "fullNamePlaceholder": "John Doe",
-    "emailLabel": "Email",
-    "emailPlaceholder": "you@example.com",
-    "passwordLabel": "Password",
-    "passwordPlaceholder": "At least 8 characters",
-    "confirmPasswordLabel": "Confirm password",
-    "confirmPasswordPlaceholder": "Repeat your password",
-    "creating": "Creating account...",
-    "submit": "Create account",
-    "haveAccount": "Already have an account?",
-    "signIn": "Sign in",
-    "closedTitle": "Sign-ups are closed",
-    "closedBody": "New accounts are created by the administrator. If you were invited to a team, open the invitation link you received.",
-    "genericError": "Something went wrong. Please try again."
-  },
-  "ForgotPasswordPage": {
-    "checkEmailTitle": "Check your email",
-    "checkEmailDesc": "We've sent a password reset link to <strong>{email}</strong>. Please check your inbox.",
-    "backToSignIn": "Back to sign in",
-    "title": "Reset password",
-    "desc": "Enter your email and we'll send you a reset link",
-    "emailLabel": "Email",
-    "emailPlaceholder": "you@example.com",
-    "sending": "Sending...",
-    "sendLink": "Send reset link"
-  },
-  "ResetPasswordPage": {
-    "title": "Choose a new password",
-    "desc": "Enter a new password for your account.",
-    "passwordLabel": "New password",
-    "passwordPlaceholder": "At least 6 characters",
-    "confirmPasswordLabel": "Confirm new password",
-    "confirmPasswordPlaceholder": "Repeat your new password",
-    "submit": "Update password",
-    "saving": "Updating...",
-    "passwordsMismatch": "Passwords do not match",
-    "passwordTooShort": "Password must be at least 6 characters",
-    "checking": "Checking your link...",
-    "expiredTitle": "This link is no longer valid",
-    "expiredDesc": "Password reset links work once and expire after a short while. Request a new one and open it in the same browser you requested it from.",
-    "requestNewLink": "Request a new link",
-    "backToSignIn": "Back to sign in",
-    "successTitle": "Password updated",
-    "successDesc": "You’re signed in with your new password.",
-    "continueToDashboard": "Continue to dashboard"
-  },
-  "SetPassword": {
-    "title": "Set your password",
-    "desc": "You signed in with a temporary password. Choose your own to continue. Use at least {min} characters.",
-    "newPassword": "New password",
-    "confirmPassword": "Confirm new password",
-    "submit": "Set password",
-    "saving": "Saving…",
-    "passwordTooShort": "Password must be at least {min} characters",
-    "passwordMismatch": "New password and confirmation do not match",
-    "failed": "Could not set your password. Try again.",
-    "signOut": "Sign out"
-  },
-  "JoinPage": {
-    "fail": {
-      "notFoundTitle": "Invite not found",
-      "notFoundBody": "This link doesn't match a valid invitation. Double-check the URL or ask the person who invited you to send a new one.",
-      "usedTitle": "Invite already used",
-      "usedBody": "This invitation has already been accepted. If that wasn't you, ask the account admin to send a fresh link.",
-      "expiredTitle": "Invite expired",
-      "expiredBody": "This invitation has expired. Ask the account admin to send a new one — they take a few seconds to generate.",
-      "rateLimitedTitle": "Too many attempts",
-      "rateLimitedBody": "You've checked this invitation too many times in a short period. Wait a minute, then try again.",
-      "serverErrorTitle": "Something went wrong",
-      "serverErrorBody": "We couldn't verify this invitation right now. Try refreshing the page in a moment."
-    },
-    "conflictDefault": "You are already in another account. Sign in with a different email to join this one.",
-    "acceptFailed": "Failed to accept invitation",
-    "welcome": "Welcome to the team",
-    "serverUnreachable": "Could not reach the server",
-    "signOutFailed": "Could not sign out. Try refreshing the page.",
-    "verifying": "Verifying invitation…",
-    "tryAgain": "Try again",
-    "noLoginAskAdmin": "No login yet? Ask your admin for one.",
-    "signIn": "Sign in",
-    "invitedTo": "You're invited to <account>{name}</account>",
-    "joinAs": "You'll join as <badge>{role}</badge>. Link valid until {date}.",
-    "accepting": "Accepting…",
-    "acceptInvitation": "Accept invitation",
-    "acceptNote": "Accepting moves your login into {name}. Your empty personal account from signup will be cleaned up.",
-    "conflictTitle": "Can't join {name} with this account",
-    "conflictBody": "To join <account>{name}</account>, sign out and sign up again with a different email address. The invite link stays valid as long as it hasn't expired.",
-    "staySignedIn": "Stay signed in",
-    "signingOut": "Signing out…",
-    "signOutSwitch": "Sign out & use a different email",
-    "createAndJoin": "Create account & join",
-    "haveAccount": "I already have an account",
-    "forEmail": "This invite is for {email}"
   },
   "Notifications": {
     "assignedTitle": "New conversation assigned",
@@ -4704,22 +4589,13 @@
         "scopesInvalid": "'scopes' must be an array of known scope strings",
         "createFailed": "Failed to create API key"
       },
-      "invitations": {
-        "revokeFailed": "Failed to revoke invitation",
-        "notFound": "Invitation not found",
-        "loadFailed": "Failed to load invitations",
-        "roleInvalid": "'role' must be one of admin, agent, viewer",
-        "createFailed": "Failed to create invitation",
-        "alreadyHere": "This person is already in your team"
-      },
       "members": {
         "loadFailed": "Failed to load members",
         "updateFailed": "Failed to update member",
         "roleInvalid": "'role' must be one of owner, admin, agent, viewer",
         "useTransferOwnership": "Use POST /api/account/transfer-ownership to promote a member to owner",
         "protected": "Only the owner can change an admin, and nobody can change themselves",
-        "resetFailed": "The password could not be reset",
-        "emailFailed": "The email could not be sent. Make a temporary password instead."
+        "ownerOnly": "Only the owner can add an admin"
       },
       "nameMustBeString": "'name' must be a string",
       "nameEmpty": "Account name cannot be empty",
@@ -4732,9 +4608,7 @@
         "failed": "Failed to leave the account"
       },
       "password": {
-        "tooShort": "Password must be at least {min} characters",
-        "failed": "Could not update the password",
-        "notRequired": "Your password does not need to be changed here. Use Settings, My account, Security."
+        "tooShort": "Password must be at least {min} characters"
       },
       "wrongPassword": "Your password is not correct",
       "leadSharing": {
@@ -4965,7 +4839,8 @@
       "planNotFound": "Plan not found",
       "planRunning": "Stop your monthly payment first",
       "paymentsNotReady": "Online payment is not set up yet",
-      "paymentFailed": "Razorpay did not answer as expected. Try again."
+      "paymentFailed": "Razorpay did not answer as expected. Try again.",
+      "phoneInvalid": "Enter a mobile number with its country code, such as +91 98765 43210"
     },
     "billing": {
       "badLimit": "A limit must be 1 or more.",
@@ -5539,7 +5414,6 @@
   },
   "Team": {
     "title": "Team members",
-    "inviteButton": "Invite",
     "loadFailed": "The team could not be loaded",
     "retry": "Try again",
     "failed": "This could not be saved",
@@ -5567,28 +5441,6 @@
       "title": "{count, plural, one {# lead has} other {# leads have}} nobody",
       "share": "Share between agents",
       "done": "{count, plural, one {# lead} other {# leads}} shared"
-    },
-    "invited": {
-      "title": "Invited",
-      "anyone": "Anyone with the link",
-      "expired": "Link expired",
-      "days": "Link works for {count, plural, one {# more day} other {# more days}}",
-      "renew": "New link",
-      "cancel": "Cancel invite",
-      "cancelled": "Invite cancelled"
-    },
-    "invite": {
-      "title": "Invite a teammate",
-      "email": "Email",
-      "emailPlaceholder": "name@company.com",
-      "emailHint": "Only this email can use the link",
-      "role": "Role",
-      "create": "Create invite link",
-      "failed": "The invite could not be created",
-      "ready": "Link ready for <b>{email}</b>. Works once, for 7 days.",
-      "link": "Invite link",
-      "once": "Shown only once. Make a new link if it is lost.",
-      "message": "Join {account} with this link, using {email}: {url}"
     },
     "share": {
       "whatsapp": "Send on WhatsApp",
@@ -5618,14 +5470,16 @@
       "ownerOnly": "Only the owner can change an admin.",
       "self": "This is you. Someone else must change what you can do.",
       "giveOwnership": "Give ownership to someone",
-      "reset": "Reset password",
       "block": "Block",
       "unblock": "Unblock",
       "unblocked": "{name} can sign in again",
       "roleDone": "{name} is {role} now",
       "saved": "Saved",
       "failed": "This could not be saved",
-      "sees": "What {name} sees"
+      "sees": "What {name} sees",
+      "login": "Email and password",
+      "uses": "Features {name} can use",
+      "usesNote": "Off really stops {name}. Automations and AI of the company go on."
     },
     "report": {
       "title": "Last 30 days",
@@ -5655,20 +5509,6 @@
       "blocked": "{name} is blocked",
       "isViewer": "{name} is a viewer now",
       "failed": "This could not be saved"
-    },
-    "password": {
-      "title": "Reset password for {name}",
-      "wayTemp": "Make a temporary password",
-      "wayTempText": "You give it to {name}",
-      "wayEmail": "Send a reset link by email",
-      "wayEmailText": "To {email}",
-      "note": "{name} is signed out on every device.",
-      "go": "Reset password",
-      "temp": "Temporary password",
-      "once": "Shown only once. {name} must choose a new password at the next sign-in.",
-      "message": "Sign in at {url} with {email} and this temporary password: {password}",
-      "sent": "{name} was sent a link",
-      "failed": "The password could not be reset"
     },
     "ownership": {
       "title": "Give ownership to",
@@ -5806,7 +5646,13 @@
         "audience_similar": "<b>{who}</b> asked Meta for people similar to “{name}”",
         "audience_gone": "<b>{who}</b> deleted the ad list “{name}”",
         "google_ads": "<b>{who}</b> connected Google Ads",
-        "features_changed": "<b>{who}</b> changed the features{on, select, none {} other {. On: {on}}}{off, select, none {} other {. Off: {off}}}"
+        "features_changed": "<b>{who}</b> changed the features{on, select, none {} other {. On: {on}}}{off, select, none {} other {. Off: {off}}}",
+        "added": "<b>{who}</b> added {member} as {role}",
+        "email": "<b>{who}</b> changed the email of {member} from {from} to {to}",
+        "account_blocked": "<b>{who}</b> blocked this CRM",
+        "account_unblocked": "<b>{who}</b> unblocked this CRM",
+        "agency_limits": "<b>{who}</b> changed what this agency may use{limits, select, none {: everything} other {. {limits}}}",
+        "member_features": "<b>{who}</b> changed what {member} can use{on, select, none {} other {. On: {on}}}{off, select, none {} other {. Off: {off}}}"
       }
     },
     "sharing": {
@@ -5960,6 +5806,17 @@
       "aboutOne": "{value}",
       "try": "Try a sample lead",
       "clear": "Clear samples"
+    },
+    "addButton": "Add person",
+    "add": {
+      "title": "Add a person",
+      "ready": "Login for {name} is ready",
+      "text": "You get a ready login to pass on. They cannot change the email or password themselves.",
+      "name": "Name",
+      "emailPlaceholder": "name@company.com",
+      "role": "Role",
+      "create": "Create login",
+      "failed": "The login could not be created"
     }
   },
   "LeadScore": {
@@ -6615,16 +6472,10 @@
     "retry": "Retry",
     "newClient": "New client",
     "empty": "No clients yet. Create the first one with New client.",
-    "colClient": "Client",
-    "colLastMessage": "Last message",
     "you": "You",
-    "never": "Never",
-    "resetPassword": "Reset password",
     "block": "Block",
     "unblock": "Unblock",
     "openCrm": "Open CRM",
-    "resetConfirmTitle": "Reset the password for {name}?",
-    "resetConfirmBody": "Their current password stops working right away. You get a new temporary password to send them.",
     "blockConfirmTitle": "Block {name}?",
     "blockConfirmBody": "They and their team are signed out and cannot use the CRM until you unblock them. Their data is kept.",
     "unblockConfirmTitle": "Unblock {name}?",
@@ -6663,10 +6514,8 @@
       "ai": "AI and bills",
       "ai-models": "AI models"
     },
-    "colNewLeads": "Leads, 30 days",
-    "colWaiting": "Unread chats",
     "moreFor": "More for {name}",
-    "search": "Search clients",
+    "search": "Search name, email or mobile",
     "noneFound": "No client matches.",
     "tiles": {
       "clients": "Clients",
@@ -6674,17 +6523,11 @@
       "waiting": "Unread chats",
       "problems": "Need attention"
     },
-    "problem": {
-      "blocked": "Blocked",
-      "whatsappOff": "WhatsApp not connected",
-      "whatsappAlert": "WhatsApp has stopped",
-      "password": "Has not signed in yet"
-    },
     "newAgency": "New agency",
     "newAgencyTitle": "New agency",
     "newAgencyDesc": "They get their own agency and can add their own clients. You get a message with their login to send them.",
     "createAgency": "Create agency",
-    "blockAgencyConfirm": "Block {name}? Its people can no longer open or change their clients. The clients keep working.",
+    "blockAgencyConfirm": "Block {name}? Its people cannot sign in until you unblock them. Its clients keep working.",
     "clientCount": "{count, plural, one {# client} other {# clients}}",
     "visit": {
       "inside": "You are in {name}'s CRM",
@@ -6723,7 +6566,7 @@
       "title": "Agency team",
       "text": "Who works with your clients.",
       "add": "Add person",
-      "nobody": "To add someone, first invite them to your own CRM in Settings, Team.",
+      "nobody": "To add someone, first add them to your own CRM in Settings, Team.",
       "allClients": "All clients",
       "someClients": "{count, plural, =0 {No clients yet} one {# client} other {# clients}}",
       "roles": {
@@ -6836,6 +6679,97 @@
       "over": "{percent}% used, over the limit",
       "stopped": "Paused by its limit",
       "empty": "No clients yet."
+    },
+    "login": "Login",
+    "phoneLabel": "Mobile number",
+    "phoneTitle": "Mobile number of {name}",
+    "phoneText": "Shown only in this list. It is not the WhatsApp number of the CRM.",
+    "figures": "{leads, plural, one {# new lead} other {# new leads}}, {waiting} unread",
+    "health": {
+      "noPhone": "No mobile number",
+      "open": "Health of {name}",
+      "state": {
+        "good": "Good",
+        "setup": "Setup not finished",
+        "stopped": "Stopped"
+      },
+      "problem": {
+        "blocked": "Blocked",
+        "whatsappStopped": "WhatsApp has stopped",
+        "pageLeads": "Leads from {page} do not arrive",
+        "pageMessages": "Messages to {page} do not arrive",
+        "pageComments": "Comments on {page} do not arrive",
+        "events": "Events do not reach Meta",
+        "store": "The Store cannot take payments",
+        "whatsappOff": "WhatsApp is not connected",
+        "aiOff": "AI replies are off",
+        "neverSignedIn": "Has not signed in yet",
+        "planLate": "Payment late"
+      },
+      "help": {
+        "blocked": "They and their team cannot sign in until you unblock them.",
+        "whatsappStopped": "Open the WhatsApp settings to see why.",
+        "pageLeads": "Connect the Facebook Page again.",
+        "pageMessages": "Connect the Facebook Page again.",
+        "pageComments": "Connect the Facebook Page again.",
+        "events": "The last event was refused. Check the access token and the dataset.",
+        "store": "Check the payment setup in the Store.",
+        "whatsappOff": "No message can come in or go out.",
+        "aiOff": "People of the team answer every chat by hand.",
+        "neverSignedIn": "Send them their login. If it is lost, make a new password.",
+        "planLate": "They cannot add clients until the plan is paid."
+      },
+      "asking": "Asking Meta…",
+      "noAnswer": "Connected, Meta did not answer",
+      "quality": {
+        "GREEN": "quality high",
+        "YELLOW": "quality medium",
+        "RED": "quality low"
+      },
+      "notConnected": "Not connected",
+      "whatsapp": "WhatsApp",
+      "whatsappStopped": "{number} (stopped)",
+      "ai": "AI agent",
+      "aiOn": "On, {count, plural, one {# reply} other {# replies}} this month",
+      "on": "On",
+      "off": "Off",
+      "pages": "Facebook Page",
+      "instagram": "Instagram",
+      "adAccount": "Ad account",
+      "events": "Events to Meta",
+      "eventsFailed": "Last one failed",
+      "eventsSent": "Last sent {when}",
+      "googleAds": "Google Ads",
+      "lastLogin": "Last sign-in",
+      "never": "Never",
+      "lastMessage": "Last customer message",
+      "leads": "Leads",
+      "leadsText": "{total}, {recent} in 30 days",
+      "team": "People in the team",
+      "package": "Package",
+      "noPackage": "None",
+      "allGood": "Everything that is set up works.",
+      "says": "Reported: {text}",
+      "since": "Since {when}",
+      "copy": "Copy message",
+      "fix": "Fix",
+      "tell": "Hello {name}, there is a problem in your CRM: {problem}. {text}"
+    },
+    "limits": {
+      "menu": "Features and limits",
+      "title": "{name}: features and limits",
+      "text": "Holds for this agency and all its clients. The agency cannot switch these on again.",
+      "tabs": {
+        "features": "Features",
+        "panel": "Agency pages"
+      },
+      "fromPackage": "Fill from one of my packages",
+      "note": "Hidden features keep running, but nobody in the agency or its clients sees them. When you allow a feature again, the agency's own settings come back.",
+      "domain": "Own domain",
+      "taken": "Limits set by you",
+      "clients": "Clients of this agency",
+      "clientsText": "You can change their login and features. The agency sees it in the history.",
+      "back": "Agencies"
     }
   },
   "Parts": {
@@ -7099,7 +7033,8 @@
       "store": "Store",
       "store_payments": "Payment in WhatsApp",
       "store_documents": "Collect documents"
-    }
+    },
+    "notInPlan": "Not in your plan"
   },
   "Billing": {
     "title": "Billing and usage",
@@ -8790,5 +8725,25 @@
       "sending": "Sending",
       "kinds": "Photos and PDF files, up to 4 MB each. Big photos are made smaller by themselves."
     }
+  },
+  "Login": {
+    "title": "Login of {name}",
+    "note": "Any change signs them out on every device at once. No message is sent, so tell them yourself.",
+    "email": "Email",
+    "change": "Change",
+    "password": "Password",
+    "once": "Shown only once. Copy it before you close this. It works until you make a new one.",
+    "sure": "The password {name} uses now stops working at once.",
+    "yes": "Make new password",
+    "no": "Cancel",
+    "make": "Make a temporary password",
+    "history": "History",
+    "lastLogin": "Last sign-in: {when}",
+    "neverLogin": "Has not signed in yet",
+    "didPassword": "{who} made a new password",
+    "didEmail": "{who} changed the email from {from} to {to}",
+    "system": "CRM",
+    "failed": "Something went wrong. Try again.",
+    "emailDone": "Email changed"
   }
 }

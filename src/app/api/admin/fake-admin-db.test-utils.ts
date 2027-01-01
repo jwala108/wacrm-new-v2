@@ -149,6 +149,10 @@ export function createFakeAdminDb(opts: FakeDbOptions = {}) {
         values = v;
         return builder;
       },
+      // Enough for a table that starts empty.
+      upsert(v: Row) {
+        return builder.insert(v);
+      },
       update(v: Row) {
         op = "update";
         values = v;

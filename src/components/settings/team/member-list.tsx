@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { Check, Loader2, Mail, Minus, UsersRound, X } from 'lucide-react';
+import { Check, Loader2, Minus, UsersRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { MemberAvatar } from '@/components/leads/member-avatar';
@@ -13,9 +12,8 @@ import type { AccountRole } from '@/lib/auth/roles';
 import { presenceLabel } from '@/lib/presence';
 import { cn } from '@/lib/utils';
 
-import { nameOf, type Invitation, type TeamMember } from './types';
+import { nameOf, type TeamMember } from './types';
 
-const DAY = 24 * 60 * 60 * 1000;
 const SHOWN: Permission[] = ['see_all', 'campaigns', 'automations', 'export'];
 const ROLE_CLASS: Record<AccountRole, string> = {
   owner: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
@@ -151,73 +149,5 @@ export function FreeLeads({ count, busy, onShare }: { count: number; busy: boole
         {t('share')}
       </Button>
     </div>
-  );
-}
-
-/** People who were invited and have not joined, expired links too. */
-export function InviteList({
-  invites,
-  busy,
-  canManage,
-  onRenew,
-  onCancel,
-}: {
-  invites: Invitation[];
-  busy: boolean;
-  canManage: (invite: Invitation) => boolean;
-  onRenew: (invite: Invitation) => void;
-  onCancel: (invite: Invitation) => void;
-}) {
-  const t = useTranslations('Team.invited');
-  const [now] = useState(() => Date.now());
-  return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-semibold text-foreground">{t('title')}</h3>
-      <ul className="space-y-2">
-        {invites.map((i) => {
-          const left = Date.parse(i.expires_at) - now;
-          const old = left <= 0;
-          return (
-            <li
-              key={i.id}
-              className={cn(
-                'flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-2.5',
-                old ? 'border-destructive/30 bg-destructive/5' : 'border-border bg-card',
-              )}
-            >
-              <Mail className={cn('size-5 shrink-0', old ? 'text-destructive' : 'text-muted-foreground')} />
-              <span className="min-w-0 flex-1 basis-44">
-                <strong className="block text-sm font-semibold break-all text-foreground">
-                  {i.email ?? i.label ?? t('anyone')}
-                </strong>
-                <span className={cn('text-xs', old ? 'text-destructive' : 'text-muted-foreground')}>
-                  {old ? t('expired') : t('days', { count: Math.ceil(left / DAY) })}
-                </span>
-              </span>
-              <RolePill role={i.role} />
-              {canManage(i) && (
-                <span className="flex gap-2">
-                  {i.email && (
-                    <Button variant="outline" className="h-11" disabled={busy} onClick={() => onRenew(i)}>
-                      {t('renew')}
-                    </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="size-11 text-destructive"
-                    aria-label={t('cancel')}
-                    disabled={busy}
-                    onClick={() => onCancel(i)}
-                  >
-                    <X className="size-4" />
-                  </Button>
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
   );
 }

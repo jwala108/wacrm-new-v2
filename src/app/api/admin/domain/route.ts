@@ -22,7 +22,7 @@ async function isOthers(db: SupabaseClient, domain: string): Promise<boolean> {
 
 export async function PUT(request: Request) {
   try {
-    const auth = await authorizeAgency();
+    const auth = await authorizeAgency(true, false, "domain");
     if (auth instanceof Response) return auth;
     const domain = (await readDomain(request)) || null;
     if (domain && (await isOthers(auth.db, domain))) return NextResponse.json({ error: "taken" }, { status: 409 });

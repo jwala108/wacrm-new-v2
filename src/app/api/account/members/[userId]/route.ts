@@ -2,6 +2,7 @@
 //   { role, to? }        — change the role. A viewer keeps no leads: `to` is
 //                          who gets them, nobody named shares them equally.
 //   { permissions }      — switch single permissions on or off.
+//   { blocked }          — every feature this member may not use (migration 204).
 //
 // Admin+. The database functions (migration 093) decide who may change
 // whom; here the request is only checked and forwarded.
@@ -13,6 +14,7 @@ import { requireRole, toErrorResponse } from "@/lib/auth/account";
 import { parsePermissions } from "@/lib/auth/permissions";
 import { isAccountRole } from "@/lib/auth/roles";
 import { isUuid } from "@/lib/api/v1/pagination";
+import { MEMBER_FEATURES } from "@/lib/features/api";
 import { getT } from "@/lib/i18n/translate";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
 
@@ -35,6 +37,7 @@ export async function PATCH(
       role?: unknown;
       to?: unknown;
       permissions?: unknown;
+      blocked?: unknown;
     } | null;
 
     if (body?.permissions !== undefined) {
@@ -46,6 +49,16 @@ export async function PATCH(
         p_user_id: userId,
         p_permissions: permissions,
       });
+      if (error) return memberRpcError(error);
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body?.blocked !== undefined) {
+      const blocked = body.blocked;
+      if (!Array.isArray(blocked) || !blocked.every((f) => MEMBER_FEATURES.includes(f))) {
+        return NextResponse.json({ error: t("common.invalidRequestBody") }, { status: 400 });
+      }
+      const { error } = await ctx.supabase.rpc("set_member_features", { p_user_id: userId, p_features: blocked });
       if (error) return memberRpcError(error);
       return NextResponse.json({ ok: true });
     }

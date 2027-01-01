@@ -5,6 +5,17 @@ agency's name and logo work without any of this. The three parts below stay
 hidden, or say they are not set up, until their settings are there.
 All values go in the server environment (Vercel, Settings, Environment Variables).
 
+## What an agency may have
+
+Agency → Agencies → Features and limits: each feature is On, Hidden or Off for
+the agency's own CRM and all its clients. The agency cannot switch it on again.
+When you allow it again, the agency's own settings come back; broadcasts and
+drip campaigns stay stopped until someone starts them. Under "Agency pages" you
+take away its own pages, such as Packages or Brand.
+
+A client does the same for one person in Settings → Team. Off really stops that
+person, also in the API. The company's automations and AI go on.
+
 ## An agency's own domain
 
 The agency writes it under Agency, Brand. Add the same domain to the Vercel

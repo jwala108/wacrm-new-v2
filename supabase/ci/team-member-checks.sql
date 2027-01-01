@@ -214,12 +214,9 @@ BEGIN
   PERFORM pg_temp.is((SELECT revoked_at IS NOT NULL FROM api_keys WHERE key_hash = 'h93'), TRUE, 'key off');
   PERFORM pg_temp.is(pg_temp.try(2, format('SELECT set_member_role(%L, ''viewer'')', pg_temp.u(4))), '42501', 'blocked admin changes a role');
 
-  -- Invite for one email
-  INSERT INTO account_invitations (account_id, token_hash, role, created_by_user_id, expires_at, email, permissions)
-  VALUES (a, 'hash93', 'agent', pg_temp.u(1), now() + interval '1 day', 'other@ci93.test', '{"campaigns":true}');
-  PERFORM pg_temp.is(pg_temp.try(6, 'SELECT redeem_invitation(''hash93'')'), '23505', 'wrong email');
-  UPDATE account_invitations SET email = 'new@ci93.test' WHERE token_hash = 'hash93';
-  PERFORM pg_temp.is(pg_temp.try(6, 'SELECT redeem_invitation(''hash93'')'), 'ok', 'right email');
+  -- No invite where the person picks a password (204)
+  PERFORM pg_temp.is(pg_temp.try(6, 'SELECT redeem_invitation(''hash93'')'), '42501', 'redeem is shut');
+  PERFORM add_member(pg_temp.u(1), a, pg_temp.u(6), 'agent', '{"campaigns":true}');
   PERFORM pg_temp.is((SELECT permissions->>'campaigns' FROM profiles WHERE user_id = pg_temp.u(6)), 'true', 'joins with the chosen permissions');
 
   -- Page functions

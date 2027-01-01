@@ -28,7 +28,7 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
-    const auth = await authorizeAgency();
+    const auth = await authorizeAgency(true, false, "brand");
     if (auth instanceof Response) return auth;
     const body = (await request.json().catch(() => null)) as { name?: unknown; logo?: unknown } | null;
     const logo = body?.logo ?? null;

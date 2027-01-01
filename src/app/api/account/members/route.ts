@@ -10,12 +10,20 @@
 //   admin+. Agents and viewers see name + avatar + role + joined
 //   date only. This mirrors the design decision from the planning
 //   phase: "agent/viewer sees names only".
+//
+// POST { name, email, role, permissions } (admin+)
+//   → 201 { email, password, loginUrl }, shown once: the admin passes it on.
 // ============================================================
 
 import { NextResponse } from "next/server";
 
-import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
+import { createLogin } from "@/lib/admin/create-login";
+import { crmUrl } from "@/lib/admin/crm-url";
+import { getCurrentAccount, requireRole, toErrorResponse } from "@/lib/auth/account";
+import { parsePermissions } from "@/lib/auth/permissions";
 import { canManageMembers, isAccountRole } from "@/lib/auth/roles";
+import { supabaseAdmin } from "@/lib/flows/admin-client";
+import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
 import type { AccountMember } from "@/types";
 import { getT } from "@/lib/i18n/translate";
 
@@ -72,6 +80,40 @@ export async function GET() {
     });
 
     return NextResponse.json({ members });
+  } catch (err) {
+    return toErrorResponse(err);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const ctx = await requireRole("admin");
+    const limit = await checkRateLimit(`admin:memberLogin:${ctx.userId}`, RATE_LIMITS.adminAction);
+    if (!limit.success) return rateLimitResponse(limit);
+
+    const body = (await request.clone().json().catch(() => null)) as { role?: unknown; permissions?: unknown } | null;
+    const role = body?.role;
+    const permissions = parsePermissions(body?.permissions ?? {});
+    if (!isAccountRole(role) || role === "owner" || !permissions) {
+      return NextResponse.json({ error: t("common.invalidRequestBody") }, { status: 400 });
+    }
+    // As managed_member(): admins are the owner's to add.
+    if (role === "admin" && ctx.role !== "owner") {
+      return NextResponse.json({ error: t("account.members.ownerOnly") }, { status: 403 });
+    }
+    const db = supabaseAdmin();
+    const made = await createLogin(db, request, async (_own, userId) => {
+      const { error } = await db.rpc("add_member", {
+        p_actor: ctx.userId, p_account: ctx.accountId, p_user: userId, p_role: role, p_permissions: permissions,
+      });
+      if (error) console.error("[POST /api/account/members] add error:", error);
+      return !error;
+    });
+    if (made instanceof Response) return made;
+    return NextResponse.json(
+      { email: made.email, password: made.password, loginUrl: `${await crmUrl(request, db, ctx.accountId)}/login` },
+      { status: 201 },
+    );
   } catch (err) {
     return toErrorResponse(err);
   }

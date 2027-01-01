@@ -9,7 +9,7 @@ import { getT } from '@/lib/i18n/translate'
 
 export async function PUT(request: Request) {
   try {
-    const auth = await authorizeAgency()
+    const auth = await authorizeAgency(true, false, 'calling')
     if (auth instanceof Response) return auth
     const { db, agency } = auth
     const body = await request.json().catch(() => null)

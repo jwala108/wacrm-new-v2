@@ -2,7 +2,7 @@
 
 The Admin page lets you give a friend their own CRM. They get their own
 login and their own empty CRM, and they connect their own WhatsApp
-number. You can see how each one is doing, reset their password, block
+number. You can see how each one is doing, change their email or password, block
 them, or open their CRM to help them.
 
 Only you see the Admin page. Your clients never see it.
@@ -53,8 +53,7 @@ skipped Step 1 (run 077). Go back and run Step 1 now.
    email address you own.
 3. Copy the message it shows you.
 4. Open an **Incognito** (private) window and sign in with the email
-   and temporary password from the message. It should ask you to set a
-   new password. Do that.
+   and password from the message.
 5. Back in your normal window, click **Block** on the test client.
 6. While the test client is blocked, try signing in as them again from
    a new **Incognito** window. It should **fail**.
@@ -68,8 +67,8 @@ skipped Step 1 (run 077). Go back and run Step 1 now.
    or under **Settings** on some versions.
 3. Turn off **Allow new users to sign up** and click **Save**.
 
-Now nobody can make an account from the sign-up page. Team invites
-still work, because they go through your server.
+Now nobody can make an account by themselves. New clients and team
+members still work, because they go through your server.
 
 ---
 
@@ -81,14 +80,11 @@ still work, because they go through your server.
    **temporary password**. Click **Copy message** and send it to them
    on WhatsApp.
 
-The password is **shown only once**. If you close the window before you
-copy it, use **Reset password** to get a new one.
+The password is **shown only once**. If you lose it, click **Login** on
+their row and make a new one.
 
-When they sign in for the first time, they must choose their own
-password before they can use the CRM.
-
-**Reset password** works the same way. Their old password stops
-working right away, and you get a new temporary password to send them.
+They cannot change their email or password themselves, and there is no
+"Forgot password". They ask you. See [Logins](./auth-emails.md).
 
 ---
 
@@ -96,8 +92,7 @@ working right away, and you get a new temporary password to send them.
 
 Send them these steps.
 
-1. **Sign in** with the link, email and temporary password. Choose a
-   new password (at least 8 characters).
+1. **Sign in** with the link, email and password.
 2. **Create a Meta App.** Go to developers.facebook.com → **My Apps** →
    **Create App**, and add the **WhatsApp** product.
 
@@ -141,9 +136,10 @@ Send them these steps.
 in **only** through that Meta App. Their WhatsApp number must be set up
 under that same app in Meta.
 
-You can follow their progress on the Admin page: click **Show
-details** on their row to see the **Setup checklist** and their last
-error.
+You can follow their progress on the Clients page: the status on their
+row opens everything that is connected, what has stopped and why. **Fix**
+opens the right page of their CRM, and **Copy message** gives you a text
+to send them.
 
 ---
 
@@ -170,7 +166,7 @@ When you click **Block** on a client:
 
 **Unblock** turns everything back on, and they can sign in again.
 
-You cannot block, reset or open your own account or another admin's
+You cannot block or change the login of your own account or another admin's
 account.
 
 ---
@@ -187,8 +183,7 @@ account.
 Every time you do this, it is saved. The client sees **"Admin opened
 your CRM on <date>"** in **Settings** → **Login & security**.
 
-Open CRM does not work while a client is blocked, or before they have
-changed their temporary password.
+Open CRM does not work while a client is blocked.
 
 ---
 

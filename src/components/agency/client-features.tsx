@@ -28,14 +28,14 @@ const TABS = ['features', 'menu', 'settings', 'dash', 'names'] as const;
 type Tab = (typeof TABS)[number];
 
 /** The five tabs, for one client or for a package. */
-export function SetupEditor({ setup, disabled, onChange }: { setup: ClientSetup; disabled?: boolean; onChange: (setup: ClientSetup) => void }) {
+export function SetupEditor({ setup, limits, disabled, onChange }: { setup: ClientSetup; limits?: FeatureStates; disabled?: boolean; onChange: (setup: ClientSetup) => void }) {
   const t = useTranslations('Agency.setup');
   const [tab, setTab] = useState<Tab>('features');
   return (
     <div className="space-y-4">
       <Segments label={t('tabs.label')} value={tab} onPick={setTab} className="max-sm:[&>button]:text-xs" options={TABS.map((value) => ({ value, label: t(`tabs.${value}`) }))} />
       {tab === 'features' ? (
-        <FeaturesEditor features={setup.features} disabled={disabled} onChange={(features) => onChange({ ...setup, features })} />
+        <FeaturesEditor features={setup.features} limits={limits} disabled={disabled} onChange={(features) => onChange({ ...setup, features })} />
       ) : tab === 'names' ? (
         <>
           <p className="text-sm text-muted-foreground">{t('namesNote')}</p>
@@ -57,9 +57,9 @@ export function SetupEditor({ setup, disabled, onChange }: { setup: ClientSetup;
 }
 
 /** What one client has, sees, and calls things. */
-export function ClientFeatures({ row, onClose }: { row: AdminClientRow; onClose: () => void }) {
+export function ClientFeatures({ row, canOpen = true, onClose }: { row: AdminClientRow; canOpen?: boolean; onClose: () => void }) {
   const t = useTranslations('Agency.setup');
-  const [saved, setSaved] = useState<(ClientSetup & { use: Use }) | null>(null);
+  const [saved, setSaved] = useState<(ClientSetup & { use: Use; limits: FeatureStates }) | null>(null);
   const [setup, setSetup] = useState<ClientSetup | null>(null);
   const [warn, setWarn] = useState<Use | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,7 +70,7 @@ export function ClientFeatures({ row, onClose }: { row: AdminClientRow; onClose:
     fetch(url)
       .then(async (res) => {
         if (!res.ok) throw new Error();
-        const data = (await res.json()) as ClientSetup & { use: Use };
+        const data = (await res.json()) as ClientSetup & { use: Use; limits: FeatureStates };
         if (gone) return;
         setSaved(data);
         setSetup({ features: data.features, hidden: data.hidden, labels: data.labels });
@@ -109,21 +109,21 @@ export function ClientFeatures({ row, onClose }: { row: AdminClientRow; onClose:
           <SheetTitle className="truncate text-lg font-semibold">{t('title', { name: row.name })}</SheetTitle>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
-          {setup ? <SetupEditor setup={setup} disabled={busy} onChange={setSetup} /> : <Loader2 className="mx-auto my-8 size-5 animate-spin text-muted-foreground" />}
+          {setup ? <SetupEditor setup={setup} limits={saved?.limits} disabled={busy} onChange={setSetup} /> : <Loader2 className="mx-auto my-8 size-5 animate-spin text-muted-foreground" />}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border p-4">
-          <Button
+          {canOpen && <Button
             variant="ghost"
             className="min-h-10"
-            disabled={busy || !setup || !!changed || row.status === 'blocked'}
+            disabled={busy || !setup || !!changed || row.blocked}
             title={changed ? t('saveFirst') : undefined}
             onClick={async () => {
-              if (!(await openClient(row.accountId, 'owner'))) toast.error(t('loadFailed'));
+              if (!(await openClient(row.accountId, { preview: 'owner' }))) toast.error(t('loadFailed'));
             }}
           >
             <Eye /> {t('seeAs')}
-          </Button>
-          <Button className="min-h-10" disabled={busy || !changed} onClick={ask}>
+          </Button>}
+          <Button className="ml-auto min-h-10" disabled={busy || !changed} onClick={ask}>
             {busy && <Loader2 className="animate-spin" />}
             {t('save')}
           </Button>

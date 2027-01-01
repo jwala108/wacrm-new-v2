@@ -5,6 +5,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { Panel, PanelPart } from "@/lib/admin/panel";
 import { ForbiddenError, UnauthorizedError } from "@/lib/auth/account";
 import { supabaseAdmin } from "@/lib/flows/admin-client";
 import { createClient } from "@/lib/supabase/server";
@@ -31,13 +32,14 @@ export interface Agency {
   id: string;
   name: string;
   role: AgencyRole;
+  panel: Panel;
 }
 
 /** The working agency this person belongs to, or null. */
 export async function agencyOf(db: SupabaseClient, userId: string): Promise<Agency | null> {
   const { data, error } = await db
     .from("agency_members")
-    .select("role, agency:agencies(id, name, disabled_at)")
+    .select("role, agency:agencies(id, name, brand_name, panel, disabled_at)")
     .eq("user_id", userId)
     .maybeSingle();
   if (error) {
@@ -46,13 +48,13 @@ export async function agencyOf(db: SupabaseClient, userId: string): Promise<Agen
   }
   const row = data as unknown as {
     role: AgencyRole;
-    agency: { id: string; name: string; disabled_at: string | null };
+    agency: { id: string; name: string; brand_name: string | null; panel: Panel; disabled_at: string | null };
   } | null;
   if (!row || row.agency.disabled_at) return null;
-  return { id: row.agency.id, name: row.agency.name, role: row.role };
+  return { id: row.agency.id, name: row.agency.brand_name?.trim() || row.agency.name, role: row.role, panel: row.agency.panel };
 }
 
-async function requireUser(): Promise<{ userId: string; db: SupabaseClient }> {
+export async function requireUser(): Promise<{ userId: string; db: SupabaseClient }> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -71,9 +73,10 @@ export async function requirePlatformAdmin(): Promise<{ userId: string; db: Supa
 /** Anyone who works in an agency. `manage` keeps its staff out. */
 export async function requireAgency(
   manage = false,
+  part?: PanelPart,
 ): Promise<{ userId: string; db: SupabaseClient; agency: Agency }> {
   const { userId, db } = await requireUser();
   const agency = await agencyOf(db, userId);
-  if (!agency || (manage && agency.role === "staff")) throw new ForbiddenError();
+  if (!agency || (manage && agency.role === "staff") || (part && agency.panel[part] === "off")) throw new ForbiddenError();
   return { userId, db, agency };
 }

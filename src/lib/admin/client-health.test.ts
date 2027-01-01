@@ -1,85 +1,69 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from 'vitest';
 
-import { summarizeClient, type ClientHealthInput } from "./client-health";
+import { clientProblems, stateOf, type HealthInput } from './client-health';
 
-function input(overrides: Partial<ClientHealthInput> = {}): ClientHealthInput {
-  return {
-    disabledAt: null,
-    mustChangePassword: false,
-    whatsappStatus: null,
-    aiActive: false,
-    capiEnabled: false,
-    lastCapiFailure: null,
-    lastRegistrationError: null,
-    ...overrides,
-  };
-}
+const good: HealthInput = {
+  blockedSince: null,
+  lastLoginAt: '2026-12-01T00:00:00Z',
+  features: {},
+  health: {
+    whatsapp: { status: 'connected', alert: null, since: null, detail: null, error: null, ownApp: false },
+    ai: { on: true, replies: 3 },
+    pages: [],
+    adAccount: null,
+    googleAds: false,
+    events: null,
+    store: null,
+  },
+};
+const keys = (input: HealthInput) => clientProblems(input).map((p) => p.key);
 
-describe("summarizeClient status", () => {
-  it("is blocked when disabledAt is set, even with the password pending", () => {
-    expect(
-      summarizeClient(
-        input({ disabledAt: "2026-12-01T00:00:00Z", mustChangePassword: true }),
-      ).status,
-    ).toBe("blocked");
+describe('clientProblems', () => {
+  it('finds nothing wrong with a client that works', () => {
+    expect(clientProblems(good)).toEqual([]);
+    expect(stateOf([])).toBe('good');
   });
 
-  it("is password_pending when the password must change", () => {
-    expect(summarizeClient(input({ mustChangePassword: true })).status).toBe(
-      "password_pending",
-    );
+  it('says only that a blocked client is blocked', () => {
+    expect(keys({ ...good, blockedSince: '2026-12-02T00:00:00Z', lastLoginAt: null })).toEqual(['blocked']);
   });
 
-  it("is active otherwise", () => {
-    expect(summarizeClient(input()).status).toBe("active");
-  });
-});
-
-describe("summarizeClient checklist", () => {
-  it("marks whatsapp only when status is 'connected'", () => {
-    expect(
-      summarizeClient(input({ whatsappStatus: "connected" })).checklist.whatsapp,
-    ).toBe(true);
-    for (const s of [null, "pending", "disconnected", "error"]) {
-      expect(
-        summarizeClient(input({ whatsappStatus: s })).checklist.whatsapp,
-      ).toBe(false);
-    }
-  });
-
-  it("derives passwordChanged, ai and metaEvents", () => {
-    expect(summarizeClient(input()).checklist).toEqual({
-      passwordChanged: true,
-      whatsapp: false,
-      ai: false,
-      metaEvents: false,
+  it('puts what stopped before what was never set up', () => {
+    const found = clientProblems({
+      ...good,
+      lastLoginAt: null,
+      health: {
+        ...good.health,
+        ai: null,
+        whatsapp: { ...good.health.whatsapp!, alert: 'payment', since: '2026-12-31T14:10:00Z' },
+        pages: [{ name: 'Shop', instagram: null, leads: 'no access', since: null, messages: null, comments: 'no access' }],
+        events: { on: true, failed: true, error: 'bad token', at: '2026-12-30T00:00:00Z' },
+      },
     });
-    expect(
-      summarizeClient(
-        input({ mustChangePassword: true, aiActive: true, capiEnabled: true }),
-      ).checklist,
-    ).toEqual({
-      passwordChanged: false,
-      whatsapp: false,
-      ai: true,
-      metaEvents: true,
-    });
-  });
-});
-
-describe("summarizeClient lastError", () => {
-  it("prefers lastRegistrationError over lastCapiFailure", () => {
-    expect(
-      summarizeClient(
-        input({ lastRegistrationError: "reg failed", lastCapiFailure: "capi failed" }),
-      ).lastError,
-    ).toBe("reg failed");
+    expect(found.map((p) => p.key)).toEqual(['whatsappStopped', 'pageLeads', 'pageComments', 'events', 'aiOff', 'neverSignedIn']);
+    expect(found[0]).toMatchObject({ reason: 'payment', since: '2026-12-31T14:10:00Z', fix: '/settings?tab=whatsapp' });
+    expect(stateOf(found)).toBe('stopped');
   });
 
-  it("falls back to lastCapiFailure, then null", () => {
+  it('counts a WhatsApp that was never connected as set-up', () => {
+    const found = clientProblems({ ...good, health: { ...good.health, whatsapp: null } });
+    expect(found.map((p) => p.key)).toEqual(['whatsappOff']);
+    expect(stateOf(found)).toBe('setup');
+  });
+
+  it('does not count what is switched off, also under its parent', () => {
     expect(
-      summarizeClient(input({ lastCapiFailure: "capi failed" })).lastError,
-    ).toBe("capi failed");
-    expect(summarizeClient(input()).lastError).toBeNull();
+      keys({
+        ...good,
+        features: { ai_replies: 'off', lead_forms: 'off', capi: 'off', store: 'off', comments: 'hidden' },
+        health: {
+          ...good.health,
+          ai: null,
+          pages: [{ name: 'Shop', instagram: null, leads: 'x', since: null, messages: null, comments: 'x' }],
+          events: { on: true, failed: true, error: 'x', at: null },
+          store: { on: true, problem: 'x' },
+        },
+      }),
+    ).toEqual(['pageComments']);
   });
 });

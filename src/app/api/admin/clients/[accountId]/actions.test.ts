@@ -8,18 +8,31 @@ const h = vi.hoisted(() => ({
   db: null as unknown as FakeAdminDb,
   deny: null as Error | null,
   rateOk: true,
+  platform: false,
+  agency: null as unknown,
 }));
 
 vi.mock("@/lib/admin/platform-admin", async (importOriginal) => {
   const orig = await importOriginal<typeof import("@/lib/admin/platform-admin")>();
   return {
     ...orig,
-    requireAgency: vi.fn(async () => {
+    requireUser: async () => {
       if (h.deny) throw h.deny;
-      return { userId: U_ADMIN, agency: { id: "ag-1", name: "Agency", role: "owner" }, db: h.db.client };
-    }),
+      return { userId: U_ADMIN, db: h.db.client };
+    },
+    requireAgency: async () => {
+      if (!h.agency) throw new ForbiddenError();
+      return { userId: U_ADMIN, agency: h.agency, db: h.db.client };
+    },
+    requirePlatformAdmin: async () => ({ userId: U_ADMIN, db: h.db.client }),
+    agencyOf: async () => h.agency,
+    isPlatformAdmin: async () => h.platform,
   };
 });
+
+vi.mock("@/lib/whatsapp/account-health", () => ({ accountPhoneHealth: async () => ({ displayPhoneNumber: "+91 1" }) }));
+
+vi.mock("@/lib/account/log-team", () => ({ logTeam: vi.fn() }));
 
 vi.mock("@/lib/rate-limit", async (importOriginal) => {
   const orig = await importOriginal<typeof import("@/lib/rate-limit")>();
@@ -33,8 +46,9 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
   };
 });
 
+import { GET as numberGET } from "./number/route";
 import { POST as blockPOST } from "./block/route";
-import { POST as passwordPOST } from "./password/route";
+import { GET as loginGET, POST as loginPOST } from "./login/route";
 
 const U_ADMIN = "00000000-0000-4000-8000-00000000000a";
 const A_ADMIN = "aaaaaaaa-0000-4000-8000-00000000000a";
@@ -100,7 +114,7 @@ function call(handler: Handler, accountId: string, body: unknown = {}) {
 }
 
 const routes: [string, Handler, unknown][] = [
-  ["password", passwordPOST, {}],
+  ["login", loginPOST, {}],
   ["block", blockPOST, { blocked: true }],
 ];
 
@@ -108,6 +122,9 @@ beforeEach(() => {
   h.db = world();
   h.deny = null;
   h.rateOk = true;
+  h.platform = false;
+  h.agency = { id: "ag-1", name: "Agency", role: "owner", panel: {} };
+  h.db.rpcs.agency_access = (a) => (h.db.tables.accounts.some((x) => x.id === a.p_account) ? "owner" : null);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(NOW));
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://crm.example.com");
@@ -126,6 +143,20 @@ describe.each(routes)("POST %s: shared guards", (_name, handler, body) => {
     const res = await call(handler, A_C1, body);
     expect(res.status).toBe(403);
     expect(h.db.authMethods()).toEqual([]);
+  });
+
+  it("refuses the staff of an agency", async () => {
+    h.agency = { id: "ag-1", name: "Agency", role: "staff", panel: {} };
+    expect((await call(handler, A_C1, body)).status).toBe(403);
+    expect(h.db.authMethods()).toEqual([]);
+  });
+
+  it("lets the platform's owner act on any account but their own", async () => {
+    h.platform = true;
+    h.agency = null;
+    h.db.rpcs.agency_access = () => null;
+    expect((await call(handler, A_C1, body)).status).toBe(200);
+    expect((await call(handler, A_ADMIN, body)).status).toBe(400);
   });
 
   it("answers 400 for a non-UUID accountId", async () => {
@@ -169,9 +200,22 @@ describe.each(routes)("POST %s: shared guards", (_name, handler, body) => {
   });
 });
 
-describe("POST password", () => {
-  it("sets a new temporary password with the forced change and returns it once", async () => {
-    const res = await call(passwordPOST, A_C1);
+describe("number", () => {
+  const ask = () => numberGET(new Request("https://crm.example.com"), { params: Promise.resolve({ accountId: A_C1 }) });
+
+  it("answers the platform's owner who works in no agency, and nobody else from outside", async () => {
+    h.agency = null;
+    expect((await ask()).status).toBe(403);
+    h.platform = true;
+    expect((await ask()).status).toBe(200);
+  });
+});
+
+describe("login", () => {
+  const updates = () => h.db.state.authCalls.filter((c) => c.method === "updateUserById").map((c) => c.args);
+
+  it("makes a new password with a permit from the caller, leaves none behind, and returns it once", async () => {
+    const res = await call(loginPOST, A_C1);
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body).toEqual({
@@ -179,18 +223,40 @@ describe("POST password", () => {
       password: expect.stringMatching(PASSWORD_RE),
       loginUrl: "https://crm.example.com/login",
     });
-    const update = h.db.state.authCalls.find((c) => c.method === "updateUserById");
-    expect(update?.args).toEqual([
-      U_C1,
-      { password: body.password, app_metadata: { must_change_password: true } },
+    expect(updates()).toEqual([[U_C1, { password: body.password }]]);
+    expect(h.db.state.writes.filter((w) => w.table === "login_permits")).toMatchObject([
+      { op: "insert", values: { user_id: U_C1, actor_id: U_ADMIN } }, { op: "delete" },
     ]);
   });
 
-  it("answers 500 when the update fails", async () => {
+  it("changes the email without a mail to confirm", async () => {
+    const res = await call(loginPOST, A_C1, { email: " New@Example.com " });
+    expect(await res.json()).toEqual({ email: "new@example.com" });
+    expect(updates()).toEqual([[U_C1, { email: "new@example.com", email_confirm: true }]]);
+  });
+
+  it.each([[""], ["nope"], [7]])("answers 400 for the email %j", async (email) => {
+    expect((await call(loginPOST, A_C1, { email })).status).toBe(400);
+    expect(updates()).toEqual([]);
+  });
+
+  it("leaves no permit behind when the update fails", async () => {
     h.db.state.failAuth.add("updateUserById");
-    const res = await call(passwordPOST, A_C1);
+    const res = await call(loginPOST, A_C1);
     expect(res.status).toBe(500);
     expect((await res.json()).password).toBeUndefined();
+    expect(h.db.tables.login_permits).toEqual([]);
+  });
+
+  it("gives the history of this person", async () => {
+    h.db.tables.team_activity = [
+      { action: "email", actor_name: "Owner", "detail->>userId": U_C1, detail: { from: "a@x.in", to: "b@x.in" }, created_at: NOW },
+      { action: "password", actor_name: "Owner", "detail->>userId": U_C1B, detail: {}, created_at: NOW },
+    ];
+    const res = await call(loginGET, A_C1);
+    expect(await res.json()).toEqual({
+      email: "c1@example.com", lastLoginAt: null, history: [{ action: "email", by: "Owner", from: "a@x.in", to: "b@x.in", at: NOW }],
+    });
   });
 });
 

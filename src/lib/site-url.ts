@@ -1,8 +1,7 @@
-// Public base URL of this deployment, derived per request. Moved from
-// src/app/api/account/invitations/route.ts so invite links and admin
-// links (sign-in, Open CRM) resolve the same way.
+// Public base URL of this deployment, derived per request. For the
+// sign-in link that goes with a new login.
 
-// Resolve the base URL we publish invite links under.
+// Resolve the base URL we publish sign-in links under.
 //
 // Resolution order, first match wins:
 //
@@ -11,7 +10,7 @@
 //   2. `X-Forwarded-Host` (+ `X-Forwarded-Proto`) — set by every
 //      reverse proxy in front of the app: Hostinger Managed
 //      Node.js, Vercel, Cloudflare, nginx. This is what makes
-//      invite links Just Work in production without forcing the
+//      links Just Work in production without forcing the
 //      operator to set an env var.
 //   3. `Host` header + the protocol the request arrived on —
 //      bare deployments without a proxy.
@@ -28,7 +27,7 @@
 //   proxy overwrites these so they're trustworthy. On a bare
 //   deployment exposed to the public internet, an attacker could
 //   POST directly with a crafted `Host: phishing.example` and
-//   receive an invite URL pointing at their site.
+//   receive a link pointing at their site.
 //
 //   When `ALLOWED_INVITE_HOSTS` is set (comma-separated hostnames),
 //   we validate the derived host against the list. Anything not
@@ -36,12 +35,6 @@
 //   loud console.warn. Operators who care about this attack
 //   surface should set this to their canonical hostnames; everyone
 //   else gets today's permissive behavior.
-//
-// Previous implementation hard-defaulted to `https://wacrm.tech`
-// (the docs/marketing site, a different repo). Forks that didn't
-// set `NEXT_PUBLIC_SITE_URL` got invite links pointing at the
-// marketing site, which 404s on `/join/<token>`. This resolution
-// chain removes the foot-gun.
 function parseAllowedHosts(): readonly string[] | null {
   const raw = process.env.ALLOWED_INVITE_HOSTS?.trim();
   if (!raw) return null;
@@ -92,12 +85,12 @@ export function siteBaseUrl(request: Request): string {
   // probing the API with a spoofed Host header.
   if (allowList && (forwardedHost || host)) {
     console.warn(
-      "[POST /api/account/invitations] rejected non-allow-listed host:",
+      "[siteBaseUrl] rejected non-allow-listed host:",
       { forwardedHost, host, allowList },
     );
   } else {
     console.warn(
-      "[POST /api/account/invitations] could not derive base URL from request; falling back to marketing domain",
+      "[siteBaseUrl] could not derive base URL from request; falling back to marketing domain",
     );
   }
   return "https://wacrm.tech";

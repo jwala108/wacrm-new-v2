@@ -20,7 +20,7 @@ export interface ClientSpend {
 /** What every client of the agency spent this month. Agency owner and admins. */
 export async function GET() {
   try {
-    const auth = await authorizeAgency(true, true)
+    const auth = await authorizeAgency(true, true, 'usage')
     if (auth instanceof Response) return auth
     const { db, userId } = auth
     const clients = await listClients(db, userId)

@@ -11,7 +11,6 @@ export function buildLoginMessage(args: {
     "Your CRM is ready",
     `Link: ${args.loginUrl}`,
     `Email: ${args.email}`,
-    `Temporary password: ${args.password}`,
-    "Please set a new password after your first login.",
+    `Password: ${args.password}`,
   ].join("\n");
 }

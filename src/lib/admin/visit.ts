@@ -20,11 +20,11 @@ function go(path: string, preview?: 'owner') {
   window.location.assign(path);
 }
 
-/** Opens a client's CRM in this login, or shows it as its owner sees it. False when it was refused. */
-export async function openClient(accountId: string, preview?: 'owner'): Promise<boolean> {
+/** Opens a client's CRM in this login, at a page of it or as its owner sees it. False when it was refused. */
+export async function openClient(accountId: string, { path = '/dashboard', preview }: { path?: string; preview?: 'owner' } = {}): Promise<boolean> {
   const { error } = await createClient().rpc('open_client', { p_account_id: accountId });
   if (error) return false;
-  go('/dashboard', preview);
+  go(path, preview);
   return true;
 }
 

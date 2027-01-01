@@ -66,7 +66,7 @@ export function VisitBar() {
       setBusy(false);
     }
   };
-  const others = clients?.filter((c) => c.accountId !== accountId && !c.isYou && c.status !== 'blocked');
+  const others = clients?.filter((c) => c.accountId !== accountId && !c.isYou && !c.blocked);
 
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 bg-primary px-3 text-sm text-primary-foreground sm:px-4">

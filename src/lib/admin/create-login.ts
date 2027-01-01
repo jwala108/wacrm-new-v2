@@ -1,10 +1,11 @@
-// A new person with their own empty CRM, for the agency's clients and the
-// platform's agencies. The temporary password is returned once and never
-// stored or logged; the person must change it on first login.
+// A new person with their own empty CRM, for the agency's clients, the
+// platform's agencies and a team's new member. The password is returned once
+// and never stored or logged; it stays until the level above makes another.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
+import { isEmail, isEmailTaken, readPhone } from "@/lib/admin/email";
 import { generateTempPassword } from "@/lib/admin/temp-password";
 import { deleteNewUser } from "@/lib/auth/delete-new-user";
 import { getT } from "@/lib/i18n/translate";
@@ -13,18 +14,9 @@ import { siteBaseUrl } from "@/lib/site-url";
 const t = getT("Api");
 
 const MAX_NAME_LEN = 80;
-const MAX_EMAIL_LEN = 254;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function isEmailTaken(error: { message?: string; code?: string }): boolean {
-  return (
-    error.code === "email_exists" ||
-    /already (been )?registered|already exists/i.test(error.message ?? "")
-  );
-}
 
 /**
- * Reads { name, email } from the request and makes the login. `onCreated`
+ * Reads { name, email, phone? } from the request and makes the login. `onCreated`
  * finishes the set-up; when it answers false, everything is undone.
  */
 export async function createLogin(
@@ -51,9 +43,12 @@ export async function createLogin(
     );
   }
   const email = typeof raw.email === "string" ? raw.email.trim().toLowerCase() : "";
-  if (!EMAIL_RE.test(email) || email.length > MAX_EMAIL_LEN) {
+  if (!isEmail(email)) {
     return NextResponse.json({ error: t("admin.emailInvalid") }, { status: 400 });
   }
+
+  const phone = readPhone(raw.phone);
+  if (raw.phone && !phone) return NextResponse.json({ error: t("admin.phoneInvalid") }, { status: 400 });
 
   const password = generateTempPassword();
   const { data, error } = await db.auth.admin.createUser({
@@ -61,7 +56,6 @@ export async function createLogin(
     password,
     email_confirm: true,
     user_metadata: { full_name: name },
-    app_metadata: { must_change_password: true },
   });
   if (error || !data.user) {
     if (error && isEmailTaken(error)) {
@@ -95,6 +89,11 @@ export async function createLogin(
     console.error("[create-login] bootstrap check error:", err);
   }
 
+  if (accountId && phone) {
+    // Not worth undoing a login for; it can be added in the list.
+    const { error } = await db.from("accounts").update({ contact_phone: phone }).eq("id", accountId);
+    if (error) console.error("[create-login] phone error:", error);
+  }
   if (accountId && !(await onCreated(accountId, userId, name))) accountId = null;
 
   if (!accountId) {

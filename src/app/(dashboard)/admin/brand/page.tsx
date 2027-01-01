@@ -6,6 +6,7 @@ import { Loader2, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { useAgencyAccess } from '@/components/agency/agency-context';
 import { PageHead, Waiting } from '@/components/agency/page-parts';
 import { postJson } from '@/components/agency/post-json';
 import { useLoad } from '@/components/agency/use-load';
@@ -25,12 +26,13 @@ interface Saved { name: string; logo: string | null; domain: { domain: string; i
 export default function AgencyBrandPage() {
   const t = useTranslations('Agency.brand');
   const { data, failed, load } = useLoad<Saved>('/api/admin/brand');
+  const { agency } = useAgencyAccess();
   if (!data) return <Waiting failed={failed} onRetry={load} />;
   return (
     <div className="max-w-2xl space-y-5">
       <PageHead title={t('title')} text={t('text')} />
-      <BrandBox key={`${data.name}${data.logo?.length}`} saved={data} onSaved={load} />
-      <DomainBox saved={data.domain} onSaved={load} url="/api/admin/domain" text={t('domainText')} placeholder="crm.example.com" />
+      {!agency?.panel.brand && <BrandBox key={`${data.name}${data.logo?.length}`} saved={data} onSaved={load} />}
+      {!agency?.panel.domain && <DomainBox saved={data.domain} onSaved={load} url="/api/admin/domain" text={t('domainText')} placeholder="crm.example.com" />}
     </div>
   );
 }

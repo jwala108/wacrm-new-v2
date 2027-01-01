@@ -1,12 +1,12 @@
 // PATCH /api/admin/agencies/:agencyId (platform admin only)
-//   { blocked: boolean }: a blocked agency can no longer open or change its
-//     clients. The clients keep working.
+//   { blocked: boolean }: the people of a blocked agency can no longer sign in,
+//     so they open and change no client either. The clients keep working.
 //   { planId, clientLimit, paidUntil }: what it may have, by hand. Null for the
 //     limit leaves it to the plan; null for the date means nothing to pay.
 
 import { NextResponse } from "next/server";
 
-import { authorizePlatform } from "@/lib/admin/clients";
+import { authorizePlatform, callerAccountId, setAccountBlocked } from "@/lib/admin/clients";
 import { isUuid } from "@/lib/api/v1/pagination";
 import { toErrorResponse } from "@/lib/auth/account";
 import { getT } from "@/lib/i18n/translate";
@@ -42,6 +42,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ag
     }
     const { error } = await auth.db.from("agencies").update(values).eq("id", agencyId);
     if (error) throw error;
+    if (typeof body.blocked === "boolean") {
+      const { data: owner } = await auth.db
+        .from("agency_members").select("user_id").eq("agency_id", agencyId).eq("role", "owner").maybeSingle();
+      const home = owner && (await callerAccountId(auth.db, owner.user_id));
+      if (home) await setAccountBlocked(auth.db, auth.userId, home, body.blocked, true);
+    }
     return NextResponse.json({ ok: true });
   } catch (err) {
     return toErrorResponse(err);

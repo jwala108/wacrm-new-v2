@@ -40,6 +40,7 @@ export function NewLoginDialog({
   const t = useTranslations('Agency');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [packageId, setPackageId] = useState('');
   const [from, setFrom] = useState('');
   const [saving, setSaving] = useState(false);
@@ -48,6 +49,7 @@ export function NewLoginDialog({
   const reset = () => {
     setName('');
     setEmail('');
+    setPhone('');
     setPackageId('');
     setFrom('');
     setError(null);
@@ -61,7 +63,7 @@ export function NewLoginDialog({
       const res = await fetch(kind === 'client' ? '/api/admin/clients' : '/api/admin/agencies', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, ...(packageId && { packageId }), ...(from && { copyFrom: from }) }),
+        body: JSON.stringify({ name, email, phone: phone.trim(), ...(packageId && { packageId }), ...(from && { copyFrom: from }) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -119,6 +121,10 @@ export function NewLoginDialog({
               maxLength={254}
               required
             />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="new-client-phone">{t('phoneLabel')}</Label>
+            <Input id="new-client-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98765 43210" maxLength={24} />
           </div>
           {packages.length > 0 && (
             <div className="space-y-2">

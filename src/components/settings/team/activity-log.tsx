@@ -39,6 +39,12 @@ export function ActivityLog() {
   const tFeatures = useTranslations('Features.names');
   const features = (list: unknown) =>
     Array.isArray(list) && list.length ? list.map((f) => (tFeatures.has(f as Feature) ? tFeatures(f as Feature) : f)).join(', ') : 'none';
+  const tStates = useTranslations('Features.states');
+  const tPages = useTranslations('Agency.tabs');
+  /** "Ads: Off, Deals: Hidden", of what the platform keeps from an agency. */
+  const limits = (...all: unknown[]) =>
+    all.flatMap((one) => Object.entries((one ?? {}) as Record<string, 'off' | 'hidden'>)).map(([key, state]) =>
+      `${tFeatures.has(key as Feature) ? tFeatures(key as Feature) : tPages.has(key as 'usage') ? tPages(key as 'usage') : key}: ${tStates(state)}`).join(', ') || 'none';
   const locale = getDateLocale(useLocale());
   const [kind, setKind] = useState<Kind>('All');
   const [entries, setEntries] = useState<Entry[] | null>(null);
@@ -108,6 +114,7 @@ export function ActivityLog() {
       to: String(d.to ?? ''),
       email: String(d.email ?? ''),
       name: String(d.name ?? ''),
+      limits: limits(d.limits, d.panel),
       count: Number(d.count ?? 0),
       on: features(d.on),
       off: features(d.off),

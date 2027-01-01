@@ -15,11 +15,12 @@ import type { Permission } from '@/lib/auth/permissions';
 import type { PresenceStatus } from '@/lib/presence';
 import { cn } from '@/lib/utils';
 
+import { MemberFeatures } from './member-features';
 import { MemberStats } from './member-stats';
 import { PermissionSwitches } from './permission-switches';
-import { firstName, nameOf, send, type InviteRole, type MemberReport, type TeamMember } from './types';
+import { firstName, nameOf, send, type MemberRole, type MemberReport, type TeamMember } from './types';
 
-export type MemberAction = 'block' | 'viewer' | 'password' | 'ownership';
+export type MemberAction = 'block' | 'viewer' | 'login' | 'ownership';
 
 export function MemberDrawer({
   member,
@@ -43,12 +44,14 @@ export function MemberDrawer({
   // What was just switched, until the list is loaded again.
   const [pending, setPending] = useState<Partial<Record<Permission, boolean>>>({});
 
+  const [blocked, setBlocked] = useState<string[] | null>(null);
+
   const name = nameOf(member);
   const first = firstName(name);
   const me = member.user_id === user?.id;
   // Same rule as managed_member() in migration 093.
   const mayManage = !me && member.role !== 'owner' && (member.role !== 'admin' || isOwner);
-  const roles: InviteRole[] = isOwner ? ['admin', 'agent', 'viewer'] : ['agent', 'viewer'];
+  const roles: MemberRole[] = isOwner ? ['admin', 'agent', 'viewer'] : ['agent', 'viewer'];
   const mine = report.find((r) => r.user_id === member.user_id);
 
   async function change(run: () => Promise<unknown>, done: string) {
@@ -61,6 +64,7 @@ export function MemberDrawer({
       toast.error(err instanceof Error ? err.message : t('failed'));
     } finally {
       setPending({});
+      setBlocked(null);
       setBusy(false);
     }
   }
@@ -103,7 +107,7 @@ export function MemberDrawer({
           <>
             <Segments
               label={t('role')}
-              value={member.role as InviteRole}
+              value={member.role as MemberRole}
               disabled={busy}
               options={roles.map((value) => ({ value, label: tRoles(value) }))}
               onPick={(role) =>
@@ -125,6 +129,18 @@ export function MemberDrawer({
               />
             </div>
             <section>
+              <h3 className="mb-1 text-sm font-semibold text-foreground">{t('uses', { name: first })}</h3>
+              <p className="mb-2 text-xs text-muted-foreground">{t('usesNote', { name: first })}</p>
+              <MemberFeatures
+                blocked={blocked ?? member.blocked_features ?? []}
+                disabled={busy}
+                onChange={(next) => {
+                  setBlocked(next);
+                  void change(() => send('PATCH', url, { blocked: next }), t('saved'));
+                }}
+              />
+            </section>
+            <section>
               <h3 className="mb-2 text-sm font-semibold text-foreground">{t('sees', { name: first })}</h3>
               <HiddenFor scope={member.user_id} start={view?.hidden[member.role] ?? []} />
             </section>
@@ -132,11 +148,11 @@ export function MemberDrawer({
               <Button
                 variant="outline"
                 className="h-11 flex-1 basis-40"
-                disabled={busy || !!member.blocked_at}
-                onClick={() => onAction('password')}
+                disabled={busy}
+                onClick={() => onAction('login')}
               >
                 <Lock className="size-4" />
-                {t('reset')}
+                {t('login')}
               </Button>
               {member.blocked_at ? (
                 <Button
