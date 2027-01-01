@@ -7,10 +7,10 @@ Nobody changes their own login. The level above does:
 | An agency's owner | The platform's owner | Agency → Agencies → Login |
 | A client's owner | The agency's owner and admins, and the platform's owner | Agency → Clients → Login |
 | A member of a team (agency or client) | The owner and admins of that team | Settings → Team → the person → Email and password |
+| The platform's owner | They themselves, with the current password | Settings → My account → Security |
 
 An admin who is kept from something gives a new member no more than they have
 themselves, and cannot change the login of a member who can do more (migration 205).
-| The platform's owner | They themselves, with the current password | Settings → My account → Security |
 
 A new password is shown once and works until the level above makes another
 one. Any change ends every session of that person at once. The CRM sends no
