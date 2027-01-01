@@ -4595,6 +4595,7 @@
         "roleInvalid": "'role' must be one of owner, admin, agent, viewer",
         "useTransferOwnership": "Use POST /api/account/transfer-ownership to promote a member to owner",
         "protected": "Only the owner can change an admin, and nobody can change themselves",
+        "moreAccess": "This member can do more than you, so only the owner can change their login",
         "ownerOnly": "Only the owner can add an admin"
       },
       "nameMustBeString": "'name' must be a string",

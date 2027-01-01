@@ -4595,6 +4595,7 @@
         "roleInvalid": "A função deve ser owner, admin, agent ou viewer",
         "useTransferOwnership": "Use POST /api/account/transfer-ownership para promover um membro a proprietário",
         "protected": "Só o proprietário pode alterar um administrador, e ninguém a si mesmo",
+        "moreAccess": "Este membro pode fazer mais do que você, então só o proprietário pode alterar o acesso dele",
         "ownerOnly": "Só o proprietário pode adicionar um administrador"
       },
       "nameMustBeString": "O nome deve ser um texto",

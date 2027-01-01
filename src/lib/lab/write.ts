@@ -28,8 +28,8 @@ export function readCustomerInput(raw: unknown): CustomerInput | null {
 const FORM = '"name": what kind of customer it is, in 2 to 5 English words, never the name of a person. "about": who this is, what they want from this business and how they behave, in English, two to four sentences that begin with "You". "good_end": what a good chat with them ends in, in English, a few words.'
 
 /** The six ready customers, fitted to the draft of the knowledge base. Those a person changed stay. */
-export async function writeCustomers(db: SupabaseClient, accountId: string, config: ProviderConfig): Promise<void> {
-  const [sections, all, style] = await Promise.all([loadKnowledgeSections(db, accountId, { draft: true }), loadCustomers(db, accountId), realMessages(db, accountId)])
+export async function writeCustomers(db: SupabaseClient, asPerson: SupabaseClient, accountId: string, config: ProviderConfig): Promise<void> {
+  const [sections, all, style] = await Promise.all([loadKnowledgeSections(db, accountId, { draft: true }), loadCustomers(db, accountId), realMessages(asPerson, accountId)])
   const kept = new Set(all.filter((c) => c.by_hand).map((c) => c.kind))
   const wanted = (Object.keys(KINDS) as Kind[]).filter((kind) => !kept.has(kind))
   if (wanted.length === 0) return

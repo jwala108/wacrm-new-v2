@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 
-import { requireRole, toErrorResponse, type AccountContext } from '@/lib/auth/account'
+import { ForbiddenError, requireRole, toErrorResponse, type AccountContext } from '@/lib/auth/account'
 import type { AccountRole } from '@/lib/auth/roles'
 import { getT } from '@/lib/i18n/translate'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
@@ -32,6 +32,13 @@ export async function storeRoute(min: AccountRole, work: (ctx: AccountContext) =
   } catch (err) {
     return storeErrorResponse(err)
   }
+}
+
+/** For parts of Store with a switch of their own, on an address that middleware.ts only knows as Store. */
+export async function notBlocked(ctx: AccountContext, feature: 'store_payments' | 'store_documents'): Promise<void> {
+  const { data, error } = await ctx.supabase.rpc('i_am_blocked', { p_feature: feature })
+  if (error) throw new Error(error.message)
+  if (data) throw new ForbiddenError()
 }
 
 export const isId = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v)

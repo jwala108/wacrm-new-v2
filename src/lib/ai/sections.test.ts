@@ -10,6 +10,7 @@ vi.mock('./knowledge', () => ({
 import {
   buildKnowledgeBlock,
   formatKnowledge,
+  loadKnowledgeSections,
   sectionForQuestion,
   sectionSearchText,
   type KnowledgeSection,
@@ -121,4 +122,14 @@ describe('questions', () => {
     expect(sectionForQuestion(all, null)?.id).toBe(business.id)
     expect(sectionForQuestion([section('Solar')], 'x')).toBeNull()
   })
+})
+
+it('takes only the texts out of a draft, never who a section or an answer is', async () => {
+  const chain = { from: () => chain, select: () => chain, eq: () => chain,
+    order: async () => ({ error: null, data: [{
+      ...section('Solar'), live: true, draft: { id: 'of-another-account', kind: 'business', content: 'new' },
+      questions: [{ ...q('EMI?', null), created_at: '', live: true, draft: { id: 'x', asked_count: 9, answer: 'Yes' } }],
+    }] }) }
+  const [found] = await loadKnowledgeSections(chain as unknown as SupabaseClient, 'acc', { draft: true })
+  expect(found).toMatchObject({ id: 'Solar', kind: 'service', content: 'new', questions: [{ id: 'EMI?', asked_count: 1, answer: 'Yes' }] })
 })

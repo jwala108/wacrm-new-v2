@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
-import { badRequest, notFound, storeRoute, visibleLead } from '@/lib/store/api'
+import { badRequest, notBlocked, notFound, storeRoute, visibleLead } from '@/lib/store/api'
 import { StoreError } from '@/lib/store/errors'
 import { goOn, linesFor, makeOrder, move, storeOf, tellStep } from '@/lib/store/orders'
 import { readForm } from '@/lib/store/read'
@@ -18,6 +18,7 @@ export const POST = (request: Request) =>
     const body = await request.json().catch(() => null)
     const form = readForm(body)
     if (!form || !['bill', 'message', 'none'].includes(body.next)) return badRequest()
+    if (body.next === 'bill') await notBlocked(ctx, 'store_payments')
     if (!(await visibleLead(ctx, body.contact_id))) return notFound()
     const db = supabaseAdmin()
     const store = await storeOf(db, ctx.accountId)

@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     const { from, to, before } = periodDays(period, zonedDayKey(new Date(), zone.data))
 
     const rowsOf = (p_from: string, p_to: string) => db.rpc('spend_rows', { p_accounts: [accountId], p_from, p_to })
-    const month = thisMonth(zone.data)
+    const month = thisMonth()
     const [rows, old, details, limits, whatsapp, ai, used, bills, account, late] = await Promise.all([
       rowsOf(from, to),
       before ? rowsOf(before.from, before.to) : null,
