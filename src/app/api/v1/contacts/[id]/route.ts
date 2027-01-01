@@ -68,6 +68,7 @@ export async function PATCH(
     }
 
     if (Object.keys(updates).length > 0) {
+      if ('name' in updates) updates.name_by_team = Boolean(updates.name);
       updates.updated_at = new Date().toISOString();
       const { error } = await ctx.supabase
         .from('contacts')

@@ -106,7 +106,7 @@ export function AiThreadBanner({
     if (!paused || !handoffSummary) return null;
     return (
       <Banner tone="muted">
-        <p className="min-w-0 flex-1 truncate text-muted-foreground" title={handoffSummary}>
+        <p className="min-w-0 flex-1 truncate py-1 pr-2 text-muted-foreground" title={handoffSummary}>
           <span className="font-medium text-foreground">{t("flowNote")}</span> {handoffSummary}
         </p>
       </Banner>
@@ -139,8 +139,8 @@ export function AiThreadBanner({
   return (
     <Banner tone="primary">
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
-        <Sparkles className="h-3.5 w-3.5 flex-shrink-0 text-primary" />
-        <span className="truncate font-medium text-foreground">
+        <Sparkles className="size-3.75 shrink-0 text-primary" />
+        <span className="truncate">
           {t("activeText")}
         </span>
       </div>
@@ -159,15 +159,15 @@ function Banner({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        "flex items-center gap-3 border-b px-3 py-2 text-xs sm:px-4",
-        tone === "primary"
-          ? "border-primary/20 bg-primary/5"
-          : "border-border bg-muted/40",
-      )}
-    >
-      {children}
+    <div className="flex justify-center px-3 pt-0.5 pb-1.5">
+      <div
+        className={cn(
+          "flex max-w-full items-center gap-2 bg-bubble-in py-1 pr-1.25 pl-3.5 text-[13px] text-foreground shadow-sm",
+          tone === "primary" ? "rounded-full" : "max-w-xl rounded-2xl",
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 }
@@ -188,13 +188,9 @@ function BannerButton({
       type="button"
       onClick={onClick}
       disabled={busy}
-      className="inline-flex flex-shrink-0 items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-60"
+      className="inline-flex flex-shrink-0 items-center gap-1 h-7.5 rounded-full bg-primary-soft px-3 font-medium text-primary transition-colors hover:bg-primary-soft-2 disabled:opacity-60"
     >
-      {busy ? (
-        <Loader2 className="h-3 w-3 animate-spin" />
-      ) : (
-        <Icon className="h-3 w-3" />
-      )}
+      {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Icon className="size-3.5" />}
       {children}
     </button>
   );

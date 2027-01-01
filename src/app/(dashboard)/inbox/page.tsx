@@ -15,7 +15,7 @@ import { useRealtime } from "@/hooks/use-realtime";
 import { AfterCallDialog } from "@/components/inbox/after-call-dialog";
 import { ConversationList } from "@/components/inbox/conversation-list";
 import { parseInboxFilter } from "@/lib/inbox/inbox-filters";
-import { rowStatus } from "@/lib/inbox/row-status";
+import { waitingSince } from "@/lib/inbox/row-status";
 import { MessageThread } from "@/components/inbox/message-thread";
 import { PanelResizer } from "@/components/inbox/panel-resizer";
 import { LeadPanel } from "@/components/leads/lead-panel";
@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import {
   applyMessageUpdate,
   applyRealtimeInsert,
+  isTempMessage,
   mergeFetchedPage,
   prependOlderMessages,
 } from "@/lib/inbox/optimistic-messages";
@@ -38,6 +39,9 @@ const CONTACT_PANEL_STORAGE_KEY = "wacrm:inbox:contact-panel-open";
 // The widths the agent dragged the two side panels to, on this device.
 const PANEL_WIDTHS_STORAGE_KEY = "wacrm:inbox:panel-widths";
 type PanelWidths = { list?: number; lead?: number };
+
+/** How many opened chats stay in memory. */
+const KEPT_CHATS = 30;
 
 // The width at which the contact panel fits beside the thread, matching the
 // `lg:` prefix on its wrapper below (Tailwind's `lg` is 64rem). Kept next to
@@ -72,6 +76,16 @@ function InboxPageInner() {
     useState<Conversation | null>(null);
   const [activeContact, setActiveContact] = useState<Contact | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  // Chats opened before show at once while the newest messages load.
+  const openedRef = useRef(new Map<string, Message[]>());
+  const openedId = activeConversation?.id;
+  useEffect(() => {
+    if (!openedId || messages.length === 0) return;
+    const opened = openedRef.current;
+    opened.delete(openedId);
+    opened.set(openedId, messages.filter((m) => !isTempMessage(m)));
+    if (opened.size > KEPT_CHATS) opened.delete(opened.keys().next().value!);
+  }, [openedId, messages]);
   const [whatsappConnected, setWhatsappConnected] = useState<boolean | null>(
     null
   );
@@ -493,7 +507,7 @@ function InboxPageInner() {
         if (match) {
           setActiveConversation(match);
           setActiveContact(match.contact ?? null);
-          setMessages([]);
+          setMessages(openedRef.current.get(match.id) ?? []);
           // Mirror the optimistic unread reset that handleSelectConversation
           // does — the user just deep-linked into this conv, treat that the
           // same as a click. Leaves activeConversation.unread_count alone so
@@ -520,7 +534,7 @@ function InboxPageInner() {
       if (activeConversation?.id === conv.id) return;
       setActiveConversation(conv);
       setActiveContact(conv.contact ?? null);
-      setMessages([]);
+      setMessages(openedRef.current.get(conv.id) ?? []);
       // Optimistically clear the unread badge for this conv. The
       // server-side reset is fired by the unread-reset effect inside
       // MessageThread (which reads activeConversation.unread_count, not
@@ -752,7 +766,7 @@ function InboxPageInner() {
           className={cn(
             // On lg+ it may shrink, so a width saved on a big screen
             // doesn't crush the chat on a small one.
-            "flex h-full min-w-0 flex-1 lg:w-80 lg:min-w-70 lg:flex-initial xl:w-96",
+            "flex h-full min-w-0 flex-1 lg:w-80 lg:min-w-70 lg:flex-initial xl:w-105",
             hasActiveConv ? "hidden lg:flex" : "flex",
           )}
           // No effect below lg, where flex-1 decides.
@@ -769,7 +783,6 @@ function InboxPageInner() {
             onOpenMessage={handleOpenMessage}
             rows={rows}
             now={now}
-            onCall={setCalling}
             onMarkUnread={handleMarkUnread}
             onNoReplyNeeded={handleNoReplyNeeded}
           />
@@ -817,12 +830,8 @@ function InboxPageInner() {
             contactPanelOpen={contactPanelOpen}
             onToggleContactPanel={handleToggleContactPanel}
             onOpenLead={panelFits ? undefined : () => setLeadOpen(true)}
-            // The panel already has the next follow-up in full.
-            status={
-              openChat && rows && !(contactPanelOpen && panelFits)
-                ? rowStatus(openChat, rows[openChat.id])
-                : null
-            }
+            next={openChat ? rows?.[openChat.id]?.next : undefined}
+            waiting={Boolean(openChat && waitingSince(openChat, rows?.[openChat.id]))}
             now={now}
             onCall={setCalling}
             onNoReplyNeeded={noReplyNeeded}

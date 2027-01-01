@@ -46,7 +46,7 @@ export const PARTS = {
     campaigns: { agency: true },
     ai: { agency: true },
   },
-  list: { quick: {}, more: {}, tags: {}, pin: {}, source: {}, handler: {}, call: {} },
+  list: { quick: {}, more: {}, tags: {}, pin: {}, source: {}, handler: {} },
   chat: { score: { needs: ['lead_score'] }, call: {}, assign: {}, block: {}, date: { needs: ['date_messages'] } },
   thread: { ad: {}, form: {}, notes: {}, old: {} },
   composer: { ai: {}, quick: {}, file: {}, voice: {}, interactive: {}, item: { needs: ['store'] } },

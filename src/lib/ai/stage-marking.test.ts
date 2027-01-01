@@ -13,6 +13,8 @@ const h = vi.hoisted(() => ({
   lastMove: null as Record<string, unknown> | null,
   moves: [] as Record<string, unknown>[],
   inserted: [] as Record<string, unknown>[],
+  nameByTeam: true,
+  rpc: vi.fn(),
 }))
 
 vi.mock('./stage-analysis', async (original) => ({
@@ -38,7 +40,7 @@ function table(name: string) {
   const result = () => {
     if (name === 'contacts') {
       return kind === 'read'
-        ? { data: { lead_stage_id: h.contactStage }, error: null }
+        ? { data: { lead_stage_id: h.contactStage, name_by_team: h.nameByTeam }, error: null }
         : { data: h.moveWins ? [{ id: 'c-1' }] : [], error: null }
     }
     if (name === 'lead_stage_history') return { data: h.lastMove, error: null }
@@ -62,7 +64,7 @@ function table(name: string) {
   for (const m of ['select', 'eq', 'is', 'order', 'limit']) chain[m] = () => chain
   return chain
 }
-const db = { from: table } as unknown as SupabaseClient
+const db = { from: table, rpc: h.rpc } as unknown as SupabaseClient
 
 const base = {
   color: '#000000',
@@ -273,5 +275,48 @@ describe('helpers', () => {
       true
     )
     expect(wasSetByPerson({ ...move, changed_by: null }, [], 's')).toBe(false)
+  })
+})
+
+describe('the name a customer gives', () => {
+  const said = { name: 'Rahul', quote: 'mera naam rahul hai' }
+  const answer = (customerName: typeof said | null) =>
+    h.analyzeChat.mockResolvedValue({ cameFor: '', wants: '', checks: [], decision: null, customerName, usage: null })
+  beforeEach(() => {
+    h.rpc.mockReset().mockResolvedValue({ data: true, error: null })
+    h.analyzeChat.mockClear()
+  })
+
+  it('is saved, and a failure does not stop the stage check', async () => {
+    h.nameByTeam = false
+    h.contactStage = 'new'
+    answer(said)
+    h.rpc.mockResolvedValue({ data: null, error: { message: 'down' } })
+    await expect(run()).resolves.toBe('none')
+    expect(h.rpc).toHaveBeenCalledWith('save_customer_name', {
+      p_contact: 'c-1', p_account: 'a-1', p_name: 'Rahul', p_quote: said.quote,
+    })
+  })
+
+  it('is not looked for when the team typed one', async () => {
+    h.nameByTeam = true
+    h.contactStage = 'new'
+    answer(said)
+    await run()
+    expect(h.analyzeChat.mock.calls[0][0].withName).toBe(false)
+    expect(h.rpc).not.toHaveBeenCalled()
+  })
+
+  it('costs no extra call where no stage is left, unless we asked for the name', async () => {
+    h.nameByTeam = false
+    h.loadStages.mockResolvedValue([STAGES[0]])
+    answer(said)
+    await run()
+    expect(h.analyzeChat).not.toHaveBeenCalled()
+    await markLeadStage({
+      db, config: { provider: 'openai', model: 'm', apiKey: 'k', baseUrl: null }, accountId: 'a-1', conversationId: 'v-1', contactId: 'c-1',
+      messages: [{ role: 'assistant', content: 'Aapka naam?' }, { role: 'user', content: 'Rahul' }],
+    })
+    expect(h.rpc).toHaveBeenCalledOnce()
   })
 })

@@ -539,7 +539,7 @@
       "resizeHint": "드래그하여 너비 조절, 두 번 클릭하여 초기화"
     },
     "conversationList": {
-      "searchPlaceholder": "대화 검색...",
+      "searchPlaceholder": "검색",
       "filterAll": "전체",
       "filterUnread": "읽지 않음",
       "filterUnassigned": "미배정",
@@ -549,7 +549,6 @@
       "filterClosed": "닫힘",
       "tags": "태그",
       "company": "회사",
-      "allCompanies": "전체 회사",
       "clearAll": "모두 지우기",
       "noConversations": "대화를 찾을 수 없습니다",
       "noMessagesYet": "아직 메시지가 없습니다",
@@ -576,7 +575,8 @@
       "markUnread": "읽지 않음으로 표시",
       "markRead": "읽음으로 표시",
       "noReplyNeeded": "답장 불필요",
-      "draft": "작성 중:"
+      "draft": "작성 중:",
+      "channel": "채널"
     },
     "messageThread": {
       "noReplyNeeded": "답장 불필요",
@@ -585,14 +585,12 @@
       "showContactPanel": "연락처 패널 표시",
       "hideContact": "연락처 숨기기",
       "showContact": "연락처 표시",
-      "refresh": "새로고침",
       "loadOlder": "이전 메시지 불러오기",
       "loadingOlder": "불러오는 중…",
       "loadOlderFailed": "이전 메시지를 불러오지 못했습니다.",
       "refreshConversation": "대화 새로고침",
       "assigned": "담당자 지정됨",
       "unassign": "담당자 해제",
-      "me": " (나)",
       "noMessagesYet": "아직 메시지가 없습니다",
       "sendTemplateHint": "템플릿을 보내 대화를 시작하세요",
       "selectConversation": "대화를 선택하세요",
@@ -617,28 +615,30 @@
       "nobodyYet": "아직 담당자가 없습니다",
       "withSomeoneElse": "다른 사람이 맡은 리드입니다",
       "assign": "담당자 지정",
-      "leadDetails": "리드 정보",
       "leadDetailsOf": "{name} 리드 정보",
-      "noMarketing": "{name} 님은 더 이상 마케팅 메시지를 받지 않습니다. 답장은 계속 보낼 수 있습니다."
+      "noMarketing": "{name} 님은 더 이상 마케팅 메시지를 받지 않습니다. 답장은 계속 보낼 수 있습니다.",
+      "unreadLine": "읽지 않은 메시지 {count}개",
+      "newMessages": "새 메시지 {count}개",
+      "toNewest": "최신 메시지로 이동",
+      "dropFile": "파일을 놓아 첨부하세요",
+      "followUpLate": "{age} 지연",
+      "followUpOn": "다음 후속 연락: {when}"
     },
     "sessionTimer": {
-      "expired": "만료됨",
-      "xhRemaining": "{hours}시간 남음",
-      "noCustomerMessages": "고객 메시지 없음",
-      "xdRemaining": "{days}일 남음"
+      "expired": "답장 시간이 끝났습니다",
+      "xhRemaining": "답장 가능 시간 {hours}시간 남음",
+      "noCustomerMessages": "아직 받은 메시지가 없습니다",
+      "xdRemaining": "답장 가능 기간 {days}일 남음"
     },
     "composer": {
-      "draftHint": "✨를 눌러 AI로 답장 초안을 작성하세요 — 보내기 전에 수정할 수 있습니다",
-      "sessionExpiredHint": "24시간 세션이 만료되었습니다. 다시 연결하려면 템플릿을 사용하세요.",
-      "templates": "템플릿",
+      "sessionExpiredHint": "24시간이 지났습니다. 이제 템플릿만 보낼 수 있습니다.",
       "readOnlyPlaceholder": "읽기 전용 — 뷰어는 열람만 가능하고 답장할 수 없습니다",
-      "sessionExpiredPlaceholder": "세션 만료 - 템플릿을 사용하세요",
-      "typeMessagePlaceholder": "메시지를 입력하세요... (줄바꿈은 Shift+Enter)",
+      "typeMessagePlaceholder": "메시지 입력",
       "readOnlyTitle": "읽기 전용 — 현재 역할로는 메시지를 보낼 수 없습니다",
       "recording": "녹음 중… {current} / {max}",
       "cancel": "취소",
       "stopAndAttach": "중지하고 첨부",
-      "attachMedia": "미디어 첨부",
+      "attachMedia": "첨부",
       "photo": "사진",
       "video": "동영상",
       "document": "문서",
@@ -654,7 +654,6 @@
       "draftWithAI": "AI로 답장 초안 작성",
       "addCaption": "캡션 추가…",
       "removeAttachment": "첨부 파일 제거",
-      "moreActions": "더보기",
       "interactiveMessage": "인터랙티브 메시지",
       "quickReplies": "빠른 답장",
       "quickRepliesEmpty": "아직 빠른 답장이 없습니다. AI 에이전트, 빠른 답장에서 추가하세요.",
@@ -671,16 +670,17 @@
         "audio": "오디오"
       },
       "uploadFailed": "업로드에 실패했습니다.",
-      "scheduleFollowUp": "후속 연락 예약",
       "channelExpiredHint": "상대방이 다시 메시지를 보내면 답장할 수 있습니다. 댓글에는 계속 답할 수 있습니다.",
-      "channelExpiredPlaceholder": "상대방의 메시지를 기다리는 중",
       "commentAnswer": "이 댓글에 답하는 방법",
       "answerPublic": "게시물에 답글",
       "answerPrivate": "비공개 메시지",
       "publicHint": "모든 사람이 볼 수 있습니다.",
       "privateHint": "Meta는 댓글당 한 번, 7일 이내에만 허용합니다.",
       "answerUntil": "{at}까지 답장할 수 있습니다. Meta는 마지막 메시지 후 7일을 줍니다.",
-      "sendItem": "상품 보내기"
+      "sendItem": "상품 보내기",
+      "chooseTemplate": "템플릿 선택",
+      "fileNotSupported": "이 형식의 파일은 보낼 수 없습니다.",
+      "oneFile": "파일은 한 번에 하나만 보낼 수 있어 첫 번째 파일을 첨부했습니다."
     },
     "bubble": {
       "photo": "사진",
@@ -794,8 +794,8 @@
       "tagUpdateFailed": "연락처 태그를 업데이트하지 못했습니다."
     },
     "aiBanner": {
-      "pausedTitle": "이 대화에서 AI 어시스턴트가 일시 중지됨",
-      "activeText": "AI 어시스턴트가 자동으로 응답 중입니다",
+      "pausedTitle": "AI가 일시 중지되었습니다",
+      "activeText": "AI가 답장 중입니다",
       "takeOver": "직접 처리",
       "resume": "AI 재개",
       "tookOver": "이 대화를 직접 처리하기 시작했습니다.",
@@ -939,6 +939,15 @@
       "notYours": "두 리드 모두 담당 권한이 있어야 합니다",
       "twoPeople": "각각 전화번호나 Instagram 계정이 있어 두 연락처로 유지됩니다",
       "failed": "작업에 실패했습니다. 변경된 내용은 없습니다."
+    },
+    "emoji": {
+      "open": "이모지",
+      "recent": "최근",
+      "smileys": "표정",
+      "hands": "손과 사람",
+      "hearts": "하트와 축하",
+      "things": "사물",
+      "signs": "기호"
     }
   },
   "PhoneCountrySelect": {
@@ -6461,7 +6470,9 @@
       "aForm": "양식 작성",
       "click": "{name} 광고 클릭",
       "aClick": "광고 클릭",
-      "added": "연락처 추가됨"
+      "added": "연락처 추가됨",
+      "name": "이름: {from} → {to}",
+      "nameQuote": "고객이 쓴 말: “{quote}”"
     }
   },
   "Agency": {
@@ -6859,8 +6870,7 @@
         "tags": "태그 및 회사 필터",
         "pin": "채팅 고정",
         "source": "유입 경로 아이콘",
-        "handler": "AI/팀 아이콘",
-        "call": "통화 버튼"
+        "handler": "AI/팀 아이콘"
       },
       "chat": {
         "score": "리드 점수",

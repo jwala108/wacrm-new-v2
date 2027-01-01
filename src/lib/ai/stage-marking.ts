@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { dispatchLeadStageEvent, previewLeadStageEvent } from '@/lib/capi/dispatch'
 import type { AiUsage, ChatMessage, ProviderConfig } from './types'
-import { analyzeChat, isRealQuote, normalizeQuote, secondCheck } from './stage-analysis'
+import { analyzeChat, asksForName, isRealQuote, normalizeQuote, secondCheck } from './stage-analysis'
 import { canMove, loadStagesWithRules, type LeadStage, type StageWithRule } from './stage-rules'
 import { logAiUsage } from './usage'
 
@@ -81,7 +81,7 @@ export async function markLeadStage(args: MarkArgs): Promise<MarkOutcome> {
   const stages = await loadStagesWithRules(db, accountId)
   const { data: contact, error: contactError } = await db
     .from('contacts')
-    .select('lead_stage_id')
+    .select('lead_stage_id, name_by_team')
     .eq('id', contactId)
     .eq('account_id', accountId)
     .maybeSingle()
@@ -91,7 +91,9 @@ export async function markLeadStage(args: MarkArgs): Promise<MarkOutcome> {
   const current = stages.find((s) => s.id === currentId) ?? null
 
   const candidates = stages.filter((s) => canMove(current, s))
-  if (candidates.length === 0) return 'none'
+  // A name that the team typed is never replaced.
+  const withName = !contact.name_by_team
+  if (candidates.length === 0 && !(withName && asksForName(messages))) return 'none'
 
   const log = (usage: AiUsage | null) =>
     logAiUsage(db, {
@@ -107,9 +109,21 @@ export async function markLeadStage(args: MarkArgs): Promise<MarkOutcome> {
     messages,
     stages: candidates,
     current,
+    withName,
     timeoutMs: CALL_MS,
   })
   await log(analysis.usage)
+  if (withName && analysis.customerName) {
+    const { name, quote } = analysis.customerName
+    const { error } = await db.rpc('save_customer_name', {
+      p_contact: contactId,
+      p_account: accountId,
+      p_name: name,
+      p_quote: quote,
+    })
+    // The stage still counts.
+    if (error) console.error('[ai stages] could not save the name:', error.message)
+  }
   const decision = analysis.decision
   const stage = candidates.find((s) => s.id === decision?.stageId)
   if (!decision || !stage) return 'none'

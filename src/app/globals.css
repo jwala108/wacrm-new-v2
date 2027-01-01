@@ -48,6 +48,10 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-primary-soft-2: var(--primary-soft-2);
+  --color-chat: var(--chat);
+  --color-bubble: var(--bubble);
+  --color-accent-ink: var(--accent-ink);
+  --color-bubble-in: var(--bubble-in);
   --color-status-good: var(--status-good);
   --color-status-warning: var(--status-warning);
   --color-status-serious: var(--status-serious);
@@ -113,6 +117,11 @@ html[data-mode="dark"] {
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
+  /* The inbox: behind the chat, and our own messages in the account's colour. */
+  --chat: #0d1014;
+  --bubble: color-mix(in oklab, var(--primary) 30%, #14181d);
+  --accent-ink: color-mix(in oklab, var(--primary) 60%, white);
+  --bubble-in: #1f252d;
   --sidebar: oklch(0.16 0.01 260);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.22 0.01 260);
@@ -193,6 +202,10 @@ html[data-mode="light"] {
   --color-cyan-200: #0e7490;
   --color-cyan-300: #0e7490;
   --color-cyan-400: #0e7490;
+  --chat: #f1f4f8;
+  --bubble: color-mix(in oklab, var(--primary) 15%, white);
+  --accent-ink: var(--primary);
+  --bubble-in: #fff;
 }
 
 /* ---- ACCENT: primary color ---- */
