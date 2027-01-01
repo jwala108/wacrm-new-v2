@@ -767,15 +767,15 @@
     },
     "newConversation": {
       "title": "Nuevo mensaje",
-      "description": "Elige un contacto. Si ya tienes una conversación con él, se abrirá. Si no, envía una plantilla aprobada para iniciarla.",
-      "searchPlaceholder": "Buscar por nombre o teléfono",
+      "description": "Elige un contacto o escribe un número nuevo. Si ya tienes una conversación, se abre. Si no, envía una plantilla aprobada para iniciarla.",
+      "searchPlaceholder": "Busca o escribe un número nuevo",
       "loadFailed": "No se pudieron cargar los contactos",
       "loadFailedHint": "Revisa tu conexión e inténtalo de nuevo.",
       "retry": "Intentar de nuevo",
       "noContacts": "Aún no hay contactos",
-      "noContactsHint": "Añade o importa contactos en la página Contactos y vuelve aquí.",
+      "noContactsHint": "Escribe un número completo para escribir a alguien nuevo.",
       "noMatches": "Ningún contacto coincide con tu búsqueda",
-      "noMatchesHint": "Prueba con otro nombre o número de teléfono.",
+      "noMatchesHint": "Prueba otro nombre o escribe un número completo para escribir a alguien nuevo.",
       "limitHint": "Se muestran hasta {limit} contactos. Busca para acotar la lista.",
       "unnamed": "Contacto sin nombre",
       "cancel": "Cancelar",
@@ -783,7 +783,10 @@
       "sending": "Enviando plantilla…",
       "sent": "Plantilla \"{name}\" enviada",
       "sendFailed": "No se pudo enviar la plantilla: {reason}",
-      "networkError": "error de red"
+      "networkError": "error de red",
+      "newNumber": "Número nuevo",
+      "needsCode": "Añade primero el código de país, por ejemplo +34.",
+      "hiddenContact": "Este número es de un contacto que no puedes abrir. Pregunta a un administrador."
     },
     "sidebar": {
       "tags": "Etiquetas",

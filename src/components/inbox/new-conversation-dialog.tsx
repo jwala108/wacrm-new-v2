@@ -8,13 +8,19 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import type { MessageTemplate } from "@/types";
 import {
+  contactForNumber,
   findContactConversationId,
   searchNewConversationContacts,
+  typedNumber,
   type NewConversationContact,
 } from "@/lib/inbox/new-conversation";
 import { CONTACT_PICKER_LIMIT } from "@/lib/contacts/contact-picker";
 import { sendContactTemplate } from "@/lib/inbox/contact-template-send";
+import { findExistingContact } from "@/lib/contacts/dedupe";
+import { browserTimeZone } from "@/lib/dashboard/board";
+import { phonesMatch } from "@/lib/whatsapp/phone-utils";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -45,7 +51,7 @@ export function NewConversationDialog({
   onConversationReady,
 }: NewConversationDialogProps) {
   const t = useTranslations("Inbox.newConversation");
-  const { accountId } = useAuth();
+  const { accountId, user } = useAuth();
 
   const [search, setSearch] = useState("");
   const [contacts, setContacts] = useState<NewConversationContact[]>([]);
@@ -56,6 +62,9 @@ export function NewConversationDialog({
     useState<NewConversationContact | null>(null);
   const searchSeq = useRef(0);
   const contactAwaitingTemplate = useRef<NewConversationContact | null>(null);
+
+  const typed = typedNumber(search, browserTimeZone());
+  const isNew = typed && typed !== "code" && !contacts.some((c) => c.phone && phonesMatch(c.phone, typed));
 
   useEffect(() => {
     if (!open || !accountId) return;
@@ -89,15 +98,16 @@ export function NewConversationDialog({
   }
 
   async function pickContact(contact: NewConversationContact) {
-    if (!accountId || openingContactId) return;
+    if (!accountId || openingContactId !== null) return;
     setOpeningContactId(contact.id);
-    let existingId: string | null;
+    let existingId: string | null = null;
     try {
-      existingId = await findContactConversationId(
-        createClient(),
-        accountId,
-        contact.id,
-      );
+      // A new number: it may be the second number of somebody we have.
+      if (!contact.id) {
+        const known = await findExistingContact(createClient(), accountId, contact.phone!);
+        if (known) contact = known as unknown as NewConversationContact;
+      }
+      if (contact.id) existingId = await findContactConversationId(createClient(), accountId, contact.id);
     } catch (error) {
       console.error("Failed to look up conversation for contact:", error);
       toast.error(t("lookupFailed"));
@@ -128,7 +138,13 @@ export function NewConversationDialog({
     if (!contact) return;
     const toastId = toast.loading(t("sending"));
     try {
-      const result = await sendContactTemplate(contact.id, template, values);
+      // Saved only now, so that looking at the templates leaves no contact behind.
+      const saved = contact.id || !accountId || !user ? contact : await contactForNumber(createClient(), accountId, user.id, contact.phone!);
+      if (!saved) {
+        toast.error(t("hiddenContact"), { id: toastId });
+        return;
+      }
+      const result = await sendContactTemplate(saved.id, template, values);
       if (!result.ok) {
         toast.error(t("sendFailed", { reason: result.reason }), { id: toastId });
         return;
@@ -169,7 +185,18 @@ export function NewConversationDialog({
             />
           </div>
 
-          <div className="max-h-[50vh] min-h-32 overflow-y-auto">
+          {isNew && (
+            <ContactOption
+              contact={{ id: "", phone: typed, name: t("newNumber") } as NewConversationContact}
+              opening={openingContactId === ""}
+              disabled={openingContactId !== null}
+              unnamedLabel={t("unnamed")}
+              onPick={(c) => void pickContact({ ...c, name: undefined })}
+            />
+          )}
+          {typed === "code" && <p role="status" className="text-sm text-muted-foreground">{t("needsCode")}</p>}
+
+          <div className={cn("max-h-[50vh] overflow-y-auto", !isNew && "min-h-32")}>
             {status === "loading" ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-5 w-5 animate-spin text-primary" />
@@ -196,7 +223,7 @@ export function NewConversationDialog({
                   {t("retry")}
                 </Button>
               </div>
-            ) : contacts.length === 0 ? (
+            ) : contacts.length === 0 && isNew ? null : contacts.length === 0 ? (
               <div className="rounded-md border border-border bg-background/50 p-6 text-center">
                 <p className="text-sm text-popover-foreground">
                   {search.trim() ? t("noMatches") : t("noContacts")}

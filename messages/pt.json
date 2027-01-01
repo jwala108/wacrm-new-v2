@@ -767,15 +767,15 @@
     },
     "newConversation": {
       "title": "Nova mensagem",
-      "description": "Escolha um contato. Se você já tiver uma conversa com ele, ela será aberta. Caso contrário, envie um modelo aprovado para iniciá-la.",
-      "searchPlaceholder": "Pesquisar por nome ou telefone",
+      "description": "Escolha um contato ou digite um número novo. Se já houver uma conversa, ela abre. Senão, envie um modelo aprovado para começar.",
+      "searchPlaceholder": "Busque ou digite um número novo",
       "loadFailed": "Não foi possível carregar os contatos",
       "loadFailedHint": "Verifique sua conexão e tente novamente.",
       "retry": "Tentar novamente",
       "noContacts": "Ainda não há contatos",
-      "noContactsHint": "Adicione ou importe contatos na página Contatos e volte aqui.",
+      "noContactsHint": "Digite um número completo para falar com alguém novo.",
       "noMatches": "Nenhum contato corresponde à sua pesquisa",
-      "noMatchesHint": "Tente outro nome ou número de telefone.",
+      "noMatchesHint": "Tente outro nome ou digite um número completo para falar com alguém novo.",
       "limitHint": "Mostrando até {limit} contatos. Pesquise para refinar a lista.",
       "unnamed": "Contato sem nome",
       "cancel": "Cancelar",
@@ -783,7 +783,10 @@
       "sending": "Enviando modelo…",
       "sent": "Modelo \"{name}\" enviado",
       "sendFailed": "Não foi possível enviar o modelo: {reason}",
-      "networkError": "erro de rede"
+      "networkError": "erro de rede",
+      "newNumber": "Número novo",
+      "needsCode": "Adicione primeiro o código do país, por exemplo +55.",
+      "hiddenContact": "Este número é de um contato que você não pode abrir. Fale com um administrador."
     },
     "sidebar": {
       "tags": "Tags",

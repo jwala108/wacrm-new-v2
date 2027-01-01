@@ -767,15 +767,15 @@
     },
     "newConversation": {
       "title": "New message",
-      "description": "Choose a contact. If you already have a conversation with them, it opens. Otherwise, send an approved template to start one.",
-      "searchPlaceholder": "Search by name or phone",
+      "description": "Choose a contact or type a new number. If you already have a conversation, it opens. Otherwise, send an approved template to start one.",
+      "searchPlaceholder": "Search, or type a new number",
       "loadFailed": "Couldn't load contacts",
       "loadFailedHint": "Check your connection and try again.",
       "retry": "Try again",
       "noContacts": "No contacts yet",
-      "noContactsHint": "Add or import contacts on the Contacts page, then come back here.",
+      "noContactsHint": "Type a full phone number to message someone new.",
       "noMatches": "No contacts match your search",
-      "noMatchesHint": "Try a different name or phone number.",
+      "noMatchesHint": "Try another name, or type a full phone number to message someone new.",
       "limitHint": "Showing up to {limit} contacts. Search to narrow the list.",
       "unnamed": "Unnamed contact",
       "cancel": "Cancel",
@@ -783,7 +783,10 @@
       "sending": "Sending template…",
       "sent": "Template \"{name}\" sent",
       "sendFailed": "Couldn't send the template: {reason}",
-      "networkError": "network error"
+      "networkError": "network error",
+      "newNumber": "New number",
+      "needsCode": "Add the country code first, for example +91.",
+      "hiddenContact": "This number belongs to a contact you can't open. Ask an admin."
     },
     "sidebar": {
       "tags": "Tags",
