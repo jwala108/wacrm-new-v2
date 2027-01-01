@@ -143,6 +143,7 @@ export async function findOrCreateContact(
       user_id: auditUserId,
       phone: sanitized,
       name: input.name ?? sanitized,
+      name_by_team: Boolean(input.name),
       email: input.email ?? null,
       company: input.company ?? null,
       lead_source: 'api',

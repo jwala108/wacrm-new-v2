@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 
 import { putLeadStage } from '@/lib/capi/client';
+import { cn } from '@/lib/utils';
 import type { LeadStage } from '@/types';
 
 const PILL =
@@ -22,12 +23,15 @@ export function LeadStageCell({
   stages,
   canEdit,
   onChanged,
+  large,
 }: {
   contactId: string;
   stageId: string | null;
   stages: LeadStage[];
   canEdit: boolean;
   onChanged: (contactId: string, stageId: string) => void;
+  /** For a finger, in an open chat. */
+  large?: boolean;
 }) {
   const t = useTranslations('LeadStages');
   const [busy, setBusy] = useState(false);
@@ -56,7 +60,7 @@ export function LeadStageCell({
   }
 
   return (
-    <span className={PILL} onClick={(e) => e.stopPropagation()}>
+    <span className={cn(PILL, large && 'h-9 px-3.5 text-sm')} onClick={(e) => e.stopPropagation()}>
       <span
         aria-hidden
         className="size-2 shrink-0 rounded-full"
@@ -68,7 +72,10 @@ export function LeadStageCell({
         disabled={busy}
         onChange={(e) => change(e.target.value)}
         // As wide as the chosen stage, not as the longest one.
-        className="field-sizing-content h-6 max-w-36 cursor-pointer appearance-none truncate rounded bg-transparent pr-1 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+        className={cn(
+          "field-sizing-content h-6 max-w-36 cursor-pointer appearance-none truncate rounded bg-transparent pr-1 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+          large && "h-9",
+        )}
       >
         {stageId ? null : <option value="">-</option>}
         {stages.some((s) => s.kind !== 'closed') ? (

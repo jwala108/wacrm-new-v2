@@ -32,7 +32,7 @@ import { useMediaBlobUrl } from "@/hooks/use-media-blob-url";
 type Translator = ReturnType<typeof useTranslations>;
 
 /** Inline media size cap, shared so the four bubbles can't drift apart. */
-const MEDIA_BOX = "max-h-64 max-w-60";
+const MEDIA_BOX = "max-h-80 max-w-[min(300px,70vw)]";
 
 export function MediaUnavailable({
   label,
@@ -42,7 +42,7 @@ export function MediaUnavailable({
   t: Translator;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+    <div className="flex items-center gap-2 rounded-lg bg-foreground/5 px-3 py-2 text-xs text-muted-foreground">
       <ImageOff className="h-4 w-4 shrink-0 text-muted-foreground" />
       <span>{t("unavailable", { label })}</span>
     </div>
@@ -106,7 +106,7 @@ function MediaActionButton({
 
 function MediaPlaceholder({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-40 w-60 items-center justify-center rounded-lg bg-muted">
+    <div className="flex h-48 w-[300px] max-w-full items-center justify-center rounded-lg bg-muted">
       {children}
     </div>
   );
@@ -154,7 +154,7 @@ export function MediaImageBubble({
   );
 
   return (
-    <div className="group/media relative w-fit">
+    <div className="group/media relative -mx-1 -mt-0.5 w-fit">
       {onOpen ? (
         <button
           type="button"
@@ -193,7 +193,7 @@ export function MediaVideoBubble({
   const { downloading, download } = useMediaDownload(message, t);
 
   return (
-    <div className="relative w-fit">
+    <div className="relative -mx-1 -mt-0.5 w-fit">
       {/* Plain URL, not a blob: the element should stream rather than wait
           for up to 16 MB to land. */}
       <video
@@ -267,7 +267,7 @@ export function MediaDocumentBubble({
           void download();
         }}
         aria-busy={downloading || undefined}
-        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm hover:bg-muted"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-foreground/5 px-3 py-2.5 text-sm hover:bg-foreground/10"
       >
         <FileText className="h-5 w-5 shrink-0 text-muted-foreground" />
         <span className="truncate">{message.content_text || t("document")}</span>

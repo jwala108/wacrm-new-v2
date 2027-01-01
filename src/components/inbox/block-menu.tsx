@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Ban, FlaskConical, MoreVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -55,30 +55,32 @@ function useMakeTestCustomer(conversationId: string | undefined) {
 }
 
 /** What is done less often with a chat. `testFrom`: the chat to make a test customer of, for who may. */
-export function ChatMenu({ contactId, canBlock, late, onDone, testFrom }: {
+export function ChatMenu({ contactId, canBlock, late, onDone, testFrom, children }: {
   contactId: string;
   canBlock: boolean;
   /** Meta blocks only people who wrote in the last 24 hours, so this says why it is off. */
   late: boolean;
   onDone: (blocked: boolean) => void;
   testFrom?: string;
+  /** What comes first in the menu. */
+  children?: ReactNode;
 }) {
   const t = useTranslations("Inbox.block");
   const tLab = useTranslations("Lab");
   const { busy: making, make } = useMakeTestCustomer(testFrom);
   const [asking, setAsking] = useState(false);
   const { busy, change } = useSetBlocked(contactId, onDone);
-  if (!canBlock && !testFrom) return null;
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={t("more")}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="tap inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:size-10"
         >
-          <MoreVertical className="size-4" />
+          <MoreVertical className="size-5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60 border-border bg-popover">
+          {children}
           {testFrom && (
             <DropdownMenuItem disabled={making} onClick={() => void make()} className="items-start text-sm">
               <FlaskConical className="mt-0.5 mr-1 size-3.5" />

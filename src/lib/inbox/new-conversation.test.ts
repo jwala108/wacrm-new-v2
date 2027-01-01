@@ -2,8 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { CONTACT_PICKER_LIMIT } from "@/lib/contacts/contact-picker";
 import {
+  contactForNumber,
   findContactConversationId,
   searchNewConversationContacts,
+  typedNumber,
 } from "./new-conversation";
 
 interface RecordedCall {
@@ -97,5 +99,39 @@ describe("findContactConversationId", () => {
     await expect(
       findContactConversationId(db, "acct-1", "contact-1"),
     ).rejects.toThrow("denied");
+  });
+});
+
+describe("typedNumber", () => {
+  const india = "Asia/Kolkata";
+  it("reads a whole number, and adds +91 to one from India", () => {
+    for (const raw of ["98765 43210", "098765-43210", "919876543210", "+91 98765 43210"]) {
+      expect(typedNumber(raw, india)).toBe("+919876543210");
+    }
+    expect(typedNumber("+1 (415) 555-1212", india)).toBe("+14155551212");
+  });
+  it("asks for the country code instead of guessing", () => {
+    expect(typedNumber("4155551212", india)).toBe("code");
+    expect(typedNumber("9876543210", "Europe/Madrid")).toBe("code");
+  });
+  it("leaves names and half numbers to the search", () => {
+    for (const raw of ["", "Riya", "98765", "98765432", "+9198"]) expect(typedNumber(raw, india)).toBeNull();
+  });
+});
+
+describe("contactForNumber", () => {
+  const db = (insert: { data: unknown; error: unknown }) => {
+    const none = Promise.resolve({ data: [], error: null });
+    return {
+      rpc: async () => ({ data: 0, error: null }),
+      from: () => ({
+        select: () => ({ eq: () => ({ in: () => none }) }),
+        insert: () => ({ select: () => ({ single: async () => insert }) }),
+      }),
+    } as unknown as SupabaseClient;
+  };
+  it("adds a contact, and says when the number belongs to one we may not see", async () => {
+    await expect(contactForNumber(db({ data: { id: "c9" }, error: null }), "a", "u", "+919876543210")).resolves.toEqual({ id: "c9" });
+    await expect(contactForNumber(db({ data: null, error: { code: "23505" } }), "a", "u", "+919876543210")).resolves.toBeNull();
   });
 });

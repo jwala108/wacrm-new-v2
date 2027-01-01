@@ -5,15 +5,17 @@ import {
   useRef,
   useCallback,
   useEffect,
-  KeyboardEvent,
+  useImperativeHandle,
+  type KeyboardEvent,
+  type Ref,
 } from "react";
 import {
   Send,
-  AlarmClock,
+  SendHorizontal,
   LayoutTemplate,
-  Paperclip,
   Image as ImageIcon,
   Video,
+  Camera,
   FileText,
   Mic,
   Square,
@@ -29,6 +31,8 @@ import { SendItem } from "@/components/store/send-item";
 import { useStoreOn } from "@/components/store/parts";
 import { useShows } from "@/hooks/use-view";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { usePhone } from "@/hooks/use-media-query";
 import { GatedButton } from "@/components/ui/gated-button";
 import {
   DropdownMenu,
@@ -62,6 +66,8 @@ import {
 import { validateInteractivePayload } from "@/lib/whatsapp/interactive";
 import type { Channel, InteractiveMessagePayload, QuickReply } from "@/types";
 import { QuickReplyPicker } from "./quick-reply-picker";
+import { matchQuickReplies, QuickReplyList, slashQuery } from "./quick-reply-list";
+import { EmojiPicker } from "./emoji-picker";
 
 /** Media content types an agent can send from the composer. */
 export type ComposerMediaKind = "image" | "video" | "document" | "audio";
@@ -109,6 +115,19 @@ const PICKER_ACCEPT: Record<"image" | "video" | "document", string> = {
     "application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain",
 };
 
+/** Which kind of attachment a file is, or null when it cannot be sent. */
+export function kindOfFile(file: File): keyof typeof PICKER_ACCEPT | null {
+  return (["image", "video", "document"] as const).find((kind) => PICKER_ACCEPT[kind].split(",").includes(file.type)) ?? null;
+}
+
+const ROUND =
+  "inline-flex size-10 shrink-0 items-center justify-center rounded-full p-0 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50";
+
+export interface ComposerHandle {
+  /** A file that was dropped on the chat. */
+  addFiles: (files: FileList) => void;
+}
+
 interface MediaDraft {
   kind: ComposerMediaKind;
   mediaUrl: string;
@@ -119,6 +138,7 @@ interface MediaDraft {
 }
 
 interface MessageComposerProps {
+  ref?: Ref<ComposerHandle>;
   conversationId: string;
   contactId: string;
   channel: Channel;
@@ -133,7 +153,6 @@ interface MessageComposerProps {
   onSendMedia: (payload: SendMediaPayload) => void;
   onSendInteractive: (payload: InteractiveMessagePayload, replyToId?: string) => void;
   onOpenTemplates: () => void;
-  onScheduleFollowUp: () => void;
   replyTo?: ReplyDraft | null;
   onClearReply?: () => void;
 }
@@ -152,6 +171,7 @@ const OPUS_ENCODER_PATH = "/opus/encoderWorker.min.js";
 const WAV_ENCODER_PATH = "/opus/waveWorker.min.js";
 
 export function MessageComposer({
+  ref,
   conversationId,
   contactId,
   channel,
@@ -163,7 +183,6 @@ export function MessageComposer({
   onSendMedia,
   onSendInteractive,
   onOpenTemplates,
-  onScheduleFollowUp,
   replyTo,
   onClearReply,
 }: MessageComposerProps) {
@@ -198,6 +217,13 @@ export function MessageComposer({
     return () => mq.removeEventListener?.("change", apply);
   }, []);
 
+  // Ready to type when a chat opens or an answer is started. Not on a phone,
+  // where the keyboard would cover the chat.
+  const replyId = replyTo?.id;
+  useEffect(() => {
+    if (window.matchMedia?.("(pointer: fine)").matches) textareaRef.current?.focus({ preventScroll: true });
+  }, [replyId]);
+
   // Interactive-message builder dialog + quick-reply picker.
   const [interactiveOpen, setInteractiveOpen] = useState(false);
   const [interactivePayload, setInteractivePayload] =
@@ -210,6 +236,9 @@ export function MessageComposer({
   const [draft, setDraft] = useState<MediaDraft | null>(null);
   const [busy, setBusy] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const phone = usePhone();
+  const [adding, setAdding] = useState(false);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   // Mirror of `draft` for the unmount cleanup, which can't read render
@@ -266,8 +295,8 @@ export function MessageComposer({
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    // Max 4 lines (~96px)
-    el.style.height = `${Math.min(el.scrollHeight, 96)}px`;
+    // Six lines, then it scrolls.
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
   }, []);
   // A saved text can have several lines, and another width wraps it differently.
   useEffect(() => {
@@ -284,6 +313,46 @@ export function MessageComposer({
     return () => observer.disconnect();
   }, [adjustHeight]);
 
+  /** Puts the cursor at `at` once the new text is drawn. */
+  const focusAt = useCallback((at?: number) => {
+    requestAnimationFrame(() => {
+      adjustHeight();
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(at ?? el.value.length, at ?? el.value.length);
+    });
+  }, [adjustHeight]);
+
+  const addEmoji = (emoji: string) => {
+    const el = textareaRef.current;
+    const from = el?.selectionStart ?? text.length;
+    setText(text.slice(0, from) + emoji + text.slice(el?.selectionEnd ?? from));
+    focusAt(from + emoji.length);
+  };
+
+  // "/" at the start looks through the quick replies.
+  const [quickReplies, setQuickReplies] = useState<QuickReply[] | null>(null);
+  const [slashAt, setSlashAt] = useState(0);
+  const [slashClosed, setSlashClosed] = useState(false);
+  const query = shows("composer.quick") && !slashClosed ? slashQuery(text) : null;
+  const found = query === null || !quickReplies ? [] : matchQuickReplies(quickReplies, query);
+  const looking = query !== null;
+  useEffect(() => {
+    if (!looking) return;
+    let cancelled = false;
+    void fetch("/api/quick-replies", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setQuickReplies(data.quick_replies ?? []);
+      })
+      // Without the list "/" is just a character.
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [looking]);
+
   const handleSend = useCallback(async () => {
     const trimmed = text.trim();
     if (!trimmed || sending || sessionExpired) return;
@@ -294,29 +363,50 @@ export function MessageComposer({
       setText("");
       if (textareaRef.current) {
         textareaRef.current.style.height = "auto";
+        textareaRef.current.focus();
       }
     } finally {
       setSending(false);
     }
   }, [text, sending, sessionExpired, onSend, replyTo?.id]);
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLTextAreaElement>) => {
-      if (e.key === "Enter" && !e.shiftKey && enterSends) {
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    // Enter also ends a word in Hindi, Korean and other keyboards.
+    if (e.nativeEvent.isComposing) return;
+    if (found.length > 0) {
+      const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+      if (step) {
         e.preventDefault();
-        handleSend();
+        setSlashAt((slashAt + step + found.length) % found.length);
+        return;
       }
-    },
-    [handleSend, enterSends]
-  );
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        pickFromSlash(found[slashAt] ?? found[0]);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setSlashClosed(true);
+        return;
+      }
+    }
+    if (e.key === "Escape" && replyTo) {
+      onClearReply?.();
+      return;
+    }
+    if (e.key === "Enter" && !e.shiftKey && enterSends) {
+      e.preventDefault();
+      void handleSend();
+    }
+  };
 
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      setText(e.target.value);
-      adjustHeight();
-    },
-    [adjustHeight]
-  );
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setText(e.target.value);
+    setSlashAt(0);
+    if (!e.target.value.startsWith("/")) setSlashClosed(false);
+    adjustHeight();
+  };
 
   // Ask the AI assistant for a suggested reply and drop it into the
   // composer for the agent to edit + send. Read-only server-side —
@@ -347,20 +437,13 @@ export function MessageComposer({
       setText(draftText);
       // Let the textarea grow to fit and drop the cursor at the end so
       // the agent can tweak immediately.
-      requestAnimationFrame(() => {
-        adjustHeight();
-        const el = textareaRef.current;
-        if (el) {
-          el.focus();
-          el.setSelectionRange(el.value.length, el.value.length);
-        }
-      });
+      focusAt();
     } catch {
       toast.error(t("aiUnreachable"));
     } finally {
       setDrafting(false);
     }
-  }, [drafting, conversationId, adjustHeight, t]);
+  }, [drafting, conversationId, focusAt, t]);
 
   // ---- Interactive message + quick replies --------------------------
 
@@ -433,17 +516,15 @@ export function MessageComposer({
       setText((prev) =>
         prev && !/\s$/.test(prev) ? `${prev}\n${body}` : `${prev}${body}`,
       );
-      requestAnimationFrame(() => {
-        adjustHeight();
-        const el = textareaRef.current;
-        if (el) {
-          el.focus();
-          el.setSelectionRange(el.value.length, el.value.length);
-        }
-      });
+      focusAt();
     },
-    [openInteractiveBuilder, adjustHeight],
+    [openInteractiveBuilder, focusAt],
   );
+  /** As from the menu, in place of what was typed after "/". */
+  const pickFromSlash = (qr: QuickReply) => {
+    setText("");
+    handlePickQuickReply(qr);
+  };
 
   // Upload a captured file to chat-media and stage it as a draft.
   const stageUpload = useCallback(
@@ -483,6 +564,20 @@ export function MessageComposer({
     },
     [stageUpload],
   );
+
+  // Pasted or dropped. One at a time, like from the menu.
+  const canAddFiles = !comment && shows("composer.file") && !inputsDisabled && !recording;
+  const addFiles = (files: FileList) => {
+    if (!canAddFiles || busy || files.length === 0) return;
+    const kind = kindOfFile(files[0]);
+    if (!kind) {
+      toast.error(t("fileNotSupported"));
+      return;
+    }
+    if (files.length > 1) toast.info(t("oneFile"));
+    void stageUpload(kind, files[0]);
+  };
+  useImperativeHandle(ref, () => ({ addFiles }));
 
   // ---- Voice recording (client-side Ogg/Opus, no server transcode) ---
 
@@ -601,10 +696,26 @@ export function MessageComposer({
 
   // ---- Render --------------------------------------------------------
 
+  const withFiles = !comment && shows("composer.file");
+  const menu: { label: string; Icon: typeof Plus; run: () => void; className?: string }[] = [
+    ...(withFiles ? [
+      ...(phone ? [{ label: t("camera"), Icon: Camera, run: () => cameraInputRef.current?.click() }] : []),
+      { label: t("photo"), Icon: ImageIcon, run: () => imageInputRef.current?.click() },
+      { label: t("video"), Icon: Video, run: () => videoInputRef.current?.click() },
+      { label: t("document"), Icon: FileText, run: () => documentInputRef.current?.click() },
+    ] : []),
+    // Beside the message box where there is room.
+    ...(hasWhatsApp ? [{ label: t("sendTemplate"), Icon: LayoutTemplate, run: onOpenTemplates, className: "sm:hidden" }] : []),
+    ...(shows("composer.quick") ? [{ label: t("quickReplies"), Icon: Zap, run: () => setQuickReplyOpen(true) }] : []),
+    ...(channel === "whatsapp" && shows("composer.interactive")
+      ? [{ label: t("interactiveMessage"), Icon: MessageSquareDashed, run: () => openInteractiveBuilder() }] : []),
+    ...(sells ? [{ label: t("sendItem"), Icon: ShoppingBag, run: () => setPickingItem(true) }] : []),
+  ];
+
   return (
-    <div className="border-t border-border bg-card p-3">
-      {replyTo && (
-        <div className="mb-2">
+    <div className="px-2 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] lg:px-3">
+      {replyTo && !sessionExpired && (
+        <div className="mb-1.5 rounded-xl bg-bubble-in p-1 shadow-sm">
           <ReplyQuote
             authorLabel={replyTo.authorLabel}
             preview={replyTo.preview}
@@ -614,7 +725,7 @@ export function MessageComposer({
       )}
       {comment && !readOnly && (
         <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <div role="radiogroup" aria-label={t("commentAnswer")} className="flex rounded-lg bg-muted p-0.5 text-xs">
+          <div role="radiogroup" aria-label={t("commentAnswer")} className="flex rounded-full bg-bubble-in p-0.5 text-xs shadow-sm">
             {[false, true].map((privately) => (
               <button
                 key={String(privately)}
@@ -623,8 +734,8 @@ export function MessageComposer({
                 aria-checked={comment.privately === privately}
                 onClick={() => comment.onChange(privately)}
                 className={cn(
-                  "rounded-md px-2.5 py-1 font-medium",
-                  comment.privately === privately ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                  "rounded-full px-3 py-1.5 font-medium",
+                  comment.privately === privately ? "bg-primary-soft text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {t(privately ? "answerPrivate" : "answerPublic")}
@@ -635,34 +746,29 @@ export function MessageComposer({
         </div>
       )}
       {answerUntil && !sessionExpired && (
-        <p className="mb-2 text-xs text-muted-foreground">
+        <p className="mb-1.5 px-3 text-xs text-muted-foreground">
           {t("answerUntil", {
             at: answerUntil.toLocaleString(locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }),
           })}
         </p>
       )}
-      {sessionExpired && (
-        <div className="mb-2 flex items-center justify-between rounded-lg bg-amber-500/10 px-3 py-2">
-          <p className="text-xs text-amber-400">
-            {t(channel === "whatsapp" ? "sessionExpiredHint" : "channelExpiredHint")}
-          </p>
-          {hasWhatsApp && <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-xs text-amber-400 hover:text-amber-300"
-            onClick={onOpenTemplates}
-          >
-            <LayoutTemplate className="mr-1 h-3 w-3" />
-            {t("templates")}
-          </Button>}
-        </div>
-      )}
-
       {/* Hidden file inputs driven by the attach menu. */}
       <input
         ref={imageInputRef}
         type="file"
         accept={PICKER_ACCEPT.image}
+        className="hidden"
+        onChange={(e) => {
+          handlePicked("image", e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept={PICKER_ACCEPT.image}
+        capture="environment"
+        data-testid="camera-input"
         className="hidden"
         onChange={(e) => {
           handlePicked("image", e.target.files?.[0]);
@@ -690,7 +796,25 @@ export function MessageComposer({
         }}
       />
 
-      {draft ? (
+      {found.length > 0 && !draft && !recording && (
+        <QuickReplyList items={found} at={Math.min(slashAt, found.length - 1)} onHover={setSlashAt} onPick={pickFromSlash} />
+      )}
+
+      {sessionExpired ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-[20px] bg-bubble-in py-3 pr-3.5 pl-5 text-sm text-foreground shadow-sm">
+          <p className="min-w-0 flex-[1_1_200px]">{t(channel === "whatsapp" ? "sessionExpiredHint" : "channelExpiredHint")}</p>
+          {hasWhatsApp && (
+            <GatedButton
+              canAct={!readOnly}
+              gateReason={tGate("reasons.sendMessages")}
+              onClick={onOpenTemplates}
+              className="h-10 rounded-full px-4.5 text-sm font-medium"
+            >
+              {t("chooseTemplate")}
+            </GatedButton>
+          )}
+        </div>
+      ) : draft ? (
         <MediaDraftPreview
           draft={draft}
           busy={busy}
@@ -702,7 +826,7 @@ export function MessageComposer({
         />
       ) : recording ? (
         // Recording bar — replaces the composer while the mic is live.
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-muted px-4 py-2.5">
+        <div className="flex items-center gap-3 rounded-full bg-bubble-in py-1.5 pr-1.5 pl-5 shadow-sm">
           <span className="flex h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-red-500" />
           <span className="flex-1 text-sm text-foreground">
             {t("recording", { current: formatDuration(recordSeconds), max: formatDuration(maxSeconds) })}
@@ -710,194 +834,153 @@ export function MessageComposer({
           <button
             type="button"
             onClick={cancelRecording}
-            className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-card hover:text-foreground"
+            className="rounded-full px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             {t("cancel")}
           </button>
           <Button
             size="sm"
             onClick={stopRecording}
-            className="h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90"
+            className="size-10 shrink-0 rounded-full p-0"
+            aria-label={t("stopAndAttach")}
             title={t("stopAndAttach")}
           >
             <Square className="h-4 w-4" />
           </Button>
         </div>
       ) : (
-        <div className="flex flex-wrap items-end gap-2">
-          {/* Action buttons. On mobile this group wraps to its own row
-              below the textarea (basis-full + order-2) so the input gets
-              the full width; on sm+ it sits inline before the textarea. */}
-          <div className="order-2 flex basis-full items-end gap-2 sm:order-1 sm:basis-auto">
-          {/* Attach menu — photo / video / document / voice. */}
-          {!comment && shows("composer.file") && <DropdownMenu>
+        <div className="flex items-end gap-0.5 rounded-[26px] bg-bubble-in p-1.5 shadow-sm">
+          {/* Everything that can be sent besides text. */}
+          {menu.length > 0 && phone && (
+            <button type="button" disabled={readOnly || busy} aria-label={t("attachMedia")} onClick={() => setAdding(true)} className={ROUND}>
+              {busy ? <Loader2 className="size-5 animate-spin" /> : <Plus className="size-6" />}
+            </button>
+          )}
+          {menu.length > 0 && !phone && <DropdownMenu>
             <DropdownMenuTrigger
-              disabled={inputsDisabled || busy}
-              title={
-                readOnly
-                  ? t("readOnlyTitle")
-                  : inputsDisabled
-                    ? undefined
-                    : t("attachMedia")
-              }
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md p-0 text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={readOnly || busy}
+              aria-label={t("attachMedia")}
+              title={readOnly ? t("readOnlyTitle") : t("attachMedia")}
+              className={ROUND}
             >
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Paperclip className="h-4 w-4" />
-              )}
+              {busy ? <Loader2 className="size-5 animate-spin" /> : <Plus className="size-5.5" />}
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="border-border bg-popover">
-              <DropdownMenuItem onClick={() => imageInputRef.current?.click()}>
-                <ImageIcon className="mr-2 h-4 w-4" />
-                {t("photo")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => videoInputRef.current?.click()}>
-                <Video className="mr-2 h-4 w-4" />
-                {t("video")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => documentInputRef.current?.click()}>
-                <FileText className="mr-2 h-4 w-4" />
-                {t("document")}
-              </DropdownMenuItem>
+            <DropdownMenuContent align="start" side="top" sideOffset={12} className="w-56 rounded-xl border-border bg-popover">
+              {menu.map(({ label, Icon, run, className }) => (
+                <DropdownMenuItem key={label} onClick={run} className={cn("gap-3 py-2 text-sm", className)}>
+                  <Icon className="size-4.5" />
+                  {label}
+                </DropdownMenuItem>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>}
 
-          {/* + menu — interactive messages + quick replies. Gated on the
-              24h window like free-form text (interactive requires it). */}
-          {(sells || shows("composer.quick") || (channel === "whatsapp" && shows("composer.interactive"))) && <DropdownMenu>
-            <DropdownMenuTrigger
-              disabled={inputsDisabled}
-              title={
-                readOnly
-                  ? t("readOnlyTitle")
-                  : inputsDisabled
-                    ? undefined
-                    : t("moreActions")
-              }
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md p-0 text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Plus className="h-4 w-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="border-border bg-popover">
-              {channel === "whatsapp" && shows("composer.interactive") && <DropdownMenuItem onClick={() => openInteractiveBuilder()}>
-                <MessageSquareDashed className="mr-2 h-4 w-4" />
-                {t("interactiveMessage")}
-              </DropdownMenuItem>}
-              {shows("composer.quick") && <DropdownMenuItem onClick={() => setQuickReplyOpen(true)}>
-                <Zap className="mr-2 h-4 w-4" />
-                {t("quickReplies")}
-              </DropdownMenuItem>}
-              {sells && <DropdownMenuItem onClick={() => setPickingItem(true)}>
-                <ShoppingBag className="mr-2 h-4 w-4" />
-                {t("sendItem")}
-              </DropdownMenuItem>}
-            </DropdownMenuContent>
-          </DropdownMenu>}
-
-          {hasWhatsApp && <GatedButton
-            variant="ghost"
-            size="sm"
-            canAct={!readOnly}
-            gateReason={tGate("reasons.sendMessages")}
-            title={readOnly ? undefined : t("sendTemplate")}
-            className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-foreground"
-            onClick={onOpenTemplates}
-          >
-            <LayoutTemplate className="h-4 w-4" />
-          </GatedButton>}
-
-          {shows("composer.ai") && <GatedButton
-            variant="ghost"
-            size="sm"
-            canAct={!readOnly}
-            gateReason={tGate("reasons.sendMessages")}
-            disabled={drafting}
-            title={readOnly ? undefined : t("draftWithAI")}
-            className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-primary"
-            onClick={handleDraft}
-          >
-            {drafting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4" />
-            )}
-          </GatedButton>}
-          </div>
+          {/* A phone has them on its keyboard. */}
+          {!phone && <EmojiPicker disabled={readOnly} onPick={addEmoji} className={ROUND} />}
 
           <textarea
             ref={textareaRef}
             value={text}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
-            placeholder={
-              readOnly
-                ? t("readOnlyPlaceholder")
-                : sessionExpired
-                  ? t(channel === "whatsapp" ? "sessionExpiredPlaceholder" : "channelExpiredPlaceholder")
-                  : t("typeMessagePlaceholder")
-            }
-            disabled={sessionExpired || readOnly}
+            onPaste={(e) => {
+              // Words copied from a document bring a picture of themselves along.
+              if (e.clipboardData.files.length === 0 || e.clipboardData.getData("text/plain")) return;
+              e.preventDefault();
+              addFiles(e.clipboardData.files);
+            }}
+            placeholder={readOnly ? t("readOnlyPlaceholder") : t("typeMessagePlaceholder")}
+            aria-label={t("typeMessagePlaceholder")}
+            aria-controls={found.length > 0 ? "quick-reply-list" : undefined}
+            aria-activedescendant={found.length > 0 ? `quick-reply-${Math.min(slashAt, found.length - 1)}` : undefined}
+            disabled={readOnly}
             rows={1}
-            // Textarea keeps its own inline title — the GatedButton
+            // Textarea keeps its own inline title: the GatedButton
             // wrapping pattern doesn't apply to non-button inputs.
-            // The placeholder text also surfaces the read-only state.
             title={readOnly ? t("readOnlyTitle") : undefined}
+            // Under 16px an iPhone zooms in on the page.
             className={cn(
-              "order-1 min-w-0 flex-1 resize-none rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-primary/50 sm:order-2",
-              (sessionExpired || readOnly) && "cursor-not-allowed opacity-50"
+              "min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-base leading-5 text-foreground outline-none placeholder:text-muted-foreground pointer-fine:text-[15px]",
+              readOnly && "cursor-not-allowed opacity-50"
             )}
           />
 
-          {!comment && shows("composer.voice") && (
+          {hasWhatsApp && <GatedButton
+            variant="ghost"
+            canAct={!readOnly}
+            gateReason={tGate("reasons.sendMessages")}
+            aria-label={t("sendTemplate")}
+            title={readOnly ? undefined : t("sendTemplate")}
+            className={cn(ROUND, "hidden sm:inline-flex")}
+            onClick={onOpenTemplates}
+          >
+            <LayoutTemplate className="size-5" />
+          </GatedButton>}
+
+          {shows("composer.ai") && <GatedButton
+            variant="ghost"
+            canAct={!readOnly}
+            gateReason={tGate("reasons.sendMessages")}
+            disabled={drafting}
+            aria-label={t("draftWithAI")}
+            title={readOnly ? undefined : t("draftWithAI")}
+            className={ROUND}
+            onClick={handleDraft}
+          >
+            {drafting ? <Loader2 className="size-5 animate-spin" /> : <Sparkles className="size-5" />}
+          </GatedButton>}
+
+          {text.trim() || comment || !shows("composer.voice") ? (
             <GatedButton
-              variant="ghost"
-              size="sm"
               canAct={!readOnly}
               gateReason={tGate("reasons.sendMessages")}
-              disabled={inputsDisabled || busy}
+              disabled={!text.trim() || sending}
+              aria-label={t("send")}
+              // The message box keeps the focus, and a phone its keyboard.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleSend}
+              className="size-10 shrink-0 rounded-full p-0"
+            >
+              <SendHorizontal className="size-5" />
+            </GatedButton>
+          ) : (
+            <GatedButton
+              variant="ghost"
+              canAct={!readOnly}
+              gateReason={tGate("reasons.sendMessages")}
+              disabled={busy}
               aria-label={t("voiceNote")}
               title={readOnly ? undefined : t("voiceNote")}
               onClick={() => void startRecording()}
-              className="order-1 h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-foreground sm:order-3"
+              className={ROUND}
             >
-              <Mic className="h-4 w-4" />
+              <Mic className="size-5.25" />
             </GatedButton>
           )}
-
-          <GatedButton
-            size="sm"
-            canAct={!readOnly}
-            gateReason={tGate("reasons.sendMessages")}
-            disabled={!text.trim() || sessionExpired || sending}
-            onClick={handleSend}
-            className="order-1 h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40 sm:order-3"
-          >
-            <Send className="h-4 w-4" />
-          </GatedButton>
         </div>
       )}
 
-      {/* Hint sits outside the flex row so its height doesn't push
-          `items-end` buttons below the textarea. Indented to line up
-          under the textarea left edge. */}
-      {!draft && !recording && (
-        <div className="mt-1 flex items-center justify-between gap-3">
-          {hasWhatsApp && shows("chat.date") && <GatedButton
-            variant="ghost"
-            size="sm"
-            canAct={!readOnly}
-            gateReason={tGate("reasons.sendMessages")}
-            className="h-7 shrink-0 px-2 text-xs text-primary hover:text-primary"
-            onClick={onScheduleFollowUp}
-          >
-            <AlarmClock className="h-3.5 w-3.5" />
-            {t("scheduleFollowUp")}
-          </GatedButton>}
-          <p className="ml-auto text-right text-[10px] text-muted-foreground">{t("draftHint")}</p>
-        </div>
-      )}
+      <Sheet open={adding} onOpenChange={setAdding}>
+        <SheetContent side="bottom" showCloseButton={false} className="rounded-t-2xl p-4 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
+          <SheetTitle className="sr-only">{t("attachMedia")}</SheetTitle>
+          <div className="grid grid-cols-4 gap-x-2 gap-y-4">
+            {menu.map(({ label, Icon, run }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => {
+                  setAdding(false);
+                  run();
+                }}
+                className="flex flex-col items-center gap-2 rounded-xl py-1 text-center text-[13px] leading-tight active:bg-muted"
+              >
+                <span className="flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-primary"><Icon className="size-6" /></span>
+                {label}
+              </button>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Interactive-message builder dialog. */}
       <Dialog open={interactiveOpen} onOpenChange={setInteractiveOpen}>
@@ -969,7 +1052,7 @@ function MediaDraftPreview({
 }) {
   const tGate = useTranslations("GatedButton");
   return (
-    <div className="rounded-xl border border-border bg-muted/40 p-3">
+    <div className="rounded-[20px] bg-bubble-in p-3 shadow-sm">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           {draft.kind === "image" && (
@@ -1016,7 +1099,8 @@ function MediaDraftPreview({
               }
             }}
             placeholder={t("addCaption")}
-            className="flex-1 rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-primary/50"
+            autoFocus
+            className="min-w-0 flex-1 rounded-full bg-muted px-4 py-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground pointer-fine:text-[15px]"
           />
         )}
         <GatedButton
@@ -1024,13 +1108,14 @@ function MediaDraftPreview({
           canAct={!readOnly}
           gateReason={tGate("reasons.sendMessages")}
           disabled={busy}
+          aria-label={t("send")}
           onClick={onSend}
           className={cn(
-            "h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40",
+            "size-10 shrink-0 rounded-full p-0",
             draft.kind === "audio" && "ml-auto",
           )}
         >
-          <Send className="h-4 w-4" />
+          <SendHorizontal className="size-5" />
         </GatedButton>
       </div>
     </div>

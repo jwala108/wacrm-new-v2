@@ -28,12 +28,12 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { homeCallingCode } from '@/lib/contacts/phone-country';
 import { browserTimeZone } from '@/lib/dashboard/board';
 import { LEAD_SOURCES, PICKED_SOURCES, type LeadSource } from '@/lib/contacts/lead-source';
 
 /** Most people type the number as their neighbours write it. */
-// shortcut: only for people in India, ask for the country in Settings when a client elsewhere wants it.
-const PREFIX = /^Asia\/(Kolkata|Calcutta)$/.test(browserTimeZone()) ? '+91 ' : '';
+const PREFIX = homeCallingCode(browserTimeZone()) && `${homeCallingCode(browserTimeZone())} `;
 
 interface ContactFormProps {
   open: boolean;

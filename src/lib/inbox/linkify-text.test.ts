@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { LinkifyText } from './linkify-text';
 
-function render(text: string, isAgent = false) {
-  return renderToStaticMarkup(createElement(LinkifyText, { text, isAgent }));
+function render(text: string) {
+  return renderToStaticMarkup(createElement(LinkifyText, { text }));
 }
 
 describe('LinkifyText', () => {
@@ -19,16 +19,16 @@ describe('LinkifyText', () => {
       'Visit http://legacy.example.com and https://example.com/path?q=1'
     );
     expect(markup).toContain(
-      '<a href="http://legacy.example.com" target="_blank" rel="noopener noreferrer nofollow" class="text-blue-600 underline underline-offset-2 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">http://legacy.example.com</a>'
+      '<a href="http://legacy.example.com" target="_blank" rel="noopener noreferrer nofollow" class="text-blue-700 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">http://legacy.example.com</a>'
     );
     expect(markup).toContain(
-      '<a href="https://example.com/path?q=1" target="_blank" rel="noopener noreferrer nofollow" class="text-blue-600 underline underline-offset-2 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">https://example.com/path?q=1</a>'
+      '<a href="https://example.com/path?q=1" target="_blank" rel="noopener noreferrer nofollow" class="text-blue-700 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">https://example.com/path?q=1</a>'
     );
   });
 
   it('adds HTTPS to www URLs while preserving their display text', () => {
     expect(render('Visit www.example.com')).toContain(
-      '<a href="https://www.example.com" target="_blank" rel="noopener noreferrer nofollow" class="text-blue-600 underline underline-offset-2 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">www.example.com</a>'
+      '<a href="https://www.example.com" target="_blank" rel="noopener noreferrer nofollow" class="text-blue-700 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200">www.example.com</a>'
     );
   });
 
@@ -57,9 +57,16 @@ describe('LinkifyText', () => {
     expect(markup).toContain('javascript:alert(1) data:text/html,test');
   });
 
-  it('uses the outgoing link color for agent messages', () => {
-    expect(render('https://example.com', true)).toContain(
-      'class="text-primary-foreground underline underline-offset-2 hover:opacity-80"'
+  it('shows bold, italic and strike, also inside each other', () => {
+    expect(render('Only *today* for _you_, ~₹999~ *_now_ ₹499*')).toBe(
+      '<span>Only <strong>today</strong> for <em>you</em>, <s>₹999</s> <strong><em>now</em> ₹499</strong></span>'
     );
+  });
+
+  it('leaves sums, names with underscores and links alone', () => {
+    for (const text of ['2 * 3 * 4', 'my_file_name', '5*4*3', '* one\n* two', '**'])
+      expect(render(text)).toBe(`<span>${text}</span>`);
+    expect(render('https://example.com/a_b_c?x=*1*')).toContain('>https://example.com/a_b_c?x=*1*</a>');
+    expect(render('*https://example.com*')).toContain('<strong><a href="https://example.com"');
   });
 });

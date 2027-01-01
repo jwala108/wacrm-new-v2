@@ -1,3 +1,5 @@
+import type { Contact } from '@/types';
+
 export interface Task {
   id: string;
   account_id: string;
@@ -7,7 +9,7 @@ export interface Task {
   assigned_to: string | null;
   completed_at: string | null;
   customer_replied_at: string | null;
-  contact?: { id: string; name: string | null; phone: string } | null;
+  contact?: Contact | null;
 }
 
 export type TaskGroup = 'overdue' | 'today' | 'upcoming';

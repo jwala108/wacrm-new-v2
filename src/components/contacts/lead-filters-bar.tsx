@@ -499,7 +499,7 @@ export function QuickViews({
   const known = views.some((v) => sameFilters(v.filters, filters));
 
   return (
-    <div className="flex min-w-0 items-center gap-1 overflow-x-auto" data-testid="quick-views">
+    <div className="flex min-w-0 items-center gap-1 overflow-x-auto max-lg:slide-row max-lg:-mx-4 max-lg:gap-2 max-lg:px-4" data-testid="quick-views">
       {views.map((v) => {
         const active = sameFilters(v.filters, filters);
         const canDelete = v.row && canSave && (canEditSettings || v.row.created_by === user?.id);
@@ -507,7 +507,7 @@ export function QuickViews({
           <span
             key={v.id}
             className={cn(
-              'inline-flex h-8 shrink-0 items-center rounded-lg text-sm whitespace-nowrap',
+              'inline-flex h-8 shrink-0 items-center rounded-lg text-sm whitespace-nowrap max-lg:h-9 max-lg:rounded-full max-lg:text-[15px]',
               active ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >

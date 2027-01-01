@@ -126,3 +126,9 @@ export function phoneCountryOptions(locale: string): PhoneCountryOption[] {
       .join(' / ')} (+${country.callingCode})`,
   })).sort((a, b) => a.label.localeCompare(b.label, locale));
 }
+
+/** What people leave out when they write a number of their own country. */
+// shortcut: only for people in India, ask for the country in Settings when a client elsewhere wants it.
+export function homeCallingCode(timeZone: string): string {
+  return /^Asia\/(Kolkata|Calcutta)$/.test(timeZone) ? '+91' : '';
+}

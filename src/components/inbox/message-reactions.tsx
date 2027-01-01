@@ -21,7 +21,7 @@ export function MessageReactions({
   if (groups.length === 0) return null;
 
   return (
-    <div className="mt-1 flex flex-wrap gap-1">
+    <div className="relative z-1 -mt-1.5 mb-0.5 flex flex-wrap gap-1 px-2">
       {groups.map((g) => (
         <button
           key={g.emoji}
@@ -29,10 +29,10 @@ export function MessageReactions({
           onClick={() => onToggle(g.emoji)}
           aria-pressed={g.byBusiness}
           className={cn(
-            "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] leading-none transition-colors",
+            "tap inline-flex min-h-6 items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs leading-none transition-colors",
             g.byBusiness
-              ? "border-primary/60 bg-primary/15 text-primary hover:bg-primary/25"
-              : "border-border bg-muted/80 text-foreground hover:bg-muted",
+              ? "border-primary/50 bg-bubble-in text-primary hover:bg-muted"
+              : "border-border bg-bubble-in text-foreground hover:bg-muted",
           )}
         >
           <span className="text-sm leading-none">{g.emoji}</span>

@@ -212,7 +212,7 @@ export function AfterCallDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto border-border bg-popover text-popover-foreground max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-6">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto border-border bg-popover text-popover-foreground">
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription className="flex flex-wrap items-center gap-x-2">
@@ -239,14 +239,14 @@ export function AfterCallDialog({
 
         {!talked ? (
           <div className="grid grid-cols-2 gap-2">
-            <Button type="button" variant="outline" className="h-10" disabled={saving} onClick={() => setTalked(true)}>{t("talked")}</Button>
-            <Button type="button" variant="outline" className="h-10" disabled={saving || !setup} onClick={() => void noAnswer()}>{t("noAnswer")}</Button>
+            <Button type="button" variant="outline" className="h-10 max-lg:h-12 max-lg:text-base" disabled={saving} onClick={() => setTalked(true)}>{t("talked")}</Button>
+            <Button type="button" variant="outline" className="h-10 max-lg:h-12 max-lg:text-base" disabled={saving || !setup} onClick={() => void noAnswer()}>{t("noAnswer")}</Button>
             {(["wrong_number", "not_interested"] as const).map((reason) => (
               <Button
                 key={reason}
                 type="button"
                 variant="outline"
-                className="h-10"
+                className="h-10 max-lg:h-12 max-lg:text-base"
                 disabled={saving || !setup || !stageFor(reason, setup.stages)}
                 onClick={() => void close(reason)}
               >

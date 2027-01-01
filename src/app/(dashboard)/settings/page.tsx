@@ -86,8 +86,8 @@ function SettingsPageInner() {
   if (elsewhere) return null;
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('pageTitle')}</h1>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
+      <h1 className="max-lg:hidden text-2xl font-bold tracking-tight text-foreground">{t('pageTitle')}</h1>
+      <div className="grid gap-6 lg:mt-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start">
         <SettingsRail active={section} onSelect={(next) => go(next)} connections={canEdit} open={(s) => !settingsClosed(closed, s)} />
         <div className="min-w-0">{accountRole ? (why ? <ClosedNotice why={why} /> : panel[section]) : <Loader2 className="size-5 animate-spin text-muted-foreground" />}</div>
       </div>

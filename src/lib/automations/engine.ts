@@ -1059,7 +1059,7 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
       // cannot write across tenants.
       await db
         .from('contacts')
-        .update({ [cfg.field]: value, updated_at: new Date().toISOString() })
+        .update({ [cfg.field]: value, ...(cfg.field === 'name' && { name_by_team: true }), updated_at: new Date().toISOString() })
         .eq('id', args.contactId)
         .eq('account_id', args.automation.account_id)
       return `${cfg.field} updated`

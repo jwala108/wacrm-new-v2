@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isRealQuote, parseJsonObject, readAnalysis } from './stage-analysis'
+import { asksForName, isRealQuote, parseJsonObject, readAnalysis } from './stage-analysis'
 import type { StageWithRule } from './stage-rules'
 import type { ChatMessage } from './types'
 
@@ -91,5 +91,33 @@ describe('readAnalysis', () => {
     expect(readAnalysis(answer([wants, owns], 'S9'), STAGES, CHAT).decision).toBeNull()
     expect(readAnalysis(answer([wants, owns], null), STAGES, CHAT).decision).toBeNull()
     expect(readAnalysis('sorry', STAGES, CHAT).decision).toBeNull()
+  })
+})
+
+describe('the customer\'s name', () => {
+  const chat: ChatMessage[] = [
+    { role: 'assistant', content: 'May I know your name?' },
+    { role: 'user', content: 'rahul sharma, Delhi se' },
+    { role: 'user', content: 'मेरा नाम प्रिया है' },
+    { role: 'user', content: 'call 98765' },
+  ]
+  const read = (customer_name: unknown) => readAnalysis(JSON.stringify({ customer_name }), [], chat).customerName
+
+  it('is taken only with the customer\'s own words', () => {
+    expect(read({ name: 'rahul sharma', quote: 'rahul sharma, Delhi se' })).toEqual({ name: 'Rahul Sharma', quote: 'rahul sharma, Delhi se' })
+    expect(read({ name: 'प्रिया', quote: 'मेरा नाम प्रिया है' })?.name).toBe('प्रिया')
+    expect(read({ name: 'Amit', quote: 'rahul sharma' })).toBeNull()
+    expect(read({ name: 'Rahul', quote: 'I am Rahul' })).toBeNull()
+    expect(read({ name: '98765', quote: 'call 98765' })).toBeNull()
+    expect(read({ name: 'r', quote: 'rahul' })).toBeNull()
+    expect(read('Rahul')).toBeNull()
+    expect(read(null)).toBeNull()
+  })
+
+  it('knows when we asked for it', () => {
+    expect(asksForName(chat)).toBe(true)
+    expect(asksForName([{ role: 'assistant', content: 'Aapka naam kya hai?' }])).toBe(true)
+    expect(asksForName([{ role: 'assistant', content: 'आपका नाम?' }])).toBe(true)
+    expect(asksForName([{ role: 'assistant', content: 'The payment is unnamed' }, { role: 'user', content: 'name?' }])).toBe(false)
   })
 })
