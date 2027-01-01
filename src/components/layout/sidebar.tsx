@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
@@ -14,9 +14,8 @@ import {
   LayoutDashboard,
   LogOut,
   Megaphone,
+  Menu,
   MessageSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
   Radio,
   Settings,
   Shield,
@@ -129,9 +128,11 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
   });
   const brand = useBrand();
   const totalUnread = useTotalUnread();
-  // Moving the mouse away closes it, but not when it only slips out for a moment.
-  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(leaving.current), []);
+  // The mouse opens it by resting on it and closes it by leaving. The short waits
+  // ignore a mouse that only passes over, or slips out for a moment.
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+  const [underMouse, setUnderMouse] = useState(false);
   const name = cn("truncate", !open && "lg:sr-only");
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
@@ -181,16 +182,30 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
           open
             ? "pointer-events-auto opacity-100"
             : "pointer-events-none opacity-0",
+          // Leaving closes it for a mouse, so the page's first click must not be lost here.
+          underMouse && "lg:pointer-events-none",
         )}
       />
 
       {/* The open menu lies over the page, so nothing moves. */}
       <div aria-hidden className="hidden w-15 shrink-0 lg:block" />
       <aside
-        onPointerEnter={() => clearTimeout(leaving.current)}
-        onPointerLeave={(e) => {
-          if (open && e.pointerType === "mouse") leaving.current = setTimeout(onClose, 400);
+        onPointerEnter={(e) => {
+          if (e.pointerType !== "mouse") return;
+          clearTimeout(hoverTimer.current);
+          setUnderMouse(true);
+          hoverTimer.current = setTimeout(onOpen, 150);
         }}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== "mouse") return;
+          clearTimeout(hoverTimer.current);
+          hoverTimer.current = setTimeout(() => {
+            setUnderMouse(false);
+            onClose();
+          }, 400);
+        }}
+        // A quick click on an icon goes to its page; the menu must not open after it.
+        onClickCapture={() => clearTimeout(hoverTimer.current)}
         className={cn(
           // Mobile: fixed drawer that slides in from the left.
           "fixed inset-y-0 left-0 z-40 flex h-full w-64 flex-col border-r border-border bg-card",
@@ -225,13 +240,14 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
           aria-expanded={open}
           aria-label={t(open ? "narrowMenu" : "openMenu")}
           title={t(open ? "narrowMenu" : "openMenu")}
-          onClick={open ? onClose : onOpen}
+          // Under a mouse it is already opening, so a click must not shut it again.
+          onClick={open && !underMouse ? onClose : onOpen}
           className={cn(
             "mt-3 hidden size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:flex",
             open ? "ml-3" : "mx-auto",
           )}
         >
-          {open ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+          <Menu className="h-4 w-4" />
         </button>
 
         {/* Main navigation */}
