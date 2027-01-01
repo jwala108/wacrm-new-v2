@@ -55,6 +55,7 @@ import { TransferDialog } from "@/components/leads/transfer-dialog";
 import { leadChanged } from "@/lib/leads/transfer";
 import { BlockedBar, ChatMenu } from "./block-menu";
 import { AiThreadBanner } from "./ai-thread-banner";
+import { ChatStrip } from "./chat-strip";
 import { LeadNoteBox, useLeadNotes } from "./lead-notes";
 import { CommentMenu } from "./comment-menu";
 import { OldMessages } from "./old-messages";
@@ -147,6 +148,11 @@ interface MessageThreadProps {
   onToggleContactPanel?: () => void;
   /** Set on a phone, where the contact panel opens from the name. */
   onOpenLead?: () => void;
+  /** Chats with news besides this one, beside the way back on a phone. */
+  unreadElsewhere?: number;
+  /** The lead's stage as the list shows it. */
+  stage?: string | null;
+  onLeadChanged?: () => void;
   /** The next follow-up, for the button in the top row. */
   next?: InboxRow["next"];
   /** The customer waits for an answer. */
@@ -186,7 +192,7 @@ const isOurs = (m: Message) => m.sender_type === "agent" || m.sender_type === "b
 const NEAR_BOTTOM_PX = 80;
 
 /** Round buttons of the top row. */
-const TOP_BUTTON = "tap size-9 border-0 text-muted-foreground hover:bg-muted hover:text-foreground sm:size-10";
+const TOP_BUTTON = "tap size-10 border-0 text-muted-foreground hover:bg-muted hover:text-foreground sm:size-10";
 const TOP_PILL =
   "tap inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground @2xl:px-3.5";
 
@@ -205,6 +211,9 @@ export function MessageThread({
   contactPanelOpen,
   onToggleContactPanel,
   onOpenLead,
+  unreadElsewhere = 0,
+  stage,
+  onLeadChanged,
   next,
   waiting = false,
   now = 0,
@@ -697,8 +706,10 @@ export function MessageThread({
         const top = line.offsetTop - el.offsetTop - 60;
         if (top < el.scrollTop) {
           el.scrollTop = top;
-          followRef.current = false;
-          setAway(true);
+          // A short chat fits whole and has nothing further down.
+          const near = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
+          followRef.current = near;
+          setAway(!near);
         }
       }
       return;
@@ -1076,6 +1087,20 @@ export function MessageThread({
     onRefresh?.();
   };
 
+  const aiProps = {
+    conversationId: conversation.id,
+    disabled: conversation.ai_autoreply_disabled ?? false,
+    handoffSummary: conversation.ai_handoff_summary,
+    assignedAgentId,
+    currentUserId: user?.id,
+    onChange: (patch: { assigned_agent_id?: string | null }) => {
+      if ("assigned_agent_id" in patch) onAssignChange(conversation.id, patch.assigned_agent_id ?? null);
+    },
+  };
+  const followUp = shows("chat.date") && canSend && hasWhatsApp && !blocked && (
+    <FollowUpButton next={next} now={now} onClick={() => setSchedulingFollowUp(true)} inStrip={Boolean(onOpenLead)} />
+  );
+
   return (
     // `min-w-0` is load-bearing: the page already puts min-w-0 on the
     // thread's flex *wrapper* (issue #165), but this root keeps the
@@ -1107,7 +1132,7 @@ export function MessageThread({
           {t("dropFile")}
         </div>
       )}
-      <div className="flex h-16 shrink-0 items-center gap-1.5 border-b border-border bg-card px-2 sm:gap-2 sm:px-4">
+      <div className="flex h-16 shrink-0 items-center gap-1.5 max-lg:h-14 lg:border-b border-border bg-card px-2 sm:gap-2 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3">
           {/* Back-to-list button — mobile only. Hidden on lg+ where the
               conversation list is always visible next to the thread. */}
@@ -1116,9 +1141,10 @@ export function MessageThread({
               type="button"
               onClick={onBack}
               aria-label={t("backToConversations")}
-              className="tap flex h-11 w-9 flex-shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+              className="tap flex h-11 min-w-9 flex-shrink-0 items-center justify-center gap-0.5 rounded-full px-1 text-primary active:bg-muted lg:hidden"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="size-6" />
+              {unreadElsewhere > 0 && <span className="text-base font-medium">{unreadElsewhere > 99 ? "99+" : unreadElsewhere}</span>}
             </button>
           )}
           <div className="relative flex min-w-0 items-center gap-2.5 sm:gap-3.5">
@@ -1134,7 +1160,7 @@ export function MessageThread({
             {contact.avatar_url ? <img src={contact.avatar_url} alt="" className="size-10 object-cover" /> : avatarInitial(displayName)}
           </div>
           <div className="min-w-0">
-            <h2 className="truncate text-base leading-5.25 text-foreground">{displayName}</h2>
+            <h2 className="truncate text-base leading-5.25 text-foreground max-lg:text-[17px] max-lg:font-semibold">{displayName}</h2>
             <p className="flex items-center gap-1 text-[13px] leading-4.5 text-muted-foreground">
               {!onWhatsApp && <ChannelIcon channel={channel} className="size-3.5" />}
               <span className="truncate" title={contactHandle(contact) || undefined}>
@@ -1154,9 +1180,7 @@ export function MessageThread({
           {shows("chat.score") && !(contactPanelOpen && !onOpenLead) && (
             <span className="hidden @3xl:inline-flex"><ChatLeadScore contactId={contact.id} canEdit={canSend} changed={messages.length} /></span>
           )}
-          {shows("chat.date") && canSend && hasWhatsApp && !blocked && (
-            <FollowUpButton next={next} now={now} onClick={() => setSchedulingFollowUp(true)} />
-          )}
+          {!onOpenLead && followUp}
           {/* Assign dropdown */}
           {shows("chat.assign") && <DropdownMenu>
             <DropdownMenuTrigger
@@ -1274,6 +1298,12 @@ export function MessageThread({
           </ChatMenu>
         </div>
       </div>
+      {onOpenLead && (
+        <ChatStrip contactId={contact.id} stage={stage} canEdit={canSend} onChanged={onLeadChanged}>
+          {followUp}
+          {!blocked && canSend && <AiThreadBanner {...aiProps} part="button" />}
+        </ChatStrip>
+      )}
 
       {/* Messages Area */}
       <div className="relative min-h-0 flex-1">
@@ -1425,18 +1455,7 @@ export function MessageThread({
       {/* AI auto-reply banner — take over an active bot, or resume it
           after a handoff. Renders nothing unless the account has
           auto-reply configured. */}
-      {!blocked && <AiThreadBanner
-        conversationId={conversation.id}
-        disabled={conversation.ai_autoreply_disabled ?? false}
-        handoffSummary={conversation.ai_handoff_summary}
-        assignedAgentId={assignedAgentId}
-        currentUserId={user?.id}
-        onChange={(patch) => {
-          if ("assigned_agent_id" in patch) {
-            onAssignChange(conversation.id, patch.assigned_agent_id ?? null);
-          }
-        }}
-      />}
+      {!blocked && <AiThreadBanner {...aiProps} part={onOpenLead ? "note" : undefined} />}
 
       {/* Composer */}
       {blocked ? (
@@ -1496,7 +1515,7 @@ export function MessageThread({
 }
 
 /** When the next follow-up is, and the way to plan one. */
-function FollowUpButton({ next, now, onClick }: { next?: InboxRow["next"]; now: number; onClick: () => void }) {
+function FollowUpButton({ next, now, onClick, inStrip }: { next?: InboxRow["next"]; now: number; onClick: () => void; /** With its words, in the strip of a phone. */ inStrip?: boolean }) {
   const t = useTranslations("Inbox.messageThread");
   const locale = useLocale();
   const late = next?.kind === "late" || next?.kind === "needs_you";
@@ -1511,10 +1530,10 @@ function FollowUpButton({ next, now, onClick }: { next?: InboxRow["next"]; now: 
       onClick={onClick}
       aria-label={label ? t("followUpOn", { when: label }) : t("setDate")}
       title={label ? t("followUpOn", { when: label }) : t("setDate")}
-      className={cn(TOP_PILL, label && "text-foreground", late && "text-amber-700 dark:text-amber-400")}
+      className={cn(TOP_PILL, inStrip && "border-transparent bg-muted px-3.5", label && "text-foreground", late && "text-amber-700 dark:text-amber-400")}
     >
       <CalendarClock className="size-4.25 shrink-0" />
-      {label ?? <span className="hidden @xl:inline">{t("setDate")}</span>}
+      {label ?? <span className={cn(!inStrip && "hidden @xl:inline")}>{t("setDate")}</span>}
     </button>
   );
 }

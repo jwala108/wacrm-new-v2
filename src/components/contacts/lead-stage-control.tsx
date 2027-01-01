@@ -187,7 +187,7 @@ export function LeadStageControl({ contactId, version, onChanged }: {
             setChoosing(false);
             if (e.target.value) void put({ stage_id: e.target.value }, t('changeFailed'));
           }}
-          className="h-9 w-full cursor-pointer appearance-none truncate rounded-lg bg-transparent pr-8 pl-6.5 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:hover:bg-transparent [&_option]:bg-popover"
+          className="h-9 w-full max-lg:h-11 max-lg:text-base cursor-pointer appearance-none truncate rounded-lg bg-transparent pr-8 pl-6.5 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:hover:bg-transparent [&_option]:bg-popover"
         >
           {state?.lead_stage_id ? null : <option value="">–</option>}
           {(['open', 'closed'] as const).map((kind) => {

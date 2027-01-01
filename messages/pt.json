@@ -39,7 +39,9 @@
     "campaigns": "Campanhas",
     "openMenu": "Abrir menu",
     "narrowMenu": "Mostrar só ícones",
-    "store": "Loja"
+    "store": "Loja",
+    "more": "Mais",
+    "dueTasks": "{count} {count, plural, one {tarefa pendente} other {tarefas pendentes}}"
   },
   "Header": {
     "dashboard": "Painel",
@@ -48,7 +50,6 @@
     "contacts": "Contatos",
     "automations": "Automações",
     "settings": "Configurações",
-    "openMenu": "Abrir menu",
     "openAccountMenu": "Abrir menu da conta",
     "defaultUser": "Usuário",
     "defaultAvatar": "Avatar",
@@ -62,7 +63,9 @@
     "agents": "Agente de IA",
     "flows": "Fluxos",
     "unreadNotifications": "{count, plural, =1 {1 notificação não lida} other {# notificações não lidas}}",
-    "admin": "Agência"
+    "admin": "Agência",
+    "more": "Mais",
+    "back": "Voltar"
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -369,6 +372,13 @@
         "stageNote": "Todos que chegaram pelo menos até aqui, os mais novos primeiro",
         "none": "Ninguém neste período",
         "failed": "Não foi possível carregar a lista"
+      },
+      "boxes": {
+        "title": "Esperando por você",
+        "reply": "Esperando há mais de 1 hora",
+        "overdue": "Tarefas atrasadas",
+        "needs": "Precisam de você",
+        "hot": "Leads quentes"
       }
     },
     "ads": {
@@ -576,7 +586,10 @@
       "markRead": "Marcar como lida",
       "noReplyNeeded": "Não precisa de resposta",
       "draft": "Rascunho:",
-      "channel": "Canal"
+      "channel": "Canal",
+      "followUp": "Acompanhar",
+      "moreActions": "Mais",
+      "showChats": "Ver {count} {count, plural, one {conversa} other {conversas}}"
     },
     "messageThread": {
       "noReplyNeeded": "Não precisa de resposta",
@@ -680,7 +693,8 @@
       "sendItem": "Enviar item",
       "chooseTemplate": "Escolher um modelo",
       "fileNotSupported": "Este tipo de arquivo não pode ser enviado.",
-      "oneFile": "Um arquivo por vez. O primeiro foi anexado."
+      "oneFile": "Um arquivo por vez. O primeiro foi anexado.",
+      "camera": "Câmera"
     },
     "bubble": {
       "photo": "Foto",
@@ -786,7 +800,9 @@
       "networkError": "erro de rede",
       "newNumber": "Número novo",
       "needsCode": "Adicione primeiro o código do país, por exemplo +55.",
-      "hiddenContact": "Este número é de um contato que você não pode abrir. Fale com um administrador."
+      "hiddenContact": "Este número é de um contato que você não pode abrir. Fale com um administrador.",
+      "newLead": "Novo lead",
+      "newTask": "Nova tarefa"
     },
     "sidebar": {
       "tags": "Tags",
@@ -805,7 +821,9 @@
       "resumed": "IA retomada.",
       "updateError": "Não foi possível atualizar o assistente de IA.",
       "networkError": "Não foi possível conectar ao servidor.",
-      "flowNote": "Do fluxo:"
+      "flowNote": "Do fluxo:",
+      "aiReplies": "IA respondendo",
+      "youReply": "Você responde"
     },
     "rowStatus": {
       "reply": "Falta responder · {age}",
@@ -1040,7 +1058,9 @@
       "orderFailed": "Não foi possível salvar a ordem",
       "showAs": "Mostrar como",
       "list": "Lista",
-      "board": "Quadro"
+      "board": "Quadro",
+      "leadCount": "{count} {count, plural, one {lead} other {leads}}",
+      "choose": "Escolher leads"
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -5133,7 +5153,10 @@
       "loadFailed": "Não foi possível carregar a lista",
       "stages": "Esta é a etapa certa?",
       "stagesText": "O agente de IA quer mover estes leads e pergunta antes."
-    }
+    },
+    "actions": "Ações para \"{title}\"",
+    "change": "Alterar",
+    "remove": "Excluir"
   },
   "Drip": {
     "page": {
@@ -6476,7 +6499,9 @@
       "added": "Contato adicionado",
       "name": "Nome: de {from} para {to}",
       "nameQuote": "O cliente escreveu “{quote}”"
-    }
+    },
+    "followUp": "Acompanhar",
+    "note": "Nota"
   },
   "Agency": {
     "notFoundTitle": "Página não encontrada",
@@ -8757,5 +8782,19 @@
     "system": "CRM",
     "failed": "Algo deu errado. Tente novamente.",
     "emailDone": "E-mail alterado"
+  },
+  "More": {
+    "notifications": "Notificações",
+    "dark": "Modo escuro",
+    "homeScreen": {
+      "title": "Colocar na minha tela inicial",
+      "text": "Abre como um app e pode enviar alertas.",
+      "apple1": "Abra esta página no Safari e toque no botão Compartilhar.",
+      "apple2": "Toque em \"Adicionar à Tela de Início\".",
+      "apple3": "Toque em \"Adicionar\". Abra o CRM pelo novo ícone.",
+      "other1": "Abra o menu do navegador (três pontos).",
+      "other2": "Toque em \"Adicionar à tela inicial\" ou \"Instalar app\".",
+      "other3": "Confirme. Abra o CRM pelo novo ícone."
+    }
   }
 }

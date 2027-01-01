@@ -7,6 +7,9 @@ import { ClipboardCheck, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { useShows } from "@/hooks/use-view";
+import { AfterCallDialog } from "@/components/inbox/after-call-dialog";
+import { HeaderActions } from "@/components/layout/header-actions";
+import type { Contact } from "@/types";
 import { ContactDetailView } from "@/components/contacts/contact-detail-view";
 import { NeedsYouTab } from "@/components/tasks/needs-you-tab";
 import { TaskDialog } from "@/components/tasks/task-dialog";
@@ -39,7 +42,8 @@ export default function TasksPage() {
   const has = (v: View) => v === "tasks" || shows(v === "needs-you" ? "tasks.needs" : "tasks.unmessaged");
   const view: View = VIEWS.find((v) => v === params.get("tab") && has(v)) ?? "tasks";
   const [needs, setNeeds] = useState(0);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(params.get("new") === "1");
+  const [calling, setCalling] = useState<Contact | null>(null);
   const [waiting, setWaiting] = useState<number | null>(null);
   const [scope, setScope] = useState<"mine" | "all">("mine");
   const [showDone, setShowDone] = useState(false);
@@ -53,7 +57,7 @@ export default function TasksPage() {
     if (!accountId || !userId) return;
     let query = createClient()
       .from("tasks")
-      .select("*, contact:contacts(id, name, phone)")
+      .select("*, contact:contacts(*)")
       .eq("account_id", accountId);
     if (scope === "mine") query = query.eq("assigned_to", userId);
     const { data, error } = showDone
@@ -108,19 +112,25 @@ export default function TasksPage() {
       canEdit={canEdit}
       onChanged={load}
       onOpenContact={setContactId}
+      onCall={setCalling}
     />
   );
   const tab = (active: boolean) =>
     cn(
-      "rounded-full border px-3 py-1 text-xs",
+      "rounded-full border px-3 py-1 text-xs max-lg:h-9 max-lg:px-3.5 max-lg:text-[15px]",
       active
         ? "border-primary bg-primary/10 text-primary"
         : "border-border text-muted-foreground hover:bg-muted",
     );
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="mx-auto max-w-3xl space-y-6 max-lg:space-y-4">
+      {canEdit && (
+        <HeaderActions>
+          <Button size="icon" aria-label={t("add")} onClick={() => setAdding(true)} className="size-10 rounded-full"><Plus className="size-5" /></Button>
+        </HeaderActions>
+      )}
+      <div className="max-lg:hidden flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
@@ -175,7 +185,7 @@ export default function TasksPage() {
           if (rows.length === 0) return null;
           return (
             <section key={group} className="space-y-2">
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className={cn("text-sm font-semibold text-foreground max-lg:text-[15px]", group === "overdue" && "max-lg:text-destructive")}>
                 {t(`groups.${group}`)} <span className="text-muted-foreground">({rows.length})</span>
               </h2>
               {rows.map(row)}
@@ -191,6 +201,7 @@ export default function TasksPage() {
         onUpdated={load}
       />
       </>}
+      {calling && <AfterCallDialog key={calling.id} contact={calling} onClose={() => setCalling(null)} onSaved={load} />}
       {adding && <TaskDialog members={members} onClose={() => setAdding(false)} onSaved={load} />}
     </div>
   );

@@ -303,6 +303,20 @@ html[data-theme="rose"] {
 }
 
 /* A small round button that a finger can still hit (about 44px). */
+/* Chips and tabs that slide sideways on a phone. */
+@utility slide-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  & > * {
+    flex-shrink: 0;
+  }
+}
+
 @utility tap {
   @media (pointer: coarse) {
     position: relative;

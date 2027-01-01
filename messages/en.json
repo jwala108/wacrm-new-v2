@@ -39,7 +39,9 @@
     "campaigns": "Campaigns",
     "openMenu": "Open menu",
     "narrowMenu": "Show icons only",
-    "store": "Store"
+    "store": "Store",
+    "more": "More",
+    "dueTasks": "{count} {count, plural, one {task due} other {tasks due}}"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -48,7 +50,6 @@
     "contacts": "Contacts",
     "automations": "Automations",
     "settings": "Settings",
-    "openMenu": "Open menu",
     "openAccountMenu": "Open account menu",
     "defaultUser": "User",
     "defaultAvatar": "Avatar",
@@ -62,7 +63,9 @@
     "agents": "AI Agent",
     "flows": "Flows",
     "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}",
-    "admin": "Agency"
+    "admin": "Agency",
+    "more": "More",
+    "back": "Back"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -369,6 +372,13 @@
         "stageNote": "Everyone who came at least this far, the newest first",
         "none": "Nobody in this period",
         "failed": "Couldn't load the list"
+      },
+      "boxes": {
+        "title": "Waiting for you",
+        "reply": "Waiting over 1 hour",
+        "overdue": "Late tasks",
+        "needs": "Need you",
+        "hot": "Hot leads"
       }
     },
     "ads": {
@@ -576,7 +586,10 @@
       "markRead": "Mark as read",
       "noReplyNeeded": "No reply needed",
       "draft": "Draft:",
-      "channel": "Channel"
+      "channel": "Channel",
+      "followUp": "Follow-up",
+      "moreActions": "More",
+      "showChats": "Show {count} {count, plural, one {chat} other {chats}}"
     },
     "messageThread": {
       "noReplyNeeded": "No reply needed",
@@ -680,7 +693,8 @@
       "sendItem": "Send item",
       "chooseTemplate": "Choose a template",
       "fileNotSupported": "This kind of file cannot be sent.",
-      "oneFile": "One file at a time. The first one is attached."
+      "oneFile": "One file at a time. The first one is attached.",
+      "camera": "Camera"
     },
     "bubble": {
       "photo": "Photo",
@@ -786,7 +800,9 @@
       "networkError": "network error",
       "newNumber": "New number",
       "needsCode": "Add the country code first, for example +91.",
-      "hiddenContact": "This number belongs to a contact you can't open. Ask an admin."
+      "hiddenContact": "This number belongs to a contact you can't open. Ask an admin.",
+      "newLead": "New lead",
+      "newTask": "New task"
     },
     "sidebar": {
       "tags": "Tags",
@@ -805,7 +821,9 @@
       "resumed": "AI resumed.",
       "updateError": "Couldn’t update the AI assistant.",
       "networkError": "Couldn’t reach the server.",
-      "flowNote": "From the flow:"
+      "flowNote": "From the flow:",
+      "aiReplies": "AI replying",
+      "youReply": "You reply"
     },
     "rowStatus": {
       "reply": "Reply pending · {age}",
@@ -1040,7 +1058,9 @@
       "orderFailed": "Couldn't save the order",
       "showAs": "Show as",
       "list": "List",
-      "board": "Board"
+      "board": "Board",
+      "leadCount": "{count} {count, plural, one {lead} other {leads}}",
+      "choose": "Choose leads"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -5133,7 +5153,10 @@
       "loadFailed": "This list could not be loaded",
       "stages": "Is this the right stage?",
       "stagesText": "The AI agent wants to move these leads and asks you first."
-    }
+    },
+    "actions": "Actions for \"{title}\"",
+    "change": "Change",
+    "remove": "Delete"
   },
   "Drip": {
     "page": {
@@ -6476,7 +6499,9 @@
       "added": "Contact added",
       "name": "Name: {from} to {to}",
       "nameQuote": "The customer wrote “{quote}”"
-    }
+    },
+    "followUp": "Follow-up",
+    "note": "Note"
   },
   "Agency": {
     "notFoundTitle": "Page not found",
@@ -8757,5 +8782,19 @@
     "system": "CRM",
     "failed": "Something went wrong. Try again.",
     "emailDone": "Email changed"
+  },
+  "More": {
+    "notifications": "Notifications",
+    "dark": "Dark mode",
+    "homeScreen": {
+      "title": "Put it on my home screen",
+      "text": "Opens like an app and can send you alerts.",
+      "apple1": "Open this page in Safari and tap the Share button.",
+      "apple2": "Tap \"Add to Home Screen\".",
+      "apple3": "Tap \"Add\". Open the CRM from its new icon.",
+      "other1": "Open the menu of your browser (three dots).",
+      "other2": "Tap \"Add to Home screen\" or \"Install app\".",
+      "other3": "Confirm. Open the CRM from its new icon."
+    }
   }
 }

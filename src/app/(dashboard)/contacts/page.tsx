@@ -39,6 +39,7 @@ import {
   ArrowUp,
   Columns3,
   List,
+  ListChecks,
   Search,
   Plus,
   Upload,
@@ -95,6 +96,9 @@ import { TemplatePicker, type TemplateSendValues } from '@/components/inbox/temp
 import { sendContactTemplate } from '@/lib/inbox/contact-template-send';
 import { memberName, shortNames, useMembers } from '@/hooks/use-members';
 import { useAuth } from '@/hooks/use-auth';
+import { usePhone } from '@/hooks/use-media-query';
+import { HeaderActions } from '@/components/layout/header-actions';
+import { ContactPhoneRow } from '@/components/contacts/contact-phone-row';
 import { CustomFieldsManager } from '@/components/contacts/custom-fields-manager';
 import { useCan } from '@/hooks/use-can';
 import { GatedButton } from '@/components/ui/gated-button';
@@ -169,7 +173,9 @@ function Contacts() {
   const shownColumns = columns.order.filter((c) => columns.allowed(c) && !columns.hidden.includes(c));
 
   // Modals
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(params.get('new') === '1');
+  const phone = usePhone();
+  const [choosing, setChoosing] = useState(false);
   const [editContact, setEditContact] = useState<Contact | null>(null);
   const [editContactTags, setEditContactTags] = useState<ContactTag[]>([]);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -760,9 +766,15 @@ function Contacts() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 max-lg:space-y-3">
+      <HeaderActions>
+        <GatedButton size="icon" canAct={canEdit} gateReason={tGate('reasons.addOrImportContacts')} aria-label={t('addContactBtn')} onClick={openAddForm} className="size-10 rounded-full">
+          <Plus className="size-5" />
+        </GatedButton>
+      </HeaderActions>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h1 className="flex items-baseline gap-2.5 text-2xl font-bold text-foreground">
+        <p className="text-[15px] text-muted-foreground tabular-nums lg:hidden">{t('leadCount', { count: totalCount })}</p>
+        <h1 className="max-lg:hidden flex items-baseline gap-2.5 text-2xl font-bold text-foreground">
           {t('title')}
           <span className="text-base font-normal text-muted-foreground tabular-nums">
             {totalCount.toLocaleString(locale)}
@@ -787,7 +799,7 @@ function Contacts() {
               </button>
             ))}
           </div>}
-          {(canImport || canExport || canFields || canTrash) && (
+          {(canImport || canExport || canFields || canTrash || (phone && view === 'list')) && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -802,6 +814,12 @@ function Contacts() {
                 {exporting ? <Loader2 className="size-4 animate-spin" /> : <MoreHorizontal className="size-4" />}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
+                {phone && view === 'list' && (
+                  <DropdownMenuItem onClick={() => { setChoosing(!choosing); setSelected(new Set()); }}>
+                    <ListChecks className="size-4" />
+                    {t(choosing ? 'clearSelection' : 'choose')}
+                  </DropdownMenuItem>
+                )}
                 {canImport && (
                   <DropdownMenuItem onClick={() => setImportOpen(true)}>
                     <Upload className="size-4" />
@@ -837,7 +855,7 @@ function Contacts() {
             canAct={canEdit}
             gateReason={tGate('reasons.addOrImportContacts')}
             onClick={openAddForm}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground"
+            className="max-lg:hidden bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             <Plus className="size-4" />
             {t('addContactBtn')}
@@ -856,7 +874,7 @@ function Contacts() {
         />
         <div className="flex shrink-0 items-center gap-2">
           <div className="relative min-w-0 flex-1 xl:w-64">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <Search className="absolute left-2.5 max-lg:left-3.5 max-lg:size-4.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => {
@@ -865,11 +883,11 @@ function Contacts() {
               }}
               aria-label={t('searchPlaceholder')}
               placeholder={t('searchPlaceholder')}
-              className="pl-8 bg-card border-border text-foreground placeholder:text-muted-foreground"
+              className="max-lg:h-11 max-lg:rounded-full max-lg:bg-muted max-lg:border-transparent max-lg:pl-10 pl-8 bg-card border-border text-foreground placeholder:text-muted-foreground"
             />
           </div>
           <FilterButton {...filterProps} />
-          {view === 'list' && <ColumnChooser {...columns} canMove={canEditSettings} />}
+          {view === 'list' && !phone && <ColumnChooser {...columns} canMove={canEditSettings} />}
         </div>
       </div>}
 
@@ -903,7 +921,7 @@ function Contacts() {
             {t('selectedCount', { count: selected.size })}
             <button
               type="button"
-              onClick={() => setSelected(new Set())}
+              onClick={() => { setSelected(new Set()); setChoosing(false); }}
               className="ml-3 text-muted-foreground hover:text-foreground"
             >
               {t('clearSelection')}
@@ -949,8 +967,29 @@ function Contacts() {
         </div>
       )}
 
+      {view === 'list' && phone && (
+        <div aria-busy={loading} className={cn('-mx-4 sm:-mx-6', loading && 'opacity-60')} data-testid="contact-rows">
+          {rows.map(({ contact, chat }) => (
+            <ContactPhoneRow
+              key={contact.id}
+              contact={contact}
+              chat={chat}
+              stage={leadStages.find((s) => s.id === contact.lead_stage_id)}
+              now={now}
+              checked={choosing ? selected.has(contact.id) : undefined}
+              allowed={columns.allowed}
+              score={chat.score && <LeadScoreBadge contactId={contact.id} score={chat.score} isCustomer={leadStages.find((s) => s.id === contact.lead_stage_id)?.meta_event === 'Purchase'} canEdit={false} onChanged={refresh} />}
+              onOpen={() => (choosing ? toggleSelect(contact.id) : openDetail(contact.id))}
+            />
+          ))}
+          {rows.length === 0 && (
+            <p className="py-16 text-center text-[15px] text-muted-foreground">{t(loading ? 'loading' : hasActiveFilters ? 'noContactsMatch' : 'noContactsYet')}</p>
+          )}
+        </div>
+      )}
+
       {/* Table */}
-      {view === 'list' && <div className="overflow-hidden rounded-lg border border-border bg-card">
+      {view === 'list' && !phone && <div className="overflow-hidden rounded-lg border border-border bg-card">
         <Table aria-busy={loading}>
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">

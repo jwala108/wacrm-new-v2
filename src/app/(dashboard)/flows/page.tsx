@@ -131,7 +131,7 @@ export default function FlowsPage() {
         <div>
           <BackToAgent />
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold text-foreground">{t("title")}</h1>
+            <h1 className="max-lg:hidden text-2xl font-semibold text-foreground">{t("title")}</h1>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("description")}

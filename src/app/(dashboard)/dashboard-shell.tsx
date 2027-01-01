@@ -13,6 +13,10 @@ import { useView, ViewProvider } from "@/hooks/use-view";
 import { PageGate, PreviewBar } from "@/components/layout/page-gate";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
+import { BottomNav } from "@/components/layout/bottom-nav";
+import { usePhone } from "@/hooks/use-media-query";
+// Listens for the browser's offer before More is opened.
+import "@/lib/install-prompt";
 import { AccountAccessAlert } from "@/components/layout/account-access-alert";
 import { PresenceHeartbeat } from "@/components/presence/presence-heartbeat";
 import { BrowserNotificationsListener } from "@/components/notifications/browser-notifications-listener";
@@ -27,6 +31,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   const t = useTranslations("DashboardShell");
   const tAccess = useTranslations("AccountAccess");
 
+  const phone = usePhone();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
 
@@ -80,7 +85,11 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-dvh flex-col bg-background" style={{ "--visit-bar": `${bars * 2.75}rem` } as CSSProperties}>
+    <div className={cn(
+        "flex h-dvh flex-col bg-background",
+        // What stands above and below the page. An open chat has the whole phone.
+        "[--bars:calc(7rem+env(safe-area-inset-bottom,0px))] max-lg:has-[[data-chat-open]]:[--bars:0rem] lg:[--bars:3.5rem]",
+      )} style={{ "--visit-bar": `${bars * 2.75}rem` } as CSSProperties}>
       <VisitBar />
       <PreviewBar />
       {/* A transform makes the fixed menu start below the bar, not at the top of the window. */}
@@ -91,9 +100,9 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       {/* Desktop alerts for new customer messages (opt-in via Settings →
           Your profile). Headless — renders nothing. */}
       <BrowserNotificationsListener />
-      <Sidebar open={sidebarOpen} onOpen={() => setSidebarOpen(true)} onClose={closeSidebar} showAgency={showAgency} />
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <Header onOpenSidebar={() => setSidebarOpen(true)} showAgency={showAgency} />
+      {!phone && <Sidebar open={sidebarOpen} onOpen={() => setSidebarOpen(true)} onClose={closeSidebar} showAgency={showAgency} />}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <Header showAgency={showAgency} />
         {/* Thinner horizontal padding on mobile so cards have room to breathe. */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6">
           {/* Above every page: writes are being rejected and here's why.
@@ -101,6 +110,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           <AccountAccessAlert />
           <PageGate>{children}</PageGate>
         </main>
+        {phone && <div className="contents in-has-[[data-chat-open]]:hidden"><BottomNav /></div>}
       </div>
       </div>
     </div>

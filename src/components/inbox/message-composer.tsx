@@ -15,6 +15,7 @@ import {
   LayoutTemplate,
   Image as ImageIcon,
   Video,
+  Camera,
   FileText,
   Mic,
   Square,
@@ -30,6 +31,8 @@ import { SendItem } from "@/components/store/send-item";
 import { useStoreOn } from "@/components/store/parts";
 import { useShows } from "@/hooks/use-view";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { usePhone } from "@/hooks/use-media-query";
 import { GatedButton } from "@/components/ui/gated-button";
 import {
   DropdownMenu,
@@ -233,6 +236,9 @@ export function MessageComposer({
   const [draft, setDraft] = useState<MediaDraft | null>(null);
   const [busy, setBusy] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const phone = usePhone();
+  const [adding, setAdding] = useState(false);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   // Mirror of `draft` for the unmount cleanup, which can't read render
@@ -693,6 +699,7 @@ export function MessageComposer({
   const withFiles = !comment && shows("composer.file");
   const menu: { label: string; Icon: typeof Plus; run: () => void; className?: string }[] = [
     ...(withFiles ? [
+      ...(phone ? [{ label: t("camera"), Icon: Camera, run: () => cameraInputRef.current?.click() }] : []),
       { label: t("photo"), Icon: ImageIcon, run: () => imageInputRef.current?.click() },
       { label: t("video"), Icon: Video, run: () => videoInputRef.current?.click() },
       { label: t("document"), Icon: FileText, run: () => documentInputRef.current?.click() },
@@ -706,7 +713,7 @@ export function MessageComposer({
   ];
 
   return (
-    <div className="px-2 pt-1 pb-3 lg:px-3">
+    <div className="px-2 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] lg:px-3">
       {replyTo && !sessionExpired && (
         <div className="mb-1.5 rounded-xl bg-bubble-in p-1 shadow-sm">
           <ReplyQuote
@@ -750,6 +757,18 @@ export function MessageComposer({
         ref={imageInputRef}
         type="file"
         accept={PICKER_ACCEPT.image}
+        className="hidden"
+        onChange={(e) => {
+          handlePicked("image", e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept={PICKER_ACCEPT.image}
+        capture="environment"
+        data-testid="camera-input"
         className="hidden"
         onChange={(e) => {
           handlePicked("image", e.target.files?.[0]);
@@ -832,7 +851,12 @@ export function MessageComposer({
       ) : (
         <div className="flex items-end gap-0.5 rounded-[26px] bg-bubble-in p-1.5 shadow-sm">
           {/* Everything that can be sent besides text. */}
-          {menu.length > 0 && <DropdownMenu>
+          {menu.length > 0 && phone && (
+            <button type="button" disabled={readOnly || busy} aria-label={t("attachMedia")} onClick={() => setAdding(true)} className={ROUND}>
+              {busy ? <Loader2 className="size-5 animate-spin" /> : <Plus className="size-6" />}
+            </button>
+          )}
+          {menu.length > 0 && !phone && <DropdownMenu>
             <DropdownMenuTrigger
               disabled={readOnly || busy}
               aria-label={t("attachMedia")}
@@ -851,7 +875,8 @@ export function MessageComposer({
             </DropdownMenuContent>
           </DropdownMenu>}
 
-          <EmojiPicker disabled={readOnly} onPick={addEmoji} className={ROUND} />
+          {/* A phone has them on its keyboard. */}
+          {!phone && <EmojiPicker disabled={readOnly} onPick={addEmoji} className={ROUND} />}
 
           <textarea
             ref={textareaRef}
@@ -934,6 +959,28 @@ export function MessageComposer({
           )}
         </div>
       )}
+
+      <Sheet open={adding} onOpenChange={setAdding}>
+        <SheetContent side="bottom" showCloseButton={false} className="rounded-t-2xl p-4 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
+          <SheetTitle className="sr-only">{t("attachMedia")}</SheetTitle>
+          <div className="grid grid-cols-4 gap-x-2 gap-y-4">
+            {menu.map(({ label, Icon, run }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => {
+                  setAdding(false);
+                  run();
+                }}
+                className="flex flex-col items-center gap-2 rounded-xl py-1 text-center text-[13px] leading-tight active:bg-muted"
+              >
+                <span className="flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-primary"><Icon className="size-6" /></span>
+                {label}
+              </button>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Interactive-message builder dialog. */}
       <Dialog open={interactiveOpen} onOpenChange={setInteractiveOpen}>

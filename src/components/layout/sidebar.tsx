@@ -8,28 +8,17 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import { BrandLogo, useBrand } from "@/components/brand/brand";
 import {
-  ClipboardList,
-  Bot,
   Crown,
-  LayoutDashboard,
   LogOut,
-  Megaphone,
   Menu,
-  MessageSquare,
-  Radio,
   Settings,
   Shield,
-  ShoppingBag,
   User,
   UserCog,
-  Users,
   UsersRound,
-  X,
 } from "lucide-react";
-import { useView } from "@/hooks/use-view";
+import { isNavActive, useNavEntries } from "@/components/layout/nav";
 import type { AccountRole } from "@/lib/auth/roles";
-import type { Part } from "@/lib/features/registry";
-import { hrefClosed } from "@/lib/features/view";
 
 // Per-role chip metadata used in the sidebar's account strip + the
 // Members tab roster. Keeping this near both consumers in a single
@@ -81,28 +70,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-interface NavItem {
-  href: string;
-  labelKey: string;
-  icon: typeof LayoutDashboard;
-  part?: Part;
-  /** Its other tabs. The entry opens the first one that is not shut. */
-  also?: string[];
-}
-
-const navItems: NavItem[] = [
-  { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
-  { href: "/inbox", labelKey: "inbox", icon: MessageSquare, part: "menu.inbox" },
-  { href: "/contacts", labelKey: "contacts", icon: Users, part: "menu.contacts" },
-  { href: "/tasks", labelKey: "tasks", icon: ClipboardList, part: "menu.tasks" },
-  { href: "/store", labelKey: "store", icon: ShoppingBag, part: "menu.store" },
-  { href: "/ads", labelKey: "ads", icon: Megaphone, part: "menu.ads", also: ["/ads/reports", "/ads/audiences", "/ads/rules", "/ads/landing-pages"] },
-  { href: "/broadcasts", labelKey: "campaigns", icon: Radio, part: "menu.campaigns", also: ["/drip-campaigns", "/broadcasts/templates"] },
-  { href: "/agents", labelKey: "aiAgents", icon: Bot, part: "menu.ai", also: ["/automations", "/flows"] },
-];
-
 interface SidebarProps {
-  /** A drawer on a phone; on a computer the names beside the icons. */
+  /** The names beside the icons. */
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
@@ -112,16 +81,12 @@ interface SidebarProps {
 
 import { useTranslations } from "next-intl";
 
+/** The menu on a computer. A phone has the bar at the bottom (bottom-nav.tsx). */
 export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
-  const { closed } = useView();
-  const entries = navItems.flatMap((item) => {
-    if (item.part && closed.has(item.part)) return [];
-    const open = [item.href, ...(item.also ?? [])].find((href) => !hrefClosed(closed, href));
-    return open ? [{ ...item, open }] : [];
-  });
+  const entries = useNavEntries();
   const brand = useBrand();
   const totalUnread = useTotalUnread();
   // The mouse opens it by resting on it and closes it by leaving. The short waits
@@ -174,12 +139,9 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
         aria-label={t("closeMenu")}
         onClick={onClose}
         className={cn(
-          "fixed inset-0 z-30 bg-background/70 backdrop-blur-sm transition-opacity lg:bg-transparent lg:backdrop-blur-none",
-          open
-            ? "pointer-events-auto opacity-100"
-            : "pointer-events-none opacity-0",
+          "fixed inset-0 z-30 hidden",
           // Leaving closes it for a mouse, so the page's first click must not be lost here.
-          underMouse && "lg:pointer-events-none",
+          open && !underMouse && "lg:block",
         )}
       />
 
@@ -203,17 +165,12 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
         // A quick click on an icon goes to its page; the menu must not open after it.
         onClickCapture={() => clearTimeout(hoverTimer.current)}
         className={cn(
-          // Mobile: fixed drawer that slides in from the left.
-          "fixed inset-y-0 left-0 z-40 flex h-full w-64 flex-col border-r border-border bg-card",
-          "transition-transform duration-200 ease-out will-change-transform",
-          // Desktop: the icons are always there.
-          "lg:translate-x-0 lg:transition-[width]",
-          open ? "translate-x-0 shadow-xl lg:w-60" : "-translate-x-full lg:w-15",
+          "fixed inset-y-0 left-0 z-40 hidden h-full flex-col border-r border-border bg-card lg:flex",
+          "transition-[width] duration-200 ease-out",
+          open ? "w-60 shadow-xl" : "w-15",
         )}
         aria-label={t("primaryNav")}
       >
-        {/* Logo row. On mobile we put a close button here; on desktop the
-            close button is hidden since the sidebar is always-visible. */}
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4 lg:px-3.5">
           <Link href="/dashboard" onClick={onClose} title={brand.name} className="flex min-w-0 items-center gap-2">
             <BrandLogo logo={brand.logo} className="size-8" />
@@ -221,14 +178,6 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
               {brand.name}
             </span>
           </Link>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("closeMenu")}
-            className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
 
         <button
@@ -250,10 +199,7 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
         <nav className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-4 lg:py-2">
           <ul className="flex flex-col gap-1">
             {entries.map((item) => {
-              const isActive =
-                pathname === item.href ||
-                (item.href !== "/dashboard" && pathname.startsWith(item.href)) ||
-                Boolean(item.also?.some((path) => pathname.startsWith(path)));
+              const isActive = isNavActive(item, pathname);
 
               const showUnreadDot =
                 item.href === "/inbox" && totalUnread > 0 && !isActive;
@@ -265,7 +211,6 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
                     onClick={onClose}
                     title={open ? undefined : t(item.labelKey as string)}
                     className={cn(
-                      // Taller on mobile so fingers can hit the row reliably (≥44px).
                       "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:min-h-9 lg:py-2",
                       isActive
                         ? "bg-primary/10 text-primary"

@@ -53,6 +53,14 @@ learns which ad leads were qualified or bought.
 
 ### Added
 
+- **The CRM on a phone.** A bottom bar (Inbox, Tasks, Contacts, Dashboard,
+  More) takes the place of the left menu. An open chat uses the whole screen,
+  with one top row and a strip for the stage, the follow-up and who replies
+  (AI or you). Slide a chat to the left for Follow-up and No reply needed.
+  Contacts are rows, the dashboard starts with what waits for you, small
+  windows open from the bottom, and More shows how to put the CRM on the home
+  screen. Nothing changes on a computer. No migration.
+
 - **Settings > Facebook & Instagram, new.** Each lead form has its own stage,
   tags, person, first WhatsApp message, call task, automation, fields for the
   answers, and rules by answer; send a test lead to see what would happen. Leads

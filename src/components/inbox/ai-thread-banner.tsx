@@ -26,6 +26,8 @@ interface AiThreadBannerProps {
     ai_autoreply_disabled: boolean;
     assigned_agent_id?: string | null;
   }) => void;
+  /** On a phone the switch is a button in the strip above, and only a note stays by the message box. */
+  part?: "button" | "note";
 }
 
 /**
@@ -43,6 +45,7 @@ export function AiThreadBanner({
   assignedAgentId,
   currentUserId,
   onChange,
+  part,
 }: AiThreadBannerProps) {
   const t = useTranslations("Inbox.aiBanner");
   const { accountId } = useAuth();
@@ -101,13 +104,31 @@ export function AiThreadBanner({
   );
 
   if (autoReplyOn === null) return null;
+  if (part === "button") {
+    if (!autoReplyOn || (!paused && assignedAgentId)) return null;
+    return (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void toggle(!paused)}
+        title={t(paused ? "resume" : "takeOver")}
+        className={cn(
+          "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap disabled:opacity-60",
+          paused ? "bg-muted text-foreground" : "bg-primary-soft text-primary",
+        )}
+      >
+        {busy ? <Loader2 className="size-4 animate-spin" /> : paused ? <Hand className="size-4" /> : <Sparkles className="size-4" />}
+        {t(paused ? "youReply" : "aiReplies")}
+      </button>
+    );
+  }
   // Without the AI agent, a flow may still have left a note for the team.
-  if (!autoReplyOn) {
+  if (!autoReplyOn || part === "note") {
     if (!paused || !handoffSummary) return null;
     return (
       <Banner tone="muted">
         <p className="min-w-0 flex-1 truncate py-1 pr-2 text-muted-foreground" title={handoffSummary}>
-          <span className="font-medium text-foreground">{t("flowNote")}</span> {handoffSummary}
+          <span className="font-medium text-foreground">{t(autoReplyOn ? "pausedTitle" : "flowNote")}</span> {handoffSummary}
         </p>
       </Banner>
     );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from "react";
 import { useShows } from "@/hooks/use-view";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -24,8 +24,8 @@ import {
 } from "@/lib/inbox/row-status";
 import { fetchAiAccountStatus } from "@/lib/ai/account-status-cache";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
-import type { Channel, Conversation, Tag } from "@/types";
-import { Search, ChevronDown, X, Plus, Pin, PinOff, Mail, MailOpen, CheckCheck } from "lucide-react";
+import type { Channel, Contact, Conversation, Tag } from "@/types";
+import { Search, ChevronDown, SlidersHorizontal, CalendarClock, Ellipsis, X, Plus, Pin, PinOff, Mail, MailOpen, CheckCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { ChannelIcon, HandlerIcon, SentTicks, SourceIcon } from "@/components/inbox/row-icons";
@@ -40,12 +40,17 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ScheduleFollowUp } from "@/components/drip/next-follow-up";
+import { HeaderActions } from "@/components/layout/header-actions";
+import { SwipeRow, type SwipeAction } from "@/components/inbox/swipe-row";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
 import { GatedButton } from "@/components/ui/gated-button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/use-auth";
 import { useCan } from "@/hooks/use-can";
 import { useChatPins } from "@/hooks/use-chat-pins";
+import { usePhone } from "@/hooks/use-media-query";
 
 const QUICK_FILTERS = [
   { value: "all", label: "filterAll" },
@@ -76,6 +81,8 @@ interface ConversationListProps {
   now: number;
   onMarkUnread: (conversation: Conversation, unread: boolean) => void;
   onNoReplyNeeded: (conversation: Conversation) => void;
+  /** A follow-up was planned from the list. */
+  onPlanned?: () => void;
 }
 
 export function ConversationList({
@@ -91,7 +98,9 @@ export function ConversationList({
   now,
   onMarkUnread,
   onNoReplyNeeded,
+  onPlanned,
 }: ConversationListProps) {
+  const phone = usePhone();
   const t = useTranslations("Inbox.conversationList");
   const tGate = useTranslations("GatedButton");
   const canSend = useCan("send-messages");
@@ -119,6 +128,8 @@ export function ConversationList({
   const drafts = useDrafts(me);
   // The chat whose menu is open after a long press.
   const [menuFor, setMenuFor] = useState<Conversation | null>(null);
+  const [planFor, setPlanFor] = useState<Contact | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const togglePin = async (conv: Conversation) => {
     if (!(await setPinned(conv.id, !pins?.has(conv.id)))) toast.error(t("pinFailed"));
   };
@@ -317,11 +328,26 @@ export function ConversationList({
     setSelectedCompany(null);
   };
 
+  const newButton = onNewConversation && (
+    <GatedButton
+      size="icon"
+      canAct={canSend}
+      gateReason={tGate("reasons.sendMessages")}
+      title={t("newMessage")}
+      aria-label={t("newMessage")}
+      onClick={onNewConversation}
+      className="size-10 shrink-0 rounded-full"
+    >
+      <Plus className="size-5" />
+    </GatedButton>
+  );
+  const hasFilters = showMore || manyChannels || (showTags && tags.length > 0) || showCompanies;
+
   return (
     // The inbox page sets the width.
-    <div className="flex h-full w-full flex-col border-r border-border bg-card">
+    <div className="flex h-full w-full flex-col border-border bg-card max-lg:bg-background lg:border-r">
       {/* Search + Filter */}
-      <div className="space-y-2.5 px-3 pt-3 pb-2.5 lg:px-4">
+      <div className="space-y-2.5 px-3 pt-3 pb-2.5 max-lg:px-4 max-lg:pt-1 lg:px-4">
         <div className="flex items-center gap-2.5">
           <div className="relative min-w-0 flex-1">
             <Search aria-hidden className="absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-muted-foreground" />
@@ -330,25 +356,30 @@ export function ConversationList({
               onChange={handleSearchChange}
               placeholder={t("searchPlaceholder")}
               aria-label={t("searchPlaceholder")}
-              className="h-10 w-full rounded-full border border-transparent bg-muted pr-4 pl-11 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary/50 pointer-fine:text-[14.4px]"
+              className="h-10 w-full rounded-full border border-transparent bg-muted max-lg:h-11 pr-4 pl-11 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary/50 pointer-fine:text-[14.4px]"
             />
           </div>
-          {onNewConversation && (
-            <GatedButton
-              size="icon"
-              canAct={canSend}
-              gateReason={tGate("reasons.sendMessages")}
-              title={t("newMessage")}
-              aria-label={t("newMessage")}
-              onClick={onNewConversation}
-              className="size-10 shrink-0 rounded-full"
-            >
-              <Plus className="size-5" />
-            </GatedButton>
-          )}
+          {phone ? (
+            <>
+              <HeaderActions>{newButton}</HeaderActions>
+              {hasFilters && (
+                <button
+                  type="button"
+                  aria-label={t("filterMore")}
+                  onClick={() => setFiltersOpen(true)}
+                  className={cn(
+                    "flex size-11 shrink-0 items-center justify-center rounded-full",
+                    chosen.length > 0 ? "bg-primary-soft text-primary" : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  <SlidersHorizontal className="size-5" />
+                </button>
+              )}
+            </>
+          ) : newButton}
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 lg:gap-x-1.5">
+        <div className="flex items-center gap-x-1 gap-y-1.5 max-lg:slide-row max-lg:-mx-4 max-lg:gap-x-2 max-lg:px-4 lg:flex-wrap lg:gap-x-1.5">
         {shows("list.quick") && <div role="group" aria-label={t("quickFilters")} className="contents">
           {quickFilters.map((f) => {
             // "reply" comes from a link on the dashboard.
@@ -360,7 +391,7 @@ export function ConversationList({
                 aria-pressed={on}
                 onClick={() => setFilter(f.value)}
                 className={cn(
-                  "tap h-8 rounded-full border px-2.25 text-[13.5px] font-medium whitespace-nowrap lg:px-2.75 lg:text-sm",
+                  "tap h-8 rounded-full border px-2.75 text-sm font-medium whitespace-nowrap max-lg:h-9 max-lg:px-3.5 max-lg:text-[15px]",
                   on
                     ? "border-primary/40 bg-primary-soft text-primary"
                     : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -373,7 +404,7 @@ export function ConversationList({
           })}
         </div>}
 
-        {(showMore || manyChannels || (showTags && tags.length > 0) || showCompanies) && (
+        {hasFilters && !phone && (
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label={t("filterMore")}
@@ -487,7 +518,7 @@ export function ConversationList({
             <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
           </div>
         ) : (
-          <div className="flex flex-col gap-0.5 px-1.5 pb-2.5 lg:px-2.5">
+          <div className="flex flex-col pb-2.5 lg:gap-0.5 lg:px-2.5">
             {filtered.map((conv) => (
               <ConversationItem
                 key={conv.id}
@@ -504,6 +535,8 @@ export function ConversationList({
                 onMarkUnread={canSend ? onMarkUnread : undefined}
                 onNoReplyNeeded={canSend ? onNoReplyNeeded : undefined}
                 onHold={setMenuFor}
+                onFollowUp={canSend && shows("chat.date") ? setPlanFor : undefined}
+                phone={phone}
                 t={t}
               />
             ))}
@@ -514,7 +547,7 @@ export function ConversationList({
 
       <Sheet open={menuFor !== null} onOpenChange={(open) => !open && setMenuFor(null)}>
         {menuFor && (
-          <SheetContent side="bottom" className="gap-1 rounded-t-2xl p-4 pb-8">
+          <SheetContent side="bottom" className="gap-1 rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
             <SheetTitle className="truncate pr-10 pb-2">
               {(menuFor.contact && (menuFor.contact.name || contactHandle(menuFor.contact))) || t("unknown")}
             </SheetTitle>
@@ -529,6 +562,19 @@ export function ConversationList({
               {pins?.has(menuFor.id) ? <PinOff className="size-5" /> : <Pin className="size-5" />}
               {t(pins?.has(menuFor.id) ? "unpin" : "pin")}
             </button>}
+            {canSend && shows("chat.date") && menuFor.contact && !menuFor.contact.blocked_at && (
+              <button
+                type="button"
+                className={MENU_ITEM}
+                onClick={() => {
+                  setPlanFor(menuFor.contact ?? null);
+                  setMenuFor(null);
+                }}
+              >
+                <CalendarClock className="size-5" />
+                {t("followUp")}
+              </button>
+            )}
             {canSend && !menuFor.contact?.blocked_at && waitingSince(menuFor, rows?.[menuFor.id]) && (
               <button
                 type="button"
@@ -558,7 +604,79 @@ export function ConversationList({
           </SheetContent>
         )}
       </Sheet>
+
+      {planFor && <ScheduleFollowUp contact={planFor} onClose={() => setPlanFor(null)} onSaved={onPlanned} />}
+
+      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <SheetContent side="bottom" className="max-h-[85dvh] gap-5 overflow-y-auto rounded-t-2xl p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+          <SheetTitle className="text-lg">{t("filterMore")}</SheetTitle>
+          {showMore && (
+            <FilterGroup>
+              {FILTER_OPTIONS.map((o) => (
+                <FilterChip key={o.value} on={filter === o.value} onClick={() => setFilter(filter === o.value ? "all" : o.value)}>{o.label}</FilterChip>
+              ))}
+            </FilterGroup>
+          )}
+          {manyChannels && (
+            <FilterGroup label={t("channel")}>
+              {(["whatsapp", "instagram", "messenger"] as const).map((c) => (
+                <FilterChip key={c} on={channel === c} onClick={() => setChannel(channel === c ? null : c)}>
+                  <ChannelIcon channel={c} />{tChannel(c)}
+                </FilterChip>
+              ))}
+            </FilterGroup>
+          )}
+          {showTags && tags.length > 0 && (
+            <FilterGroup label={t("tags")}>
+              {tags.map((tag) => (
+                <FilterChip key={tag.id} on={selectedTagIds.includes(tag.id)} onClick={() => toggleTag(tag.id)}>
+                  <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: tag.color }} />
+                  <span className="truncate">{tag.name}</span>
+                </FilterChip>
+              ))}
+            </FilterGroup>
+          )}
+          {showCompanies && (
+            <FilterGroup label={t("company")}>
+              {companies.map((co) => (
+                <FilterChip key={co} on={selectedCompany === co} onClick={() => setSelectedCompany(selectedCompany === co ? null : co)}>
+                  <span className="truncate">{co}</span>
+                </FilterChip>
+              ))}
+            </FilterGroup>
+          )}
+          <div className="flex gap-2">
+            <Button variant="outline" className="h-12 flex-1 text-base" disabled={chosen.length === 0} onClick={clearChosen}>{t("clearAll")}</Button>
+            <Button className="h-12 flex-1 text-base" onClick={() => setFiltersOpen(false)}>{t("showChats", { count: filtered.length })}</Button>
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
+  );
+}
+
+function FilterGroup({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label}>
+      {label && <p className="mb-2 text-sm text-muted-foreground">{label}</p>}
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
+function FilterChip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-11 max-w-full items-center gap-2 rounded-full border px-4 text-[15px] font-medium",
+        on ? "border-primary/40 bg-primary-soft text-primary" : "border-border text-foreground active:bg-muted",
+      )}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -582,6 +700,8 @@ interface ConversationItemProps {
   onMarkUnread?: (conversation: Conversation, unread: boolean) => void;
   onNoReplyNeeded?: (conversation: Conversation) => void;
   onHold: (conversation: Conversation) => void;
+  onFollowUp?: (contact: Contact) => void;
+  phone: boolean;
   t: ReturnType<typeof useTranslations>;
 }
 
@@ -599,6 +719,8 @@ function ConversationItem({
   onMarkUnread,
   onNoReplyNeeded,
   onHold,
+  onFollowUp,
+  phone,
   t,
 }: ConversationItemProps) {
   const shows = useShows();
@@ -619,96 +741,108 @@ function ConversationItem({
   };
   useEffect(() => () => window.clearTimeout(holdTimer.current), []);
 
+  const waits = !contact?.blocked_at && waitingSince(conversation, row);
+  const face = (
+    <button
+      type="button"
+      onClick={() => {
+        if (held.current) held.current = false;
+        else onSelect(conversation);
+      }}
+      onTouchStart={() => {
+        touching.current = true;
+        held.current = false;
+        window.clearTimeout(holdTimer.current);
+        holdTimer.current = window.setTimeout(() => {
+          held.current = true;
+          onHold(conversation);
+        }, HOLD_MS);
+      }}
+      onTouchMove={endHold}
+      onTouchEnd={endHold}
+      onTouchCancel={endHold}
+      onContextMenu={(e) => touching.current && e.preventDefault()}
+      aria-current={isActive || undefined}
+      className="flex w-full items-center gap-3.5 rounded-xl px-3 py-2.25 text-left max-lg:px-4 max-lg:py-2.5 pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
+    >
+      <span className={cn("relative flex size-12 shrink-0 max-lg:size-13 items-center justify-center rounded-full text-xl", avatarTint(contact?.id))}>
+        {contact?.avatar_url ? (
+          <img src={contact.avatar_url} alt="" className="size-full rounded-full object-cover" />
+        ) : (
+          avatarInitial(displayName)
+        )}
+        {showChannel && (
+          <span className="absolute -right-0.5 -bottom-0.5 rounded-full bg-card p-0.5">
+            <ChannelIcon channel={conversation.channel ?? "whatsapp"} className="block size-3.5" />
+          </span>
+        )}
+      </span>
+
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-2">
+          <span className={cn("truncate text-base leading-5.5 text-foreground max-lg:text-[17px]", unread > 0 && "max-lg:font-semibold")}>{displayName}</span>
+          <span
+            className={cn(
+              "ml-auto shrink-0 text-xs max-lg:text-[13px] pointer-fine:group-hover:invisible pointer-fine:group-has-focus-visible:invisible",
+              unread > 0 ? "font-medium text-primary" : "text-muted-foreground",
+            )}
+          >
+            {conversation.last_message_at && rowTime(conversation.last_message_at, now, locale)}
+          </span>
+        </span>
+        <span className={cn("mt-px flex items-center gap-1 text-sm leading-5 max-lg:text-[15px]", unread > 0 ? "text-foreground" : "text-muted-foreground")}>
+          {row?.last_sent && unread === 0 && !showDraft && <SentTicks status={row.last_sent} />}
+          {showDraft && <span className="shrink-0 font-medium text-primary">{t("draft")}</span>}
+          <span className="truncate">{showDraft ? draft : conversation.last_message_text || t("noMessagesYet")}</span>
+          {(pinned || unread > 0) && (
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-1">
+              {pinned && <Pin role="img" aria-label={t("pinned")} className="size-3.75 text-muted-foreground" />}
+              {unread > 0 && (
+                <span
+                  aria-label={t("unreadCount", { count: unread })}
+                  className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.25 text-xs font-medium text-primary-foreground"
+                >
+                  {unread}
+                </span>
+              )}
+            </span>
+          )}
+        </span>
+        <span className="mt-px flex items-center gap-1.5 text-xs leading-4.25 max-lg:mt-0.5 max-lg:text-[13px] text-muted-foreground">
+          <span className="flex min-w-0 items-center">
+            {row?.stage && <span className="shrink-[99] truncate">{row.stage}</span>}
+            {row?.stage && <span aria-hidden className="mx-1">·</span>}
+            {contact?.blocked_at
+              ? <span className="font-medium text-red-700 dark:text-red-400">{t("blocked")}</span>
+              : <RowStatusText status={rowStatus(conversation, row)} now={now} />}
+          </span>
+          <span className="ml-auto flex shrink-0 items-center gap-2">
+            {row && shows("list.source") && <SourceIcon row={row} />}
+            {shows("list.handler") && <HandlerIcon ai={handledByAi(conversation, autoReplyOn)} />}
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+  const actions: SwipeAction[] = [
+    ...(onFollowUp && contact && !contact.blocked_at
+      ? [{ key: "plan", label: t("followUp"), Icon: CalendarClock, tone: "bg-primary text-primary-foreground", run: () => onFollowUp(contact) }] : []),
+    ...(onNoReplyNeeded && waits
+      ? [{ key: "done", label: t("noReplyNeeded"), Icon: CheckCheck, tone: "bg-slate-600 text-white", run: () => onNoReplyNeeded(conversation) }] : []),
+    { key: "more", label: t("moreActions"), Icon: Ellipsis, tone: "bg-muted text-foreground", run: () => onHold(conversation) },
+  ];
+
   return (
     <div
       data-testid="conversation-row"
       className={cn(
-        "group relative rounded-xl transition-colors",
+        "group relative transition-colors max-lg:border-b max-lg:border-border/60 lg:rounded-xl",
         isActive ? "bg-primary-soft" : "hover:bg-muted/60 active:bg-muted/60",
       )}
     >
-      <button
-        type="button"
-        onClick={() => {
-          if (held.current) held.current = false;
-          else onSelect(conversation);
-        }}
-        onTouchStart={() => {
-          touching.current = true;
-          held.current = false;
-          window.clearTimeout(holdTimer.current);
-          holdTimer.current = window.setTimeout(() => {
-            held.current = true;
-            onHold(conversation);
-          }, HOLD_MS);
-        }}
-        onTouchMove={endHold}
-        onTouchEnd={endHold}
-        onTouchCancel={endHold}
-        onContextMenu={(e) => touching.current && e.preventDefault()}
-        aria-current={isActive || undefined}
-        className="flex w-full items-center gap-3.5 rounded-xl px-3 py-2.25 text-left pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
-      >
-        <span className={cn("relative flex size-12 shrink-0 items-center justify-center rounded-full text-xl", avatarTint(contact?.id))}>
-          {contact?.avatar_url ? (
-            <img src={contact.avatar_url} alt="" className="size-12 rounded-full object-cover" />
-          ) : (
-            avatarInitial(displayName)
-          )}
-          {showChannel && (
-            <span className="absolute -right-0.5 -bottom-0.5 rounded-full bg-card p-0.5">
-              <ChannelIcon channel={conversation.channel ?? "whatsapp"} className="block size-3.5" />
-            </span>
-          )}
-        </span>
-
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline gap-2">
-            <span className="truncate text-base leading-5.5 text-foreground">{displayName}</span>
-            <span
-              className={cn(
-                "ml-auto shrink-0 text-xs pointer-fine:group-hover:invisible pointer-fine:group-has-focus-visible:invisible",
-                unread > 0 ? "font-medium text-primary" : "text-muted-foreground",
-              )}
-            >
-              {conversation.last_message_at && rowTime(conversation.last_message_at, now, locale)}
-            </span>
-          </span>
-          <span className={cn("mt-px flex items-center gap-1 text-sm leading-5", unread > 0 ? "text-foreground" : "text-muted-foreground")}>
-            {row?.last_sent && unread === 0 && !showDraft && <SentTicks status={row.last_sent} />}
-            {showDraft && <span className="shrink-0 font-medium text-primary">{t("draft")}</span>}
-            <span className="truncate">{showDraft ? draft : conversation.last_message_text || t("noMessagesYet")}</span>
-            {(pinned || unread > 0) && (
-              <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-1">
-                {pinned && <Pin role="img" aria-label={t("pinned")} className="size-3.75 text-muted-foreground" />}
-                {unread > 0 && (
-                  <span
-                    aria-label={t("unreadCount", { count: unread })}
-                    className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.25 text-xs font-medium text-primary-foreground"
-                  >
-                    {unread}
-                  </span>
-                )}
-              </span>
-            )}
-          </span>
-          <span className="mt-px flex items-center gap-1.5 text-xs leading-4.25 text-muted-foreground">
-            <span className="flex min-w-0 items-center">
-              {row?.stage && <span className="shrink-[99] truncate">{row.stage}</span>}
-              {row?.stage && <span aria-hidden className="mx-1">·</span>}
-              {contact?.blocked_at
-                ? <span className="font-medium text-red-700 dark:text-red-400">{t("blocked")}</span>
-                : <RowStatusText status={rowStatus(conversation, row)} now={now} />}
-            </span>
-            <span className="ml-auto flex shrink-0 items-center gap-2">
-              {row && shows("list.source") && <SourceIcon row={row} />}
-              {shows("list.handler") && <HandlerIcon ai={handledByAi(conversation, autoReplyOn)} />}
-            </span>
-          </span>
-        </span>
-      </button>
+      {phone ? <SwipeRow actions={actions}>{face}</SwipeRow> : face}
       <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 pointer-coarse:hidden">
-        {onNoReplyNeeded && !contact?.blocked_at && waitingSince(conversation, row) && (
+        {onNoReplyNeeded && waits && (
           <button
             type="button"
             onClick={() => onNoReplyNeeded(conversation)}

@@ -12,3 +12,6 @@ export function useMediaQuery(query: string): boolean {
   );
   return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false);
 }
+
+/** Below Tailwind's `lg`: one thing at a time, with the bar at the bottom. */
+export const usePhone = () => useMediaQuery("(max-width: 63.99rem)");

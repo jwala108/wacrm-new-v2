@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
-import { Bell, LogOut, Menu, Settings as SettingsIcon, Shield, User } from "lucide-react";
+import { ArrowLeft, Bell, LogOut, Settings as SettingsIcon, Shield, User } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
@@ -17,7 +17,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { HeaderActionsSlot } from "@/components/layout/header-actions";
 import { ModeToggle } from "@/components/layout/mode-toggle";
+import { cn } from "@/lib/utils";
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "dashboard",
@@ -34,7 +36,11 @@ const pageTitles: Record<string, string> = {
   "/agents": "agents",
   "/settings": "settings",
   "/admin": "admin",
+  "/more": "more",
 };
+
+/** In the bar at the bottom, so a phone needs no way back from them. */
+const BAR_PAGES = ["/inbox", "/tasks", "/contacts", "/dashboard", "/more"];
 
 function getPageTitleKey(pathname: string): string {
   if (pageTitles[pathname]) return pageTitles[pathname];
@@ -45,18 +51,17 @@ function getPageTitleKey(pathname: string): string {
 }
 
 interface HeaderProps {
-  /** Wired to the shell's drawer state. Used only on mobile — the
-   *  hamburger button is hidden on lg+. */
-  onOpenSidebar?: () => void;
   /** Adds the agency's pages to the profile menu. */
   showAgency: boolean;
 }
 
 import { useTranslations } from "next-intl";
 
-export function Header({ onOpenSidebar, showAgency }: HeaderProps) {
+export function Header({ showAgency }: HeaderProps) {
   const t = useTranslations("Header");
   const pathname = usePathname();
+  const router = useRouter();
+  const inBar = BAR_PAGES.includes(pathname);
   const { profile, signOut } = useAuth();
   const unread = useUnreadNotifications();
   const titleKey = getPageTitleKey(pathname);
@@ -67,18 +72,19 @@ export function Header({ onOpenSidebar, showAgency }: HeaderProps) {
     "U";
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4 lg:px-6">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 bg-background px-4 max-lg:in-has-[[data-chat-open]]:hidden lg:border-b lg:border-border lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
-        {/* Hamburger — mobile only. 44×44 hit target per Apple HIG. */}
-        <button
-          type="button"
-          onClick={onOpenSidebar}
-          aria-label={t("openMenu")}
-          className="flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-        <h1 className="truncate text-base font-semibold text-foreground sm:text-lg">
+        {!inBar && (
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? router.back() : router.push("/more"))}
+            aria-label={t("back")}
+            className="-ml-2 flex size-11 items-center justify-center rounded-full text-muted-foreground active:bg-muted lg:hidden"
+          >
+            <ArrowLeft className="size-5.5" />
+          </button>
+        )}
+        <h1 className={cn("truncate text-lg font-semibold text-foreground", inBar && "max-lg:text-[25px] max-lg:font-bold max-lg:tracking-tight")}>
           {t(titleKey as string)}
         </h1>
       </div>
@@ -88,9 +94,9 @@ export function Header({ onOpenSidebar, showAgency }: HeaderProps) {
           href="/notifications"
           aria-label={unread > 0 ? t("unreadNotifications", { count: unread }) : t("notifications")}
           title={t("notifications")}
-          className="relative flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="relative flex size-11 items-center justify-center rounded-full text-muted-foreground lg:size-10 lg:rounded-md transition-colors hover:bg-muted hover:text-foreground"
         >
-          <Bell className="size-5" />
+          <Bell className="size-5.5 lg:size-5" />
           {unread > 0 && (
             <span
               aria-hidden
@@ -100,6 +106,9 @@ export function Header({ onOpenSidebar, showAgency }: HeaderProps) {
             </span>
           )}
         </Link>
+        <HeaderActionsSlot />
+        {/* On a phone both are under More. */}
+        <div className="contents max-lg:hidden">
         <ModeToggle />
 
         <DropdownMenu>
@@ -181,6 +190,7 @@ export function Header({ onOpenSidebar, showAgency }: HeaderProps) {
           </DropdownMenuItem>
         </DropdownMenuContent>
         </DropdownMenu>
+        </div>
       </div>
     </header>
   );
