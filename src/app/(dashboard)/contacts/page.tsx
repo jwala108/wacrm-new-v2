@@ -977,6 +977,7 @@ function Contacts() {
               stage={leadStages.find((s) => s.id === contact.lead_stage_id)}
               now={now}
               checked={choosing ? selected.has(contact.id) : undefined}
+              allowed={columns.allowed}
               score={chat.score && <LeadScoreBadge contactId={contact.id} score={chat.score} isCustomer={leadStages.find((s) => s.id === contact.lead_stage_id)?.meta_event === 'Purchase'} canEdit={false} onChanged={refresh} />}
               onOpen={() => (choosing ? toggleSelect(contact.id) : openDetail(contact.id))}
             />
