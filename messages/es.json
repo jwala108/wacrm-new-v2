@@ -3413,7 +3413,13 @@
       "adminAccessAdmin": "Administrador",
       "loginTitle": "Correo y contraseña",
       "loginAsk": "Para cambiar tu correo o contraseña, pídelo a tu administrador. Puede ponerte uno nuevo en cualquier momento.",
-      "loginOwner": "Solo tú, como dueño de la plataforma, puedes cambiar tu propio acceso. Después del cambio vuelves a iniciar sesión.",
+      "loginOwner": "Solo tú, como dueño de la plataforma, puedes cambiar tu propio correo. Después del cambio, tus otros dispositivos vuelven a iniciar sesión.",
+      "loginPassword": "Aquí puedes cambiar tu contraseña. Para cambiar tu correo, pídelo a tu administrador.",
+      "passwordChanged": "Tu contraseña se ha cambiado",
+      "emailChanged": "Tu correo se ha cambiado",
+      "ownPasswordTitle": "Elige tu propia contraseña",
+      "ownPasswordText": "Has entrado con una contraseña que alguien creó para ti. Escríbela una vez más y luego una que solo tú conozcas.",
+      "ownPasswordLater": "Más tarde",
       "newEmail": "Correo nuevo"
     },
     "browserNotifications": {
@@ -4626,6 +4632,7 @@
         "roleInvalid": "El rol debe ser owner, admin, agent o viewer",
         "useTransferOwnership": "Usa POST /api/account/transfer-ownership para promover a un miembro a propietario",
         "protected": "Solo el propietario puede cambiar a un administrador, y nadie a sí mismo",
+        "moreAccess": "Este miembro puede hacer más que tú, así que solo el propietario puede cambiar su acceso",
         "ownerOnly": "Solo el propietario puede añadir un administrador"
       },
       "nameMustBeString": "El nombre debe ser un texto",

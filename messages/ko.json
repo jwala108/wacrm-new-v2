@@ -3413,7 +3413,13 @@
       "adminAccessAdmin": "관리자",
       "loginTitle": "이메일 및 비밀번호",
       "loginAsk": "이메일이나 비밀번호를 바꾸려면 관리자에게 요청하세요. 관리자는 언제든 새로 설정할 수 있습니다.",
-      "loginOwner": "플랫폼 소유자인 본인만 자신의 로그인을 바꿀 수 있습니다. 변경 후 다시 로그인합니다.",
+      "loginOwner": "플랫폼 소유자인 본인만 자신의 이메일을 바꿀 수 있습니다. 변경 후 다른 기기에서는 다시 로그인해야 합니다.",
+      "loginPassword": "여기에서 비밀번호를 바꿀 수 있습니다. 이메일을 바꾸려면 관리자에게 요청하세요.",
+      "passwordChanged": "비밀번호가 변경되었습니다",
+      "emailChanged": "이메일이 변경되었습니다",
+      "ownPasswordTitle": "나만의 비밀번호 정하기",
+      "ownPasswordText": "다른 사람이 만들어 준 비밀번호로 로그인했습니다. 그 비밀번호를 한 번 더 입력한 뒤 본인만 아는 비밀번호를 입력하세요.",
+      "ownPasswordLater": "나중에",
       "newEmail": "새 이메일"
     },
     "browserNotifications": {
@@ -4626,6 +4632,7 @@
         "roleInvalid": "역할은 owner, admin, agent, viewer 중 하나여야 합니다",
         "useTransferOwnership": "팀원을 소유자로 승격하려면 POST /api/account/transfer-ownership을 사용하세요",
         "protected": "관리자는 소유자만 변경할 수 있고, 본인은 변경할 수 없습니다",
+        "moreAccess": "이 팀원은 나보다 더 많은 권한이 있어 소유자만 로그인을 변경할 수 있습니다",
         "ownerOnly": "소유자만 관리자를 추가할 수 있습니다"
       },
       "nameMustBeString": "이름은 문자열이어야 합니다",

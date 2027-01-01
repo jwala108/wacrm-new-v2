@@ -48,6 +48,11 @@ type DocumentRow = Omit<KnowledgeSection, 'questions'> &
     questions: (KnowledgeQuestion & { created_at: string } & Drafted<Pick<KnowledgeQuestion, 'question' | 'answer'>>)[] | null
   }
 
+/** Of a draft only what it may change: the account's admins can write that column themselves. */
+function drafted<T extends object, K extends keyof T>(row: Drafted<Pick<T, K>>, keys: readonly K[]): Partial<Pick<T, K>> {
+  return Object.fromEntries(keys.flatMap((key) => (row.draft && key in row.draft ? [[key, row.draft[key]]] : []))) as Partial<Pick<T, K>>
+}
+
 /**
  * All sections: business first, then services, oldest first. As customers get
  * them, or with `draft` as they will be after the next "Go live".
@@ -74,7 +79,7 @@ export async function loadKnowledgeSections(
     title: row.title,
     content: row.content,
     is_active: row.is_active,
-    ...(draft && row.draft),
+    ...(draft && drafted<KnowledgeSection, 'title' | 'content' | 'is_active'>(row, ['title', 'content', 'is_active'])),
     ...(draft && (differs(row) || row.questions?.some(differs)) ? { changed: true } : {}),
     questions: [...(row.questions ?? [])]
       .filter(isIn)
@@ -84,7 +89,7 @@ export async function loadKnowledgeSections(
         question: q.question,
         answer: q.answer,
         asked_count: q.asked_count,
-        ...(draft && q.draft),
+        ...(draft && drafted<KnowledgeQuestion, 'question' | 'answer'>(q, ['question', 'answer'])),
       })),
   }))
   return [

@@ -13,19 +13,18 @@ import { Label } from '@/components/ui/label';
 import { Segments } from '@/components/ui/segments';
 import { useAuth } from '@/hooks/use-auth';
 
+import { createClient } from '@/lib/supabase/client';
+
 import { send } from './team/types';
 
 /** Same floor as in /api/account/password. */
 const MIN_PASSWORD = 8;
 
-/**
- * Nobody changes their own login: the level above does. Only the platform's
- * owner, who has nobody above them, gets the form.
- */
+/** What people may change of their own login; the level above does the rest. */
 export function LoginCard() {
   const t = useTranslations('Settings.security');
   const { user } = useAuth();
-  const own = useAgency(user?.id)?.isPlatformAdmin;
+  const own = useAgency(user?.id)?.ownLogin;
   return (
     <Card>
       <CardHeader>
@@ -33,16 +32,18 @@ export function LoginCard() {
           <KeyRound className="size-4 text-primary" />
           {t('loginTitle')}
         </CardTitle>
-        <CardDescription className="break-words">{t(own ? 'loginOwner' : 'loginAsk')}</CardDescription>
+        <CardDescription className="break-words">{t(own === 'all' ? 'loginOwner' : own ? 'loginPassword' : 'loginAsk')}</CardDescription>
       </CardHeader>
       <CardContent>
-        {own ? <OwnLoginForm /> : <p className="text-sm break-all">{user?.email}</p>}
+        {own ? <OwnLoginForm email={own === 'all'} /> : <p className="text-sm break-all">{user?.email}</p>}
       </CardContent>
     </Card>
   );
 }
 
-function OwnLoginForm() {
+/** `onDone` runs after the change, still signed in here. `children`: more buttons. */
+export function OwnLoginForm({ email = false, onDone, children }: { email?: boolean; onDone?: () => void; children?: React.ReactNode }) {
+  const { user } = useAuth();
   const t = useTranslations('Settings.security');
   const tProfile = useTranslations('Settings.profile');
   const [what, setWhat] = useState<'password' | 'email'>('password');
@@ -57,8 +58,17 @@ function OwnLoginForm() {
     setBusy(true);
     try {
       await send('POST', '/api/account/password', { current, [what]: next });
-      // The change ended this session too.
-      window.location.href = '/login';
+      // The change ended this session too: a new one, without asking again.
+      const { error } = await createClient().auth.signInWithPassword(
+        what === 'email' ? { email: next, password: current } : { email: user?.email ?? '', password: next },
+      );
+      if (error) return void (window.location.href = '/login');
+      toast.success(t(what === 'email' ? 'emailChanged' : 'passwordChanged'));
+      setCurrent('');
+      setNext('');
+      setAgain('');
+      setBusy(false);
+      onDone?.();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : tProfile('unknownError'));
       setBusy(false);
@@ -73,7 +83,7 @@ function OwnLoginForm() {
 
   return (
     <form onSubmit={save} className="space-y-4">
-      <Segments
+      {email && <Segments
         label={t('loginTitle')}
         value={what}
         disabled={busy}
@@ -83,7 +93,7 @@ function OwnLoginForm() {
           setNext('');
           setAgain('');
         }}
-      />
+      />}
       {field('current-password', tProfile('currentPassword'), current, setCurrent, { type: 'password', autoComplete: 'current-password' })}
       {what === 'email' ? field('new-email', t('newEmail'), next, setNext, { type: 'email', maxLength: 254 }) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -91,10 +101,13 @@ function OwnLoginForm() {
           {field('confirm-password', tProfile('confirmPassword'), again, setAgain, { type: 'password', autoComplete: 'new-password' })}
         </div>
       )}
-      <Button type="submit" className="h-10" disabled={busy || !current || !next}>
-        {busy && <Loader2 className="animate-spin" />}
-        {tProfile('saveChanges')}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" className="h-10" disabled={busy || !current || !next}>
+          {busy && <Loader2 className="animate-spin" />}
+          {tProfile('saveChanges')}
+        </Button>
+        {children}
+      </div>
     </form>
   );
 }

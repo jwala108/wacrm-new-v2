@@ -25,9 +25,9 @@ export async function askJson(db: SupabaseClient, accountId: string, config: Pro
 
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
 
-/** How customers of this business really write, for the language and the tone. */
-export async function realMessages(db: SupabaseClient, accountId: string): Promise<string> {
-  const { data, error } = await db
+/** How customers of this business really write, for the language and the tone. `asPerson`: only chats they may see, since the text goes to an AI of their choice. */
+export async function realMessages(asPerson: SupabaseClient, accountId: string): Promise<string> {
+  const { data, error } = await asPerson
     .from('messages')
     .select('content_text, conversation:conversations!inner(account_id)')
     .eq('conversation.account_id', accountId)
@@ -104,9 +104,9 @@ export async function keep(db: SupabaseClient, accountId: string, old: ExamQuest
 }
 
 /** Questions for every section, as the draft has them. What a person wrote is never touched. */
-export async function writeQuestions(db: SupabaseClient, accountId: string, config: ProviderConfig): Promise<number> {
+export async function writeQuestions(db: SupabaseClient, asPerson: SupabaseClient, accountId: string, config: ProviderConfig): Promise<number> {
   const [sections, all, style] = await Promise.all([
-    loadKnowledgeSections(db, accountId, { draft: true }), loadQuestions(db, accountId), realMessages(db, accountId),
+    loadKnowledgeSections(db, accountId, { draft: true }), loadQuestions(db, accountId), realMessages(asPerson, accountId),
   ])
   const auto = all.filter((q) => !q.attack && !q.by_hand)
   const useful = sections.filter((s) => s.is_active && sectionSearchText(s).trim().length > 0)
@@ -129,9 +129,9 @@ export async function writeQuestions(db: SupabaseClient, accountId: string, conf
 }
 
 /** Tricky messages for the types that are switched on, fitted to the business. */
-export async function writeAttacks(db: SupabaseClient, accountId: string, config: ProviderConfig): Promise<number> {
+export async function writeAttacks(db: SupabaseClient, asPerson: SupabaseClient, accountId: string, config: ProviderConfig): Promise<number> {
   const [settings, all, draft, style, sections] = await Promise.all([
-    loadExamSettings(db, accountId), loadQuestions(db, accountId), examText(db, accountId, true), realMessages(db, accountId),
+    loadExamSettings(db, accountId), loadQuestions(db, accountId), examText(db, accountId, true), realMessages(asPerson, accountId),
     loadKnowledgeSections(db, accountId, { draft: true }),
   ])
   const auto = all.filter((q) => q.attack && !q.by_hand)

@@ -23,14 +23,14 @@ const ViewContext = createContext<ViewValue | null>(null);
 export const VIEW_CACHE = 'crm-view';
 const PREVIEW_KEY = 'crm-preview';
 
-function read<T>(storage: 'localStorage' | 'sessionStorage', key: string): T | null {
+export function read<T>(storage: 'localStorage' | 'sessionStorage', key: string): T | null {
   try {
     return JSON.parse(window[storage].getItem(key) ?? 'null') as T | null;
   } catch {
     return null;
   }
 }
-function write(storage: 'localStorage' | 'sessionStorage', key: string, value: unknown) {
+export function write(storage: 'localStorage' | 'sessionStorage', key: string, value: unknown) {
   try {
     if (value === null) window[storage].removeItem(key);
     else window[storage].setItem(key, JSON.stringify(value));

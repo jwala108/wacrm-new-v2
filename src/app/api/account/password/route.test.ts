@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  platform: true,
+  may: "all" as "all" | "password" | null,
   signInError: null as { message: string } | null,
   change: vi.fn(async (..._args: unknown[]) => null),
 }));
 
-vi.mock("@/lib/admin/clients", () => ({
-  authorizePlatform: async () =>
-    h.platform
-      ? { userId: "me", db: { auth: { admin: { getUserById: async () => ({ data: { user: { email: "me@example.com" } }, error: null }) } } } }
-      : new Response(null, { status: 403 }),
+vi.mock("@/lib/admin/platform-admin", () => ({
+  requireUser: async () => ({
+    userId: "me", db: { auth: { admin: { getUserById: async () => ({ data: { user: { email: "me@example.com" } }, error: null }) } } },
+  }),
 }));
-vi.mock("@/lib/admin/change-login", () => ({ changeLogin: h.change }));
+vi.mock("@/lib/admin/change-login", () => ({ changeLogin: h.change, mayChangeOwn: async () => h.may }));
+vi.mock("@/lib/rate-limit", async (real) => ({ ...(await real<object>()), checkRateLimit: async () => ({ success: true }) }));
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ auth: { signInWithPassword: async () => ({ error: h.signInError }) } }),
 }));
@@ -23,13 +23,20 @@ const post = (body: unknown) => POST(new Request("https://crm.test/api/account/p
 
 describe("POST /api/account/password", () => {
   beforeEach(() => {
-    h.platform = true;
+    h.may = "all";
     h.signInError = null;
     h.change.mockClear();
   });
 
-  it("is only for the platform's owner", async () => {
-    h.platform = false;
+  it("lets a client change the password but not the email", async () => {
+    h.may = "password";
+    expect((await post({ current: "old-pass", email: "new@example.com", password: "new-password" })).status).toBe(403);
+    expect(h.change).not.toHaveBeenCalled();
+    expect((await post({ current: "old-pass", password: "new-password" })).status).toBe(200);
+  });
+
+  it("is not for who has somebody else to ask", async () => {
+    h.may = null;
     expect((await post({ current: "old-pass", password: "new-password" })).status).toBe(403);
     expect(h.change).not.toHaveBeenCalled();
   });

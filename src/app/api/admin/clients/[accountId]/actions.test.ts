@@ -223,7 +223,7 @@ describe("login", () => {
       password: expect.stringMatching(PASSWORD_RE),
       loginUrl: "https://crm.example.com/login",
     });
-    expect(updates()).toEqual([[U_C1, { password: body.password }]]);
+    expect(updates()).toEqual([[U_C1, { password: body.password, app_metadata: { temp_password: true } }]]);
     expect(h.db.state.writes.filter((w) => w.table === "login_permits")).toMatchObject([
       { op: "insert", values: { user_id: U_C1, actor_id: U_ADMIN } }, { op: "delete" },
     ]);

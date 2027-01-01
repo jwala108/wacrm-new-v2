@@ -2,16 +2,20 @@
 
 import { useEffect, useState } from 'react';
 
+import type { OwnLogin } from '@/lib/admin/change-login';
 import type { Agency } from '@/lib/admin/platform-admin';
 
 export interface AgencyAccess {
   agency: Agency | null;
   isPlatformAdmin: boolean;
+  ownLogin: OwnLogin;
+  /** The password came from the level above. */
+  tempPassword: boolean;
 }
 
-const NOTHING: AgencyAccess = { agency: null, isPlatformAdmin: false };
+export const NOTHING: AgencyAccess = { agency: null, isPlatformAdmin: false, ownLogin: null, tempPassword: false };
 
-/** What this person may do on the agency pages. Null while loading. */
+/** What this person may do on the agency pages and with their own login. Null while loading. */
 export function useAgency(userId: string | undefined): AgencyAccess | null {
   const [access, setAccess] = useState<AgencyAccess | null>(null);
   useEffect(() => {

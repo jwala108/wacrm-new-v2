@@ -9,7 +9,7 @@ import { ForbiddenError } from '@/lib/auth/account'
 import { hasMinRole } from '@/lib/auth/roles'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
 import { getT } from '@/lib/i18n/translate'
-import { badRequest, isId, isWhole, mayOpenFiles, notFound, storeRoute, visibleOrder } from '@/lib/store/api'
+import { badRequest, isId, isWhole, mayOpenFiles, notBlocked, notFound, storeRoute, visibleOrder } from '@/lib/store/api'
 import { moveChatFile } from '@/lib/store/chat-file'
 import { StoreError, storeError } from '@/lib/store/errors'
 import { documentLink } from '@/lib/store/links'
@@ -20,12 +20,20 @@ import { runSends } from '@/lib/store/sends'
 export const maxDuration = 60
 const t = getT('LibErrors.auth')
 
+/** The parts of an order a member can be kept from on their own. */
+const PART: Record<string, 'store_payments' | 'store_documents'> = {
+  bill: 'store_payments', cancel_bill: 'store_payments', check_bill: 'store_payments', payment: 'store_payments', undo_payment: 'store_payments', refund: 'store_payments',
+  ask_documents: 'store_documents', document_link: 'store_documents', add_document: 'store_documents', remove_document: 'store_documents',
+  chat_file: 'store_documents', delete_files: 'store_documents',
+}
+
 const adminOnly = (ctx: AccountContext) => {
   if (!hasMinRole(ctx.role, 'admin')) throw new ForbiddenError(t('requiresRole', { min: t('roleNames.admin') }))
 }
 
 export const GET = (_: Request, { params }: { params: Promise<{ id: string }> }) =>
   storeRoute('viewer', async (ctx) => {
+    await notBlocked(ctx, 'store_documents')
     const order = await visibleOrder(ctx, (await params).id)
     if (!order) return notFound()
     if (!(await mayOpenFiles(ctx, order.contact_id))) return NextResponse.json({ files: null })
@@ -40,6 +48,7 @@ export const POST = (request: Request, { params }: { params: Promise<{ id: strin
     const order = await visibleOrder(ctx, (await params).id)
     if (!order) return notFound()
     const b = await request.json().catch(() => null)
+    if (typeof b?.do === 'string' && Object.hasOwn(PART, b.do)) await notBlocked(ctx, PART[b.do])
     const db = supabaseAdmin()
     const me = ctx.userId
     const fine = (more: object = {}) => NextResponse.json({ ok: true, ...more })

@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server'
 
 import { hasMinRole } from '@/lib/auth/roles'
 import { supabaseAdmin } from '@/lib/flows/admin-client'
-import { badRequest, storeRoute } from '@/lib/store/api'
+import { badRequest, notBlocked, storeRoute } from '@/lib/store/api'
 import { StoreError } from '@/lib/store/errors'
 import { appUrl } from '@/lib/store/links'
 import { configurationStatus } from '@/lib/store/meta'
@@ -39,6 +39,8 @@ export const PATCH = (request: Request) =>
   storeRoute('admin', async (ctx) => {
     const settings = readSettings(await request.json().catch(() => null))
     if (!settings || Object.keys(settings).length === 0) return badRequest()
+    if (['payment_on', 'configuration', 'pay_days', 'seller'].some((key) => key in settings)) await notBlocked(ctx, 'store_payments')
+    if (['documents_on', 'document_days', 'delete_after_days'].some((key) => key in settings)) await notBlocked(ctx, 'store_documents')
     const db = supabaseAdmin()
     if (settings.kind) {
       // The steps of a kind that is new here.

@@ -3413,7 +3413,13 @@
       "adminAccessAdmin": "Administrator",
       "loginTitle": "Email and password",
       "loginAsk": "To change your email or password, ask your admin. They can set a new one at any time.",
-      "loginOwner": "Only you, the owner of this platform, can change your own login. You sign in again after a change.",
+      "loginOwner": "Only you, the owner of this platform, can change your own email. Your other devices sign in again after a change.",
+      "loginPassword": "You can change your password here. To change your email, ask your admin.",
+      "passwordChanged": "Your password is changed",
+      "emailChanged": "Your email is changed",
+      "ownPasswordTitle": "Choose your own password",
+      "ownPasswordText": "You signed in with a password that somebody made for you. Type it once more, then one that only you know.",
+      "ownPasswordLater": "Later",
       "newEmail": "New email"
     },
     "browserNotifications": {
@@ -4626,6 +4632,7 @@
         "roleInvalid": "'role' must be one of owner, admin, agent, viewer",
         "useTransferOwnership": "Use POST /api/account/transfer-ownership to promote a member to owner",
         "protected": "Only the owner can change an admin, and nobody can change themselves",
+        "moreAccess": "This member can do more than you, so only the owner can change their login",
         "ownerOnly": "Only the owner can add an admin"
       },
       "nameMustBeString": "'name' must be a string",

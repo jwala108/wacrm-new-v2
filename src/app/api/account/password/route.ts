@@ -1,16 +1,18 @@
 // POST /api/account/password { current, password? , email? } → 200 { ok: true }
 //
-// Only for the platform's owner, who has nobody above them. Everyone else asks
-// the level above (change-login.ts). The change signs them out everywhere.
+// A client changes their own password, the platform's owner also the email
+// (mayChangeOwn). Everyone else asks the level above. The change signs them out
+// everywhere.
 
 import { createClient as plainClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
-import { changeLogin } from "@/lib/admin/change-login";
-import { authorizePlatform } from "@/lib/admin/clients";
+import { changeLogin, mayChangeOwn } from "@/lib/admin/change-login";
 import { isEmail } from "@/lib/admin/email";
-import { toErrorResponse } from "@/lib/auth/account";
+import { requireUser } from "@/lib/admin/platform-admin";
+import { ForbiddenError, toErrorResponse } from "@/lib/auth/account";
 import { getT } from "@/lib/i18n/translate";
+import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
 
 const t = getT("Api");
 
@@ -19,11 +21,14 @@ const MIN_PASSWORD = 8;
 
 export async function POST(request: Request) {
   try {
-    const auth = await authorizePlatform();
-    if (auth instanceof Response) return auth;
+    const auth = await requireUser();
+    const limit = await checkRateLimit(`own-login:${auth.userId}`, RATE_LIMITS.adminAction);
+    if (!limit.success) return rateLimitResponse(limit);
+    const may = await mayChangeOwn(auth.db, auth.userId);
     const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
     const password = typeof body.password === "string" ? body.password : "";
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (!may || (email && may !== "all")) throw new ForbiddenError();
     if (!email && password.length < MIN_PASSWORD) {
       return NextResponse.json({ error: t("account.password.tooShort", { min: MIN_PASSWORD }) }, { status: 400 });
     }

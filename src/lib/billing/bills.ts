@@ -43,8 +43,8 @@ export async function loadBills(db: SupabaseClient, by: { accounts: string[] } |
   return data as Bill[]
 }
 
-/** The first day of this month, in India or for one account. */
-export const thisMonth = (zone = 'Asia/Kolkata') => periodDays('month', zonedDayKey(new Date(), zone)).from
+/** The first day of this month in India, where every bill ends. */
+export const thisMonth = () => periodDays('month', zonedDayKey(new Date(), 'Asia/Kolkata')).from
 
 export interface UsedLine extends BillLine {
   account_id: string

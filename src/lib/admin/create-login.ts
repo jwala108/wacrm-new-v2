@@ -1,6 +1,6 @@
 // A new person with their own empty CRM, for the agency's clients, the
 // platform's agencies and a team's new member. The password is returned once
-// and never stored or logged; it stays until the level above makes another.
+// and never stored or logged; it stays until it is changed (change-login.ts).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
@@ -56,6 +56,7 @@ export async function createLogin(
     password,
     email_confirm: true,
     user_metadata: { full_name: name },
+    app_metadata: { temp_password: true },
   });
   if (error || !data.user) {
     if (error && isEmailTaken(error)) {
