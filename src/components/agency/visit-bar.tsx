@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/hooks/use-auth';
 import type { AdminClientRow } from '@/lib/admin/clients';
-import { leaveClient, openClient, VISIT_KEY } from '@/lib/admin/visit';
+import { leaveClient, openClient, VISIT_KEY, visitTimeLeft } from '@/lib/admin/visit';
 import { createClient } from '@/lib/supabase/client';
 
 /** Another tab switched client, or the visit ran out: load again, so no screen shows one account under another's name. */
@@ -35,9 +35,11 @@ export function useFollowVisit() {
     };
     window.addEventListener('focus', check);
     const timer = setInterval(check, 5 * 60_000);
+    const end = setTimeout(() => void leaveClient(), Math.max(0, visitTimeLeft()));
     return () => {
       window.removeEventListener('focus', check);
       clearInterval(timer);
+      clearTimeout(end);
     };
   }, [visiting, accountId]);
 }

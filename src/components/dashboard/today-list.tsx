@@ -9,6 +9,7 @@ import { buttonVariants, Button } from '@/components/ui/button'
 import { browserTimeZone, type Board } from '@/lib/dashboard/board'
 import { readLater, writeLater, type Today, type TodayItem } from '@/lib/dashboard/today'
 import { dayInZone } from '@/lib/days'
+import { usePersonKey } from '@/hooks/use-auth'
 import { useView } from '@/hooks/use-view'
 import { hrefClosed } from '@/lib/features/view'
 import { cn } from '@/lib/utils'
@@ -40,13 +41,14 @@ export function TodayList({
   const has = useHas()
   const { closed } = useView()
   const day = dayInZone(new Date(now), browserTimeZone())
-  const [off, setOff] = useState(() => readLater(day))
+  const person = usePersonKey()
+  const [off, setOff] = useState(() => readLater(day, person))
   const [every, setEvery] = useState(false)
 
   const waited = (since: string | null) => duration(Math.max(1, Math.round((now - Date.parse(since ?? '')) / 60_000)))
   const put = (ids: string[]) => {
     setOff(ids)
-    writeLater(ids, day)
+    writeLater(ids, day, person)
   }
 
   const text = (item: TodayItem): { title: string; why: string; act: string; href?: string } => {

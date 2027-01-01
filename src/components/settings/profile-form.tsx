@@ -26,11 +26,24 @@ const ALLOWED_MIME = new Set([
   'image/gif',
 ]);
 
+interface Person {
+  user_id: string;
+  full_name: string | null;
+  email: string;
+  avatar_url: string | null;
+  created_at: string;
+}
+
+/** Inside a client this is the client's owner; the agency person's own profile stays as it is. */
 export function ProfileForm() {
   const t = useTranslations('Settings.profile');
   const tRoles = useTranslations('Settings.roles');
   const { user, profile, accountRole, refreshProfile } = useAuth();
   const supabase = createClient();
+  const visiting = profile?.visiting === true;
+  const accountId = profile?.account_id;
+  const [owner, setOwner] = useState<Person | null>(null);
+  const person = visiting ? owner : profile;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [fullName, setFullName] = useState('');
@@ -39,11 +52,25 @@ export function ProfileForm() {
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (!visiting || !accountId) return;
+    void createClient()
+      .from('profiles')
+      .select('user_id, full_name, email, avatar_url, created_at')
+      .eq('account_id', accountId)
+      .eq('account_role', 'owner')
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (error) toast.error(error.message);
+        setOwner(data);
+      });
+  }, [visiting, accountId]);
+
   // Seed form state once the profile loads.
   useEffect(() => {
-    if (!profile) return;
-    setFullName(profile.full_name ?? '');
-  }, [profile]);
+    if (!person) return;
+    setFullName(person.full_name ?? '');
+  }, [person]);
 
   // Cleanup object URLs to avoid leaks.
   useEffect(() => {
@@ -53,9 +80,9 @@ export function ProfileForm() {
   }, [previewUrl]);
 
   const currentAvatar =
-    previewUrl ?? (!removeAvatar ? profile?.avatar_url ?? null : null);
+    previewUrl ?? (!removeAvatar ? person?.avatar_url ?? null : null);
 
-  const initial = (fullName || profile?.full_name || profile?.email || 'U')
+  const initial = (fullName || person?.full_name || person?.email || 'U')
     .charAt(0)
     .toUpperCase();
 
@@ -92,7 +119,7 @@ export function ProfileForm() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !profile) return;
+    if (!user || !profile || !person) return;
 
     const trimmedName = fullName.trim();
     if (!trimmedName) {
@@ -101,6 +128,23 @@ export function ProfileForm() {
     }
     setSaving(true);
     try {
+      if (visiting) {
+        const body = new FormData();
+        body.set('accountId', accountId!);
+        body.set('name', trimmedName);
+        if (pendingAvatar) body.set('photo', pendingAvatar);
+        if (removeAvatar) body.set('removePhoto', '1');
+        const res = await fetch('/api/account/owner', { method: 'PATCH', body });
+        const answer = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(answer?.error ?? t('unknownError'));
+        setOwner(answer.owner);
+        setPendingAvatar(null);
+        setPreviewUrl(null);
+        setRemoveAvatar(false);
+        toast.success(t('profileSaved'));
+        return;
+      }
+
       let nextAvatarUrl: string | null = profile.avatar_url ?? null;
 
       // Upload a newly-staged image, if any.
@@ -150,13 +194,14 @@ export function ProfileForm() {
   };
 
   const dirty =
-    !!profile &&
-    (fullName.trim() !== (profile.full_name ?? '') ||
+    !!person &&
+    (fullName.trim() !== (person.full_name ?? '') ||
       pendingAvatar !== null ||
       removeAvatar);
 
-  const joined = user?.created_at
-    ? new Date(user.created_at).toLocaleDateString(undefined, {
+  const since = visiting ? owner?.created_at : user?.created_at;
+  const joined = since
+    ? new Date(since).toLocaleDateString(undefined, {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
@@ -168,6 +213,7 @@ export function ProfileForm() {
       <form onSubmit={onSubmit} className="space-y-4">
         <Card>
           <CardContent className="space-y-6">
+          {visiting && <p className="text-sm text-muted-foreground">{t('clientProfile')}</p>}
           {/* Avatar row */}
           <div className="flex flex-wrap items-center gap-5">
             <Avatar size="lg" className="size-16">
@@ -238,10 +284,10 @@ export function ProfileForm() {
             <Input
               id="profile-email"
               type="email"
-              value={profile?.email ?? ''}
+              value={person?.email ?? ''}
               disabled
             />
-            <p className="text-xs text-muted-foreground">{t('emailAsk')}</p>
+            <p className="text-xs text-muted-foreground">{t(visiting ? 'clientEmailHint' : 'emailAsk')}</p>
           </div>
 
           {/* Read-only block */}
@@ -253,7 +299,7 @@ export function ProfileForm() {
               <div>
                 <dt className="text-muted-foreground">{t('role')}</dt>
                 <dd className="mt-0.5 text-foreground">
-                  {accountRole ? tRoles(accountRole) : '—'}
+                  {visiting ? tRoles('owner') : accountRole ? tRoles(accountRole) : '—'}
                 </dd>
               </div>
               <div>
@@ -263,13 +309,13 @@ export function ProfileForm() {
               <div className="sm:col-span-2">
                 <dt className="text-muted-foreground">{t('userId')}</dt>
                 <dd className="mt-0.5 break-all font-mono text-xs text-muted-foreground">
-                  {user?.id ?? '—'}
+                  {(visiting ? owner?.user_id : user?.id) ?? '—'}
                 </dd>
               </div>
             </dl>
           </div>
 
-          {!profile && (
+          {!person && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <CircleAlert className="size-4" />
               {t('loading')}
@@ -280,7 +326,7 @@ export function ProfileForm() {
         </Card>
 
         <div className="flex justify-end">
-          <Button type="submit" disabled={saving || !dirty || !profile}>
+          <Button type="submit" disabled={saving || !dirty || !person}>
             {saving ? (
               <>
                 <Loader2 className="size-4 animate-spin" />

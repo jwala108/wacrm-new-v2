@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useAuth } from '@/hooks/use-auth'
+import { usePersonKey } from '@/hooks/use-auth'
 import {
   columnWidth,
   defaultColumns,
@@ -30,8 +30,7 @@ type Stages = Pick<AdReport, 'stages' | 'others'>
 
 /** Which columns, in which order and how wide: each person's own choice, kept in this browser. */
 export function useReportColumns({ stages, others }: Stages) {
-  const { user } = useAuth()
-  const key = `ads.columns.${user?.id ?? ''}`
+  const key = `ads.columns.${usePersonKey()}`
   const [choice, setChoice] = useState<ColumnChoice>(() => {
     try {
       return readColumns(JSON.parse(localStorage.getItem(key) ?? 'null'), stages, others)

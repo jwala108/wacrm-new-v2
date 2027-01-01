@@ -26,7 +26,7 @@ import { useShows } from '@/hooks/use-view';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth, usePersonKey } from '@/hooks/use-auth';
 import { COLUMNS, columnOrder, type Column } from '@/lib/contacts/columns';
 import { createClient } from '@/lib/supabase/client';
 
@@ -38,17 +38,18 @@ const HIDDEN_AT_FIRST: readonly Column[] = ['email', 'company', 'tags'];
  */
 export function useColumns() {
   const t = useTranslations('Contacts.page');
-  const { accountId, user } = useAuth();
+  const { accountId } = useAuth();
+  const person = usePersonKey();
   const shows = useShows();
   const [order, setOrder] = useState<Column[]>([...COLUMNS]);
   const [hidden, setHidden] = useState<readonly Column[]>(HIDDEN_AT_FIRST);
-  const key = `contacts.hiddenColumns.${user?.id ?? ''}`;
+  const key = `contacts.hiddenColumns.${person}`;
 
   useEffect(() => {
     try {
       const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (Array.isArray(stored)) setHidden(COLUMNS.filter((c) => stored.includes(c)));
+      setHidden(Array.isArray(stored) ? COLUMNS.filter((c) => stored.includes(c)) : HIDDEN_AT_FIRST);
     } catch {
       // Storage can be blocked or hold junk: the usual columns show then.
     }

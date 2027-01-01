@@ -153,6 +153,12 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** Whose choices this browser keeps: the person's, and apart from those the ones made inside each client. */
+export function usePersonKey(): string {
+  const { user, profile } = useAuth();
+  return `${user?.id ?? ""}${profile?.visiting ? `.${profile.account_id}` : ""}`;
+}
+
 /** Attempts at the profile lookup, including the first. */
 const PROFILE_FETCH_ATTEMPTS = 2;
 const PROFILE_FETCH_RETRY_MS = 1500;

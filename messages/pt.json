@@ -3300,6 +3300,8 @@
       "unknownError": "Erro desconhecido",
       "displayName": "Nome de exibição",
       "email": "E-mail",
+      "clientProfile": "Este é o perfil do proprietário do cliente. O seu próprio perfil não muda.",
+      "clientEmailHint": "O e-mail de acesso do cliente não pode ser alterado aqui.",
       "accountDetails": "Detalhes da conta",
       "role": "Função",
       "joined": "Entrou em",
