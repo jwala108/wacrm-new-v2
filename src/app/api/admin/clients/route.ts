@@ -1,28 +1,37 @@
 // ============================================================
 // /api/admin/clients (people of an agency, service role)
 //
+// GET ?agency=: for the platform's owner, the clients of that agency → { clients }
 // GET  → { agency, clients: AdminClientRow[], plan, packages, packageOf }
 //        plan, packages and packageOf (account → package) are null for staff.
-// POST { name, email, packageId?, copyFrom? }
+// POST { name, email, phone?, packageId?, copyFrom? }
 //      → 201 { accountId, email, password, loginUrl, setupFailed } (agency owner and admins)
 //
 // The temporary password is returned once here and never stored or
-// logged; the user must change it on first login.
+// logged.
 // ============================================================
 
 import { NextResponse } from "next/server";
 
-import { authorizeAgency, listClients } from "@/lib/admin/clients";
+import { authorizeAgency, authorizePlatform, listClients } from "@/lib/admin/clients";
 import { createLogin } from "@/lib/admin/create-login";
 import { crmUrl } from "@/lib/admin/crm-url";
 import { agencyPackages, applyPackage } from "@/lib/admin/packages";
+import { isUuid } from "@/lib/api/v1/pagination";
 import { toErrorResponse } from "@/lib/auth/account";
 import { getT } from "@/lib/i18n/translate";
 
 const t = getT("Api");
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const of = new URL(request.url).searchParams.get("agency");
+    if (of) {
+      const auth = await authorizePlatform(true);
+      if (auth instanceof Response) return auth;
+      if (!isUuid(of)) return NextResponse.json({ error: t("common.notFound") }, { status: 404 });
+      return NextResponse.json({ clients: await listClients(auth.db, auth.userId, { agency: of }) });
+    }
     const auth = await authorizeAgency(false, true);
     if (auth instanceof Response) return auth;
     const { db, agency, userId } = auth;
@@ -31,7 +40,7 @@ export async function GET() {
       if (agency.role === "staff") return NextResponse.json({ agency, clients, plan: null, packages: null, packageOf: null });
       const [plan, packages, given] = await Promise.all([
         db.rpc("agency_plan", { p_agency: agency.id }),
-        agencyPackages(db, agency.id),
+        agency.panel.packages ? [] : agencyPackages(db, agency.id),
         db.from("accounts").select("id, package_id").eq("agency_id", agency.id).not("package_id", "is", null),
       ]);
       if (plan.error || given.error) throw plan.error ?? given.error;

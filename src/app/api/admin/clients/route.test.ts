@@ -16,7 +16,7 @@ vi.mock("@/lib/admin/platform-admin", async (importOriginal) => {
     ...orig,
     requireAgency: vi.fn(async () => {
       if (h.deny) throw h.deny;
-      return { userId: U_ADMIN, agency: { id: "ag-1", name: "Agency", role: "owner" }, db: h.db.client };
+      return { userId: U_ADMIN, agency: { id: "ag-1", name: "Agency", role: "owner", panel: {} }, db: h.db.client };
     }),
   };
 });
@@ -100,35 +100,37 @@ afterEach(() => {
 describe("GET /api/admin/clients", () => {
   it("refuses a non-admin with 403", async () => {
     h.deny = new ForbiddenError();
-    const res = await GET();
+    const res = await GET(new Request("https://crm.example.com/api/admin/clients"));
     expect(res.status).toBe(403);
   });
 
   it("rate limits reading apart from changing, keyed by the caller", async () => {
-    await GET();
+    await GET(new Request("https://crm.example.com/api/admin/clients"));
     expect(checkRateLimit).toHaveBeenCalledWith(`admin-read:${U_ADMIN}`, RATE_LIMITS.adminRead);
     h.rateOk = false;
-    const res = await GET();
+    const res = await GET(new Request("https://crm.example.com/api/admin/clients"));
     expect(res.status).toBe(429);
   });
 
   it("turns the rows of agency_clients() into the list, with what is wrong", async () => {
     const row = {
-      account_id: A_C1, name: "Client One", owner_user_id: U_C1, owner_email: "c1@example.com",
-      disabled_at: null, must_change_password: true, last_login_at: null, protected: false,
+      account_id: A_C1, name: "Client One", owner_user_id: U_C1, owner_email: "c1@example.com", contact_phone: "+91 98765 43210",
+      disabled_at: null, last_login_at: null, protected: false,
       team_size: 2, leads: 10, leads_30: 4, waiting: 3, last_inbound_at: "2026-12-14T09:00:00Z",
-      whatsapp_status: "connected", meta_app_id: "123456789", registration_error: null,
-      whatsapp_alert: null, ai_active: true, ai_auto_reply: true, ai_replies: 2,
-      capi_enabled: true, capi_error: "Invalid dataset",
+      package: "Basic", features: { ai_replies: "off" },
+      health: {
+        whatsapp: { status: "connected", alert: "payment", since: "2026-12-14T09:00:00Z", detail: "Card declined", error: null, ownApp: true },
+        ai: null, pages: [], adAccount: null, googleAds: false, events: null, store: null,
+      },
     };
     h.db.rpcs.agency_clients = (a) =>
       a.p_user === U_ADMIN ? [{ ...row, account_id: A_ADMIN, protected: true }, row] : [];
-    const { clients, agency } = await (await GET()).json();
+    const { clients, agency } = await (await GET(new Request("https://crm.example.com/api/admin/clients"))).json();
     expect(agency.name).toBe("Agency");
     expect(clients[0]).toMatchObject({ isYou: true, isProtected: true });
     expect(clients[1]).toMatchObject({
-      accountId: A_C1, isYou: false, isProtected: false, newLeads: 4, waiting: 3,
-      whatsappConnected: true, ownMetaApp: true, status: "password_pending", lastError: "Invalid dataset",
+      accountId: A_C1, isYou: false, isProtected: false, newLeads: 4, waiting: 3, phone: "+91 98765 43210", package: "Basic",
+      problems: [{ key: "whatsappStopped", reason: "payment", detail: "Card declined" }, { key: "neverSignedIn" }],
     });
   });
 });
@@ -141,7 +143,7 @@ describe("POST /api/admin/clients", () => {
     expect(h.db.authMethods()).toEqual([]);
   });
 
-  it("creates a confirmed user with a forced password change and answers 201 once", async () => {
+  it("creates a confirmed user and answers 201 once", async () => {
     const res = await POST(postReq({ name: "  New Client ", email: " New@Example.com " }));
     expect(res.status).toBe(201);
     const body = await res.json();
@@ -152,7 +154,6 @@ describe("POST /api/admin/clients", () => {
       password: body.password,
       email_confirm: true,
       user_metadata: { full_name: "New Client" },
-      app_metadata: { must_change_password: true },
     });
 
     expect(body.password).toMatch(PASSWORD_RE);

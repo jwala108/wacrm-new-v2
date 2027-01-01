@@ -15,7 +15,7 @@ import { getT } from "@/lib/i18n/translate";
 
 export async function GET() {
   try {
-    const auth = await authorizeAgency(true, true);
+    const auth = await authorizeAgency(true, true, "packages");
     if (auth instanceof Response) return auth;
     const [packages, accounts] = await Promise.all([
       agencyPackages(auth.db, auth.agency.id),
@@ -32,7 +32,7 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
-    const auth = await authorizeAgency();
+    const auth = await authorizeAgency(true, false, "packages");
     if (auth instanceof Response) return auth;
     const t = getT("Api");
     const body = (await request.json().catch(() => null)) as { id?: unknown; name?: unknown } | null;
@@ -58,7 +58,7 @@ export async function PUT(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const auth = await authorizeAgency();
+    const auth = await authorizeAgency(true, false, "packages");
     if (auth instanceof Response) return auth;
     const id = new URL(request.url).searchParams.get("id");
     if (!isUuid(id)) return NextResponse.json({ error: getT("Api")("common.invalidRequestBody") }, { status: 400 });

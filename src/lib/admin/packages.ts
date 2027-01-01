@@ -28,3 +28,17 @@ export async function applyPackage(db: SupabaseClient, actor: string, accountId:
     if (named) throw named;
   }
 }
+
+export type Use = Record<string, { on?: number; people?: number }>;
+
+/** What runs now in these accounts together, for the warning before a feature is switched off. */
+export async function addUse(db: SupabaseClient, accountIds: string[]): Promise<Use> {
+  const sum: Use = {};
+  for (const { data, error } of await Promise.all(accountIds.map((id) => db.rpc("feature_use", { p_account: id })))) {
+    if (error) throw error;
+    for (const [feature, now] of Object.entries(data as Use)) {
+      sum[feature] = { on: (sum[feature]?.on ?? 0) + (now.on ?? 0), people: (sum[feature]?.people ?? 0) + (now.people ?? 0) };
+    }
+  }
+  return sum;
+}

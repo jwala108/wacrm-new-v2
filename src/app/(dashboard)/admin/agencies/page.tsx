@@ -1,36 +1,55 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2, Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Ban, CreditCard, Ellipsis, KeyRound, Loader2, Phone, Plus, SlidersHorizontal, UsersRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { useAgencyAccess } from '@/components/agency/agency-context';
+import { AccountList, AccountRow, RANK } from '@/components/agency/account-row';
+import { AgencyLimits } from '@/components/agency/agency-limits';
 import { AgencyPlanDialog } from '@/components/agency/agency-plan-dialog';
+import { matchesSearch, SearchBox } from '@/components/agency/clients-view';
+import { LoginDialog } from '@/components/agency/login-dialog';
 import { NewLoginDialog } from '@/components/agency/new-login-dialog';
+import { PhoneDialog } from '@/components/agency/phone-dialog';
 import { PlansBox, type PlanRow } from '@/components/agency/plans-box';
 import { postJson } from '@/components/agency/post-json';
 import { useLoginCard } from '@/components/agency/use-login-card';
-import { Pill } from '@/components/drip/parts';
 import { Button } from '@/components/ui/button';
-import type { AgencyPlan } from '@/lib/admin/clients';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { stateOf, type Problem } from '@/lib/admin/client-health';
+import type { AdminClientRow, AgencyPlan } from '@/lib/admin/clients';
 
 interface AgencyRow extends AgencyPlan {
+  /** Of the agency. */
   id: string;
   name: string;
   disabledAt: string | null;
-  owner: string | null;
   ownLimit: number | null;
+  domain: string | null;
+  limits: object;
+  panel: object;
+  /** The agency's own CRM account: its owner's login, mobile and health. */
+  home: AdminClientRow | null;
 }
+type Act = { kind: 'login' | 'limits' | 'phone' | 'plan'; row: AgencyRow };
 
-/** For the platform's owner: the agencies that use this CRM. Their clients stay theirs. */
+const problemsOf = (row: AgencyRow, home: AdminClientRow): Problem[] =>
+  row.overdue && !home.blocked ? [{ key: 'planLate', level: 'stopped', since: row.paidUntil }, ...home.problems] : home.problems;
+
+/** For the platform's owner: the agencies that use this CRM. Each looks after its own clients. */
 export default function AgenciesPage() {
   const t = useTranslations('Agency');
+  const router = useRouter();
   const { agency: mine } = useAgencyAccess();
   const [agencies, setAgencies] = useState<AgencyRow[] | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [plans, setPlans] = useState<PlanRow[]>([]);
-  const [planOf, setPlanOf] = useState<AgencyRow | null>(null);
+  const [act, setAct] = useState<Act | null>(null);
+  const [search, setSearch] = useState('');
+  const close = () => setAct(null);
   const [busy, setBusy] = useState<string | null>(null);
   const login = useLoginCard();
 
@@ -74,31 +93,64 @@ export default function AgenciesPage() {
       {!agencies ? (
         <Loader2 className="mx-auto my-8 size-5 animate-spin text-muted-foreground" />
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-          {agencies.map((row) => (
-            <li key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium text-foreground">{row.name}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {row.disabledAt ? t('problem.blocked') : row.owner}
-                </p>
-              </div>
-              <span className="text-sm text-muted-foreground">
-                {row.limit === null ? t('clientCount', { count: row.clients }) : t('plan.of', { count: row.clients, limit: row.limit })}
-              </span>
-              {row.overdue && <Pill tone="todo">{t('plan.late')}</Pill>}
-              <Button type="button" variant="outline" onClick={() => setPlanOf(row)}>{row.plan ?? t('tabs.plan')}</Button>
-              {row.id !== mine?.id && (
-                <Button type="button" variant="outline" disabled={busy === row.id} onClick={() => block(row)}>
-                  {t(row.disabledAt ? 'unblock' : 'block')}
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          <SearchBox value={search} onChange={setSearch} />
+          <AccountList>
+            {agencies
+              .filter((g) => matchesSearch(search, g.name, g.home?.ownerEmail ?? '', g.home?.phone ?? null))
+              .map((row) => ({ row, home: row.home && { ...row.home, problems: problemsOf(row, row.home) } }))
+              .sort((a, b) => RANK[stateOf(a.home?.problems ?? [])] - RANK[stateOf(b.home?.problems ?? [])])
+              .map(({ row, home }) => {
+                const mineToo = row.id === mine?.id;
+                const count = row.limit === null ? t('clientCount', { count: row.clients }) : t('plan.of', { count: row.clients, limit: row.limit });
+                // Its owner has gone to another team: nothing to sign in to.
+                if (!home) return <li key={row.id} className="px-4 py-3.5 text-sm lg:col-span-full">{row.name}</li>;
+                return (
+                  <AccountRow
+                    key={row.id}
+                    row={home}
+                    name={row.name}
+                    canOpen={false}
+                    tags={mineToo ? <span className="shrink-0 text-xs text-muted-foreground">{t('you')}</span> : null}
+                    figures={count}
+                    facts={[
+                      [t('tabs.clients'), count],
+                      [t('tabs.plan'), row.plan ?? t('plan.none')],
+                      [t('limits.domain'), row.domain ?? t('health.notConnected')],
+                      [t('limits.taken'), String(Object.keys(row.limits).length + Object.keys(row.panel).length)],
+                    ]}
+                    actions={!mineToo && (
+                      <>
+                        <Button type="button" variant="outline" className="min-h-10 lg:min-h-8" onClick={() => setAct({ kind: 'login', row })}>
+                          <KeyRound /> {t('login')}
+                        </Button>
+                        <Button type="button" variant="outline" className="min-h-10 lg:min-h-8" aria-label={t('limits.menu')} title={t('limits.menu')} onClick={() => setAct({ kind: 'limits', row })}>
+                          <SlidersHorizontal />
+                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger render={<Button type="button" variant="ghost" className="min-h-10 min-w-10 lg:min-h-8 lg:min-w-8" aria-label={t('moreFor', { name: row.name })} />}>
+                            <Ellipsis />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="min-w-48">
+                            <DropdownMenuItem onClick={() => router.push(`/admin/agencies/${row.id}`)}><UsersRound />{t('limits.clients')}</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setAct({ kind: 'phone', row })}><Phone />{t('phoneLabel')}</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setAct({ kind: 'plan', row })}><CreditCard />{t('tabs.plan')}</DropdownMenuItem>
+                            <DropdownMenuItem disabled={busy === row.id} onClick={() => void block(row)}><Ban />{t(row.disabledAt ? 'unblock' : 'block')}</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </>
+                    )}
+                  />
+                );
+              })}
+          </AccountList>
+        </>
       )}
       <PlansBox plans={plans} onSaved={load} />
-      {planOf && <AgencyPlanDialog row={planOf} plans={plans} onClose={() => setPlanOf(null)} onSaved={load} />}
+      {act?.kind === 'plan' && <AgencyPlanDialog row={act.row} plans={plans} onClose={close} onSaved={load} />}
+      {act?.kind === 'limits' && <AgencyLimits id={act.row.id} name={act.row.name} onClose={close} onSaved={() => void load()} />}
+      {act?.kind === 'login' && act.row.home && <LoginDialog url={`/api/admin/clients/${act.row.home.accountId}/login`} name={act.row.name} onClose={close} onChanged={() => void load()} />}
+      {act?.kind === 'phone' && act.row.home && <PhoneDialog accountId={act.row.home.accountId} name={act.row.name} phone={act.row.home.phone} onClose={close} onSaved={() => void load()} />}
       <NewLoginDialog
         kind="agency"
         open={newOpen}

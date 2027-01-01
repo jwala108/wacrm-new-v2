@@ -10,6 +10,8 @@ export interface TeamMember {
   joined_at: string;
   blocked_at: string | null;
   permissions: Permissions;
+  /** Features this one member may not use. Null for people who are not admins. */
+  blocked_features: string[] | null;
   /** Null for people who are not admins. */
   email: string | null;
   leads: number | null;
@@ -30,17 +32,7 @@ export interface MemberReport {
   received: number;
 }
 
-export type InviteRole = Exclude<AccountRole, 'owner'>;
-
-export interface Invitation {
-  id: string;
-  role: InviteRole;
-  /** Null on links made before invites were for one email. */
-  email: string | null;
-  label: string | null;
-  permissions: Permissions;
-  expires_at: string;
-}
+export type MemberRole = Exclude<AccountRole, 'owner'>;
 
 export const nameOf = (m: Pick<TeamMember, 'full_name' | 'email'>): string => m.full_name || m.email || '';
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? '';

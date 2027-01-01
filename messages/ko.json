@@ -5,23 +5,16 @@
     "failed": "저장하지 못했습니다. 다시 시도하세요."
   },
   "LoginPage": {
-    "titleAccept": "로그인하여 수락하기",
     "titleWelcome": "{brand}에 오신 것을 환영합니다",
-    "descAccept": "로그인하시면 초대 페이지로 이동합니다.",
     "descWelcome": "계정에 로그인하세요",
     "emailLabel": "이메일",
     "emailPlaceholder": "you@example.com",
     "passwordLabel": "비밀번호",
-    "forgotPassword": "비밀번호를 잊으셨나요?",
     "passwordPlaceholder": "비밀번호를 입력하세요",
     "signingIn": "로그인 중...",
     "signIn": "로그인",
-    "noAccount": "계정이 없으신가요?",
-    "createAccount": "계정 만들기",
-    "noLoginAskAdmin": "아직 로그인 정보가 없나요? 관리자에게 요청하세요.",
-    "linkExpired": "링크가 만료되었습니다. 비밀번호를 재설정하려면 “비밀번호를 잊으셨나요?”에서 새 링크를 요청하세요. 이메일 인증 중이었다면 다시 가입해 주세요.",
-    "linkInvalid": "이 링크로는 로그인할 수 없습니다. 이메일 인증 중이었다면 이미 인증이 완료되었을 수 있으니 아래에서 로그인하세요. 비밀번호 재설정은 새 링크를 요청한 뒤 요청한 브라우저에서 열어 주세요.",
-    "blocked": "접근이 차단되었습니다. 팀 관리자에게 문의하세요."
+    "blocked": "접근이 차단되었습니다. 팀 관리자에게 문의하세요.",
+    "askAdmin": "로그인이 없거나 이메일 또는 비밀번호를 잊으셨나요? 관리자에게 요청하세요."
   },
   "Sidebar": {
     "primaryNav": "기본 메뉴",
@@ -3307,7 +3300,6 @@
       "unknownError": "알 수 없는 오류",
       "displayName": "표시 이름",
       "email": "이메일",
-      "emailChangeHint": "<bold>{oldEmail}</bold>과(와) <bold>{newEmail}</bold>의 받은편지함을 확인하세요 — 변경 사항이 적용되려면 둘 다 확인이 필요합니다.",
       "accountDetails": "계정 정보",
       "role": "역할",
       "joined": "가입일",
@@ -3320,25 +3312,14 @@
       "imageTooLarge": "이미지가 너무 큽니다",
       "imageTooLargeDesc": "최대 2MB.",
       "nameRequired": "표시 이름은 필수입니다",
-      "invalidEmail": "유효한 이메일 주소를 입력하세요",
       "uploadFailed": "업로드 실패: {message}",
       "saveFailed": "저장 실패: {message}",
       "profileSaved": "프로필이 저장되었습니다",
-      "emailChangeFailed": "이메일 변경 실패: {message}",
-      "profileSavedEmailCheck": "프로필이 저장되었습니다 — 이메일 주소 변경을 확인하려면 이메일을 확인하세요",
       "passwordTitle": "비밀번호",
-      "passwordDesc": "최소 {min}자 이상 사용하세요. 변경 후에도 이 기기에서는 로그인이 유지됩니다.",
       "currentPassword": "현재 비밀번호",
       "newPassword": "새 비밀번호",
       "confirmPassword": "새 비밀번호 확인",
-      "updating": "업데이트 중…",
-      "updatePassword": "비밀번호 업데이트",
-      "cannotChangeNoEmail": "현재 이메일 없이는 비밀번호를 변경할 수 없습니다",
-      "passwordTooShort": "비밀번호는 최소 {min}자 이상이어야 합니다",
       "passwordMismatch": "새 비밀번호와 확인이 일치하지 않습니다",
-      "currentPasswordIncorrect": "현재 비밀번호가 올바르지 않습니다",
-      "passwordUpdateFailed": "비밀번호 업데이트 실패: {message}",
-      "passwordUpdated": "비밀번호가 업데이트되었습니다",
       "sessionsTitle": "활성 세션",
       "sessionsDesc": "이 기기를 포함해 로그인되어 있는 모든 기기에서 로그아웃합니다. 노트북을 분실했거나 비밀번호를 공유한 경우 유용합니다.",
       "signOutAll": "모든 기기에서 로그아웃",
@@ -3349,7 +3330,8 @@
       "signOutEverywhere": "모든 곳에서 로그아웃",
       "signOutFailed": "로그아웃 실패: {message}",
       "avatarAlt": "아바타",
-      "fullNamePlaceholder": "김민지"
+      "fullNamePlaceholder": "김민지",
+      "emailAsk": "로그인 이메일입니다. 관리자만 변경할 수 있습니다."
     },
     "appearance": {
       "title": "화면 설정",
@@ -3395,7 +3377,11 @@
       "adminAccessDesc": "에이전시가 CRM을 연 기록입니다.",
       "adminAccessEntry": "{who}, {from} ~ {to}",
       "adminAccessOpen": "{who}, {from}",
-      "adminAccessAdmin": "관리자"
+      "adminAccessAdmin": "관리자",
+      "loginTitle": "이메일 및 비밀번호",
+      "loginAsk": "이메일이나 비밀번호를 바꾸려면 관리자에게 요청하세요. 관리자는 언제든 새로 설정할 수 있습니다.",
+      "loginOwner": "플랫폼 소유자인 본인만 자신의 로그인을 바꿀 수 있습니다. 변경 후 다시 로그인합니다.",
+      "newEmail": "새 이메일"
     },
     "browserNotifications": {
       "title": "브라우저 알림",
@@ -3636,107 +3622,6 @@
       "saved": "저장됨",
       "saveFailed": "저장하지 못했습니다. 다시 시도하세요."
     }
-  },
-  "SignupPage": {
-    "passwordsMismatch": "비밀번호가 일치하지 않습니다",
-    "passwordTooShort": "비밀번호는 {min}자 이상이어야 합니다",
-    "backToSignIn": "로그인으로 돌아가기",
-    "titleJoin": "계정 만들고 참여하기",
-    "descJoin": "계정을 만든 뒤 초대를 수락해 팀에 참여하세요.",
-    "fullNameLabel": "이름",
-    "fullNamePlaceholder": "홍길동",
-    "emailLabel": "이메일",
-    "emailPlaceholder": "you@example.com",
-    "passwordLabel": "비밀번호",
-    "passwordPlaceholder": "8자 이상",
-    "confirmPasswordLabel": "비밀번호 확인",
-    "confirmPasswordPlaceholder": "비밀번호를 다시 입력하세요",
-    "creating": "계정 만드는 중...",
-    "submit": "계정 만들기",
-    "haveAccount": "이미 계정이 있으신가요?",
-    "signIn": "로그인",
-    "closedTitle": "회원가입이 닫혀 있습니다",
-    "closedBody": "새 계정은 관리자가 만듭니다. 팀에 초대받았다면 받은 초대 링크를 여세요.",
-    "genericError": "문제가 발생했습니다. 다시 시도하세요."
-  },
-  "ForgotPasswordPage": {
-    "checkEmailTitle": "이메일을 확인하세요",
-    "checkEmailDesc": "<strong>{email}</strong>로 비밀번호 재설정 링크를 보냈습니다. 받은 편지함을 확인하세요.",
-    "backToSignIn": "로그인으로 돌아가기",
-    "title": "비밀번호 재설정",
-    "desc": "이메일을 입력하시면 재설정 링크를 보내드립니다",
-    "emailLabel": "이메일",
-    "emailPlaceholder": "you@example.com",
-    "sending": "전송 중...",
-    "sendLink": "재설정 링크 보내기"
-  },
-  "ResetPasswordPage": {
-    "title": "새 비밀번호 설정",
-    "desc": "계정의 새 비밀번호를 입력하세요.",
-    "passwordLabel": "새 비밀번호",
-    "passwordPlaceholder": "6자 이상",
-    "confirmPasswordLabel": "새 비밀번호 확인",
-    "confirmPasswordPlaceholder": "새 비밀번호를 다시 입력하세요",
-    "submit": "비밀번호 변경",
-    "saving": "변경 중...",
-    "passwordsMismatch": "비밀번호가 일치하지 않습니다",
-    "passwordTooShort": "비밀번호는 6자 이상이어야 합니다",
-    "checking": "링크를 확인하는 중...",
-    "expiredTitle": "이 링크는 더 이상 유효하지 않습니다",
-    "expiredDesc": "비밀번호 재설정 링크는 한 번만 사용할 수 있으며 잠시 후 만료됩니다. 새 링크를 요청한 뒤 요청한 브라우저에서 열어 주세요.",
-    "requestNewLink": "새 링크 요청",
-    "backToSignIn": "로그인으로 돌아가기",
-    "successTitle": "비밀번호가 변경되었습니다",
-    "successDesc": "새 비밀번호로 로그인되었습니다.",
-    "continueToDashboard": "대시보드로 이동"
-  },
-  "SetPassword": {
-    "title": "비밀번호 설정",
-    "desc": "임시 비밀번호로 로그인했습니다. 계속하려면 새 비밀번호를 정하세요. 최소 {min}자 이상이어야 합니다.",
-    "newPassword": "새 비밀번호",
-    "confirmPassword": "새 비밀번호 확인",
-    "submit": "비밀번호 설정",
-    "saving": "저장 중…",
-    "passwordTooShort": "비밀번호는 최소 {min}자 이상이어야 합니다",
-    "passwordMismatch": "새 비밀번호와 확인이 일치하지 않습니다",
-    "failed": "비밀번호를 설정할 수 없습니다. 다시 시도하세요.",
-    "signOut": "로그아웃"
-  },
-  "JoinPage": {
-    "fail": {
-      "notFoundTitle": "초대를 찾을 수 없습니다",
-      "notFoundBody": "이 링크는 유효한 초대와 일치하지 않습니다. URL을 다시 확인하거나 초대한 분에게 새 링크를 요청하세요.",
-      "usedTitle": "이미 사용된 초대입니다",
-      "usedBody": "이 초대는 이미 수락되었습니다. 본인이 아니라면 계정 관리자에게 새 링크를 요청하세요.",
-      "expiredTitle": "초대가 만료되었습니다",
-      "expiredBody": "이 초대는 만료되었습니다. 계정 관리자에게 새 초대를 요청하세요 — 몇 초면 생성됩니다.",
-      "rateLimitedTitle": "시도 횟수가 너무 많습니다",
-      "rateLimitedBody": "짧은 시간에 이 초대를 너무 여러 번 확인했습니다. 1분 정도 기다린 후 다시 시도하세요.",
-      "serverErrorTitle": "문제가 발생했습니다",
-      "serverErrorBody": "지금은 이 초대를 확인할 수 없습니다. 잠시 후 페이지를 새로 고쳐 보세요."
-    },
-    "conflictDefault": "이미 다른 계정에 속해 있습니다. 이 계정에 참여하려면 다른 이메일로 로그인하세요.",
-    "acceptFailed": "초대를 수락하지 못했습니다",
-    "welcome": "팀에 오신 것을 환영합니다",
-    "serverUnreachable": "서버에 연결할 수 없습니다",
-    "signOutFailed": "로그아웃할 수 없습니다. 페이지를 새로 고쳐 보세요.",
-    "verifying": "초대 확인 중…",
-    "tryAgain": "다시 시도",
-    "noLoginAskAdmin": "아직 로그인 정보가 없나요? 관리자에게 요청하세요.",
-    "signIn": "로그인",
-    "invitedTo": "<account>{name}</account>에 초대되었습니다",
-    "joinAs": "<badge>{role}</badge> 역할로 참여합니다. 링크는 {date}까지 유효합니다.",
-    "accepting": "수락 중…",
-    "acceptInvitation": "초대 수락",
-    "acceptNote": "수락하면 로그인 계정이 {name}으로 이동합니다. 가입 시 만들어진 빈 개인 계정은 정리됩니다.",
-    "conflictTitle": "이 계정으로는 {name}에 참여할 수 없습니다",
-    "conflictBody": "<account>{name}</account>에 참여하려면 로그아웃한 뒤 다른 이메일 주소로 다시 가입하세요. 초대 링크는 만료되지 않은 한 계속 유효합니다.",
-    "staySignedIn": "로그인 유지",
-    "signingOut": "로그아웃 중…",
-    "signOutSwitch": "로그아웃 후 다른 이메일 사용",
-    "createAndJoin": "계정 만들고 참여하기",
-    "haveAccount": "이미 계정이 있습니다",
-    "forEmail": "{email}님을 위한 초대입니다"
   },
   "Notifications": {
     "assignedTitle": "새 대화가 배정되었습니다",
@@ -4702,22 +4587,13 @@
         "scopesInvalid": "권한 범위는 알려진 범위 문자열의 배열이어야 합니다",
         "createFailed": "API 키를 생성하지 못했습니다"
       },
-      "invitations": {
-        "revokeFailed": "초대를 취소하지 못했습니다",
-        "notFound": "초대를 찾을 수 없습니다",
-        "loadFailed": "초대 목록을 불러오지 못했습니다",
-        "roleInvalid": "역할은 admin, agent, viewer 중 하나여야 합니다",
-        "createFailed": "초대를 생성하지 못했습니다",
-        "alreadyHere": "이미 팀에 있는 사람입니다"
-      },
       "members": {
         "loadFailed": "팀원 목록을 불러오지 못했습니다",
         "updateFailed": "팀원을 업데이트하지 못했습니다",
         "roleInvalid": "역할은 owner, admin, agent, viewer 중 하나여야 합니다",
         "useTransferOwnership": "팀원을 소유자로 승격하려면 POST /api/account/transfer-ownership을 사용하세요",
         "protected": "관리자는 소유자만 변경할 수 있고, 본인은 변경할 수 없습니다",
-        "resetFailed": "비밀번호를 재설정하지 못했습니다",
-        "emailFailed": "이메일을 보내지 못했습니다. 임시 비밀번호를 만들어 주세요."
+        "ownerOnly": "소유자만 관리자를 추가할 수 있습니다"
       },
       "nameMustBeString": "이름은 문자열이어야 합니다",
       "nameEmpty": "계정 이름은 비워둘 수 없습니다",
@@ -4730,9 +4606,7 @@
         "failed": "계정에서 나가지 못했습니다"
       },
       "password": {
-        "tooShort": "비밀번호는 최소 {min}자 이상이어야 합니다",
-        "failed": "비밀번호를 업데이트할 수 없습니다",
-        "notRequired": "여기서 비밀번호를 바꿀 필요가 없습니다. 설정, 내 계정, 보안을 이용하세요."
+        "tooShort": "비밀번호는 최소 {min}자 이상이어야 합니다"
       },
       "wrongPassword": "비밀번호가 맞지 않습니다",
       "leadSharing": {
@@ -4963,7 +4837,8 @@
       "planNotFound": "요금제를 찾을 수 없습니다",
       "planRunning": "먼저 월 결제를 중지하세요",
       "paymentsNotReady": "온라인 결제가 아직 설정되지 않았습니다",
-      "paymentFailed": "Razorpay가 정상적으로 응답하지 않았습니다. 다시 시도하세요."
+      "paymentFailed": "Razorpay가 정상적으로 응답하지 않았습니다. 다시 시도하세요.",
+      "phoneInvalid": "국가 번호를 포함한 휴대폰 번호를 입력하세요. 예: +91 98765 43210"
     },
     "billing": {
       "badLimit": "한도는 1 이상이어야 합니다.",
@@ -5537,7 +5412,6 @@
   },
   "Team": {
     "title": "팀원",
-    "inviteButton": "초대",
     "loadFailed": "팀을 불러오지 못했습니다",
     "retry": "다시 시도",
     "failed": "저장하지 못했습니다",
@@ -5565,28 +5439,6 @@
       "title": "담당자 없는 리드 {count}개",
       "share": "상담원에게 배분",
       "done": "리드 {count}개를 배분했습니다"
-    },
-    "invited": {
-      "title": "초대됨",
-      "anyone": "링크가 있는 누구나",
-      "expired": "링크 만료됨",
-      "days": "링크 {count}일 더 유효",
-      "renew": "새 링크",
-      "cancel": "초대 취소",
-      "cancelled": "초대를 취소했습니다"
-    },
-    "invite": {
-      "title": "팀원 초대",
-      "email": "이메일",
-      "emailPlaceholder": "name@company.com",
-      "emailHint": "이 이메일만 링크를 쓸 수 있습니다",
-      "role": "역할",
-      "create": "초대 링크 만들기",
-      "failed": "초대를 만들지 못했습니다",
-      "ready": "<b>{email}</b>님의 링크가 준비됐습니다. 7일 안에 한 번만 쓸 수 있습니다.",
-      "link": "초대 링크",
-      "once": "한 번만 표시됩니다. 잃어버리면 새로 만드세요.",
-      "message": "{email}(으)로 이 링크에서 {account}에 참여하세요: {url}"
     },
     "share": {
       "whatsapp": "WhatsApp으로 보내기",
@@ -5616,14 +5468,16 @@
       "ownerOnly": "관리자는 소유자만 변경할 수 있습니다.",
       "self": "본인입니다. 권한은 다른 사람이 변경해야 합니다.",
       "giveOwnership": "소유권 넘기기",
-      "reset": "비밀번호 재설정",
       "block": "차단",
       "unblock": "차단 해제",
       "unblocked": "{name}님이 다시 로그인할 수 있습니다",
       "roleDone": "{name}님은 이제 {role}입니다",
       "saved": "저장했습니다",
       "failed": "저장하지 못했습니다",
-      "sees": "{name}님에게 표시되는 항목"
+      "sees": "{name}님에게 표시되는 항목",
+      "login": "이메일 및 비밀번호",
+      "uses": "{name}이(가) 쓸 수 있는 기능",
+      "usesNote": "끄면 {name}은(는) 실제로 사용할 수 없습니다. 회사의 자동화와 AI는 계속됩니다."
     },
     "report": {
       "title": "최근 30일",
@@ -5653,20 +5507,6 @@
       "blocked": "{name}님을 차단했습니다",
       "isViewer": "{name}님은 이제 뷰어입니다",
       "failed": "저장하지 못했습니다"
-    },
-    "password": {
-      "title": "{name}님 비밀번호 재설정",
-      "wayTemp": "임시 비밀번호 만들기",
-      "wayTempText": "직접 {name}님에게 전달합니다",
-      "wayEmail": "재설정 링크를 이메일로 보내기",
-      "wayEmailText": "{email}(으)로",
-      "note": "{name}님은 모든 기기에서 로그아웃됩니다.",
-      "go": "비밀번호 재설정",
-      "temp": "임시 비밀번호",
-      "once": "한 번만 표시됩니다. {name}님은 다음 로그인 때 새 비밀번호를 정해야 합니다.",
-      "message": "{url}에서 {email}과 임시 비밀번호로 로그인하세요: {password}",
-      "sent": "{name}님에게 링크를 보냈습니다",
-      "failed": "비밀번호를 재설정하지 못했습니다"
     },
     "ownership": {
       "title": "소유권을 받을 사람",
@@ -5804,7 +5644,13 @@
         "audience_similar": "<b>{who}</b>님이 Meta에 “{name}”과(와) 비슷한 사람을 요청했습니다",
         "audience_gone": "<b>{who}</b>님이 광고 목록 “{name}”을(를) 삭제했습니다",
         "google_ads": "<b>{who}</b>님이 Google Ads를 연결했습니다",
-        "features_changed": "<b>{who}</b>님이 기능을 변경했습니다{on, select, none {} other {. 사용: {on}}}{off, select, none {} other {. 사용 안 함: {off}}}"
+        "features_changed": "<b>{who}</b>님이 기능을 변경했습니다{on, select, none {} other {. 사용: {on}}}{off, select, none {} other {. 사용 안 함: {off}}}",
+        "added": "<b>{who}</b>님이 {member}님을 {role}(으)로 추가했습니다",
+        "email": "<b>{who}</b>님이 {member}님의 이메일을 {from}에서 {to}(으)로 변경했습니다",
+        "account_blocked": "<b>{who}</b>님이 이 CRM을 차단했습니다",
+        "account_unblocked": "<b>{who}</b>님이 이 CRM의 차단을 해제했습니다",
+        "agency_limits": "<b>{who}</b>님이 이 에이전시가 쓸 수 있는 기능을 변경했습니다{limits, select, none {: 전체} other {. {limits}}}",
+        "member_features": "<b>{who}</b>님이 {member}님이 쓸 수 있는 기능을 변경했습니다{on, select, none {} other {. 켬: {on}}}{off, select, none {} other {. 끔: {off}}}"
       }
     },
     "sharing": {
@@ -5958,6 +5804,17 @@
       "aboutOne": "{value}",
       "try": "예시 리드로 시험",
       "clear": "예시 지우기"
+    },
+    "addButton": "사람 추가",
+    "add": {
+      "title": "사람 추가",
+      "ready": "{name}의 로그인이 준비됨",
+      "text": "바로 전달할 수 있는 로그인이 만들어집니다. 본인은 이메일이나 비밀번호를 바꿀 수 없습니다.",
+      "name": "이름",
+      "emailPlaceholder": "name@company.com",
+      "role": "역할",
+      "create": "로그인 만들기",
+      "failed": "로그인을 만들 수 없습니다"
     }
   },
   "LeadScore": {
@@ -6613,16 +6470,10 @@
     "retry": "다시 시도",
     "newClient": "새 고객",
     "empty": "아직 고객이 없습니다. 새 고객으로 첫 고객을 만드세요.",
-    "colClient": "고객",
-    "colLastMessage": "마지막 메시지",
     "you": "나",
-    "never": "없음",
-    "resetPassword": "비밀번호 재설정",
     "block": "차단",
     "unblock": "차단 해제",
     "openCrm": "CRM 열기",
-    "resetConfirmTitle": "{name}의 비밀번호를 재설정할까요?",
-    "resetConfirmBody": "현재 비밀번호는 즉시 사용할 수 없게 됩니다. 고객에게 보낼 새 임시 비밀번호가 발급됩니다.",
     "blockConfirmTitle": "{name}을(를) 차단할까요?",
     "blockConfirmBody": "고객과 팀원이 로그아웃되며 차단을 해제할 때까지 CRM을 사용할 수 없습니다. 데이터는 유지됩니다.",
     "unblockConfirmTitle": "{name}의 차단을 해제할까요?",
@@ -6661,10 +6512,8 @@
       "ai": "AI 및 청구서",
       "ai-models": "AI 모델"
     },
-    "colNewLeads": "리드, 30일",
-    "colWaiting": "읽지 않은 채팅",
     "moreFor": "{name} 더보기",
-    "search": "고객사 검색",
+    "search": "이름, 이메일 또는 휴대폰 검색",
     "noneFound": "일치하는 고객사가 없습니다.",
     "tiles": {
       "clients": "고객사",
@@ -6672,17 +6521,11 @@
       "waiting": "읽지 않은 채팅",
       "problems": "확인 필요"
     },
-    "problem": {
-      "blocked": "차단됨",
-      "whatsappOff": "WhatsApp 연결 안 됨",
-      "whatsappAlert": "WhatsApp이 중지됨",
-      "password": "아직 로그인하지 않음"
-    },
     "newAgency": "새 에이전시",
     "newAgencyTitle": "새 에이전시",
     "newAgencyDesc": "자체 에이전시를 받고 고객사를 추가할 수 있습니다. 보낼 로그인 메시지를 받게 됩니다.",
     "createAgency": "에이전시 만들기",
-    "blockAgencyConfirm": "{name}을(를) 차단할까요? 소속 직원은 고객사를 열거나 변경할 수 없습니다. 고객사는 계속 작동합니다.",
+    "blockAgencyConfirm": "{name}을(를) 차단할까요? 차단을 해제할 때까지 직원이 로그인할 수 없습니다. 고객은 계속 사용할 수 있습니다.",
     "clientCount": "고객사 {count}개",
     "visit": {
       "inside": "{name}의 CRM에 있습니다",
@@ -6721,7 +6564,7 @@
       "title": "에이전시 팀",
       "text": "고객과 함께 일하는 사람들입니다.",
       "add": "사람 추가",
-      "nobody": "사람을 추가하려면 먼저 설정, 팀에서 내 CRM으로 초대하세요.",
+      "nobody": "사람을 추가하려면 먼저 설정, 팀에서 내 CRM에 추가하세요.",
       "allClients": "모든 고객",
       "someClients": "{count, plural, =0 {아직 고객 없음} other {고객 #곳}}",
       "roles": {
@@ -6834,6 +6677,97 @@
       "over": "{percent}% 사용, 한도 초과",
       "stopped": "한도로 일시 중지",
       "empty": "아직 고객사가 없습니다."
+    },
+    "login": "로그인",
+    "phoneLabel": "휴대폰 번호",
+    "phoneTitle": "{name}의 휴대폰 번호",
+    "phoneText": "이 목록에만 표시됩니다. CRM의 WhatsApp 번호가 아닙니다.",
+    "figures": "새 리드 {leads}개, 안 읽음 {waiting}개",
+    "health": {
+      "noPhone": "휴대폰 번호 없음",
+      "open": "{name}의 상태",
+      "state": {
+        "good": "정상",
+        "setup": "설정 미완료",
+        "stopped": "중지됨"
+      },
+      "problem": {
+        "blocked": "차단됨",
+        "whatsappStopped": "WhatsApp이 중지됨",
+        "pageLeads": "{page}의 리드가 들어오지 않음",
+        "pageMessages": "{page}의 메시지가 들어오지 않음",
+        "pageComments": "{page}의 댓글이 들어오지 않음",
+        "events": "이벤트가 Meta에 전달되지 않음",
+        "store": "스토어에서 결제를 받을 수 없음",
+        "whatsappOff": "WhatsApp이 연결되지 않음",
+        "aiOff": "AI 답장이 꺼져 있음",
+        "neverSignedIn": "아직 로그인하지 않음",
+        "planLate": "결제 지연"
+      },
+      "help": {
+        "blocked": "차단을 해제할 때까지 본인과 팀이 로그인할 수 없습니다.",
+        "whatsappStopped": "WhatsApp 설정에서 이유를 확인하세요.",
+        "pageLeads": "Facebook 페이지를 다시 연결하세요.",
+        "pageMessages": "Facebook 페이지를 다시 연결하세요.",
+        "pageComments": "Facebook 페이지를 다시 연결하세요.",
+        "events": "마지막 이벤트가 거부되었습니다. 액세스 토큰과 데이터 세트를 확인하세요.",
+        "store": "스토어의 결제 설정을 확인하세요.",
+        "whatsappOff": "메시지를 주고받을 수 없습니다.",
+        "aiOff": "팀이 모든 채팅에 직접 답합니다.",
+        "neverSignedIn": "로그인 정보를 보내세요. 잃어버렸다면 새 비밀번호를 만드세요.",
+        "planLate": "요금제를 결제할 때까지 고객을 추가할 수 없습니다."
+      },
+      "asking": "Meta에 확인 중…",
+      "noAnswer": "연결됨, Meta가 응답하지 않음",
+      "quality": {
+        "GREEN": "품질 높음",
+        "YELLOW": "품질 보통",
+        "RED": "품질 낮음"
+      },
+      "notConnected": "연결되지 않음",
+      "whatsapp": "WhatsApp",
+      "whatsappStopped": "{number} (중지됨)",
+      "ai": "AI 상담원",
+      "aiOn": "켜짐, 이번 달 답장 {count}개",
+      "on": "켜짐",
+      "off": "꺼짐",
+      "pages": "Facebook 페이지",
+      "instagram": "Instagram",
+      "adAccount": "광고 계정",
+      "events": "Meta 이벤트",
+      "eventsFailed": "마지막 전송 실패",
+      "eventsSent": "마지막 전송 {when}",
+      "googleAds": "Google Ads",
+      "lastLogin": "마지막 로그인",
+      "never": "없음",
+      "lastMessage": "마지막 고객 메시지",
+      "leads": "리드",
+      "leadsText": "{total}개, 30일간 {recent}개",
+      "team": "팀 인원",
+      "package": "패키지",
+      "noPackage": "없음",
+      "allGood": "설정된 모든 것이 정상 작동합니다.",
+      "says": "보고된 내용: {text}",
+      "since": "{when}부터",
+      "copy": "메시지 복사",
+      "fix": "해결하기",
+      "tell": "안녕하세요 {name}님, CRM에 문제가 있습니다: {problem}. {text}"
+    },
+    "limits": {
+      "menu": "기능 및 제한",
+      "title": "{name}: 기능 및 제한",
+      "text": "이 에이전시와 모든 고객에게 적용됩니다. 에이전시는 다시 켤 수 없습니다.",
+      "tabs": {
+        "features": "기능",
+        "panel": "에이전시 페이지"
+      },
+      "fromPackage": "내 패키지로 채우기",
+      "note": "숨긴 기능은 계속 작동하지만 에이전시와 고객에게 보이지 않습니다. 다시 허용하면 에이전시의 설정이 돌아옵니다.",
+      "domain": "자체 도메인",
+      "taken": "설정한 제한",
+      "clients": "이 에이전시의 고객",
+      "clientsText": "로그인과 기능을 변경할 수 있습니다. 에이전시는 기록에서 볼 수 있습니다.",
+      "back": "에이전시"
     }
   },
   "Parts": {
@@ -7097,7 +7031,8 @@
       "store": "스토어",
       "store_payments": "WhatsApp 결제",
       "store_documents": "서류 받기"
-    }
+    },
+    "notInPlan": "요금제에 포함되지 않음"
   },
   "Billing": {
     "title": "요금 및 사용량",
@@ -8788,5 +8723,25 @@
       "sending": "보내는 중",
       "kinds": "사진과 PDF 파일, 각 4MB까지. 큰 사진은 자동으로 줄어듭니다."
     }
+  },
+  "Login": {
+    "title": "{name}의 로그인",
+    "note": "변경하면 모든 기기에서 즉시 로그아웃됩니다. 메시지는 보내지 않으니 직접 알려 주세요.",
+    "email": "이메일",
+    "change": "변경",
+    "password": "비밀번호",
+    "once": "한 번만 표시됩니다. 닫기 전에 복사하세요. 새로 만들 때까지 계속 쓸 수 있습니다.",
+    "sure": "{name}의 현재 비밀번호는 즉시 사용할 수 없게 됩니다.",
+    "yes": "새 비밀번호 만들기",
+    "no": "취소",
+    "make": "임시 비밀번호 만들기",
+    "history": "기록",
+    "lastLogin": "마지막 로그인: {when}",
+    "neverLogin": "아직 로그인하지 않음",
+    "didPassword": "{who}님이 새 비밀번호를 만들었습니다",
+    "didEmail": "{who}님이 이메일을 {from}에서 {to}(으)로 변경했습니다",
+    "system": "CRM",
+    "failed": "문제가 발생했습니다. 다시 시도하세요.",
+    "emailDone": "이메일이 변경되었습니다"
   }
 }

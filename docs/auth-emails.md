@@ -1,129 +1,46 @@
-# Auth emails: confirmation and password-reset links
+# Logins: who changes an email or a password
 
-wacrm uses Supabase Auth for sign-up, sign-in and password reset. Two
-of those flows send an email with a link, and the link has to come back
-to **your** deployment. This page explains how the app asks for that,
-what Supabase needs to be told for it to comply, and what the symptoms
-look like when it isn't.
+Nobody changes their own login. The level above does:
 
-## What the app does
-
-Every emailed link is asked to return to the app's own origin at
-`/auth/callback`, which exchanges the link for a session and then
-forwards to the page the flow needs:
-
-| Flow | Started from | Link returns to |
+| Whose login | Who changes it | Where |
 |---|---|---|
-| Email confirmation after sign-up | `/signup` | `/auth/callback?next=/dashboard` (or `/join/<token>` when signing up from an invite) |
-| Password reset | `/forgot-password` | `/auth/callback?next=/reset-password` |
+| An agency's owner | The platform's owner | Agency → Agencies → Login |
+| A client's owner | The agency's owner and admins, and the platform's owner | Agency → Clients → Login |
+| A member of a team (agency or client) | The owner and admins of that team | Settings → Team → the person → Email and password |
+| The platform's owner | They themselves, with the current password | Settings → My account → Security |
 
-"The app's own origin" is the origin the browser loaded the page from
-(`window.location.origin`) — `https://crm.example.com` in production,
-`http://localhost:3000` in local dev. No environment variable is
-involved.
+A new password is shown once and works until the level above makes another
+one. Any change ends every session of that person at once. The CRM sends no
+email or message about it. The change is kept in the history of the login and
+in Settings → Team → Activity.
 
-`/auth/callback` accepts both link shapes Supabase can produce — the
-default `?code=` (PKCE) and `?token_hash=&type=` from a customised
-template — validates `next` so it can only point at a same-origin path,
-and redirects with a *relative* `Location`, so it works unchanged
-behind Cloudflare Tunnel, nginx, Hostinger, Vercel or any other proxy.
+There is no sign-up page, no "Forgot password", no reset link and no invite
+link. The old addresses lead to `/login`.
 
-## What Supabase needs
+## How it is held
 
-Supabase only honours a requested redirect when it matches its
-**Redirect URLs** allow-list. Otherwise it **silently falls back to the
-Site URL**, whose default is `http://localhost:3000`. That fallback is
-the whole story behind "the confirmation link points at localhost".
+The trigger `guard_login` on `auth.users` (migration 204) refuses every change
+of password, email or phone, and every reset mail or magic link, unless the
+server wrote a permit in `login_permits` a moment before
+(`src/lib/admin/change-login.ts`). So a call straight to Supabase Auth is
+refused too.
 
-### Hosted Supabase (supabase.com)
+In Supabase → Authentication, "Allow new users to sign up" must be **off**.
 
-Dashboard → **Authentication → URL Configuration**:
+## The platform's owner forgot the password
 
-1. **Site URL** — your production origin, e.g. `https://crm.example.com`.
-2. **Redirect URLs** — add a wildcard for every origin the app runs on:
+In Supabase → SQL Editor:
 
-   ```text
-   https://crm.example.com/**
-   http://localhost:3000/**
-   ```
-
-   The `/**` matters: the app's redirect carries a path and a query
-   string (`/auth/callback?next=…`), which a bare origin entry does not
-   match.
-
-Changes take effect immediately, but an email that was already sent
-keeps the link it was sent with — request a fresh one to test.
-
-### Self-hosted Supabase (Docker)
-
-The Studio page under **Authentication → URL Configuration does not
-persist settings** on a self-hosted stack; the auth service (GoTrue)
-reads them from its environment. In the `.env` next to your
-`docker-compose.yml`:
-
-```env
-SITE_URL=https://crm.example.com
-ADDITIONAL_REDIRECT_URLS=https://crm.example.com/**,http://localhost:3000/**
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('a-new-password', extensions.gen_salt('bf', 10))
+where email = 'the owner''s email';
 ```
 
-(Older setups name these `GOTRUE_SITE_URL` and `GOTRUE_URI_ALLOW_LIST`.)
-Restart the auth container afterwards. A self-hosted stack whose `.env`
-still has the example `SITE_URL=http://localhost:3000` produces exactly
-the symptom in [issue #595](https://github.com/ArnasDon/wacrm/issues/595).
+The SQL Editor runs as `postgres`, which the trigger lets through.
 
-### Local Supabase CLI (`supabase start`)
+## Before you turn on password encryption in a self-hosted Auth server
 
-`supabase/config.toml` in this repo exists only for the migration CI
-job and deliberately carries no `[auth]` section. If you run the local
-stack, add:
-
-```toml
-[auth]
-site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://localhost:3000/**"]
-```
-
-## Opening the link on another device
-
-The default flow is PKCE: the browser that *requested* the email holds
-a one-time code verifier in a cookie, and `/auth/callback` needs it to
-complete the exchange. Open the link on a different device or browser
-and the callback lands on `/login` with a message saying the link
-couldn't be used. Two things to know:
-
-- **Email confirmation still succeeded.** Supabase verified the address
-  before redirecting; the user can simply sign in.
-- **Password reset must be finished in the same browser** it was
-  requested from — or request a new link there.
-
-To make links device-independent, switch the Supabase email templates
-(**Authentication → Email Templates**) to the token-hash form, which
-`/auth/callback` also accepts:
-
-```html
-<!-- Confirm signup -->
-<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email&next=/dashboard">Confirm your email</a>
-
-<!-- Reset password -->
-<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password">Reset your password</a>
-```
-
-These links are built from the **Site URL**, so that setting must be
-your production origin.
-
-## Symptoms → causes
-
-| You see | Likely cause |
-|---|---|
-| Link in the email is `http://localhost:3000…` in production | Site URL still at its default and/or your origin missing from Redirect URLs (see above). On self-hosted: `SITE_URL` in the Docker `.env`. |
-| Link points at the right domain but a 404 | You're on a build older than the one that added `/auth/callback` and `/reset-password`. Update your fork. |
-| `/login` says the link expired | Links are single-use and time-limited (Supabase default: 1 hour for recovery). Request a new one. |
-| `/login` says the link couldn't be used | Opened in a different browser than the one that requested it (PKCE), or already used. See the section above. |
-| Link works on localhost but not through a tunnel/proxy | Should not happen — the callback redirects with a relative `Location`. Check that your proxy forwards the `/auth/callback` path and its query string untouched. |
-
-## Related
-
-- Invite links (`/join/<token>`) are generated by the app, not by
-  Supabase — see `NEXT_PUBLIC_SITE_URL` and `ALLOWED_INVITE_HOSTS` in
-  `.env.example`.
-- Sign-in itself (`/login`) never involves an emailed link.
+Auth's own database encryption (`GOTRUE_SECURITY_DB_ENCRYPTION_*`) writes the
+password again at the next sign-in, which `guard_login` would refuse. Drop the
+trigger first. It is off on hosted Supabase.

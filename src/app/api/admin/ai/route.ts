@@ -40,7 +40,7 @@ const isObject = (value: unknown): value is Body => typeof value === 'object' &&
 
 export async function GET() {
   try {
-    const auth = await authorizeAgency(true, true)
+    const auth = await authorizeAgency(true, true, 'ai')
     if (auth instanceof Response) return auth
     const { db, agency, userId } = auth
     const [clients, ours, row, may, own, offered] = await Promise.all([
@@ -75,7 +75,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const auth = await authorizeAgency()
+    const auth = await authorizeAgency(true, false, 'ai')
     if (auth instanceof Response) return auth
     const { db, agency } = auth
     const body = await readBody(request)
@@ -101,7 +101,7 @@ async function mayUse(db: Parameters<typeof loadKeysAndModels>[0], agencyId: str
 
 export async function PUT(request: Request) {
   try {
-    const auth = await authorizeAgency()
+    const auth = await authorizeAgency(true, false, 'ai')
     if (auth instanceof Response) return auth
     const { db, agency, userId } = auth
     const body = await readBody(request)
@@ -137,7 +137,7 @@ export async function PUT(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const auth = await authorizeAgency()
+    const auth = await authorizeAgency(true, false, 'ai')
     if (auth instanceof Response) return auth
     const refused = await removeKeyOrModel(auth.db, auth.agency.id, await readBody(request))
     return refused ? NextResponse.json({ error: refused.error }, { status: refused.status }) : NextResponse.json({ ok: true })

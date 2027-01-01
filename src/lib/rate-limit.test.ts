@@ -120,7 +120,7 @@ afterEach(() => {
 
 describe("getClientIp", () => {
   const req = (headers: Record<string, string>) =>
-    new Request("https://x.test/api/invitations/t/peek", { headers });
+    new Request("https://x.test/api/x", { headers });
 
   it("prefers x-real-ip over x-forwarded-for", async () => {
     expect(
@@ -156,7 +156,7 @@ describe("getClientIp", () => {
 
 describe("getClientIp with TRUSTED_CLIENT_IP_HEADER", () => {
   const req = (headers: Record<string, string>) =>
-    new Request("https://x.test/api/invitations/t/peek", { headers });
+    new Request("https://x.test/api/x", { headers });
 
   afterEach(() => {
     vi.unstubAllEnvs();

@@ -10,7 +10,9 @@ import { NextRequest } from "next/server";
 //                      i.e. the freshly *rotated* auth token. The whole point
 //                      of the test is that these must survive onto whatever
 //                      response the middleware returns — including redirects.
-let mockUser: { id: string; app_metadata?: Record<string, unknown> } | null = null;
+let mockUser: { id: string } | null = null;
+/** The one feature this member may not use, or what asking fails with. */
+let blocked: string | Error | null = null;
 let refreshedCookies: Array<{
   name: string;
   value: string;
@@ -34,6 +36,8 @@ vi.mock("@supabase/ssr", () => ({
         return { data: { user: mockUser } };
       },
     },
+    rpc: async (_name: string, args: { p_feature: string }) =>
+      blocked instanceof Error ? { data: null, error: blocked } : { data: args.p_feature === blocked, error: null },
   }),
 }));
 
@@ -44,6 +48,7 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
   mockUser = null;
+  blocked = null;
   refreshedCookies = [];
 });
 
@@ -88,18 +93,6 @@ describe("middleware — refreshed auth cookies survive redirects", () => {
     expect(res.cookies.get(ROTATED.name)?.value).toBe("cleared");
   });
 
-  it("redirects a signed-in user with an invite token to /join/<token>", async () => {
-    mockUser = { id: "user-1" };
-    refreshedCookies = [ROTATED];
-
-    const res = await middleware(
-      new NextRequest("https://app.test/login?invite=abc123"),
-    );
-
-    expect(res.headers.get("location")).toContain("/join/abc123");
-    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
-  });
-
   it("passes through (no redirect) for a signed-in user on a protected page", async () => {
     mockUser = { id: "user-1" };
     refreshedCookies = [ROTATED];
@@ -114,81 +107,31 @@ describe("middleware — refreshed auth cookies survive redirects", () => {
   });
 });
 
-describe("middleware — forced password change", () => {
-  const FLAGGED = { id: "user-1", app_metadata: { must_change_password: true } };
-
-  it("redirects a flagged user from /dashboard to /set-password, carrying the rotated token", async () => {
-    mockUser = FLAGGED;
-    refreshedCookies = [ROTATED];
-
-    const res = await middleware(new NextRequest("https://app.test/dashboard"));
-
-    expect(res.status).toBe(307);
-    expect(new URL(res.headers.get("location")!).pathname).toBe("/set-password");
-    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
-  });
-
-  it("redirects a flagged user off /login to /set-password, not /dashboard", async () => {
-    mockUser = FLAGGED;
-
-    const res = await middleware(new NextRequest("https://app.test/login"));
-
-    expect(new URL(res.headers.get("location")!).pathname).toBe("/set-password");
-  });
-
-  it("answers 403 password_change_required for a flagged user on another API route", async () => {
-    mockUser = FLAGGED;
-    refreshedCookies = [ROTATED];
-
-    const res = await middleware(new NextRequest("https://app.test/api/contacts"));
-
-    expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ error: "password_change_required" });
-    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
-  });
-
-  it.each([
-    "/set-password",
-    "/api/account/password",
-    "/auth/callback",
-    "/api/whatsapp/webhook",
-  ])("lets a flagged user through on %s", async (path) => {
-    mockUser = FLAGGED;
-    refreshedCookies = [ROTATED];
-
-    const res = await middleware(new NextRequest(`https://app.test${path}`));
-
-    expect(res.status).toBe(200);
-    expect(res.headers.get("location")).toBeNull();
-    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
-  });
-
-  it("leaves an unflagged user on /dashboard alone", async () => {
-    mockUser = { id: "user-1", app_metadata: { must_change_password: false } };
-
-    const res = await middleware(new NextRequest("https://app.test/dashboard"));
-
-    expect(res.status).toBe(200);
-    expect(res.headers.get("location")).toBeNull();
-  });
-
-  it("lets an unflagged signed-in user stay on /set-password", async () => {
+describe("middleware — nobody makes or changes their own login", () => {
+  it.each(["/signup", "/forgot-password", "/reset-password", "/set-password", "/join/abc", "/auth/callback?code=x"])("%s is gone", async (path) => {
+    const where = async () => new URL((await middleware(new NextRequest(`https://app.test${path}`))).headers.get("location")!);
+    expect(await where()).toMatchObject({ pathname: "/login", search: "" });
     mockUser = { id: "user-1" };
+    expect((await where()).pathname).toBe("/dashboard");
+  });
+});
 
-    const res = await middleware(new NextRequest("https://app.test/set-password"));
+describe("middleware — features one member may not use", () => {
+  const ask = (path: string) => middleware(new NextRequest(`https://app.test${path}`));
 
-    expect(res.headers.get("location")).toBeNull();
+  it("answers 403 on the routes of a blocked feature only", async () => {
+    mockUser = { id: "user-1" };
+    blocked = "flows";
+    expect((await ask("/api/flows/123/activate")).status).toBe(403);
+    expect((await ask("/api/drip")).status).toBe(200);
+    expect((await ask("/api/inbox")).status).toBe(200);
   });
 
-  it("sends a signed-out visitor from /set-password to /login, carrying cookies", async () => {
-    mockUser = null;
-    refreshedCookies = [{ ...ROTATED, value: "cleared" }];
-
-    const res = await middleware(new NextRequest("https://app.test/set-password"));
-
-    expect(res.status).toBe(307);
-    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
-    expect(res.cookies.get(ROTATED.name)?.value).toBe("cleared");
+  it("does not let anyone through when it cannot tell", async () => {
+    mockUser = { id: "user-1" };
+    blocked = new Error("down");
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect((await ask("/api/flows")).status).toBe(503);
   });
 });
 

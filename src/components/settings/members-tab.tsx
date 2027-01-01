@@ -5,6 +5,7 @@ import { Loader2, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { LoginDialog } from '@/components/agency/login-dialog';
 import { useShows } from '@/hooks/use-view';
 import { Button } from '@/components/ui/button';
 import { Segments } from '@/components/ui/segments';
@@ -12,17 +13,16 @@ import { useAuth } from '@/hooks/use-auth';
 import { usePresence } from '@/hooks/use-presence';
 import { createClient } from '@/lib/supabase/client';
 
-import { InviteMemberDialog, type InviteDraft } from './invite-member-dialog';
+import { AddMemberDialog } from './add-member-dialog';
 import { LeaveAccountCard } from './leave-account-card';
 import { SettingsPanelHead } from './settings-panel-head';
 import { ActivityLog } from './team/activity-log';
 import { HandOverDialog } from './team/hand-over-dialog';
 import { LeadSharing } from './team/lead-sharing';
 import { MemberDrawer, type MemberAction } from './team/member-drawer';
-import { FreeLeads, InviteList, MemberTable } from './team/member-list';
+import { FreeLeads, MemberTable } from './team/member-list';
 import { OwnershipDialog } from './team/ownership-dialog';
-import { ResetPasswordDialog } from './team/reset-password-dialog';
-import { send, type Invitation, type MemberReport, type TeamMember } from './team/types';
+import { firstName, nameOf, type MemberReport, type TeamMember } from './team/types';
 
 type Tab = 'members' | 'sharing' | 'activity';
 
@@ -33,27 +33,25 @@ type Tab = 'members' | 'sharing' | 'activity';
  */
 export function MembersTab() {
   const t = useTranslations('Team');
-  const { canManageMembers, isOwner, refreshProfile } = useAuth();
+  const { canManageMembers, refreshProfile } = useAuth();
   const { getPresence } = usePresence();
   const shows = useShows();
   const [tab, setTab] = useState<Tab>('members');
   const [members, setMembers] = useState<TeamMember[] | null>(null);
   const [report, setReport] = useState<MemberReport[]>([]);
   const [free, setFree] = useState(0);
-  const [invites, setInvites] = useState<Invitation[]>([]);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [action, setAction] = useState<MemberAction | null>(null);
-  const [inviting, setInviting] = useState<true | (InviteDraft & { url: string }) | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(async () => {
     const db = createClient();
     try {
-      const [overview, reports, invited] = await Promise.all([
+      const [overview, reports] = await Promise.all([
         db.rpc('team_overview'),
         canManageMembers ? db.rpc('team_report') : null,
-        canManageMembers ? send<{ invitations: Invitation[] }>('GET', '/api/account/invitations') : null,
       ]);
       if (overview.error) throw overview.error;
       if (reports?.error) throw reports.error;
@@ -61,7 +59,6 @@ export function MembersTab() {
       setMembers(data.members);
       setFree(data.free ?? 0);
       setReport((reports?.data as MemberReport[] | undefined) ?? []);
-      setInvites(invited?.invitations ?? []);
       setFailed(false);
     } catch (err) {
       console.error('[MembersTab] load error:', err);
@@ -90,18 +87,6 @@ export function MembersTab() {
       if (error) throw new Error(t('failed'));
       toast.success(t('free.done', { count: data as number }));
     });
-  const renew = (invite: Invitation) =>
-    run(async () => {
-      const draft = { email: invite.email ?? '', role: invite.role, permissions: invite.permissions };
-      const { url } = await send<{ url: string }>('POST', '/api/account/invitations', draft);
-      setInviting({ ...draft, url });
-    });
-  const cancel = (invite: Invitation) =>
-    run(async () => {
-      await send('DELETE', `/api/account/invitations/${invite.id}`);
-      toast.success(t('invited.cancelled'));
-    });
-
   if (!members) {
     return failed ? (
       <div className="space-y-3 py-12 text-center">
@@ -127,9 +112,9 @@ export function MembersTab() {
         title={t('title')}
         action={
           canManageMembers && tab === 'members' ? (
-            <Button className="h-11" onClick={() => setInviting(true)}>
+            <Button className="h-11" onClick={() => setAdding(true)}>
               <Plus className="size-4" />
-              {t('inviteButton')}
+              {t('addButton')}
             </Button>
           ) : undefined
         }
@@ -152,26 +137,11 @@ export function MembersTab() {
         <>
           {free > 0 && <FreeLeads count={free} busy={busy} onShare={() => void shareFree()} />}
           <MemberTable members={members} onOpen={canManageMembers ? setOpenId : undefined} />
-          {invites.length > 0 && (
-            <InviteList
-              invites={invites}
-              busy={busy}
-              canManage={(i) => isOwner || i.role !== 'admin'}
-              onRenew={(i) => void renew(i)}
-              onCancel={(i) => void cancel(i)}
-            />
-          )}
           <LeaveAccountCard memberCount={members.length} />
         </>
       )}
 
-      {inviting && (
-        <InviteMemberDialog
-          renew={inviting === true ? undefined : inviting}
-          onClose={() => setInviting(null)}
-          onCreated={() => void load()}
-        />
-      )}
+      {adding && <AddMemberDialog onClose={() => setAdding(false)} onCreated={() => void load()} />}
       {member && !action && (
         <MemberDrawer
           key={member.user_id}
@@ -186,7 +156,9 @@ export function MembersTab() {
       {member && (action === 'block' || action === 'viewer') && (
         <HandOverDialog member={member} members={members} act={action} onClose={closeAction} onDone={handedOver} />
       )}
-      {member && action === 'password' && <ResetPasswordDialog member={member} onClose={closeAction} />}
+      {member && action === 'login' && (
+        <LoginDialog url={`/api/account/members/${member.user_id}/login`} name={firstName(nameOf(member))} onClose={closeAction} onChanged={() => void load()} />
+      )}
       {action === 'ownership' && (
         <OwnershipDialog
           members={members}

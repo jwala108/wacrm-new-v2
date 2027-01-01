@@ -5,23 +5,16 @@
     "failed": "No se pudo guardar. Inténtalo de nuevo."
   },
   "LoginPage": {
-    "titleAccept": "Inicia sesión para aceptar",
     "titleWelcome": "Te damos la bienvenida a {brand}",
-    "descAccept": "Inicia sesión y te llevaremos a la invitación.",
     "descWelcome": "Inicia sesión en tu cuenta",
     "emailLabel": "Correo electrónico",
     "emailPlaceholder": "you@example.com",
     "passwordLabel": "Contraseña",
-    "forgotPassword": "¿Olvidaste tu contraseña?",
     "passwordPlaceholder": "Ingresa tu contraseña",
     "signingIn": "Iniciando sesión...",
     "signIn": "Iniciar sesión",
-    "noAccount": "¿No tienes una cuenta?",
-    "createAccount": "Crear cuenta",
-    "noLoginAskAdmin": "¿Aún no tienes acceso? Pídele uno a tu administrador.",
-    "linkExpired": "Ese enlace expiró. Para restablecer la contraseña, usa “¿Olvidaste tu contraseña?” y pide uno nuevo; si estabas confirmando tu correo, regístrate de nuevo.",
-    "linkInvalid": "No se pudo iniciar sesión con ese enlace. Si estabas confirmando tu correo, es posible que ya esté verificado; inicia sesión abajo. Para restablecer la contraseña, pide un enlace nuevo y ábrelo en el mismo navegador desde el que lo solicitaste.",
-    "blocked": "Tu acceso está bloqueado. Habla con un administrador de tu equipo."
+    "blocked": "Tu acceso está bloqueado. Habla con un administrador de tu equipo.",
+    "askAdmin": "¿Aún no tienes acceso u olvidaste tu correo o contraseña? Pídelo a tu administrador."
   },
   "Sidebar": {
     "primaryNav": "Principal",
@@ -3307,7 +3300,6 @@
       "unknownError": "Error desconocido",
       "displayName": "Nombre para mostrar",
       "email": "Correo electrónico",
-      "emailChangeHint": "Revisa la bandeja de entrada de <bold>{oldEmail}</bold> y de <bold>{newEmail}</bold>; ambas deben confirmar antes de que el cambio surta efecto.",
       "accountDetails": "Detalles de la cuenta",
       "role": "Rol",
       "joined": "Se unió",
@@ -3320,25 +3312,14 @@
       "imageTooLarge": "La imagen es demasiado grande",
       "imageTooLargeDesc": "Máximo 2 MB.",
       "nameRequired": "El nombre para mostrar es obligatorio",
-      "invalidEmail": "Ingresa una dirección de correo válida",
       "uploadFailed": "Error al subir: {message}",
       "saveFailed": "Error al guardar: {message}",
       "profileSaved": "Perfil guardado",
-      "emailChangeFailed": "Error al cambiar el correo: {message}",
-      "profileSavedEmailCheck": "Perfil guardado; revisa tu correo para confirmar el cambio de dirección",
       "passwordTitle": "Contraseña",
-      "passwordDesc": "Usa al menos {min} caracteres. Seguirás con la sesión iniciada en este dispositivo después de cambiarla.",
       "currentPassword": "Contraseña actual",
       "newPassword": "Nueva contraseña",
       "confirmPassword": "Confirmar nueva contraseña",
-      "updating": "Actualizando…",
-      "updatePassword": "Actualizar contraseña",
-      "cannotChangeNoEmail": "No se puede cambiar la contraseña sin un correo actual",
-      "passwordTooShort": "La contraseña debe tener al menos {min} caracteres",
       "passwordMismatch": "La nueva contraseña y la confirmación no coinciden",
-      "currentPasswordIncorrect": "La contraseña actual es incorrecta",
-      "passwordUpdateFailed": "Error al actualizar la contraseña: {message}",
-      "passwordUpdated": "Contraseña actualizada",
       "sessionsTitle": "Sesiones activas",
       "sessionsDesc": "Cierra sesión en todos los dispositivos donde estés conectado, incluido este. Útil si perdiste una laptop o compartiste tu contraseña.",
       "signOutAll": "Cerrar sesión en todos los dispositivos",
@@ -3349,7 +3330,8 @@
       "signOutEverywhere": "Cerrar sesión en todas partes",
       "signOutFailed": "Error al cerrar sesión: {message}",
       "avatarAlt": "Avatar",
-      "fullNamePlaceholder": "María García"
+      "fullNamePlaceholder": "María García",
+      "emailAsk": "Es tu correo de acceso. Solo tu administrador puede cambiarlo."
     },
     "appearance": {
       "title": "Apariencia",
@@ -3395,7 +3377,11 @@
       "adminAccessDesc": "Cada vez que tu agencia abrió tu CRM.",
       "adminAccessEntry": "{who}, de {from} a {to}",
       "adminAccessOpen": "{who}, {from}",
-      "adminAccessAdmin": "Administrador"
+      "adminAccessAdmin": "Administrador",
+      "loginTitle": "Correo y contraseña",
+      "loginAsk": "Para cambiar tu correo o contraseña, pídelo a tu administrador. Puede ponerte uno nuevo en cualquier momento.",
+      "loginOwner": "Solo tú, como dueño de la plataforma, puedes cambiar tu propio acceso. Después del cambio vuelves a iniciar sesión.",
+      "newEmail": "Correo nuevo"
     },
     "browserNotifications": {
       "title": "Notificaciones del navegador",
@@ -3636,107 +3622,6 @@
       "saved": "Guardado",
       "saveFailed": "No se pudo guardar. Inténtalo de nuevo."
     }
-  },
-  "SignupPage": {
-    "passwordsMismatch": "Las contraseñas no coinciden",
-    "passwordTooShort": "La contraseña debe tener al menos {min} caracteres",
-    "backToSignIn": "Volver a iniciar sesión",
-    "titleJoin": "Crear cuenta y unirse",
-    "descJoin": "Crea tu acceso y luego acepta la invitación para unirte a tu equipo.",
-    "fullNameLabel": "Nombre completo",
-    "fullNamePlaceholder": "Juan Pérez",
-    "emailLabel": "Correo electrónico",
-    "emailPlaceholder": "you@example.com",
-    "passwordLabel": "Contraseña",
-    "passwordPlaceholder": "Al menos 8 caracteres",
-    "confirmPasswordLabel": "Confirmar contraseña",
-    "confirmPasswordPlaceholder": "Repite tu contraseña",
-    "creating": "Creando cuenta...",
-    "submit": "Crear cuenta",
-    "haveAccount": "¿Ya tienes una cuenta?",
-    "signIn": "Iniciar sesión",
-    "closedTitle": "Los registros están cerrados",
-    "closedBody": "El administrador crea las cuentas nuevas. Si te invitaron a un equipo, abre el enlace de invitación que recibiste.",
-    "genericError": "Algo salió mal. Inténtalo de nuevo."
-  },
-  "ForgotPasswordPage": {
-    "checkEmailTitle": "Revisa tu correo",
-    "checkEmailDesc": "Enviamos un enlace para restablecer la contraseña a <strong>{email}</strong>. Revisa tu bandeja de entrada.",
-    "backToSignIn": "Volver a iniciar sesión",
-    "title": "Restablecer contraseña",
-    "desc": "Ingresa tu correo y te enviaremos un enlace para restablecerla",
-    "emailLabel": "Correo electrónico",
-    "emailPlaceholder": "you@example.com",
-    "sending": "Enviando...",
-    "sendLink": "Enviar enlace de restablecimiento"
-  },
-  "ResetPasswordPage": {
-    "title": "Elige una nueva contraseña",
-    "desc": "Ingresa una nueva contraseña para tu cuenta.",
-    "passwordLabel": "Nueva contraseña",
-    "passwordPlaceholder": "Al menos 6 caracteres",
-    "confirmPasswordLabel": "Confirmar nueva contraseña",
-    "confirmPasswordPlaceholder": "Repite la nueva contraseña",
-    "submit": "Actualizar contraseña",
-    "saving": "Actualizando...",
-    "passwordsMismatch": "Las contraseñas no coinciden",
-    "passwordTooShort": "La contraseña debe tener al menos 6 caracteres",
-    "checking": "Comprobando tu enlace...",
-    "expiredTitle": "Este enlace ya no es válido",
-    "expiredDesc": "Los enlaces para restablecer la contraseña funcionan una sola vez y expiran pronto. Pide uno nuevo y ábrelo en el mismo navegador desde el que lo solicitaste.",
-    "requestNewLink": "Pedir un enlace nuevo",
-    "backToSignIn": "Volver a iniciar sesión",
-    "successTitle": "Contraseña actualizada",
-    "successDesc": "Has iniciado sesión con tu nueva contraseña.",
-    "continueToDashboard": "Ir al panel"
-  },
-  "SetPassword": {
-    "title": "Establece tu contraseña",
-    "desc": "Iniciaste sesión con una contraseña temporal. Elige la tuya para continuar. Usa al menos {min} caracteres.",
-    "newPassword": "Nueva contraseña",
-    "confirmPassword": "Confirmar nueva contraseña",
-    "submit": "Establecer contraseña",
-    "saving": "Guardando…",
-    "passwordTooShort": "La contraseña debe tener al menos {min} caracteres",
-    "passwordMismatch": "La nueva contraseña y la confirmación no coinciden",
-    "failed": "No se pudo establecer tu contraseña. Inténtalo de nuevo.",
-    "signOut": "Cerrar sesión"
-  },
-  "JoinPage": {
-    "fail": {
-      "notFoundTitle": "Invitación no encontrada",
-      "notFoundBody": "Este enlace no corresponde a una invitación válida. Verifica la URL o pide a quien te invitó que envíe una nueva.",
-      "usedTitle": "Invitación ya usada",
-      "usedBody": "Esta invitación ya fue aceptada. Si no fuiste tú, pide al administrador de la cuenta que envíe un enlace nuevo.",
-      "expiredTitle": "Invitación expirada",
-      "expiredBody": "Esta invitación expiró. Pide al administrador de la cuenta que envíe una nueva; generarla toma solo unos segundos.",
-      "rateLimitedTitle": "Demasiados intentos",
-      "rateLimitedBody": "Has comprobado esta invitación demasiadas veces en poco tiempo. Espera un minuto y vuelve a intentarlo.",
-      "serverErrorTitle": "Algo salió mal",
-      "serverErrorBody": "No pudimos verificar esta invitación en este momento. Intenta recargar la página en un momento."
-    },
-    "conflictDefault": "Ya perteneces a otra cuenta. Inicia sesión con un correo distinto para unirte a esta.",
-    "acceptFailed": "Error al aceptar la invitación",
-    "welcome": "Bienvenido al equipo",
-    "serverUnreachable": "No se pudo conectar con el servidor",
-    "signOutFailed": "No se pudo cerrar sesión. Intenta recargar la página.",
-    "verifying": "Verificando invitación…",
-    "tryAgain": "Intentar de nuevo",
-    "noLoginAskAdmin": "¿Aún no tienes acceso? Pídele uno a tu administrador.",
-    "signIn": "Iniciar sesión",
-    "invitedTo": "Te invitaron a <account>{name}</account>",
-    "joinAs": "Te unirás como <badge>{role}</badge>. Enlace válido hasta {date}.",
-    "accepting": "Aceptando…",
-    "acceptInvitation": "Aceptar invitación",
-    "acceptNote": "Al aceptar, tu acceso pasa a {name}. La cuenta personal vacía que se creó al registrarte se eliminará.",
-    "conflictTitle": "No puedes unirte a {name} con esta cuenta",
-    "conflictBody": "Para unirte a <account>{name}</account>, cierra sesión y regístrate de nuevo con otra dirección de correo. El enlace de invitación sigue siendo válido mientras no haya expirado.",
-    "staySignedIn": "Seguir con la sesión iniciada",
-    "signingOut": "Cerrando sesión…",
-    "signOutSwitch": "Cerrar sesión y usar otro correo",
-    "createAndJoin": "Crear cuenta y unirse",
-    "haveAccount": "Ya tengo una cuenta",
-    "forEmail": "Esta invitación es para {email}"
   },
   "Notifications": {
     "assignedTitle": "Nueva conversación asignada",
@@ -4702,22 +4587,13 @@
         "scopesInvalid": "Los alcances deben ser una lista de alcances válidos",
         "createFailed": "Error al crear la clave de API"
       },
-      "invitations": {
-        "revokeFailed": "Error al revocar la invitación",
-        "notFound": "Invitación no encontrada",
-        "loadFailed": "Error al cargar las invitaciones",
-        "roleInvalid": "El rol debe ser admin, agent o viewer",
-        "createFailed": "Error al crear la invitación",
-        "alreadyHere": "Esta persona ya está en tu equipo"
-      },
       "members": {
         "loadFailed": "Error al cargar los miembros",
         "updateFailed": "Error al actualizar el miembro",
         "roleInvalid": "El rol debe ser owner, admin, agent o viewer",
         "useTransferOwnership": "Usa POST /api/account/transfer-ownership para promover a un miembro a propietario",
         "protected": "Solo el propietario puede cambiar a un administrador, y nadie a sí mismo",
-        "resetFailed": "No se pudo restablecer la contraseña",
-        "emailFailed": "No se pudo enviar el correo. Crea una contraseña temporal."
+        "ownerOnly": "Solo el propietario puede añadir un administrador"
       },
       "nameMustBeString": "El nombre debe ser un texto",
       "nameEmpty": "El nombre de la cuenta no puede estar vacío",
@@ -4730,9 +4606,7 @@
         "failed": "No se pudo salir de la cuenta"
       },
       "password": {
-        "tooShort": "La contraseña debe tener al menos {min} caracteres",
-        "failed": "No se pudo actualizar la contraseña",
-        "notRequired": "No hace falta cambiar la contraseña aquí. Usa Configuración, Mi cuenta, Seguridad."
+        "tooShort": "La contraseña debe tener al menos {min} caracteres"
       },
       "wrongPassword": "Tu contraseña no es correcta",
       "leadSharing": {
@@ -4963,7 +4837,8 @@
       "planNotFound": "Plan no encontrado",
       "planRunning": "Detén primero tu pago mensual",
       "paymentsNotReady": "El pago en línea aún no está configurado",
-      "paymentFailed": "Razorpay no respondió como se esperaba. Inténtalo de nuevo."
+      "paymentFailed": "Razorpay no respondió como se esperaba. Inténtalo de nuevo.",
+      "phoneInvalid": "Escribe un móvil con código de país, como +91 98765 43210"
     },
     "billing": {
       "badLimit": "Un límite debe ser 1 o más.",
@@ -5537,7 +5412,6 @@
   },
   "Team": {
     "title": "Miembros del equipo",
-    "inviteButton": "Invitar",
     "loadFailed": "No se pudo cargar el equipo",
     "retry": "Reintentar",
     "failed": "No se pudo guardar",
@@ -5565,28 +5439,6 @@
       "title": "{count, plural, one {# lead no tiene} other {# leads no tienen}} responsable",
       "share": "Repartir entre agentes",
       "done": "{count, plural, one {# lead repartido} other {# leads repartidos}}"
-    },
-    "invited": {
-      "title": "Invitados",
-      "anyone": "Cualquiera con el enlace",
-      "expired": "Enlace caducado",
-      "days": "El enlace vale {count, plural, one {# día más} other {# días más}}",
-      "renew": "Nuevo enlace",
-      "cancel": "Cancelar invitación",
-      "cancelled": "Invitación cancelada"
-    },
-    "invite": {
-      "title": "Invitar a alguien",
-      "email": "Correo",
-      "emailPlaceholder": "nombre@empresa.com",
-      "emailHint": "Solo este correo puede usar el enlace",
-      "role": "Rol",
-      "create": "Crear enlace",
-      "failed": "No se pudo crear la invitación",
-      "ready": "Enlace listo para <b>{email}</b>. Vale una vez, durante 7 días.",
-      "link": "Enlace de invitación",
-      "once": "Se muestra una sola vez. Si se pierde, crea otro.",
-      "message": "Únete a {account} con este enlace, usando {email}: {url}"
     },
     "share": {
       "whatsapp": "Enviar por WhatsApp",
@@ -5616,14 +5468,16 @@
       "ownerOnly": "Solo el propietario puede cambiar a un administrador.",
       "self": "Eres tú. Otra persona debe cambiar tus permisos.",
       "giveOwnership": "Ceder la propiedad",
-      "reset": "Restablecer contraseña",
       "block": "Bloquear",
       "unblock": "Desbloquear",
       "unblocked": "{name} puede entrar de nuevo",
       "roleDone": "{name} ahora es {role}",
       "saved": "Guardado",
       "failed": "No se pudo guardar",
-      "sees": "Lo que ve {name}"
+      "sees": "Lo que ve {name}",
+      "login": "Correo y contraseña",
+      "uses": "Funciones que {name} puede usar",
+      "usesNote": "Apagado impide su uso a {name}. Las automatizaciones y la IA de la empresa siguen."
     },
     "report": {
       "title": "Últimos 30 días",
@@ -5653,20 +5507,6 @@
       "blocked": "{name} está bloqueado",
       "isViewer": "{name} ahora es observador",
       "failed": "No se pudo guardar"
-    },
-    "password": {
-      "title": "Restablecer la contraseña de {name}",
-      "wayTemp": "Crear una contraseña temporal",
-      "wayTempText": "Tú se la das a {name}",
-      "wayEmail": "Enviar un enlace por correo",
-      "wayEmailText": "A {email}",
-      "note": "Se cierra la sesión de {name} en todos los dispositivos.",
-      "go": "Restablecer contraseña",
-      "temp": "Contraseña temporal",
-      "once": "Se muestra una sola vez. {name} debe elegir una nueva al entrar.",
-      "message": "Entra en {url} con {email} y esta contraseña temporal: {password}",
-      "sent": "Se envió un enlace a {name}",
-      "failed": "No se pudo restablecer la contraseña"
     },
     "ownership": {
       "title": "Ceder la propiedad a",
@@ -5804,7 +5644,13 @@
         "audience_similar": "<b>{who}</b> pidió a Meta personas similares a “{name}”",
         "audience_gone": "<b>{who}</b> eliminó la lista de anuncios “{name}”",
         "google_ads": "<b>{who}</b> conectó Google Ads",
-        "features_changed": "<b>{who}</b> cambió las funciones{on, select, none {} other {. Activadas: {on}}}{off, select, none {} other {. Apagadas: {off}}}"
+        "features_changed": "<b>{who}</b> cambió las funciones{on, select, none {} other {. Activadas: {on}}}{off, select, none {} other {. Apagadas: {off}}}",
+        "added": "<b>{who}</b> añadió a {member} como {role}",
+        "email": "<b>{who}</b> cambió el correo de {member} de {from} a {to}",
+        "account_blocked": "<b>{who}</b> bloqueó este CRM",
+        "account_unblocked": "<b>{who}</b> desbloqueó este CRM",
+        "agency_limits": "<b>{who}</b> cambió lo que esta agencia puede usar{limits, select, none {: todo} other {. {limits}}}",
+        "member_features": "<b>{who}</b> cambió lo que {member} puede usar{on, select, none {} other {. Activadas: {on}}}{off, select, none {} other {. Apagadas: {off}}}"
       }
     },
     "sharing": {
@@ -5958,6 +5804,17 @@
       "aboutOne": "{value}",
       "try": "Probar con un lead",
       "clear": "Borrar pruebas"
+    },
+    "addButton": "Añadir persona",
+    "add": {
+      "title": "Añadir una persona",
+      "ready": "El acceso de {name} está listo",
+      "text": "Recibes un acceso listo para entregar. La persona no puede cambiar su correo ni contraseña.",
+      "name": "Nombre",
+      "emailPlaceholder": "nombre@empresa.com",
+      "role": "Rol",
+      "create": "Crear acceso",
+      "failed": "No se pudo crear el acceso"
     }
   },
   "LeadScore": {
@@ -6613,16 +6470,10 @@
     "retry": "Reintentar",
     "newClient": "Nuevo cliente",
     "empty": "Aún no hay clientes. Crea el primero con Nuevo cliente.",
-    "colClient": "Cliente",
-    "colLastMessage": "Último mensaje",
     "you": "Tú",
-    "never": "Nunca",
-    "resetPassword": "Restablecer contraseña",
     "block": "Bloquear",
     "unblock": "Desbloquear",
     "openCrm": "Abrir CRM",
-    "resetConfirmTitle": "¿Restablecer la contraseña de {name}?",
-    "resetConfirmBody": "Su contraseña actual deja de funcionar de inmediato. Recibirás una nueva contraseña temporal para enviársela.",
     "blockConfirmTitle": "¿Bloquear a {name}?",
     "blockConfirmBody": "Esta persona y su equipo pierden la sesión y no pueden usar el CRM hasta que los desbloquees. Sus datos se conservan.",
     "unblockConfirmTitle": "¿Desbloquear a {name}?",
@@ -6661,10 +6512,8 @@
       "ai": "IA y facturas",
       "ai-models": "Modelos de IA"
     },
-    "colNewLeads": "Leads, 30 días",
-    "colWaiting": "Chats sin leer",
     "moreFor": "Más para {name}",
-    "search": "Buscar clientes",
+    "search": "Buscar nombre, correo o móvil",
     "noneFound": "Ningún cliente coincide.",
     "tiles": {
       "clients": "Clientes",
@@ -6672,17 +6521,11 @@
       "waiting": "Chats sin leer",
       "problems": "Requieren atención"
     },
-    "problem": {
-      "blocked": "Bloqueado",
-      "whatsappOff": "WhatsApp sin conectar",
-      "whatsappAlert": "WhatsApp se detuvo",
-      "password": "Aún no ha iniciado sesión"
-    },
     "newAgency": "Nueva agencia",
     "newAgencyTitle": "Nueva agencia",
     "newAgencyDesc": "Reciben su propia agencia y pueden añadir sus propios clientes. Tú recibes un mensaje con su acceso para enviárselo.",
     "createAgency": "Crear agencia",
-    "blockAgencyConfirm": "¿Bloquear {name}? Su equipo ya no podrá abrir ni cambiar a sus clientes. Los clientes siguen funcionando.",
+    "blockAgencyConfirm": "¿Bloquear {name}? Su equipo no podrá iniciar sesión hasta que lo desbloquees. Sus clientes siguen funcionando.",
     "clientCount": "{count, plural, one {# cliente} other {# clientes}}",
     "visit": {
       "inside": "Estás en el CRM de {name}",
@@ -6721,7 +6564,7 @@
       "title": "Equipo de la agencia",
       "text": "Quién trabaja con tus clientes.",
       "add": "Añadir persona",
-      "nobody": "Para añadir a alguien, invítalo primero a tu propio CRM en Ajustes, Equipo.",
+      "nobody": "Para añadir a alguien, añádelo primero a tu propio CRM en Ajustes, Equipo.",
       "allClients": "Todos los clientes",
       "someClients": "{count, plural, =0 {Sin clientes aún} one {# cliente} other {# clientes}}",
       "roles": {
@@ -6834,6 +6677,97 @@
       "over": "{percent}% usado, límite superado",
       "stopped": "En pausa por su límite",
       "empty": "Aún no hay clientes."
+    },
+    "login": "Acceso",
+    "phoneLabel": "Número de móvil",
+    "phoneTitle": "Móvil de {name}",
+    "phoneText": "Solo se muestra en esta lista. No es el número de WhatsApp del CRM.",
+    "figures": "{leads, plural, one {# lead nuevo} other {# leads nuevos}}, {waiting} sin leer",
+    "health": {
+      "noPhone": "Sin número de móvil",
+      "open": "Estado de {name}",
+      "state": {
+        "good": "Bien",
+        "setup": "Configuración pendiente",
+        "stopped": "Detenido"
+      },
+      "problem": {
+        "blocked": "Bloqueado",
+        "whatsappStopped": "WhatsApp se detuvo",
+        "pageLeads": "No llegan los leads de {page}",
+        "pageMessages": "No llegan los mensajes de {page}",
+        "pageComments": "No llegan los comentarios de {page}",
+        "events": "Los eventos no llegan a Meta",
+        "store": "La tienda no puede cobrar",
+        "whatsappOff": "WhatsApp sin conectar",
+        "aiOff": "Las respuestas de IA están apagadas",
+        "neverSignedIn": "Aún no ha iniciado sesión",
+        "planLate": "Pago atrasado"
+      },
+      "help": {
+        "blocked": "Ni esta persona ni su equipo pueden entrar hasta que los desbloquees.",
+        "whatsappStopped": "Abre los ajustes de WhatsApp para ver por qué.",
+        "pageLeads": "Vuelve a conectar la página de Facebook.",
+        "pageMessages": "Vuelve a conectar la página de Facebook.",
+        "pageComments": "Vuelve a conectar la página de Facebook.",
+        "events": "El último evento fue rechazado. Revisa el token de acceso y el conjunto de datos.",
+        "store": "Revisa los pagos en la tienda.",
+        "whatsappOff": "No puede entrar ni salir ningún mensaje.",
+        "aiOff": "El equipo responde cada chat a mano.",
+        "neverSignedIn": "Envíale su acceso. Si se perdió, crea una contraseña nueva.",
+        "planLate": "No pueden añadir clientes hasta pagar el plan."
+      },
+      "asking": "Consultando a Meta…",
+      "noAnswer": "Conectado, Meta no respondió",
+      "quality": {
+        "GREEN": "calidad alta",
+        "YELLOW": "calidad media",
+        "RED": "calidad baja"
+      },
+      "notConnected": "Sin conectar",
+      "whatsapp": "WhatsApp",
+      "whatsappStopped": "{number} (detenido)",
+      "ai": "Agente de IA",
+      "aiOn": "Activo, {count, plural, one {# respuesta} other {# respuestas}} este mes",
+      "on": "Activado",
+      "off": "Apagado",
+      "pages": "Página de Facebook",
+      "instagram": "Instagram",
+      "adAccount": "Cuenta publicitaria",
+      "events": "Eventos a Meta",
+      "eventsFailed": "El último falló",
+      "eventsSent": "Último envío: {when}",
+      "googleAds": "Google Ads",
+      "lastLogin": "Último acceso",
+      "never": "Nunca",
+      "lastMessage": "Último mensaje de un cliente",
+      "leads": "Leads",
+      "leadsText": "{total}, {recent} en 30 días",
+      "team": "Personas en el equipo",
+      "package": "Paquete",
+      "noPackage": "Ninguno",
+      "allGood": "Todo lo configurado funciona.",
+      "says": "Detalle: {text}",
+      "since": "Desde {when}",
+      "copy": "Copiar mensaje",
+      "fix": "Arreglar",
+      "tell": "Hola {name}, hay un problema en tu CRM: {problem}. {text}"
+    },
+    "limits": {
+      "menu": "Funciones y límites",
+      "title": "{name}: funciones y límites",
+      "text": "Vale para esta agencia y todos sus clientes. La agencia no puede volver a activarlas.",
+      "tabs": {
+        "features": "Funciones",
+        "panel": "Páginas de la agencia"
+      },
+      "fromPackage": "Rellenar con uno de mis paquetes",
+      "note": "Las funciones ocultas siguen en marcha, pero nadie de la agencia ni sus clientes las ve. Al permitir una función de nuevo, vuelven los ajustes de la agencia.",
+      "domain": "Dominio propio",
+      "taken": "Límites que pusiste",
+      "clients": "Clientes de esta agencia",
+      "clientsText": "Puedes cambiar su acceso y funciones. La agencia lo ve en el historial.",
+      "back": "Agencias"
     }
   },
   "Parts": {
@@ -7097,7 +7031,8 @@
       "store": "Tienda",
       "store_payments": "Pago en WhatsApp",
       "store_documents": "Pedir documentos"
-    }
+    },
+    "notInPlan": "No incluido en tu plan"
   },
   "Billing": {
     "title": "Facturación y uso",
@@ -8788,5 +8723,25 @@
       "sending": "Enviando",
       "kinds": "Fotos y archivos PDF, hasta 4 MB cada uno. Las fotos grandes se reducen solas."
     }
+  },
+  "Login": {
+    "title": "Acceso de {name}",
+    "note": "Cualquier cambio cierra su sesión en todos los dispositivos. No se envía ningún mensaje: avísale tú.",
+    "email": "Correo electrónico",
+    "change": "Cambiar",
+    "password": "Contraseña",
+    "once": "Se muestra una sola vez. Cópiala antes de cerrar. Sirve hasta que crees otra.",
+    "sure": "La contraseña actual de {name} deja de funcionar de inmediato.",
+    "yes": "Crear contraseña nueva",
+    "no": "Cancelar",
+    "make": "Crear una contraseña temporal",
+    "history": "Historial",
+    "lastLogin": "Último acceso: {when}",
+    "neverLogin": "Aún no ha iniciado sesión",
+    "didPassword": "{who} creó una contraseña nueva",
+    "didEmail": "{who} cambió el correo de {from} a {to}",
+    "system": "CRM",
+    "failed": "Algo salió mal. Inténtalo de nuevo.",
+    "emailDone": "Correo cambiado"
   }
 }

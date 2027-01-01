@@ -196,9 +196,8 @@ Key pages:
 - [Rotating the encryption key](./docs/encryption-key-rotation.md) —
   add a newer key with `ENCRYPTION_KEYS`, re-encrypt stored secrets
   with `npm run secrets:reencrypt`, then retire the old key
-- [Auth emails](./docs/auth-emails.md) — what Supabase must allow so
-  confirmation and password-reset links come back to *your* domain
-  instead of `localhost:3000`, and how `/auth/callback` handles them
+- [Logins](./docs/auth-emails.md) — who changes an email or password,
+  and how the platform's owner gets back in
 - [Admin panel](./docs/admin-panel.md) — turn on the Admin page, give
   friends their own CRM login, block or open their CRM
 

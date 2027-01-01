@@ -12,6 +12,10 @@ export interface RawView {
   brand?: RawBrand | null;
   features: Partial<Record<string, FeatureState>>;
   hidden: Partial<Record<string, string[]>>;
+  /** Only inside a client: what the platform keeps from the agency itself. */
+  limits?: Partial<Record<string, FeatureState>> | null;
+  /** What this one member may not use (migration 204). */
+  blocked?: string[];
 }
 
 export const EMPTY_VIEW: RawView = { labels: {}, features: {}, hidden: {} };
@@ -31,6 +35,15 @@ export function featureState(raw: RawView, feature: Feature): FeatureState {
   return raw.features[feature] ?? 'on';
 }
 
+const isBlocked = (raw: RawView, feature: Feature) =>
+  !!raw.blocked?.some((f) => f === feature || f === PARENT[feature]);
+
+/** Seen by this person: on, or hidden by the agency that is looking. */
+function visible(raw: RawView, feature: Feature, viewer: Viewer): boolean {
+  const state = featureState(raw, feature);
+  return state === 'on' || (state === 'hidden' && viewer.visiting && !raw.limits?.[feature]);
+}
+
 /** Why each part that this person does not see is not there. */
 export function closedParts(raw: RawView, viewer: Viewer): Map<Part, Closed> {
   const closed = new Map<Part, Closed>();
@@ -39,20 +52,19 @@ export function closedParts(raw: RawView, viewer: Viewer): Map<Part, Closed> {
     ? []
     : raw.hidden[viewer.userId ?? ''] ?? raw.hidden[viewer.role] ?? [];
   for (const part of ALL_PARTS) {
-    const needs = partInfo(part).needs?.map((f) => featureState(raw, f));
-    if (needs?.every((s) => s === 'off')) closed.set(part, 'off');
-    else if (!viewer.visiting && (needs?.every((s) => s !== 'on') || raw.hidden.agency?.includes(part))) closed.set(part, 'agency');
-    else if (own.includes(part)) closed.set(part, 'owner');
+    const needs = partInfo(part).needs;
+    if (needs?.every((f) => featureState(raw, f) === 'off')) closed.set(part, 'off');
+    else if (needs?.every((f) => !visible(raw, f, viewer)) || (!viewer.visiting && raw.hidden.agency?.includes(part))) closed.set(part, 'agency');
+    else if (own.includes(part) || needs?.every((f) => !visible(raw, f, viewer) || isBlocked(raw, f))) closed.set(part, 'owner');
+    // One set of routes serves the whole page (api.ts).
+    else if (part === 'settings.pages' && isBlocked(raw, 'lead_forms')) closed.set(part, 'owner');
   }
   return closed;
 }
 
 /** The features this person can use on screen. */
 export function usableFeatures(raw: RawView, viewer: Viewer): Set<Feature> {
-  return new Set(FEATURES.filter((f) => {
-    const state = featureState(raw, f);
-    return state === 'on' || (state === 'hidden' && viewer.visiting);
-  }));
+  return new Set(FEATURES.filter((f) => visible(raw, f, viewer) && !isBlocked(raw, f)));
 }
 
 /** The part a page belongs to, most specific first, so that its address is shut as well. */

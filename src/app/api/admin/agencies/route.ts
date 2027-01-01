@@ -1,11 +1,11 @@
 // /api/admin/agencies (platform admin only, service role)
 //
-// GET  → { agencies: { id, name, disabledAt, owner, clients }[] }
-// POST { name, email } → 201 { accountId, email, password, loginUrl }
+// GET  → { agencies: AgencyRow[] }: what agency_list() says, with each agency's own account
+// POST { name, email, phone? } → 201 { accountId, email, password, loginUrl }
 
 import { NextResponse } from "next/server";
 
-import { authorizePlatform } from "@/lib/admin/clients";
+import { authorizePlatform, listClients } from "@/lib/admin/clients";
 import { createLogin } from "@/lib/admin/create-login";
 import { toErrorResponse } from "@/lib/auth/account";
 import { getT } from "@/lib/i18n/translate";
@@ -16,12 +16,14 @@ export async function GET() {
   try {
     const auth = await authorizePlatform(true);
     if (auth instanceof Response) return auth;
-    const { data, error } = await auth.db.rpc("agency_list");
+    const [{ data, error }, homes] = await Promise.all([auth.db.rpc("agency_list"), listClients(auth.db, auth.userId, { homes: true })]);
     if (error) {
       console.error("[GET /api/admin/agencies] load error:", error);
       return NextResponse.json({ error: t("admin.loadFailed") }, { status: 500 });
     }
-    return NextResponse.json({ agencies: data });
+    return NextResponse.json({
+      agencies: (data as { ownerId: string | null }[]).map((g) => ({ ...g, home: homes.find((h) => h.ownerUserId === g.ownerId) ?? null })),
+    });
   } catch (err) {
     return toErrorResponse(err);
   }

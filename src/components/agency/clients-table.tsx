@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { formatDistanceToNow } from 'date-fns';
-import { Ban, Ellipsis, KeyRound, Loader2, SlidersHorizontal } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { Ban, Ellipsis, KeyRound, Loader2, Phone, SlidersHorizontal } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import {
@@ -25,53 +24,42 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { getDateLocale } from '@/i18n/date-locale';
+import { stateOf } from '@/lib/admin/client-health';
 import type { AdminClientRow } from '@/lib/admin/clients';
 import { openClient } from '@/lib/admin/visit';
 import { cn } from '@/lib/utils';
 
+import { AccountList, AccountRow, RANK } from './account-row';
 import { useApplyPackage } from './apply-package';
 import { ClientFeatures } from './client-features';
-import type { LoginDetails } from './login-message-card';
+import { LoginDialog } from './login-dialog';
+import { PhoneDialog } from './phone-dialog';
 import { postJson } from './post-json';
 
-type Confirm = { kind: 'reset' | 'block' | 'unblock'; row: AdminClientRow };
-
-/** What an agency should look at first, or null when all is well. */
-export function clientProblem(row: AdminClientRow): 'blocked' | 'whatsappOff' | 'whatsappAlert' | 'password' | null {
-  if (row.status === 'blocked') return 'blocked';
-  if (!row.whatsappConnected) return 'whatsappOff';
-  if (row.whatsappAlert && row.whatsappAlert !== 'back') return 'whatsappAlert';
-  if (row.status === 'password_pending') return 'password';
-  return null;
-}
+/** What stands over the list: changing a login, the features, the mobile, or asking before a block. */
+type Act = { kind: 'login' | 'features' | 'phone' | 'block'; row: AdminClientRow };
 
 export function ClientsTable({
   clients,
   canManage,
-  packages,
-  packageOf,
+  canOpen = true,
+  packages = [],
+  packageOf = {},
   onChanged,
-  onLoginDetails,
-  mayReplaceLogin,
 }: {
   clients: AdminClientRow[];
   /** Owner and admins; staff only open clients. */
   canManage: boolean;
-  packages: { id: string; name: string }[];
+  /** False for the platform's owner among the clients of another agency. */
+  canOpen?: boolean;
+  packages?: { id: string; name: string }[];
   /** Account to package. */
-  packageOf: Record<string, string>;
+  packageOf?: Record<string, string>;
   /** Reload the list after a change. */
   onChanged: () => void;
-  /** A new temporary password to show once. */
-  onLoginDetails: (details: LoginDetails) => void;
-  /** False when the person chose to keep the login message already on screen. */
-  mayReplaceLogin: () => boolean;
 }) {
   const t = useTranslations('Agency');
-  const dateLocale = getDateLocale(useLocale());
-  const [confirm, setConfirm] = useState<Confirm | null>(null);
-  const [setup, setSetup] = useState<AdminClientRow | null>(null);
+  const [act, setAct] = useState<Act | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const give = useApplyPackage(() => {
@@ -81,33 +69,18 @@ export function ClientsTable({
   // A search may hide some that are ticked; only what is on screen counts.
   const chosen = clients.filter((c) => picked.includes(c.accountId)).map((c) => c.accountId);
   const canPick = canManage && packages.length > 0;
+  const close = () => setAct(null);
 
-  const ago = (iso: string | null) =>
-    iso ? formatDistanceToNow(new Date(iso), { locale: dateLocale, addSuffix: true }) : t('never');
-
-  const runConfirm = async () => {
-    if (!confirm) return;
-    const { kind, row } = confirm;
-    const base = `/api/admin/clients/${encodeURIComponent(row.accountId)}`;
-    setBusy(row.accountId);
-    try {
-      const { ok, data } =
-        kind === 'reset'
-          ? await postJson(`${base}/password`)
-          : await postJson(`${base}/block`, { blocked: kind === 'block' });
-      if (!ok) {
-        toast.error(typeof data?.error === 'string' ? data.error : t('actionFailed'));
-        return;
-      }
-      if (kind === 'reset') onLoginDetails({ email: data.email, password: data.password, loginUrl: data.loginUrl });
-      else toast.success(t(kind === 'block' ? 'blockedToast' : 'unblockedToast', { name: row.name }));
-      setConfirm(null);
-    } catch {
-      toast.error(t('actionFailed'));
-    } finally {
-      setBusy(null);
-      onChanged();
+  const block = async ({ accountId, name, blocked }: AdminClientRow) => {
+    setBusy(accountId);
+    const { ok, data } = await postJson(`/api/admin/clients/${accountId}/block`, { blocked: !blocked }).catch(() => ({ ok: false, data: {} as { error?: string } }));
+    setBusy(null);
+    if (!ok) toast.error(data.error ?? t('actionFailed'));
+    else {
+      toast.success(t(blocked ? 'unblockedToast' : 'blockedToast', { name }));
+      close();
     }
+    onChanged();
   };
 
   const open = async (row: AdminClientRow) => {
@@ -134,138 +107,88 @@ export function ClientsTable({
         </div>
       )}
       {give.dialog}
-      <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-        <li aria-hidden className="hidden grid-cols-[minmax(0,1fr)_7rem_6rem_9rem_11rem] gap-4 px-4 py-2.5 text-xs text-muted-foreground lg:grid">
-          <span className={cn(canPick && 'pl-7')}>{t('colClient')}</span>
-          <span>{t('colNewLeads')}</span>
-          <span>{t('colWaiting')}</span>
-          <span>{t('colLastMessage')}</span>
-        </li>
-        {clients.map((row) => {
-          const problem = clientProblem(row);
-          const rowBusy = busy === row.accountId;
-          return (
-            <li
-              key={row.accountId}
-              className="grid grid-cols-3 items-center gap-x-4 gap-y-3 px-4 py-3.5 lg:grid-cols-[minmax(0,1fr)_7rem_6rem_9rem_11rem]"
-            >
-              <div className="col-span-3 flex min-w-0 items-center gap-3 lg:col-span-1">
-                {canPick && (
-                  <Checkbox
-                    className={cn(row.isYou && 'invisible')}
-                    disabled={row.isYou}
-                    aria-label={t('packages.select', { name: row.name })}
-                    checked={picked.includes(row.accountId)}
-                    onCheckedChange={(on) => setPicked((now) => (on ? [...now, row.accountId] : now.filter((id) => id !== row.accountId)))}
-                  />
-                )}
-                <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'size-2 shrink-0 rounded-full',
-                      !problem ? 'bg-status-good' : problem === 'password' ? 'bg-status-warning' : 'bg-status-critical',
-                    )}
-                  />
-                  <span className="truncate font-medium text-foreground">{row.name}</span>
-                  {packageOf[row.accountId] && <Pill>{packages.find((p) => p.id === packageOf[row.accountId])?.name}</Pill>}
-                  {row.isYou && <span className="shrink-0 text-xs text-muted-foreground">{t('you')}</span>}
-                </div>
-                <p className="truncate pl-4 text-xs text-muted-foreground">
-                  {problem ? t(`problem.${problem}`) : row.ownerEmail}
-                </p>
-                </div>
-              </div>
-              <Figure label={t('colNewLeads')} value={row.newLeads} />
-              <Figure label={t('colWaiting')} value={row.waiting} />
-              <div className="min-w-0 text-sm text-muted-foreground">
-                <span className="block text-xs lg:hidden">{t('colLastMessage')}</span>
-                <span className="block truncate">{ago(row.lastInboundAt)}</span>
-              </div>
-              {!row.isYou && (
-                <div className="col-span-3 flex justify-end gap-1.5 lg:col-span-1">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-h-10 flex-1 lg:min-h-8 lg:flex-none"
-                    disabled={rowBusy || row.status === 'blocked'}
-                    onClick={() => open(row)}
-                  >
-                    {rowBusy && !confirm && <Loader2 className="animate-spin" />}
+      <AccountList>
+        {[...clients].sort((a, b) => RANK[stateOf(a.problems)] - RANK[stateOf(b.problems)]).map((row) => (
+          <AccountRow
+            key={row.accountId}
+            row={row}
+            canOpen={canOpen && !row.isYou && !row.blocked}
+            before={canPick && (
+              <Checkbox
+                className={cn(row.isYou && 'invisible')}
+                disabled={row.isYou}
+                aria-label={t('packages.select', { name: row.name })}
+                checked={picked.includes(row.accountId)}
+                onCheckedChange={(on) => setPicked((now) => (on ? [...now, row.accountId] : now.filter((id) => id !== row.accountId)))}
+              />
+            )}
+            tags={
+              <>
+                {packageOf[row.accountId] && <Pill>{packages.find((p) => p.id === packageOf[row.accountId])?.name}</Pill>}
+                {row.isYou && <span className="shrink-0 text-xs text-muted-foreground">{t('you')}</span>}
+              </>
+            }
+            figures={t('figures', { leads: row.newLeads, waiting: row.waiting })}
+            actions={!row.isYou && (
+              <>
+                {canOpen && (
+                  <Button type="button" variant="outline" className="min-h-10 flex-1 lg:min-h-8 lg:flex-none" disabled={busy === row.accountId || row.blocked} onClick={() => open(row)}>
+                    {busy === row.accountId && !act && <Loader2 className="animate-spin" />}
                     {t('openCrm')}
                   </Button>
-                  {canManage && (
+                )}
+                {canManage && (
+                  <>
+                    {!row.isProtected && (
+                      <Button type="button" variant="outline" className="min-h-10 lg:min-h-8" onClick={() => setAct({ kind: 'login', row })}>
+                        <KeyRound /> {t('login')}
+                      </Button>
+                    )}
+                    <Button type="button" variant="outline" className="min-h-10 lg:min-h-8" aria-label={t('setup.menu')} title={t('setup.menu')} onClick={() => setAct({ kind: 'features', row })}>
+                      <SlidersHorizontal />
+                    </Button>
                     <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            className="min-h-10 min-w-10 lg:min-h-8 lg:min-w-8"
-                            aria-label={t('moreFor', { name: row.name })}
-                          />
-                        }
-                      >
+                      <DropdownMenuTrigger render={<Button type="button" variant="ghost" className="min-h-10 min-w-10 lg:min-h-8 lg:min-w-8" aria-label={t('moreFor', { name: row.name })} />}>
                         <Ellipsis />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="min-w-48">
-                        <DropdownMenuItem onClick={() => setSetup(row)}>
-                          <SlidersHorizontal />
-                          {t('setup.menu')}
+                        <DropdownMenuItem onClick={() => setAct({ kind: 'phone', row })}>
+                          <Phone />
+                          {t('phoneLabel')}
                         </DropdownMenuItem>
                         {!row.isProtected && (
-                          <>
-                            <DropdownMenuItem
-                              onClick={() => {
-                                if (mayReplaceLogin()) setConfirm({ kind: 'reset', row });
-                              }}
-                            >
-                              <KeyRound />
-                              {t('resetPassword')}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => setConfirm({ kind: row.status === 'blocked' ? 'unblock' : 'block', row })}
-                            >
-                              <Ban />
-                              {t(row.status === 'blocked' ? 'unblock' : 'block')}
-                            </DropdownMenuItem>
-                          </>
+                          <DropdownMenuItem onClick={() => setAct({ kind: 'block', row })}>
+                            <Ban />
+                            {t(row.blocked ? 'unblock' : 'block')}
+                          </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  )}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                  </>
+                )}
+              </>
+            )}
+          />
+        ))}
+      </AccountList>
 
-      {setup && <ClientFeatures row={setup} onClose={() => setSetup(null)} />}
+      {act?.kind === 'features' && <ClientFeatures row={act.row} canOpen={canOpen} onClose={close} />}
+      {act?.kind === 'login' && <LoginDialog url={`/api/admin/clients/${act.row.accountId}/login`} name={act.row.name} onClose={close} onChanged={onChanged} />}
+      {act?.kind === 'phone' && <PhoneDialog accountId={act.row.accountId} name={act.row.name} phone={act.row.phone} onClose={close} onSaved={onChanged} />}
 
-      <AlertDialog
-        open={!!confirm}
-        onOpenChange={(next) => {
-          if (!next && !busy) setConfirm(null);
-        }}
-      >
+      <AlertDialog open={act?.kind === 'block'} onOpenChange={(next) => !next && !busy && close()}>
         <AlertDialogContent>
-          {confirm && (
+          {act?.kind === 'block' && (
             <>
               <AlertDialogHeader>
-                <AlertDialogTitle>{t(`${confirm.kind}ConfirmTitle`, { name: confirm.row.name })}</AlertDialogTitle>
-                <AlertDialogDescription>{t(`${confirm.kind}ConfirmBody`)}</AlertDialogDescription>
+                <AlertDialogTitle>{t(act.row.blocked ? 'unblockConfirmTitle' : 'blockConfirmTitle', { name: act.row.name })}</AlertDialogTitle>
+                <AlertDialogDescription>{t(act.row.blocked ? 'unblockConfirmBody' : 'blockConfirmBody')}</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel disabled={!!busy}>{t('cancel')}</AlertDialogCancel>
-                <AlertDialogAction
-                  variant={confirm.kind === 'block' ? 'destructive' : 'default'}
-                  onClick={runConfirm}
-                  disabled={!!busy}
-                >
+                <AlertDialogAction variant={act.row.blocked ? 'default' : 'destructive'} onClick={() => void block(act.row)} disabled={!!busy}>
                   {busy && <Loader2 className="size-4 animate-spin" />}
-                  {t(confirm.kind === 'reset' ? 'resetPassword' : confirm.kind)}
+                  {t(act.row.blocked ? 'unblock' : 'block')}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </>
@@ -273,14 +196,5 @@ export function ClientsTable({
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
-}
-
-function Figure({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="text-sm tabular-nums">
-      <span className="block text-xs text-muted-foreground lg:hidden">{label}</span>
-      {value}
-    </div>
   );
 }

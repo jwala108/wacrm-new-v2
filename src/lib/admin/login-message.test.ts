@@ -15,8 +15,7 @@ describe("buildLoginMessage", () => {
         "Your CRM is ready",
         "Link: https://crm.example.com/login",
         "Email: ana@example.com",
-        "Temporary password: Tmp-9fK2xQ7m",
-        "Please set a new password after your first login.",
+        "Password: Tmp-9fK2xQ7m",
       ].join("\n"),
     );
   });

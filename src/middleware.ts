@@ -1,6 +1,10 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+import { featureOfApi } from '@/lib/features/api'
+
+const GONE = ['/signup', '/forgot-password', '/reset-password', '/set-password', '/join', '/auth/callback']
+
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
@@ -44,63 +48,11 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
-  // A login created by the platform admin carries a temporary password
-  // (app_metadata.must_change_password, cleared by POST
-  // /api/account/password). Until it is replaced, the only things that
-  // work are the page that replaces it, the auth callbacks, that API and
-  // Meta's webhook (deliveries are not the user's own requests).
-  if (user?.app_metadata?.must_change_password === true) {
-    const allowed =
-      pathname === '/set-password' ||
-      pathname.startsWith('/auth/') ||
-      pathname === '/api/account/password' ||
-      pathname.startsWith('/api/whatsapp/webhook')
-    if (!allowed) {
-      if (pathname.startsWith('/api/')) {
-        return withRefreshedCookies(
-          NextResponse.json({ error: 'password_change_required' }, { status: 403 })
-        )
-      }
-      const url = request.nextUrl.clone()
-      url.pathname = '/set-password'
-      url.search = ''
-      return withRefreshedCookies(NextResponse.redirect(url))
-    }
-  }
-
-  // /set-password needs a session to set a password on. A signed-in
-  // user without the flag may stay: the page simply sets a new one.
-  if (!user && pathname === '/set-password') {
+  // Pages that are gone: nobody makes or resets a login by themselves.
+  if (GONE.some((path) => pathname === path || pathname.startsWith(`${path}/`)) || (user && pathname === '/login')) {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
+    url.pathname = user ? '/dashboard' : '/login'
     url.search = ''
-    return withRefreshedCookies(NextResponse.redirect(url))
-  }
-
-  // Auth pages - redirect to dashboard if already logged in.
-  // Exception: when an invite token is in the query string we
-  // send the already-signed-in user to /join/<token> instead so
-  // they can accept the invitation in one click. Without this,
-  // a forwarded invite link to someone who's already signed in
-  // would silently drop them on /dashboard.
-  if (user && (
-    request.nextUrl.pathname === '/login' ||
-    request.nextUrl.pathname === '/signup' ||
-    request.nextUrl.pathname === '/forgot-password'
-  )) {
-    const url = request.nextUrl.clone()
-    const inviteToken = request.nextUrl.searchParams.get('invite')
-    if (
-      inviteToken &&
-      (request.nextUrl.pathname === '/login' ||
-        request.nextUrl.pathname === '/signup')
-    ) {
-      url.pathname = `/join/${encodeURIComponent(inviteToken)}`
-      url.search = ''
-    } else {
-      url.pathname = '/dashboard'
-      url.search = ''
-    }
     return withRefreshedCookies(NextResponse.redirect(url))
   }
 
@@ -120,6 +72,21 @@ export async function middleware(request: NextRequest) {
     return withRefreshedCookies(
       NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     )
+  }
+
+  // What this member may not use. The routes work with the server's key, so
+  // the database cannot stop it there; what the browser writes itself is
+  // stopped by require_feature() (migration 204).
+  const feature = user && featureOfApi(pathname)
+  if (feature) {
+    const { data: blocked, error } = await supabase.rpc('i_am_blocked', { p_feature: feature })
+    if (error) {
+      console.error('[middleware] i_am_blocked:', error.message)
+      return withRefreshedCookies(NextResponse.json({ error: 'Try again in a moment' }, { status: 503 }))
+    }
+    if (blocked) {
+      return withRefreshedCookies(NextResponse.json({ error: 'This feature is switched off for you' }, { status: 403 }))
+    }
   }
 
   return supabaseResponse

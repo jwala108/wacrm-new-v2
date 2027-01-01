@@ -23,7 +23,7 @@ export interface AgencyCalling {
 
 export async function GET() {
   try {
-    const auth = await authorizeAgency(true, true)
+    const auth = await authorizeAgency(true, true, 'calling')
     if (auth instanceof Response) return auth
     const { db, agency, userId } = auth
     const [clients, ours] = await Promise.all([listClients(db, userId), isPlatformAgency(db, agency.id)])
@@ -55,7 +55,7 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
-    const auth = await authorizeAgency()
+    const auth = await authorizeAgency(true, false, 'calling')
     if (auth instanceof Response) return auth
     const { db, agency } = auth
     const body = await request.json().catch(() => null)

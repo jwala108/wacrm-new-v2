@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import en from '../../../messages/en.json';
+import { featureOfApi } from './api';
 import { withNames, readLabels, type Dictionary } from './names';
 import { ALL_PARTS, FEATURES, PART_AREAS } from './registry';
 import { readSetup } from './setup';
-import { closedParts, hrefClosed, pageClosed, usableFeatures, type RawView } from './view';
+import { closedParts, hrefClosed, pageClosed, EMPTY_VIEW, usableFeatures, type RawView } from './view';
 
 const raw: RawView = {
   labels: {},
@@ -85,5 +86,29 @@ describe('the lists', () => {
     expect(readSetup({ features: { drip: 'off', ads: 'on', nope: 'off' }, hidden: ['menu.ads', 'menu.inbox', 'x'], labels: null }))
       .toEqual({ features: { drip: 'off' }, hidden: ['menu.ads'], labels: {} });
     expect(readSetup({ features: {} })).toBeNull();
+  });
+});
+
+describe('limits of the platform and features shut for one member', () => {
+  const agent = { role: 'agent', userId: 'u1', visiting: false } as const;
+  const agency = { role: 'owner', userId: 'a1', visiting: true } as const;
+
+  it('hides from the visiting agency what the platform hid, not what it hid itself', () => {
+    const raw = { ...EMPTY_VIEW, features: { flows: 'hidden', date_messages: 'hidden', drip: 'hidden' } as const };
+    expect(closedParts(raw, agency).has('ai.flows')).toBe(false);
+    const limited = closedParts({ ...raw, limits: { flows: 'hidden' } }, agency);
+    expect([limited.has('ai.flows'), limited.has('campaigns.drip')]).toEqual([true, false]);
+  });
+
+  it('shuts a feature for the one member, its parts below it too', () => {
+    const closed = closedParts({ ...EMPTY_VIEW, blocked: ['flows', 'ads'] }, agent);
+    expect([closed.get('ai.flows'), closed.get('ads.reports'), closed.has('campaigns.drip')]).toEqual(['owner', 'owner', false]);
+  });
+
+  it('knows the feature behind an address', () => {
+    expect(featureOfApi('/api/ads/report')).toBe('ad_reports');
+    expect(featureOfApi('/api/flows/1/activate')).toBe('flows');
+    expect(featureOfApi('/api/automations/engine')).toBeNull();
+    expect(featureOfApi('/api/flowstone')).toBeNull();
   });
 });
