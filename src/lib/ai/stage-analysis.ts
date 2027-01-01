@@ -32,8 +32,9 @@ export interface ChatAnalysis {
   usage: AiUsage | null
 }
 
-const ANALYSIS_MAX_TOKENS = 3000
-const SECOND_CHECK_MAX_TOKENS = 1500
+/** Both count the model's thinking too; an answer that is cut off marks nothing. */
+const ANALYSIS_MAX_TOKENS = 6000
+const SECOND_CHECK_MAX_TOKENS = 3000
 
 function transcript(messages: ChatMessage[]): string {
   return messages

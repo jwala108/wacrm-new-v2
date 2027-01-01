@@ -16,11 +16,12 @@ import type { AiConfig } from './types'
 import { logAiUsage } from './usage'
 
 const READ_MESSAGES = 60
-const MAX_TOKENS = 2_000
-const CALL_MS = 25_000
-/** One run of the timer. */
-const PER_RUN = 20
-const AT_ONCE = 4
+/** Counts the model's thinking too. */
+const MAX_TOKENS = 4_000
+export const CALL_MS = 60_000
+/** One run of the timer: one call a chat fits in the route's 300 s. */
+export const PER_RUN = 16
+export const AT_ONCE = 4
 
 export async function loadScoreSettings(db: SupabaseClient, accountId: string): Promise<ScoreSettings> {
   const { data, error } = await db
