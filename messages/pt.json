@@ -4122,6 +4122,9 @@
         "live": "Publicado",
         "save": "Salvar rascunho",
         "savedDraft": "Rascunho salvo. Os clientes o recebem quando você publicar.",
+        "draftHint": "Os clientes não recebem este texto. Teste e copie para Publicado, ou faça um exame e publique.",
+        "liveHint": "Os clientes recebem este texto. O que você salvar aqui vale na hora, sem exame.",
+        "saveLive": "Salvar em Publicado",
         "changed": "Rascunho"
       }
     },

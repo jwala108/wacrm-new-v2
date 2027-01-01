@@ -186,6 +186,27 @@ describe('PATCH /api/ai/config', () => {
     expect(h.updates).toEqual([{ draft: { prompt: 'new' } }])
   })
 
+  it('writes into Live at once, whatever waits in the draft', async () => {
+    h.stored = { is_active: true, auto_reply_enabled: true, system_prompt: 'old', draft: { prompt: 'draft', model: { name: 'm2' } } }
+    expect((await patch({ system_prompt: 'new', target: 'live' })).body).toEqual({ success: true })
+    expect(h.updates[0]).toEqual({ system_prompt: 'new' })
+    expect(h.updates[1]).toEqual({ draft: { prompt: 'draft', model: { name: 'm2' } } })
+  })
+
+  it('has no draft left once its text is saved into Live', async () => {
+    // The stand-in does not apply updates: this is the row as it is after the first one.
+    h.stored = { is_active: true, auto_reply_enabled: true, system_prompt: 'new', draft: { prompt: 'new' } }
+    await patch({ system_prompt: 'new', target: 'live' })
+    expect(h.updates).toEqual([{ system_prompt: 'new' }, { draft: null }])
+  })
+
+  it('keeps a draft as a draft while the agent is off', async () => {
+    h.stored = { is_active: true, auto_reply_enabled: false, system_prompt: 'old', draft: null }
+    await patch({ system_prompt: 'new', target: 'draft' })
+    expect(h.updates).toEqual([{ draft: { prompt: 'new' } }])
+    expect((await patch({ system_prompt: 'x', target: 'elsewhere' })).status).toBe(400)
+  })
+
   it('keeps drafts working when the agent is switched off', async () => {
     h.stored = { is_active: true, auto_reply_enabled: true, draft_enabled: true }
     await patch({ auto_reply_enabled: false })

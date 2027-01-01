@@ -128,7 +128,7 @@ export function AgentSetup({
     case 'knowledge':
       return <KnowledgePanel {...panel} />;
     case 'talks':
-      return <TalksPanel key={JSON.stringify(data.config.draft ?? null)} {...panel} onTest={onTest} />;
+      return <TalksPanel {...panel} onTest={onTest} />;
     case 'stages':
       return <StagesPanel {...panel} canDecide={accountRole !== 'viewer'} />;
     case 'score':

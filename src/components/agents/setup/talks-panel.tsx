@@ -18,7 +18,9 @@ import {
 import { DraftBar } from './draft-bar';
 import { Box, PanelFrame, api, errorText, isAgentOn, type PanelProps } from './shared';
 
-/** One editable text for how the agent sells, filled in from the start. */
+type Tab = 'draft' | 'live';
+
+/** How the agent sells: a draft to try out, and the text customers get. Both can be edited. */
 export function TalksPanel({
   data,
   canEdit,
@@ -28,28 +30,42 @@ export function TalksPanel({
   onExam,
 }: PanelProps & { onTest?: () => void }) {
   const t = useTranslations('Agents.setup');
-  const live = effectiveInstructions(data.config.system_prompt);
-  const { draft } = data.config;
+  const { draft, system_prompt } = data.config;
   const waits = Boolean(draft && 'prompt' in draft);
-  const stored = waits ? effectiveInstructions(draft!.prompt) : live;
-  // While the agent answers customers, a save is a draft.
-  const toDraft = data.config.has_draft || isAgentOn(data.config);
-  const [seeLive, setSeeLive] = useState(false);
-  const [text, setText] = useState(stored);
+  // While the agent answers customers, people start in the draft.
+  const draftFirst = Boolean(data.config.has_draft) || isAgentOn(data.config);
+  const [tab, setTab] = useState<Tab>(draftFirst ? 'draft' : 'live');
+  const [edits, setEdits] = useState<Partial<Record<Tab, { base: string; text: string }>>>({});
   const [saving, setSaving] = useState(false);
-  const changed = text.trim() !== stored.trim();
+
+  const live = effectiveInstructions(system_prompt);
+  const stored = { draft: waits ? effectiveInstructions(draft!.prompt) : live, live };
+  // An edit counts only on the text it was made on: saved, thrown away or changed elsewhere, it is over.
+  const base = {
+    draft: JSON.stringify(waits ? (draft!.prompt ?? null) : 'none'),
+    live: JSON.stringify(system_prompt ?? null),
+  };
+  const textOf = (at: Tab) => {
+    const edit = edits[at];
+    return edit && edit.base === base[at] ? edit.text : stored[at];
+  };
+  const changedAt = (at: Tab) => textOf(at).trim() !== stored[at].trim();
+  const edit = (at: Tab, text: string) => setEdits((all) => ({ ...all, [at]: { base: base[at], text } }));
+
+  const text = textOf(tab);
+  const changed = changedAt(tab);
   const isReadyMade = text.trim() === READY_MADE_INSTRUCTIONS.trim();
 
-  const save = async () => {
+  const save = async (at: Tab) => {
     setSaving(true);
     try {
       await api('/api/ai/config', 'PATCH', {
-        system_prompt: storedOrNull(text, READY_MADE_INSTRUCTIONS),
+        system_prompt: storedOrNull(textOf(at), READY_MADE_INSTRUCTIONS),
+        target: at,
       });
       await reload();
-      // An emptied box means the ready-made text.
-      if (!text.trim()) setText(READY_MADE_INSTRUCTIONS);
-      toast.success(t(toDraft ? 'draft.savedDraft' : 'saved'));
+      setEdits((all) => ({ ...all, [at]: undefined }));
+      toast.success(t(at === 'draft' ? 'draft.savedDraft' : isAgentOn(data.config) ? 'draft.isLive' : 'saved'));
       return true;
     } catch (err) {
       toast.error(errorText(err, t('saveFailed')));
@@ -65,33 +81,38 @@ export function TalksPanel({
       description={t('talks.description')}
       canEdit={canEdit}
       onBack={() => {
-        if (!changed || window.confirm(t('unsaved'))) onBack();
+        if (!(changedAt('draft') || changedAt('live')) || window.confirm(t('unsaved'))) onBack();
       }}
     >
-      <DraftBar data={data} canEdit={canEdit} reload={async () => {
-        await reload();
-        setSeeLive(false);
-      }} onExam={onExam} />
+      <DraftBar data={data} canEdit={canEdit} reload={reload} unsaved={changedAt('draft')} onExam={onExam && (async () => {
+        // The exam asks the saved draft.
+        if (!changedAt('draft') || (await save('draft'))) onExam();
+      })} />
       <Box className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Label htmlFor="agent-instructions">{t('talks.label')}</Label>
-          {waits ? (
-            <Segments
-              label={t('draft.which')}
-              value={seeLive ? 'live' : 'draft'}
-              options={[{ value: 'draft', label: t('draft.draft') }, { value: 'live', label: t('draft.live') }]}
-              className="w-48"
-              onPick={(v) => setSeeLive(v === 'live')}
-            />
-          ) : null}
+          <div className="min-w-0 flex-[1_1_18rem]">
+            <Label htmlFor="agent-instructions">{t('talks.label')}</Label>
+            <p id="agent-instructions-hint" className="text-muted-foreground mt-1">
+              {t(tab === 'draft' ? 'draft.draftHint' : 'draft.liveHint')}
+            </p>
+          </div>
+          <Segments
+            label={t('draft.which')}
+            value={tab}
+            options={[{ value: 'draft', label: t('draft.draft') }, { value: 'live', label: t('draft.live') }]}
+            className="w-56"
+            disabled={saving}
+            onPick={setTab}
+          />
         </div>
         <Textarea
           id="agent-instructions"
-          value={seeLive && waits ? live : text}
+          aria-describedby="agent-instructions-hint"
+          value={text}
           rows={20}
-          readOnly={seeLive && waits}
+          readOnly={saving}
           disabled={!canEdit}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => edit(tab, e.target.value)}
           className="max-h-[60vh] leading-relaxed"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -99,7 +120,7 @@ export function TalksPanel({
             variant="outline"
             size="lg"
             disabled={!canEdit || saving || isReadyMade}
-            onClick={() => setText(READY_MADE_INSTRUCTIONS)}
+            onClick={() => edit(tab, READY_MADE_INSTRUCTIONS)}
           >
             {t('talks.reset')}
           </Button>
@@ -107,23 +128,24 @@ export function TalksPanel({
             {changed && (
               <span className="text-muted-foreground">{t('notSaved')}</span>
             )}
-            {onTest && <Button
+            {/* Test chat answers with the draft when there is one. */}
+            {onTest && (tab === 'draft' || !draftFirst) && <Button
               variant="outline"
               size="lg"
               disabled={saving || !data.config.configured}
               onClick={async () => {
-                if (!changed || (await save())) onTest?.();
+                if (!changed || (await save(tab))) onTest();
               }}
             >
               {changed ? t('talks.saveAndTest') : t('testIt')}
             </Button>}
             <Button
               size="lg"
-              onClick={save}
+              onClick={() => void save(tab)}
               disabled={!canEdit || saving || !changed}
             >
               {saving && <Loader2 className="animate-spin" />}{' '}
-              {t(toDraft ? 'draft.save' : 'saveChanges')}
+              {t(tab === 'draft' ? 'draft.save' : 'draft.saveLive')}
             </Button>
           </div>
         </div>
