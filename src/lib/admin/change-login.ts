@@ -23,8 +23,10 @@ export async function changeLogin(
   });
   if (permit.error) throw permit.error;
   const { error } = await db.auth.admin.updateUserById(userId, "email" in change ? { ...change, email_confirm: true } : change);
+  // guard_login() uses the permit up, but not when nothing really changed.
+  const gone = await db.from("login_permits").delete().eq("user_id", userId);
+  if (gone.error) console.error("[changeLogin] permit left:", gone.error.message);
   if (!error) return null;
-  await db.from("login_permits").delete().eq("user_id", userId);
   if (isEmailTaken(error)) return NextResponse.json({ error: t("admin.emailExists") }, { status: 409 });
   console.error("[changeLogin] update error:", error.message);
   return NextResponse.json({ error: t("admin.resetFailed") }, { status: 500 });

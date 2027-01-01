@@ -20,10 +20,17 @@ vi.mock("@/lib/admin/platform-admin", async (importOriginal) => {
       if (h.deny) throw h.deny;
       return { userId: U_ADMIN, db: h.db.client };
     },
+    requireAgency: async () => {
+      if (!h.agency) throw new ForbiddenError();
+      return { userId: U_ADMIN, agency: h.agency, db: h.db.client };
+    },
+    requirePlatformAdmin: async () => ({ userId: U_ADMIN, db: h.db.client }),
     agencyOf: async () => h.agency,
     isPlatformAdmin: async () => h.platform,
   };
 });
+
+vi.mock("@/lib/whatsapp/account-health", () => ({ accountPhoneHealth: async () => ({ displayPhoneNumber: "+91 1" }) }));
 
 vi.mock("@/lib/account/log-team", () => ({ logTeam: vi.fn() }));
 
@@ -39,6 +46,7 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
   };
 });
 
+import { GET as numberGET } from "./number/route";
 import { POST as blockPOST } from "./block/route";
 import { GET as loginGET, POST as loginPOST } from "./login/route";
 
@@ -192,10 +200,21 @@ describe.each(routes)("POST %s: shared guards", (_name, handler, body) => {
   });
 });
 
+describe("number", () => {
+  const ask = () => numberGET(new Request("https://crm.example.com"), { params: Promise.resolve({ accountId: A_C1 }) });
+
+  it("answers the platform's owner who works in no agency, and nobody else from outside", async () => {
+    h.agency = null;
+    expect((await ask()).status).toBe(403);
+    h.platform = true;
+    expect((await ask()).status).toBe(200);
+  });
+});
+
 describe("login", () => {
   const updates = () => h.db.state.authCalls.filter((c) => c.method === "updateUserById").map((c) => c.args);
 
-  it("makes a new password with a permit from the caller, and returns it once", async () => {
+  it("makes a new password with a permit from the caller, leaves none behind, and returns it once", async () => {
     const res = await call(loginPOST, A_C1);
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -205,7 +224,9 @@ describe("login", () => {
       loginUrl: "https://crm.example.com/login",
     });
     expect(updates()).toEqual([[U_C1, { password: body.password }]]);
-    expect(h.db.tables.login_permits).toMatchObject([{ user_id: U_C1, actor_id: U_ADMIN }]);
+    expect(h.db.state.writes.filter((w) => w.table === "login_permits")).toMatchObject([
+      { op: "insert", values: { user_id: U_C1, actor_id: U_ADMIN } }, { op: "delete" },
+    ]);
   });
 
   it("changes the email without a mail to confirm", async () => {
