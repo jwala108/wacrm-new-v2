@@ -3307,6 +3307,8 @@
       "unknownError": "Unknown error",
       "displayName": "Display name",
       "email": "Email",
+      "clientProfile": "This is the profile of the client's owner. Your own profile does not change.",
+      "clientEmailHint": "The client's login email cannot be changed here.",
       "emailChangeHint": "Check the inbox for <bold>{oldEmail}</bold> and <bold>{newEmail}</bold> — both need to confirm before the change takes effect.",
       "accountDetails": "Account details",
       "role": "Role",

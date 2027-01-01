@@ -3307,6 +3307,8 @@
       "unknownError": "Erro desconhecido",
       "displayName": "Nome de exibição",
       "email": "E-mail",
+      "clientProfile": "Este é o perfil do proprietário do cliente. O seu próprio perfil não muda.",
+      "clientEmailHint": "O e-mail de acesso do cliente não pode ser alterado aqui.",
       "emailChangeHint": "Verifique as caixas de entrada de <bold>{oldEmail}</bold> e <bold>{newEmail}</bold> — confirme a alteração nos dois endereços para que ela entre em vigor.",
       "accountDetails": "Detalhes da conta",
       "role": "Função",
