@@ -11,7 +11,8 @@ import { logAiUsage } from './usage'
 // ads the wrong thing. Called by the timer, see stage-reader.ts.
 // ============================================================
 
-const CALL_MS = 25_000
+/** A model that thinks first can need most of this; nobody waits for it. */
+export const CALL_MS = 60_000
 /** After this long the timer sends the ad event, if the app stopped before it did. */
 const EVENT_LEASE_MS = 5 * 60_000
 /** The app's clock and the database's clock may differ a little. */
