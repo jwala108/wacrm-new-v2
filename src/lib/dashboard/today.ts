@@ -156,18 +156,18 @@ export function botShare(replies: Board['replies']): number | null {
 const LATER_KEY = 'dashboard-later'
 
 /** Items put off until tomorrow, on this device: id and the day it was put off. */
-export function readLater(today: string): string[] {
+export function readLater(today: string, person: string): string[] {
   try {
-    const saved = JSON.parse(localStorage.getItem(LATER_KEY) ?? '{}') as Record<string, string>
+    const saved = JSON.parse(localStorage.getItem(`${LATER_KEY}.${person}`) ?? '{}') as Record<string, string>
     return Object.keys(saved).filter((id) => saved[id] === today)
   } catch {
     return []
   }
 }
 
-export function writeLater(ids: string[], today: string) {
+export function writeLater(ids: string[], today: string, person: string) {
   try {
-    localStorage.setItem(LATER_KEY, JSON.stringify(Object.fromEntries(ids.map((id) => [id, today]))))
+    localStorage.setItem(`${LATER_KEY}.${person}`, JSON.stringify(Object.fromEntries(ids.map((id) => [id, today]))))
   } catch {
     // Private mode: it comes back with the next visit.
   }

@@ -17,9 +17,11 @@ import { SettingsTabs } from './settings-tabs';
 
 /** The parts of My account that this person has. */
 export function useAccountViews(): AccountView[] {
-  const { canEditSettings: canEdit } = useAuth();
+  const { canEditSettings: canEdit, profile } = useAuth();
   const shows = useShows();
-  return ACCOUNT_VIEWS.filter((v) =>
+  // These belong to the login, so inside a client they would change the agency person's own.
+  const ofTheLogin: readonly AccountView[] = profile?.visiting ? ['notifications', 'security', 'appearance'] : [];
+  return ACCOUNT_VIEWS.filter((v) => !ofTheLogin.includes(v)).filter((v) =>
     v === 'business' ? canEdit && shows('settings.business')
     : v === 'customise' ? canEdit
     : v !== 'appearance' || shows('settings.appearance'));

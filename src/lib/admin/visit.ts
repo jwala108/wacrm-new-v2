@@ -3,6 +3,14 @@ import { createClient } from '@/lib/supabase/client';
 /** Every open tab of this browser shares one login, so all of them follow a switch. */
 export const VISIT_KEY = 'crm-visit';
 
+/** A little under the 12 hours the database gives a visit, see open_client(). */
+const VISIT_MS = 12 * 60 * 60_000 - 60_000;
+
+/** Until this visit must be left. Saving after it ran out would land in the person's own account. */
+export function visitTimeLeft(now = Date.now()): number {
+  return Number(localStorage.getItem(VISIT_KEY) ?? now) + VISIT_MS - now;
+}
+
 /** Everything on screen belongs to one account, so a switch loads the page anew. */
 function go(path: string, preview?: 'owner') {
   localStorage.removeItem('crm-view');
