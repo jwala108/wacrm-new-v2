@@ -22,7 +22,6 @@
     "inbox": "Inbox",
     "contacts": "Contacts",
     "aiAgents": "AI Agent",
-    "settings": "Settings",
     "unreadConversations": "{count} unread {count, plural, =1 {conversation} other {conversations}}",
     "roleOwner": "Owner",
     "roleAdmin": "Admin",
@@ -40,7 +39,9 @@
     "campaigns": "Campaigns",
     "openMenu": "Open menu",
     "narrowMenu": "Show icons only",
-    "store": "Store"
+    "store": "Store",
+    "more": "More",
+    "dueTasks": "{count} {count, plural, one {task due} other {tasks due}}"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -49,7 +50,6 @@
     "contacts": "Contacts",
     "automations": "Automations",
     "settings": "Settings",
-    "openMenu": "Open menu",
     "openAccountMenu": "Open account menu",
     "defaultUser": "User",
     "defaultAvatar": "Avatar",
@@ -63,7 +63,9 @@
     "agents": "AI Agent",
     "flows": "Flows",
     "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}",
-    "admin": "Agency"
+    "admin": "Agency",
+    "more": "More",
+    "back": "Back"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -370,6 +372,13 @@
         "stageNote": "Everyone who came at least this far, the newest first",
         "none": "Nobody in this period",
         "failed": "Couldn't load the list"
+      },
+      "boxes": {
+        "title": "Waiting for you",
+        "reply": "Waiting over 1 hour",
+        "overdue": "Late tasks",
+        "needs": "Need you",
+        "hot": "Hot leads"
       }
     },
     "ads": {
@@ -540,7 +549,7 @@
       "resizeHint": "Drag to resize, double-click to reset"
     },
     "conversationList": {
-      "searchPlaceholder": "Search conversations...",
+      "searchPlaceholder": "Search",
       "filterAll": "All",
       "filterUnread": "Unread",
       "filterUnassigned": "Unassigned",
@@ -550,7 +559,6 @@
       "filterClosed": "Closed",
       "tags": "Tags",
       "company": "Company",
-      "allCompanies": "All companies",
       "clearAll": "Clear all",
       "noConversations": "No conversations found",
       "noMessagesYet": "No messages yet",
@@ -577,7 +585,11 @@
       "markUnread": "Mark as unread",
       "markRead": "Mark as read",
       "noReplyNeeded": "No reply needed",
-      "draft": "Draft:"
+      "draft": "Draft:",
+      "channel": "Channel",
+      "followUp": "Follow-up",
+      "moreActions": "More",
+      "showChats": "Show {count} {count, plural, one {chat} other {chats}}"
     },
     "messageThread": {
       "noReplyNeeded": "No reply needed",
@@ -586,14 +598,12 @@
       "showContactPanel": "Show contact panel",
       "hideContact": "Hide contact",
       "showContact": "Show contact",
-      "refresh": "Refresh",
       "loadOlder": "Load older messages",
       "loadingOlder": "Loading…",
       "loadOlderFailed": "Could not load older messages.",
       "refreshConversation": "Refresh conversation",
       "assigned": "Assigned",
       "unassign": "Unassign",
-      "me": " (me)",
       "noMessagesYet": "No messages yet",
       "sendTemplateHint": "Send a template to start the conversation",
       "selectConversation": "Select a conversation",
@@ -618,28 +628,30 @@
       "nobodyYet": "Nobody has this chat yet",
       "withSomeoneElse": "Someone else has this lead",
       "assign": "Assign",
-      "leadDetails": "Lead details",
       "leadDetailsOf": "Lead details of {name}",
-      "noMarketing": "{name} gets no more marketing messages. You can still answer."
+      "noMarketing": "{name} gets no more marketing messages. You can still answer.",
+      "unreadLine": "{count, plural, one {# unread message} other {# unread messages}}",
+      "newMessages": "{count, plural, one {# new message} other {# new messages}}",
+      "toNewest": "Go to the newest message",
+      "dropFile": "Drop the file to attach it",
+      "followUpLate": "Late {age}",
+      "followUpOn": "Next follow-up: {when}"
     },
     "sessionTimer": {
-      "expired": "Expired",
-      "xhRemaining": "{hours}h remaining",
-      "noCustomerMessages": "No customer messages",
-      "xdRemaining": "{days}d left"
+      "expired": "Reply time is over",
+      "xhRemaining": "{hours}h left to reply",
+      "noCustomerMessages": "No message from them yet",
+      "xdRemaining": "{days}d left to reply"
     },
     "composer": {
-      "draftHint": "Tap the ✨ to draft a reply with AI — you can edit it before sending",
-      "sessionExpiredHint": "24-hour session expired. Use a template to re-engage.",
-      "templates": "Templates",
+      "sessionExpiredHint": "24 hours are over. Only a template can be sent now.",
       "readOnlyPlaceholder": "Read-only — viewers can browse but not reply",
-      "sessionExpiredPlaceholder": "Session expired - use a template",
-      "typeMessagePlaceholder": "Type a message... (Shift+Enter for new line)",
+      "typeMessagePlaceholder": "Type a message",
       "readOnlyTitle": "Read-only — your role can't send messages",
       "recording": "Recording… {current} / {max}",
       "cancel": "Cancel",
       "stopAndAttach": "Stop and attach",
-      "attachMedia": "Attach media",
+      "attachMedia": "Attach",
       "photo": "Photo",
       "video": "Video",
       "document": "Document",
@@ -655,7 +667,6 @@
       "draftWithAI": "Draft a reply with AI",
       "addCaption": "Add a caption…",
       "removeAttachment": "Remove attachment",
-      "moreActions": "More",
       "interactiveMessage": "Interactive message",
       "quickReplies": "Quick replies",
       "quickRepliesEmpty": "No quick replies yet. Add some in AI Agent, Quick replies.",
@@ -672,16 +683,18 @@
         "audio": "audio"
       },
       "uploadFailed": "Upload failed.",
-      "scheduleFollowUp": "Schedule follow-up",
       "channelExpiredHint": "You can send a message again when they write to you. A comment can still be answered.",
-      "channelExpiredPlaceholder": "Waiting for a message from them",
       "commentAnswer": "How to answer this comment",
       "answerPublic": "Reply under the post",
       "answerPrivate": "Private message",
       "publicHint": "Everyone can see it.",
       "privateHint": "Meta allows one per comment, within 7 days.",
       "answerUntil": "You can answer until {at}. Meta gives 7 days after their last message.",
-      "sendItem": "Send item"
+      "sendItem": "Send item",
+      "chooseTemplate": "Choose a template",
+      "fileNotSupported": "This kind of file cannot be sent.",
+      "oneFile": "One file at a time. The first one is attached.",
+      "camera": "Camera"
     },
     "bubble": {
       "photo": "Photo",
@@ -768,15 +781,15 @@
     },
     "newConversation": {
       "title": "New message",
-      "description": "Choose a contact. If you already have a conversation with them, it opens. Otherwise, send an approved template to start one.",
-      "searchPlaceholder": "Search by name or phone",
+      "description": "Choose a contact or type a new number. If you already have a conversation, it opens. Otherwise, send an approved template to start one.",
+      "searchPlaceholder": "Search, or type a new number",
       "loadFailed": "Couldn't load contacts",
       "loadFailedHint": "Check your connection and try again.",
       "retry": "Try again",
       "noContacts": "No contacts yet",
-      "noContactsHint": "Add or import contacts on the Contacts page, then come back here.",
+      "noContactsHint": "Type a full phone number to message someone new.",
       "noMatches": "No contacts match your search",
-      "noMatchesHint": "Try a different name or phone number.",
+      "noMatchesHint": "Try another name, or type a full phone number to message someone new.",
       "limitHint": "Showing up to {limit} contacts. Search to narrow the list.",
       "unnamed": "Unnamed contact",
       "cancel": "Cancel",
@@ -784,7 +797,12 @@
       "sending": "Sending template…",
       "sent": "Template \"{name}\" sent",
       "sendFailed": "Couldn't send the template: {reason}",
-      "networkError": "network error"
+      "networkError": "network error",
+      "newNumber": "New number",
+      "needsCode": "Add the country code first, for example +91.",
+      "hiddenContact": "This number belongs to a contact you can't open. Ask an admin.",
+      "newLead": "New lead",
+      "newTask": "New task"
     },
     "sidebar": {
       "tags": "Tags",
@@ -795,15 +813,17 @@
       "tagUpdateFailed": "Could not update contact tags."
     },
     "aiBanner": {
-      "pausedTitle": "AI assistant is paused here",
-      "activeText": "AI assistant is replying automatically",
+      "pausedTitle": "AI is paused here",
+      "activeText": "AI is replying here",
       "takeOver": "Take over",
       "resume": "Resume AI",
       "tookOver": "You’ve taken over this chat.",
       "resumed": "AI resumed.",
       "updateError": "Couldn’t update the AI assistant.",
       "networkError": "Couldn’t reach the server.",
-      "flowNote": "From the flow:"
+      "flowNote": "From the flow:",
+      "aiReplies": "AI replying",
+      "youReply": "You reply"
     },
     "rowStatus": {
       "reply": "Reply pending · {age}",
@@ -940,6 +960,15 @@
       "notYours": "Both leads must be yours to work with",
       "twoPeople": "Both have a phone number or an Instagram account of their own, so they stay two contacts",
       "failed": "That did not work. Nothing was changed."
+    },
+    "emoji": {
+      "open": "Emoji",
+      "recent": "Recent",
+      "smileys": "Smileys",
+      "hands": "Hands and people",
+      "hearts": "Hearts and celebrations",
+      "things": "Things",
+      "signs": "Signs"
     }
   },
   "PhoneCountrySelect": {
@@ -1029,7 +1058,9 @@
       "orderFailed": "Couldn't save the order",
       "showAs": "Show as",
       "list": "List",
-      "board": "Board"
+      "board": "Board",
+      "leadCount": "{count} {count, plural, one {lead} other {leads}}",
+      "choose": "Choose leads"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -5123,7 +5154,10 @@
       "loadFailed": "This list could not be loaded",
       "stages": "Is this the right stage?",
       "stagesText": "The AI agent wants to move these leads and asks you first."
-    }
+    },
+    "actions": "Actions for \"{title}\"",
+    "change": "Change",
+    "remove": "Delete"
   },
   "Drip": {
     "page": {
@@ -6463,8 +6497,12 @@
       "aForm": "Filled in a form",
       "click": "Clicked the ad {name}",
       "aClick": "Clicked an ad",
-      "added": "Contact added"
-    }
+      "added": "Contact added",
+      "name": "Name: {from} to {to}",
+      "nameQuote": "The customer wrote “{quote}”"
+    },
+    "followUp": "Follow-up",
+    "note": "Note"
   },
   "Agency": {
     "notFoundTitle": "Page not found",
@@ -6861,8 +6899,7 @@
         "tags": "Tag and company filters",
         "pin": "Pin a chat",
         "source": "Lead source icon",
-        "handler": "AI or team icon",
-        "call": "Call button"
+        "handler": "AI or team icon"
       },
       "chat": {
         "score": "Lead score",
@@ -8746,5 +8783,19 @@
     "system": "CRM",
     "failed": "Something went wrong. Try again.",
     "emailDone": "Email changed"
+  },
+  "More": {
+    "notifications": "Notifications",
+    "dark": "Dark mode",
+    "homeScreen": {
+      "title": "Put it on my home screen",
+      "text": "Opens like an app and can send you alerts.",
+      "apple1": "Open this page in Safari and tap the Share button.",
+      "apple2": "Tap \"Add to Home Screen\".",
+      "apple3": "Tap \"Add\". Open the CRM from its new icon.",
+      "other1": "Open the menu of your browser (three dots).",
+      "other2": "Tap \"Add to Home screen\" or \"Install app\".",
+      "other3": "Confirm. Open the CRM from its new icon."
+    }
   }
 }

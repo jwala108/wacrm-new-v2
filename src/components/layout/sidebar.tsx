@@ -2,35 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import { BrandLogo, useBrand } from "@/components/brand/brand";
 import {
-  ClipboardList,
-  Bot,
   Crown,
-  LayoutDashboard,
   LogOut,
-  Megaphone,
-  MessageSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Radio,
+  Menu,
   Settings,
   Shield,
-  ShoppingBag,
   User,
   UserCog,
-  Users,
   UsersRound,
-  X,
 } from "lucide-react";
-import { useView } from "@/hooks/use-view";
+import { isNavActive, useNavEntries } from "@/components/layout/nav";
 import type { AccountRole } from "@/lib/auth/roles";
-import type { Part } from "@/lib/features/registry";
-import { hrefClosed } from "@/lib/features/view";
 
 // Per-role chip metadata used in the sidebar's account strip + the
 // Members tab roster. Keeping this near both consumers in a single
@@ -82,32 +70,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-interface NavItem {
-  href: string;
-  labelKey: string;
-  icon: typeof LayoutDashboard;
-  part?: Part;
-  /** Its other tabs. The entry opens the first one that is not shut. */
-  also?: string[];
-}
-
-const navItems: NavItem[] = [
-  { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
-  { href: "/inbox", labelKey: "inbox", icon: MessageSquare, part: "menu.inbox" },
-  { href: "/contacts", labelKey: "contacts", icon: Users, part: "menu.contacts" },
-  { href: "/tasks", labelKey: "tasks", icon: ClipboardList, part: "menu.tasks" },
-  { href: "/store", labelKey: "store", icon: ShoppingBag, part: "menu.store" },
-  { href: "/ads", labelKey: "ads", icon: Megaphone, part: "menu.ads", also: ["/ads/reports", "/ads/audiences", "/ads/rules", "/ads/landing-pages"] },
-  { href: "/broadcasts", labelKey: "campaigns", icon: Radio, part: "menu.campaigns", also: ["/drip-campaigns", "/broadcasts/templates"] },
-  { href: "/agents", labelKey: "aiAgents", icon: Bot, part: "menu.ai", also: ["/automations", "/flows"] },
-];
-
-const bottomNavItems = [
-  { href: "/settings", labelKey: "settings", icon: Settings },
-];
-
 interface SidebarProps {
-  /** A drawer on a phone; on a computer the names beside the icons. */
+  /** The names beside the icons. */
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
@@ -117,21 +81,19 @@ interface SidebarProps {
 
 import { useTranslations } from "next-intl";
 
+/** The menu on a computer. A phone has the bar at the bottom (bottom-nav.tsx). */
 export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
-  const { closed } = useView();
-  const entries = navItems.flatMap((item) => {
-    if (item.part && closed.has(item.part)) return [];
-    const open = [item.href, ...(item.also ?? [])].find((href) => !hrefClosed(closed, href));
-    return open ? [{ ...item, open }] : [];
-  });
+  const entries = useNavEntries();
   const brand = useBrand();
   const totalUnread = useTotalUnread();
-  // Moving the mouse away closes it, but not when it only slips out for a moment.
-  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(leaving.current), []);
+  // The mouse opens it by resting on it and closes it by leaving. The short waits
+  // ignore a mouse that only passes over, or slips out for a moment.
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+  const [underMouse, setUnderMouse] = useState(false);
   const name = cn("truncate", !open && "lg:sr-only");
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
@@ -177,32 +139,38 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
         aria-label={t("closeMenu")}
         onClick={onClose}
         className={cn(
-          "fixed inset-0 z-30 bg-background/70 backdrop-blur-sm transition-opacity lg:bg-transparent lg:backdrop-blur-none",
-          open
-            ? "pointer-events-auto opacity-100"
-            : "pointer-events-none opacity-0",
+          "fixed inset-0 z-30 hidden",
+          // Leaving closes it for a mouse, so the page's first click must not be lost here.
+          open && !underMouse && "lg:block",
         )}
       />
 
       {/* The open menu lies over the page, so nothing moves. */}
       <div aria-hidden className="hidden w-15 shrink-0 lg:block" />
       <aside
-        onPointerEnter={() => clearTimeout(leaving.current)}
-        onPointerLeave={(e) => {
-          if (open && e.pointerType === "mouse") leaving.current = setTimeout(onClose, 400);
+        onPointerEnter={(e) => {
+          if (e.pointerType !== "mouse") return;
+          clearTimeout(hoverTimer.current);
+          setUnderMouse(true);
+          hoverTimer.current = setTimeout(onOpen, 150);
         }}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== "mouse") return;
+          clearTimeout(hoverTimer.current);
+          hoverTimer.current = setTimeout(() => {
+            setUnderMouse(false);
+            onClose();
+          }, 400);
+        }}
+        // A quick click on an icon goes to its page; the menu must not open after it.
+        onClickCapture={() => clearTimeout(hoverTimer.current)}
         className={cn(
-          // Mobile: fixed drawer that slides in from the left.
-          "fixed inset-y-0 left-0 z-40 flex h-full w-64 flex-col border-r border-border bg-card",
-          "transition-transform duration-200 ease-out will-change-transform",
-          // Desktop: the icons are always there.
-          "lg:translate-x-0 lg:transition-[width]",
-          open ? "translate-x-0 shadow-xl lg:w-60" : "-translate-x-full lg:w-15",
+          "fixed inset-y-0 left-0 z-40 hidden h-full flex-col border-r border-border bg-card lg:flex",
+          "transition-[width] duration-200 ease-out",
+          open ? "w-60 shadow-xl" : "w-15",
         )}
         aria-label={t("primaryNav")}
       >
-        {/* Logo row. On mobile we put a close button here; on desktop the
-            close button is hidden since the sidebar is always-visible. */}
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4 lg:px-3.5">
           <Link href="/dashboard" onClick={onClose} title={brand.name} className="flex min-w-0 items-center gap-2">
             <BrandLogo logo={brand.logo} className="size-8" />
@@ -210,14 +178,6 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
               {brand.name}
             </span>
           </Link>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("closeMenu")}
-            className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
 
         <button
@@ -225,23 +185,21 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
           aria-expanded={open}
           aria-label={t(open ? "narrowMenu" : "openMenu")}
           title={t(open ? "narrowMenu" : "openMenu")}
-          onClick={open ? onClose : onOpen}
+          // Under a mouse it is already opening, so a click must not shut it again.
+          onClick={open && !underMouse ? onClose : onOpen}
           className={cn(
             "mt-3 hidden size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:flex",
             open ? "ml-3" : "mx-auto",
           )}
         >
-          {open ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+          <Menu className="h-4 w-4" />
         </button>
 
         {/* Main navigation */}
         <nav className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-4 lg:py-2">
           <ul className="flex flex-col gap-1">
             {entries.map((item) => {
-              const isActive =
-                pathname === item.href ||
-                (item.href !== "/dashboard" && pathname.startsWith(item.href)) ||
-                Boolean(item.also?.some((path) => pathname.startsWith(path)));
+              const isActive = isNavActive(item, pathname);
 
               const showUnreadDot =
                 item.href === "/inbox" && totalUnread > 0 && !isActive;
@@ -253,7 +211,6 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
                     onClick={onClose}
                     title={open ? undefined : t(item.labelKey as string)}
                     className={cn(
-                      // Taller on mobile so fingers can hit the row reliably (≥44px).
                       "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:min-h-9 lg:py-2",
                       isActive
                         ? "bg-primary/10 text-primary"
@@ -271,32 +228,6 @@ export function Sidebar({ open, onOpen, onClose, showAgency }: SidebarProps) {
                         <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
                       </span>
                     )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="my-4 border-t border-border" />
-
-          <ul className="flex flex-col gap-1">
-            {bottomNavItems.map((item) => {
-              const isActive = pathname.startsWith(item.href);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={onClose}
-                    title={open ? undefined : t(item.labelKey as string)}
-                    className={cn(
-                      "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:min-h-9 lg:py-2",
-                      isActive
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
-                    <item.icon className="h-4 w-4 shrink-0" />
-                    <span className={name}>{t(item.labelKey as string)}</span>
                   </Link>
                 </li>
               );

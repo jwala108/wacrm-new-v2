@@ -12,7 +12,7 @@ import { getT } from '@/lib/i18n/translate'
 const t = getT('Api')
 const LEADS = 5
 
-export const maxDuration = 60
+export const maxDuration = 90
 
 /** POST /api/ai/lead-score/test  (admin+): unsaved settings on the newest chats. Saves nothing. */
 export async function POST(request: Request) {

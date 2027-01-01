@@ -21,7 +21,8 @@ import {
   ArrowLeftRight,
   Hand,
   Undo2,
-  Clock,
+  CalendarClock,
+  CheckCheck,
   ArrowLeft,
   RefreshCw,
   PanelRightOpen,
@@ -29,14 +30,12 @@ import {
 } from "lucide-react";
 import { format, isToday, isYesterday } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
-import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageBubble } from "./message-bubble";
 import { AdCard, useAdClicks } from "./ad-card";
 import { FormCard, useLeadForms } from "./form-card";
@@ -46,6 +45,7 @@ import { MediaLightbox } from "./media-lightbox";
 import { collectMediaGallery } from "@/lib/media/gallery";
 import {
   MessageComposer,
+  type ComposerHandle,
   CHAT_MEDIA_BUCKET,
   type SendMediaPayload,
 } from "./message-composer";
@@ -55,6 +55,7 @@ import { TransferDialog } from "@/components/leads/transfer-dialog";
 import { leadChanged } from "@/lib/leads/transfer";
 import { BlockedBar, ChatMenu } from "./block-menu";
 import { AiThreadBanner } from "./ai-thread-banner";
+import { ChatStrip } from "./chat-strip";
 import { LeadNoteBox, useLeadNotes } from "./lead-notes";
 import { CommentMenu } from "./comment-menu";
 import { OldMessages } from "./old-messages";
@@ -78,9 +79,9 @@ import {
 import { toast } from "sonner";
 import { ChatLeadScore } from "@/components/leads/lead-score";
 import { CallButton } from "@/components/inbox/call-button";
-import { RowStatusText } from "@/components/inbox/row-status-text";
 import { useCan } from "@/hooks/use-can";
-import type { RowStatus } from "@/lib/inbox/row-status";
+import { avatarInitial, avatarTint } from "@/lib/inbox/avatar-tint";
+import { shortAge, type InboxRow } from "@/lib/inbox/row-status";
 import { ScheduleFollowUp } from "@/components/drip/next-follow-up";
 import { Button } from "@/components/ui/button";
 import {
@@ -147,8 +148,15 @@ interface MessageThreadProps {
   onToggleContactPanel?: () => void;
   /** Set on a phone, where the contact panel opens from the name. */
   onOpenLead?: () => void;
-  /** Shown under the header where the contact panel is not. */
-  status?: RowStatus | null;
+  /** Chats with news besides this one, beside the way back on a phone. */
+  unreadElsewhere?: number;
+  /** The lead's stage as the list shows it. */
+  stage?: string | null;
+  onLeadChanged?: () => void;
+  /** The next follow-up, for the button in the top row. */
+  next?: InboxRow["next"];
+  /** The customer waits for an answer. */
+  waiting?: boolean;
   now?: number;
   onCall?: (contact: Contact) => void;
   onNoReplyNeeded?: () => void;
@@ -178,17 +186,15 @@ function groupMessagesByDate(messages: Message[]) {
   return groups;
 }
 
-/**
- * WhatsApp-style doodle background applied to the chat area (both the
- * active thread and the empty state). The SVG tile lives at
- * `/public/inbox-doodle.svg`; the slate-950 colour sits underneath so
- * the doodles read as a subtle pattern rather than a stark grid.
- *
- * Defined once at module scope so the two render paths can't drift —
- * if we ever switch the asset, both spots update together.
- */
-const DOODLE_BG_CLASSES =
-  "bg-background bg-[url('/inbox-doodle.svg')] bg-repeat";
+const isOurs = (m: Message) => m.sender_type === "agent" || m.sender_type === "bot";
+
+/** Closer to the newest message than this, the chat follows along. */
+const NEAR_BOTTOM_PX = 80;
+
+/** Round buttons of the top row. */
+const TOP_BUTTON = "tap size-10 border-0 text-muted-foreground hover:bg-muted hover:text-foreground sm:size-10";
+const TOP_PILL =
+  "tap inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground @2xl:px-3.5";
 
 export function MessageThread({
   conversation,
@@ -205,8 +211,12 @@ export function MessageThread({
   contactPanelOpen,
   onToggleContactPanel,
   onOpenLead,
-  status = null,
-  now: statusNow = 0,
+  unreadElsewhere = 0,
+  stage,
+  onLeadChanged,
+  next,
+  waiting = false,
+  now = 0,
   onCall,
   onNoReplyNeeded,
   jumpTo,
@@ -225,7 +235,12 @@ export function MessageThread({
   // What was just changed here, until the list is read again.
   const [justSet, setJustSet] = useState<{ contactId: string; blocked: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
+  const composerRef = useRef<ComposerHandle>(null);
+  const [dragging, setDragging] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Follows the newest message only for somebody who is at the bottom, so
+  // that older messages can be read in peace.
+  const followRef = useRef(true);
   const scrollAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
   const [olderPages, setOlderPages] = useState<{
     conversationId: string;
@@ -267,28 +282,6 @@ export function MessageThread({
       cancelled = true;
     };
   }, [sentTemplateNames]);
-  // Purely visual spin state for the manual-refresh button. The actual
-  // refetch is fire-and-forget through `onRefresh` (which bumps the
-  // parent's resyncToken); the 700ms spin is just feedback so the click
-  // doesn't feel like a no-op. Cleared via the timer ref on unmount.
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    return () => {
-      if (refreshTimerRef.current !== null) {
-        clearTimeout(refreshTimerRef.current);
-      }
-    };
-  }, []);
-  const handleRefreshClick = useCallback(() => {
-    if (isRefreshing || !onRefresh) return;
-    setIsRefreshing(true);
-    onRefresh();
-    refreshTimerRef.current = setTimeout(() => {
-      setIsRefreshing(false);
-      refreshTimerRef.current = null;
-    }, 700);
-  }, [isRefreshing, onRefresh]);
   const [picked, setReplyTo] = useState<ReplyDraft | null>(null);
   // The comment somebody chose not to answer, to write a message instead.
   const [skippedComment, setSkippedComment] = useState<string | null>(null);
@@ -332,7 +325,11 @@ export function MessageThread({
 
   // How long an answer is still allowed
   const sessionInfo = useMemo(() => {
-    if (!messages.length) return { expired: false, remaining: "" };
+    if (!messages.length) {
+      // Still loading: the last message of the customer tells enough.
+      const last = conversation?.last_inbound_at;
+      return { expired: onWhatsApp && !!last && hoursLeft([{ sender_type: "customer", created_at: last } as Message], channel) === 0, remaining: "" };
+    }
     const left = hoursLeft(messages, channel);
     if (left === null) return { expired: true, remaining: tTimer("noCustomerMessages") };
     if (left === 0) return { expired: true, remaining: tTimer("expired") };
@@ -340,7 +337,7 @@ export function MessageThread({
       expired: false,
       remaining: left > 24 ? tTimer("xdRemaining", { days: Math.floor(left / 24) }) : tTimer("xhRemaining", { hours: left }),
     };
-  }, [messages, channel, tTimer]);
+  }, [messages, channel, conversation?.last_inbound_at, onWhatsApp, tTimer]);
 
   // Store latest callback in a ref so fetchMessages doesn't need to
   // depend on `onMessagesLoaded` — otherwise parent re-renders cause
@@ -356,6 +353,17 @@ export function MessageThread({
 
   const conversationId = conversation?.id;
   const hasUnread = (conversation?.unread_count ?? 0) > 0;
+  // How many were unread when the chat was opened; the count itself goes to
+  // zero right after.
+  const [opened, setOpened] = useState<{ id?: string; unread: number }>({ unread: 0 });
+  if (opened.id !== conversationId) setOpened({ id: conversationId, unread: conversation?.unread_count ?? 0 });
+  const openedUnread = opened.id === conversationId ? opened.unread : 0;
+  const openedUnreadRef = useRef(openedUnread);
+  useEffect(() => {
+    openedUnreadRef.current = openedUnread;
+  });
+  const [unreadLine, setUnreadLine] = useState<{ conversationId: string; messageId: string; count: number } | null>(null);
+  useEffect(() => setUnreadLine(null), [conversationId]);
   const hasOlderMessages =
     !!olderPages && olderPages.conversationId === conversationId && olderPages.hasOlder;
 
@@ -397,8 +405,18 @@ export function MessageThread({
 
       if (error) {
         console.error("Failed to fetch messages:", error);
+        setOlderPages((prev) => (prev?.conversationId === conversationId ? prev : { conversationId, hasOlder: false }));
       } else {
         const newestPage = ((data ?? []) as Message[]).slice().reverse();
+        const unread = openedUnreadRef.current;
+        if (unread > 0 && newestPage.length > 0 && !isOurs(newestPage[newestPage.length - 1])) {
+          const theirs = newestPage.filter((m) => !isOurs(m));
+          const first = theirs[Math.max(0, theirs.length - unread)];
+          // Only once: a later refetch must not move the line.
+          openedUnreadRef.current = 0;
+          setOpened({ id: conversationId, unread: 0 });
+          setUnreadLine({ conversationId, messageId: first.id, count: unread });
+        }
         setOlderPages({
           conversationId,
           hasOlder: newestPage.length === MESSAGE_PAGE_SIZE,
@@ -502,6 +520,7 @@ export function MessageThread({
     if (!jumpId) return;
     const found = document.getElementById(`message-${jumpId}`);
     if (!found) return;
+    followRef.current = false;
     found.scrollIntoView({ block: "center" });
     setMarkedId(jumpId);
     onJumped?.();
@@ -644,18 +663,76 @@ export function MessageThread({
       });
   }, [conversationId, hasUnread]);
 
-  // Auto-scroll to bottom on new messages
+  const shownRef = useRef<{ conversationId?: string; lastId?: string; lineId?: string; count: number }>({ count: 0 });
+  const [away, setAway] = useState(false);
+  const [arrived, setArrived] = useState(0);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const toBottom = useCallback((behavior: ScrollBehavior = "auto") => {
+    const el = scrollRef.current;
+    if (!el) return;
+    followRef.current = true;
+    setAway(false);
+    setArrived(0);
+    el.scrollTo({ top: el.scrollHeight, behavior });
+  }, []);
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
+    followRef.current = near;
+    setAway(!near);
+    if (near) setArrived(0);
+  };
+  const lineId = unreadLine?.conversationId === conversationId ? unreadLine?.messageId : undefined;
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
+    const before = shownRef.current;
+    const last = messages[messages.length - 1];
+    const firstTime = before.conversationId !== conversationId || before.count === 0;
+    shownRef.current = { conversationId, lastId: last?.id, lineId, count: messages.length };
     const anchor = scrollAnchorRef.current;
     scrollAnchorRef.current = null;
     if (anchor) {
       el.scrollTop = el.scrollHeight - anchor.scrollHeight + anchor.scrollTop;
       return;
     }
-    el.scrollTop = el.scrollHeight;
-  }, [messages]);
+    if (firstTime || followRef.current || (last && last.id !== before.lastId && last.status === "sending")) {
+      toBottom();
+      // Many unread ones: start reading at the first of them.
+      // In a chat kept in memory the line comes after the first paint.
+      const line = lineId && lineId !== before.lineId ? document.getElementById("unread-line") : null;
+      if (line) {
+        const top = line.offsetTop - el.offsetTop - 60;
+        if (top < el.scrollTop) {
+          el.scrollTop = top;
+          // A short chat fits whole and has nothing further down.
+          const near = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
+          followRef.current = near;
+          setAway(!near);
+        }
+      }
+      return;
+    }
+    if (last && last.id !== before.lastId) {
+      const from = messages.findIndex((m) => m.id === before.lastId);
+      const fresh = from < 0 ? 0 : messages.slice(from + 1).filter((m) => !isOurs(m)).length;
+      setArrived((n) => n + fresh);
+    }
+  }, [messages, conversationId, lineId, toBottom]);
+  // Photos get their height later, and the window changes its own.
+  const hasThread = messages.length > 0;
+  useEffect(() => {
+    const el = scrollRef.current;
+    const content = contentRef.current;
+    if (!el || !content || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (followRef.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(content);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [conversationId, hasThread]);
 
   // What each message of ours asked the server to send, for "Send again".
   const requests = useRef(new Map<string, { body: Record<string, unknown>; path?: string; failed?: boolean }>());
@@ -713,6 +790,7 @@ export function MessageThread({
     (shown: Pick<Message, "content_type"> & Partial<Message>, body: Record<string, unknown>, path?: string) => {
       if (!conversation) return;
       const id = newTempMessageId();
+      setUnreadLine(null);
       onNewMessage({
         id,
         conversation_id: conversation.id,
@@ -972,13 +1050,10 @@ export function MessageThread({
     [conversation, onAssignChange, t],
   );
 
-  // Empty state — same WhatsApp-style doodle background as the active
-  // thread below, so swapping between empty/selected doesn't change the
-  // pattern under the user's eye.
   if (!conversation || !contact) {
     return (
-      <div className={cn("flex flex-1 flex-col items-center justify-center", DOODLE_BG_CLASSES)}>
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+      <div className={"flex flex-1 flex-col items-center justify-center bg-chat"}>
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card">
           <MessageSquare className="h-8 w-8 text-muted-foreground" />
         </div>
         <h3 className="mt-4 text-sm font-medium text-muted-foreground">
@@ -1004,11 +1079,27 @@ export function MessageThread({
     canSend &&
     (canManageMembers || (!!user && (contact.owner_id ?? assignedAgentId) === user.id));
 
+  const canUnassign = Boolean(assignedAgentId && (assignedAgentId === user?.id || (canManageMembers && canSend)));
+
   const blocked = justSet?.contactId === contact.id ? justSet.blocked : Boolean(contact.blocked_at);
   const handleBlocked = (now: boolean) => {
     setJustSet({ contactId: contact.id, blocked: now });
     onRefresh?.();
   };
+
+  const aiProps = {
+    conversationId: conversation.id,
+    disabled: conversation.ai_autoreply_disabled ?? false,
+    handoffSummary: conversation.ai_handoff_summary,
+    assignedAgentId,
+    currentUserId: user?.id,
+    onChange: (patch: { assigned_agent_id?: string | null }) => {
+      if ("assigned_agent_id" in patch) onAssignChange(conversation.id, patch.assigned_agent_id ?? null);
+    },
+  };
+  const followUp = shows("chat.date") && canSend && hasWhatsApp && !blocked && (
+    <FollowUpButton next={next} now={now} onClick={() => setSchedulingFollowUp(true)} inStrip={Boolean(onOpenLead)} />
+  );
 
   return (
     // `min-w-0` is load-bearing: the page already puts min-w-0 on the
@@ -1019,11 +1110,30 @@ export function MessageThread({
     // clipped and the hover toolbar overlaps the Tags panel. Letting the
     // root shrink lets the bubbles' break-words / max-w caps apply.
     // Issue #257.
-    <div className={cn("flex min-w-0 flex-1 flex-col", DOODLE_BG_CLASSES)}>
-      {/* Header — solid card surface sits on top of the doodle so the
-          name/avatar/dropdowns stay legible. */}
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-3 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+    <div
+      className="@container relative flex min-w-0 flex-1 flex-col bg-chat"
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) setDragging(false);
+      }}
+      onDrop={(e) => {
+        setDragging(false);
+        if (e.dataTransfer.files.length === 0) return;
+        e.preventDefault();
+        composerRef.current?.addFiles(e.dataTransfer.files);
+      }}
+    >
+      {dragging && (
+        <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-card/90 text-base font-medium text-primary">
+          {t("dropFile")}
+        </div>
+      )}
+      <div className="flex h-16 shrink-0 items-center gap-1.5 max-lg:h-14 lg:border-b border-border bg-card px-2 sm:gap-2 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3">
           {/* Back-to-list button — mobile only. Hidden on lg+ where the
               conversation list is always visible next to the thread. */}
           {onBack && (
@@ -1031,12 +1141,13 @@ export function MessageThread({
               type="button"
               onClick={onBack}
               aria-label={t("backToConversations")}
-              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+              className="tap flex h-11 min-w-9 flex-shrink-0 items-center justify-center gap-0.5 rounded-full px-1 text-primary active:bg-muted lg:hidden"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="size-6" />
+              {unreadElsewhere > 0 && <span className="text-base font-medium">{unreadElsewhere > 99 ? "99+" : unreadElsewhere}</span>}
             </button>
           )}
-          <div className="relative flex min-w-0 items-center gap-2 sm:gap-3">
+          <div className="relative flex min-w-0 items-center gap-2.5 sm:gap-3.5">
           {onOpenLead && (
             <button
               type="button"
@@ -1045,104 +1156,42 @@ export function MessageThread({
               className="absolute inset-0 rounded-md"
             />
           )}
-          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
-            {displayName.replace(/^@/, "").charAt(0).toUpperCase()}
+          <div className={cn("flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-[17px]", avatarTint(contact.id))}>
+            {contact.avatar_url ? <img src={contact.avatar_url} alt="" className="size-10 object-cover" /> : avatarInitial(displayName)}
           </div>
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-foreground">{displayName}</h2>
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <h2 className="truncate text-base leading-5.25 text-foreground max-lg:text-[17px] max-lg:font-semibold">{displayName}</h2>
+            <p className="flex items-center gap-1 text-[13px] leading-4.5 text-muted-foreground">
               {!onWhatsApp && <ChannelIcon channel={channel} className="size-3.5" />}
-              <span className="truncate">
-                {onOpenLead
-                  ? t("leadDetails")
-                  : onWhatsApp || contact.instagram_username ? contactHandle(contact) : tChannel(channel)}
+              <span className="truncate" title={contactHandle(contact) || undefined}>
+                {/* The panel beside the chat has the number already. */}
+                {[
+                  !onOpenLead && !contactPanelOpen && contactHandle(contact) !== displayName && contactHandle(contact),
+                  !onlyComments && sessionInfo.remaining,
+                ].filter(Boolean).join(" · ") || (onWhatsApp ? contactHandle(contact) : tChannel(channel))}
               </span>
             </p>
           </div>
           </div>
-          {/* Session timer badge — hidden on the narrowest phones so
-              the name + back arrow keep their room. */}
-          {!onlyComments && <Badge
-            variant="outline"
-            className={cn(
-              "ml-1 hidden gap-1 border-border text-[10px] sm:inline-flex sm:ml-2",
-              sessionInfo.expired ? "text-red-400" : "text-primary"
-            )}
-          >
-            <Clock className="h-3 w-3" />
-            {sessionInfo.remaining}
-          </Badge>}
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           {/* The panel beside the chat has the score already. */}
-          {shows("chat.score") && !(contactPanelOpen && !onOpenLead) && <ChatLeadScore contactId={contact.id} canEdit={canSend} changed={messages.length} />}
-          {shows("chat.call") && <CallButton
-            contact={contact}
-            name={displayName}
-            onCall={canSend ? onCall : undefined}
-            className="size-8"
-          />}
-          {/* Contact-panel toggle — desktop only. The contact sidebar
-              eats a chunk of horizontal width that crowds the thread on
-              smaller laptops; this lets agents reclaim it when they just
-              want to read and reply. Hidden on mobile, where the sidebar
-              never renders as a permanent panel anyway. Issue #258. */}
-          {onToggleContactPanel && (
-            <button
-              type="button"
-              onClick={onToggleContactPanel}
-              aria-label={
-                contactPanelOpen ? t("hideContactPanel") : t("showContactPanel")
-              }
-              title={contactPanelOpen ? t("hideContact") : t("showContact")}
-              aria-pressed={contactPanelOpen}
-              className={cn(
-                "hidden h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground lg:inline-flex",
-                contactPanelOpen ? "text-primary" : "text-muted-foreground",
-              )}
-            >
-              {contactPanelOpen ? (
-                <PanelRightClose className="h-4 w-4" />
-              ) : (
-                <PanelRightOpen className="h-4 w-4" />
-              )}
-            </button>
+          {shows("chat.score") && !(contactPanelOpen && !onOpenLead) && (
+            <span className="hidden @3xl:inline-flex"><ChatLeadScore contactId={contact.id} canEdit={canSend} changed={messages.length} /></span>
           )}
-
-          {/* Manual refresh — forces a refetch of the messages + the
-              conversation list (the parent bumps its resyncToken). Useful
-              when realtime missed an event or the agent just wants to be
-              sure nothing's stale. Only rendered when the parent wires
-              up `onRefresh`. */}
-          {onRefresh && (
-            <button
-              type="button"
-              onClick={handleRefreshClick}
-              disabled={isRefreshing}
-              aria-label={t("refreshConversation")}
-              title={t("refresh")}
-              className={cn(
-                "inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60",
-              )}
-            >
-              <RefreshCw
-                className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")}
-              />
-            </button>
-          )}
-
+          {!onOpenLead && followUp}
           {/* Assign dropdown */}
           {shows("chat.assign") && <DropdownMenu>
             <DropdownMenuTrigger
-              className={cn(
-                "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
-                assignedAgentId ? "text-primary" : "text-muted-foreground"
-              )}
+              aria-label={assignLabel}
+              title={assignLabel}
+              // On a phone the lead details have take and give, the menu has unassign.
+              className={cn(TOP_PILL, "hidden max-w-36 sm:inline-flex", assignedAgentId && "text-foreground")}
             >
-              <UserPlus className="h-3 w-3" />
-              <span className="hidden sm:inline">{assignLabel}</span>
-              <ChevronDown className="h-3 w-3" />
+              <UserPlus className="size-4 shrink-0 @xl:hidden" />
+              <span className="hidden truncate @xl:inline">{assignLabel}</span>
+              <ChevronDown className="hidden size-3.5 shrink-0 @xl:block" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
@@ -1166,7 +1215,7 @@ export function MessageThread({
                   {t("transferLead")}
                 </DropdownMenuItem>
               )}
-              {assignedAgentId && (assignedAgentId === user?.id || (canManageMembers && canSend)) && (
+              {canUnassign && (
                 <DropdownMenuItem
                   onClick={() => handleAssignChange(null)}
                   className="text-sm text-muted-foreground"
@@ -1187,43 +1236,79 @@ export function MessageThread({
               )}
             </DropdownMenuContent>
           </DropdownMenu>}
+          {shows("chat.call") && <CallButton
+            contact={contact}
+            name={displayName}
+            onCall={canSend ? onCall : undefined}
+            className={TOP_BUTTON}
+          />}
+          {/* Contact-panel toggle — desktop only. The contact sidebar
+              eats a chunk of horizontal width that crowds the thread on
+              smaller laptops; this lets agents reclaim it when they just
+              want to read and reply. Hidden on mobile, where the sidebar
+              never renders as a permanent panel anyway. Issue #258. */}
+          {onToggleContactPanel && (
+            <button
+              type="button"
+              onClick={onToggleContactPanel}
+              aria-label={
+                contactPanelOpen ? t("hideContactPanel") : t("showContactPanel")
+              }
+              title={contactPanelOpen ? t("hideContact") : t("showContact")}
+              aria-pressed={contactPanelOpen}
+              className={cn(
+                "hidden size-10 items-center justify-center rounded-full transition-colors hover:bg-muted hover:text-foreground lg:inline-flex",
+                contactPanelOpen ? "text-primary" : "text-muted-foreground",
+              )}
+            >
+              {contactPanelOpen ? (
+                <PanelRightClose className="size-5" />
+              ) : (
+                <PanelRightOpen className="size-5" />
+              )}
+            </button>
+          )}
+
           <ChatMenu
             contactId={contact.id}
             canBlock={shows("chat.block") && canSend && !blocked && hasWhatsApp}
             late={sessionInfo.expired}
             onDone={handleBlocked}
             testFrom={canEditSettings && shows("ai.lab") ? conversation.id : undefined}
-          />
+          >
+            {waiting && canSend && !blocked && onNoReplyNeeded && (
+              <DropdownMenuItem onClick={onNoReplyNeeded} className="text-sm">
+                <CheckCheck className="mr-1 size-3.5" />
+                {t("noReplyNeeded")}
+              </DropdownMenuItem>
+            )}
+            {shows("chat.assign") && canUnassign && (
+              <DropdownMenuItem onClick={() => void handleAssignChange(null)} className="text-sm sm:hidden">
+                <Undo2 className="mr-1 size-3.5" />
+                {t("unassign")}
+              </DropdownMenuItem>
+            )}
+            {/* Also when the live connection missed something. */}
+            {onRefresh && (
+              <DropdownMenuItem onClick={onRefresh} className="text-sm">
+                <RefreshCw className="mr-1 size-3.5" />
+                {t("refreshConversation")}
+              </DropdownMenuItem>
+            )}
+          </ChatMenu>
         </div>
       </div>
-
-      {status && !blocked && (
-        <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-1.5 text-xs text-muted-foreground sm:px-4">
-          <RowStatusText status={status} now={statusNow} className="mr-auto" />
-          {status.kind === "reply" && canSend && onNoReplyNeeded && (
-            <button
-              type="button"
-              onClick={onNoReplyNeeded}
-              className="shrink-0 rounded-md px-2 py-1 font-medium text-primary hover:bg-muted"
-            >
-              {t("noReplyNeeded")}
-            </button>
-          )}
-          {shows("chat.date") && canSend && hasWhatsApp && status.kind !== "closed" && (
-            <button
-              type="button"
-              onClick={() => setSchedulingFollowUp(true)}
-              className="shrink-0 rounded-md px-2 py-1 font-medium text-primary hover:bg-muted"
-            >
-              {t("setDate")}
-            </button>
-          )}
-        </div>
+      {onOpenLead && (
+        <ChatStrip contactId={contact.id} stage={stage} canEdit={canSend} onChanged={onLeadChanged}>
+          {followUp}
+          {!blocked && canSend && <AiThreadBanner {...aiProps} part="button" />}
+        </ChatStrip>
       )}
 
       {/* Messages Area */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
-        {loading ? (
+      <div className="relative min-h-0 flex-1">
+      <div ref={scrollRef} onScroll={handleScroll} role="log" aria-busy={loading} data-testid="thread" className="absolute inset-0 overflow-y-auto px-3.5 pt-2.5 pb-3 @xl:px-[5%]">
+        {messages.length === 0 && (loading || olderPages?.conversationId !== conversationId) ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           </div>
@@ -1238,7 +1323,7 @@ export function MessageThread({
             </div>
           </>
         ) : (
-          <div className="space-y-4">
+          <div ref={contentRef} className="space-y-3">
             {shows("thread.old") && !onWhatsApp && !hasOlderMessages && canSend && !onlyComments && (
               <OldMessages key={conversation.id} conversationId={conversation.id} done={Boolean(conversation.old_read_at)} onBrought={onRefresh} />
             )}
@@ -1257,14 +1342,14 @@ export function MessageThread({
             {messageGroups.map((group) => (
               <div key={group.date}>
                 {/* Date separator */}
-                <div className="mb-4 flex items-center justify-center">
-                  <span className="rounded-full bg-muted px-3 py-1 text-[10px] font-medium text-muted-foreground">
+                <div className="mb-3 flex items-center justify-center">
+                  <span className="rounded-lg bg-bubble-in px-3 py-1 text-xs leading-4.5 font-medium text-muted-foreground shadow-xs">
                     {formatDateSeparator(group.date, t, locale)}
                   </span>
                 </div>
                 {/* Messages */}
-                <div className="space-y-2">
-                  {group.messages.map((msg) => {
+                <div>
+                  {group.messages.map((msg, i) => {
                     const notesBefore = leadNotes.before.get(msg.id);
                     const ad = msg.message_id ? adClicks.get(msg.message_id) : undefined;
                     const parent = msg.reply_to_message_id
@@ -1274,12 +1359,15 @@ export function MessageThread({
                       ? {
                           authorLabel:
                             parent.sender_type === "agent" || parent.sender_type === "bot"
-                              ? t("me") 
+                              ? t("you")
                               : contact?.name || contact?.phone || t("unknown"),
                           preview: buildReplyPreview(parent, tQuote),
                         }
                       : null;
                     const msgReactions = reactionsByMessageId.get(msg.id);
+                    const unreadHere = lineId === msg.id;
+                    const above = group.messages[i - 1];
+                    const close = !!above && !unreadHere && isOurs(above) === isOurs(msg);
                     // Toggle is computed at the call site — no extra hook.
                     const handlePillToggle = (emoji: string) => {
                       const current = businessReactionOn(msgReactions, msg.id);
@@ -1291,10 +1379,18 @@ export function MessageThread({
                       {shows("thread.notes") && notesBefore?.map((note) => <LeadNoteBox key={note.id} note={note} />)}
                       {shows("thread.form") && leadForms.before.get(msg.id)?.map((form) => <FormCard key={form.id} form={form} contact={contact} />)}
                       {ad && shows("thread.ad") ? <AdCard {...ad} /> : null}
+                      {unreadHere && unreadLine && (
+                        <div id="unread-line" className="flex justify-center pt-3">
+                          <span className="rounded-full bg-bubble-in px-3.5 py-1 text-xs leading-4.5 font-medium text-foreground shadow-xs">
+                            {t("unreadLine", { count: unreadLine.count })}
+                          </span>
+                        </div>
+                      )}
                       <div
                         id={`message-${msg.id}`}
                         className={cn(
                           "rounded-lg transition-colors duration-500",
+                          i > 0 || unreadHere ? (close ? "mt-0.5" : "mt-3") : undefined,
                           markedId === msg.id && "bg-primary/20",
                         )}
                       >
@@ -1338,27 +1434,34 @@ export function MessageThread({
           </div>
         )}
       </div>
+      {away && messages.length > 0 && (
+        <button
+          type="button"
+          onClick={() => toBottom(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth")}
+          aria-label={arrived > 0 ? t("newMessages", { count: arrived }) : t("toNewest")}
+          title={t("toNewest")}
+          className="absolute right-4 bottom-3 z-10 flex size-10.5 items-center justify-center rounded-full bg-bubble-in text-muted-foreground shadow-md hover:text-foreground"
+        >
+          <ChevronDown className="size-5.5" />
+          {arrived > 0 && (
+            <span className="absolute -top-1.5 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.25 text-xs font-medium text-primary-foreground">
+              {arrived}
+            </span>
+          )}
+        </button>
+      )}
+      </div>
 
       {/* AI auto-reply banner — take over an active bot, or resume it
           after a handoff. Renders nothing unless the account has
           auto-reply configured. */}
-      {!blocked && <AiThreadBanner
-        conversationId={conversation.id}
-        disabled={conversation.ai_autoreply_disabled ?? false}
-        handoffSummary={conversation.ai_handoff_summary}
-        assignedAgentId={assignedAgentId}
-        currentUserId={user?.id}
-        onChange={(patch) => {
-          if ("assigned_agent_id" in patch) {
-            onAssignChange(conversation.id, patch.assigned_agent_id ?? null);
-          }
-        }}
-      />}
+      {!blocked && <AiThreadBanner {...aiProps} part={onOpenLead ? "note" : undefined} />}
 
       {/* Composer */}
       {blocked ? (
         <BlockedBar contactId={contact.id} canUnblock={canManageMembers} onDone={handleBlocked} />
       ) : <MessageComposer
+        ref={composerRef}
         key={conversation.id}
         conversationId={conversation.id}
         contactId={contact.id}
@@ -1371,7 +1474,6 @@ export function MessageThread({
         onSendMedia={handleSendMedia}
         onSendInteractive={handleSendInteractive}
         onOpenTemplates={handleOpenTemplates}
-        onScheduleFollowUp={() => setSchedulingFollowUp(true)}
         replyTo={replyTo}
         onClearReply={() => {
           setReplyTo(null);
@@ -1409,5 +1511,29 @@ export function MessageThread({
         contactLabel={contactDisplayName}
       />
     </div>
+  );
+}
+
+/** When the next follow-up is, and the way to plan one. */
+function FollowUpButton({ next, now, onClick, inStrip }: { next?: InboxRow["next"]; now: number; onClick: () => void; /** With its words, in the strip of a phone. */ inStrip?: boolean }) {
+  const t = useTranslations("Inbox.messageThread");
+  const locale = useLocale();
+  const late = next?.kind === "late" || next?.kind === "needs_you";
+  const label = late
+    ? t("followUpLate", { age: shortAge(next.at, now, locale) })
+    : next?.kind === "date"
+      ? isToday(new Date(next.at)) ? t("today") : new Date(next.at).toLocaleDateString(locale, { day: "numeric", month: "short" })
+      : null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label ? t("followUpOn", { when: label }) : t("setDate")}
+      title={label ? t("followUpOn", { when: label }) : t("setDate")}
+      className={cn(TOP_PILL, inStrip && "border-transparent bg-muted px-3.5", label && "text-foreground", late && "text-amber-700 dark:text-amber-400")}
+    >
+      <CalendarClock className="size-4.25 shrink-0" />
+      {label ?? <span className={cn(!inStrip && "hidden @xl:inline")}>{t("setDate")}</span>}
+    </button>
   );
 }

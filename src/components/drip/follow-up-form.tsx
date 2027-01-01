@@ -184,7 +184,7 @@ export function FollowUpForm({
     />
   );
   const cancel = (
-    <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>
+    <Button type="button" variant="ghost" className="max-lg:h-11 max-lg:px-4 max-lg:text-base" onClick={onCancel} disabled={saving}>
       {t("cancel")}
     </Button>
   );
@@ -207,7 +207,7 @@ export function FollowUpForm({
       <TimeField hours={hours} value={time} onChange={setTime} />
       <div className="flex justify-end gap-2">
         {cancel}
-        <Button type="button" disabled={!ready || saving} onClick={() => at && void save(at)}>
+        <Button type="button" className="max-lg:h-11 max-lg:px-5 max-lg:text-base" disabled={!ready || saving} onClick={() => at && void save(at)}>
           {saving && <Loader2 className="animate-spin" />}
           {at ? t("schedule", { day: show(at, { weekday: "short", day: "numeric", month: "short" }) }) : t("pickDay")}
         </Button>
@@ -267,8 +267,8 @@ export function ReminderForm({
       </div>
       <TimeField hours={hours} value={time} onChange={setTime} />
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>{t("cancel")}</Button>
-        <Button type="button" disabled={!at || saving} onClick={() => at && void save(at)}>
+        <Button type="button" variant="ghost" className="max-lg:h-11 max-lg:px-4 max-lg:text-base" onClick={onCancel} disabled={saving}>{t("cancel")}</Button>
+        <Button type="button" className="max-lg:h-11 max-lg:px-5 max-lg:text-base" disabled={!at || saving} onClick={() => at && void save(at)}>
           {saving && <Loader2 className="animate-spin" />}
           {t(at ? "remind" : "pickDay")}
         </Button>

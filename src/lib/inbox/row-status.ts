@@ -55,11 +55,16 @@ export function shortAge(at: string, now: number, locale: string): string {
   return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" }).format(value);
 }
 
+/** "6:05 pm" */
+export function clockTime(at: string, locale: string): string {
+  return new Date(at).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }).toLowerCase();
+}
+
 /** The time for today, the day for everything before. */
 export function rowTime(at: string, now: number, locale: string): string {
   const date = new Date(at);
   return date.toDateString() === new Date(now).toDateString()
-    ? date.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })
+    ? clockTime(at, locale)
     : date.toLocaleDateString(locale, { day: "numeric", month: "short" });
 }
 

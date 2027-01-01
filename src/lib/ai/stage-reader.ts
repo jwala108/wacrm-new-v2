@@ -4,9 +4,9 @@ import { loadAiConfig } from './config'
 import { buildConversationContext } from './context'
 import { markLeadStage } from './stage-marking'
 
-/** One run of the timer: two calls of 25 s a chat fit in the route's 300 s. */
-const PER_RUN = 20
-const AT_ONCE = 4
+/** One run of the timer: two calls a chat fit in the route's 300 s. */
+export const PER_RUN = 8
+export const AT_ONCE = 4
 
 interface Due {
   contact_id: string

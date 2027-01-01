@@ -50,7 +50,7 @@ function AgentsScreen() {
     <div className="max-w-5xl">
       {inside ? null : (
         <div className="mb-6">
-          <h1 className="text-foreground flex items-center gap-2 text-2xl font-bold tracking-tight">
+          <h1 className="text-foreground flex max-lg:hidden items-center gap-2 text-2xl font-bold tracking-tight">
             <Bot className="text-primary h-6 w-6" />
             {t('title')}
           </h1>

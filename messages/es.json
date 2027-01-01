@@ -22,7 +22,6 @@
     "inbox": "Bandeja de entrada",
     "contacts": "Contactos",
     "aiAgents": "Agente de IA",
-    "settings": "Configuración",
     "unreadConversations": "{count} {count, plural, =1 {conversación sin leer} other {conversaciones sin leer}}",
     "roleOwner": "Propietario",
     "roleAdmin": "Administrador",
@@ -40,7 +39,9 @@
     "campaigns": "Campañas",
     "openMenu": "Abrir menú",
     "narrowMenu": "Mostrar solo iconos",
-    "store": "Tienda"
+    "store": "Tienda",
+    "more": "Más",
+    "dueTasks": "{count} {count, plural, one {tarea pendiente} other {tareas pendientes}}"
   },
   "Header": {
     "dashboard": "Panel",
@@ -49,7 +50,6 @@
     "contacts": "Contactos",
     "automations": "Automatizaciones",
     "settings": "Configuración",
-    "openMenu": "Abrir menú",
     "openAccountMenu": "Abrir menú de la cuenta",
     "defaultUser": "Usuario",
     "defaultAvatar": "Avatar",
@@ -63,7 +63,9 @@
     "agents": "Agente de IA",
     "flows": "Flujos",
     "unreadNotifications": "{count, plural, =1 {1 notificación sin leer} other {# notificaciones sin leer}}",
-    "admin": "Agencia"
+    "admin": "Agencia",
+    "more": "Más",
+    "back": "Atrás"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -370,6 +372,13 @@
         "stageNote": "Todos los que llegaron al menos hasta aquí, los más nuevos primero",
         "none": "Nadie en este período",
         "failed": "No se pudo cargar la lista"
+      },
+      "boxes": {
+        "title": "Te esperan",
+        "reply": "Esperan más de 1 hora",
+        "overdue": "Tareas atrasadas",
+        "needs": "Te necesitan",
+        "hot": "Leads calientes"
       }
     },
     "ads": {
@@ -540,7 +549,7 @@
       "resizeHint": "Arrastra para cambiar el ancho, doble clic para restablecer"
     },
     "conversationList": {
-      "searchPlaceholder": "Buscar conversaciones...",
+      "searchPlaceholder": "Buscar",
       "filterAll": "Todas",
       "filterUnread": "Sin leer",
       "filterUnassigned": "Sin asignar",
@@ -550,7 +559,6 @@
       "filterClosed": "Cerradas",
       "tags": "Etiquetas",
       "company": "Empresa",
-      "allCompanies": "Todas las empresas",
       "clearAll": "Limpiar todo",
       "noConversations": "No se encontraron conversaciones",
       "noMessagesYet": "Aún no hay mensajes",
@@ -577,7 +585,11 @@
       "markUnread": "Marcar como no leída",
       "markRead": "Marcar como leída",
       "noReplyNeeded": "No requiere respuesta",
-      "draft": "Borrador:"
+      "draft": "Borrador:",
+      "channel": "Canal",
+      "followUp": "Seguimiento",
+      "moreActions": "Más",
+      "showChats": "Ver {count} {count, plural, one {chat} other {chats}}"
     },
     "messageThread": {
       "noReplyNeeded": "No requiere respuesta",
@@ -586,14 +598,12 @@
       "showContactPanel": "Mostrar panel del contacto",
       "hideContact": "Ocultar contacto",
       "showContact": "Mostrar contacto",
-      "refresh": "Actualizar",
       "loadOlder": "Cargar mensajes anteriores",
       "loadingOlder": "Cargando…",
       "loadOlderFailed": "No se pudieron cargar los mensajes anteriores.",
       "refreshConversation": "Actualizar conversación",
       "assigned": "Asignada",
       "unassign": "Quitar asignación",
-      "me": " (yo)",
       "noMessagesYet": "Aún no hay mensajes",
       "sendTemplateHint": "Envía una plantilla para iniciar la conversación",
       "selectConversation": "Selecciona una conversación",
@@ -618,28 +628,30 @@
       "nobodyYet": "Nadie tiene este chat todavía",
       "withSomeoneElse": "Otra persona tiene este lead",
       "assign": "Asignar",
-      "leadDetails": "Datos del lead",
       "leadDetailsOf": "Datos del lead {name}",
-      "noMarketing": "{name} ya no recibe mensajes de marketing. Aún puedes responder."
+      "noMarketing": "{name} ya no recibe mensajes de marketing. Aún puedes responder.",
+      "unreadLine": "{count, plural, one {# mensaje sin leer} other {# mensajes sin leer}}",
+      "newMessages": "{count, plural, one {# mensaje nuevo} other {# mensajes nuevos}}",
+      "toNewest": "Ir al mensaje más reciente",
+      "dropFile": "Suelta el archivo para adjuntarlo",
+      "followUpLate": "Atrasado {age}",
+      "followUpOn": "Próximo seguimiento: {when}"
     },
     "sessionTimer": {
-      "expired": "Expirada",
-      "xhRemaining": "{hours}h restantes",
-      "noCustomerMessages": "Sin mensajes del cliente",
-      "xdRemaining": "Quedan {days} d"
+      "expired": "El plazo para responder terminó",
+      "xhRemaining": "Quedan {hours} h para responder",
+      "noCustomerMessages": "Aún no ha escrito",
+      "xdRemaining": "Quedan {days} d para responder"
     },
     "composer": {
-      "draftHint": "Toca ✨ para redactar una respuesta con IA; puedes editarla antes de enviarla",
-      "sessionExpiredHint": "La sesión de 24 horas expiró. Usa una plantilla para retomar el contacto.",
-      "templates": "Plantillas",
+      "sessionExpiredHint": "Pasaron 24 horas. Ahora solo se puede enviar una plantilla.",
       "readOnlyPlaceholder": "Solo lectura: los observadores pueden navegar, pero no responder",
-      "sessionExpiredPlaceholder": "Sesión expirada - usa una plantilla",
-      "typeMessagePlaceholder": "Escribe un mensaje... (Shift+Enter para nueva línea)",
+      "typeMessagePlaceholder": "Escribe un mensaje",
       "readOnlyTitle": "Solo lectura: tu rol no puede enviar mensajes",
       "recording": "Grabando… {current} / {max}",
       "cancel": "Cancelar",
       "stopAndAttach": "Detener y adjuntar",
-      "attachMedia": "Adjuntar archivo",
+      "attachMedia": "Adjuntar",
       "photo": "Foto",
       "video": "Video",
       "document": "Documento",
@@ -655,7 +667,6 @@
       "draftWithAI": "Redactar una respuesta con IA",
       "addCaption": "Agregar una descripción…",
       "removeAttachment": "Quitar adjunto",
-      "moreActions": "Más",
       "interactiveMessage": "Mensaje interactivo",
       "quickReplies": "Respuestas rápidas",
       "quickRepliesEmpty": "Aún no hay respuestas rápidas. Añádelas en Agente de IA, Respuestas rápidas.",
@@ -672,16 +683,18 @@
         "audio": "audio"
       },
       "uploadFailed": "Falló la carga.",
-      "scheduleFollowUp": "Programar seguimiento",
       "channelExpiredHint": "Podrás enviar un mensaje cuando te vuelvan a escribir. Los comentarios sí se pueden responder.",
-      "channelExpiredPlaceholder": "Esperando un mensaje suyo",
       "commentAnswer": "Cómo responder a este comentario",
       "answerPublic": "Responder en la publicación",
       "answerPrivate": "Mensaje privado",
       "publicHint": "Todos pueden verlo.",
       "privateHint": "Meta permite uno por comentario, en un plazo de 7 días.",
       "answerUntil": "Puedes responder hasta el {at}. Meta da 7 días tras su último mensaje.",
-      "sendItem": "Enviar artículo"
+      "sendItem": "Enviar artículo",
+      "chooseTemplate": "Elegir una plantilla",
+      "fileNotSupported": "Este tipo de archivo no se puede enviar.",
+      "oneFile": "Un archivo a la vez. Se adjuntó el primero.",
+      "camera": "Cámara"
     },
     "bubble": {
       "photo": "Foto",
@@ -768,15 +781,15 @@
     },
     "newConversation": {
       "title": "Nuevo mensaje",
-      "description": "Elige un contacto. Si ya tienes una conversación con él, se abrirá. Si no, envía una plantilla aprobada para iniciarla.",
-      "searchPlaceholder": "Buscar por nombre o teléfono",
+      "description": "Elige un contacto o escribe un número nuevo. Si ya tienes una conversación, se abre. Si no, envía una plantilla aprobada para iniciarla.",
+      "searchPlaceholder": "Busca o escribe un número nuevo",
       "loadFailed": "No se pudieron cargar los contactos",
       "loadFailedHint": "Revisa tu conexión e inténtalo de nuevo.",
       "retry": "Intentar de nuevo",
       "noContacts": "Aún no hay contactos",
-      "noContactsHint": "Añade o importa contactos en la página Contactos y vuelve aquí.",
+      "noContactsHint": "Escribe un número completo para escribir a alguien nuevo.",
       "noMatches": "Ningún contacto coincide con tu búsqueda",
-      "noMatchesHint": "Prueba con otro nombre o número de teléfono.",
+      "noMatchesHint": "Prueba otro nombre o escribe un número completo para escribir a alguien nuevo.",
       "limitHint": "Se muestran hasta {limit} contactos. Busca para acotar la lista.",
       "unnamed": "Contacto sin nombre",
       "cancel": "Cancelar",
@@ -784,7 +797,12 @@
       "sending": "Enviando plantilla…",
       "sent": "Plantilla \"{name}\" enviada",
       "sendFailed": "No se pudo enviar la plantilla: {reason}",
-      "networkError": "error de red"
+      "networkError": "error de red",
+      "newNumber": "Número nuevo",
+      "needsCode": "Añade primero el código de país, por ejemplo +34.",
+      "hiddenContact": "Este número es de un contacto que no puedes abrir. Pregunta a un administrador.",
+      "newLead": "Nuevo lead",
+      "newTask": "Nueva tarea"
     },
     "sidebar": {
       "tags": "Etiquetas",
@@ -795,15 +813,17 @@
       "tagUpdateFailed": "No se pudieron actualizar las etiquetas del contacto."
     },
     "aiBanner": {
-      "pausedTitle": "El asistente de IA está en pausa aquí",
-      "activeText": "El asistente de IA está respondiendo automáticamente",
+      "pausedTitle": "La IA está en pausa aquí",
+      "activeText": "La IA responde aquí",
       "takeOver": "Tomar el control",
       "resume": "Reanudar IA",
       "tookOver": "Tomaste el control de este chat.",
       "resumed": "IA reanudada.",
       "updateError": "No se pudo actualizar el asistente de IA.",
       "networkError": "No se pudo conectar con el servidor.",
-      "flowNote": "Del flujo:"
+      "flowNote": "Del flujo:",
+      "aiReplies": "Responde la IA",
+      "youReply": "Respondes tú"
     },
     "rowStatus": {
       "reply": "Falta responder · {age}",
@@ -940,6 +960,15 @@
       "notYours": "Ambos leads deben ser tuyos",
       "twoPeople": "Cada uno tiene su propio número o cuenta de Instagram, así que siguen siendo dos contactos",
       "failed": "No funcionó. No se cambió nada."
+    },
+    "emoji": {
+      "open": "Emoji",
+      "recent": "Recientes",
+      "smileys": "Caritas",
+      "hands": "Manos y personas",
+      "hearts": "Corazones y celebraciones",
+      "things": "Objetos",
+      "signs": "Símbolos"
     }
   },
   "PhoneCountrySelect": {
@@ -1029,7 +1058,9 @@
       "orderFailed": "No se pudo guardar el orden",
       "showAs": "Mostrar como",
       "list": "Lista",
-      "board": "Tablero"
+      "board": "Tablero",
+      "leadCount": "{count} {count, plural, one {lead} other {leads}}",
+      "choose": "Elegir leads"
     },
     "form": {
       "addTitle": "Agregar contacto",
@@ -5123,7 +5154,10 @@
       "loadFailed": "No se pudo cargar la lista",
       "stages": "¿Es la etapa correcta?",
       "stagesText": "El agente de IA quiere mover estos leads y te pregunta antes."
-    }
+    },
+    "actions": "Acciones para \"{title}\"",
+    "change": "Cambiar",
+    "remove": "Eliminar"
   },
   "Drip": {
     "page": {
@@ -6463,8 +6497,12 @@
       "aForm": "Rellenó un formulario",
       "click": "Hizo clic en el anuncio {name}",
       "aClick": "Hizo clic en un anuncio",
-      "added": "Contacto añadido"
-    }
+      "added": "Contacto añadido",
+      "name": "Nombre: de {from} a {to}",
+      "nameQuote": "El cliente escribió “{quote}”"
+    },
+    "followUp": "Seguimiento",
+    "note": "Nota"
   },
   "Agency": {
     "notFoundTitle": "Página no encontrada",
@@ -6861,8 +6899,7 @@
         "tags": "Filtros de etiqueta y empresa",
         "pin": "Fijar un chat",
         "source": "Icono del origen",
-        "handler": "Icono de IA o equipo",
-        "call": "Botón de llamada"
+        "handler": "Icono de IA o equipo"
       },
       "chat": {
         "score": "Puntuación",
@@ -8746,5 +8783,19 @@
     "system": "CRM",
     "failed": "Algo salió mal. Inténtalo de nuevo.",
     "emailDone": "Correo cambiado"
+  },
+  "More": {
+    "notifications": "Notificaciones",
+    "dark": "Modo oscuro",
+    "homeScreen": {
+      "title": "Poner en mi pantalla de inicio",
+      "text": "Se abre como una app y puede enviarte avisos.",
+      "apple1": "Abre esta página en Safari y toca el botón Compartir.",
+      "apple2": "Toca \"Añadir a pantalla de inicio\".",
+      "apple3": "Toca \"Añadir\". Abre el CRM desde su nuevo icono.",
+      "other1": "Abre el menú de tu navegador (tres puntos).",
+      "other2": "Toca \"Añadir a pantalla de inicio\" o \"Instalar aplicación\".",
+      "other3": "Confirma. Abre el CRM desde su nuevo icono."
+    }
   }
 }

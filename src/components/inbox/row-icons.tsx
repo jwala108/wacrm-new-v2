@@ -106,7 +106,7 @@ export function SentTicks({ status }: { status: MessageStatus }) {
     <Icon
       role="img"
       aria-label={t(`sent.${status}`)}
-      className={cn("size-3.5 shrink-0", status === "read" && "text-blue-500", status === "failed" && "text-red-600 dark:text-red-400")}
+      className={cn("size-4 shrink-0", status === "read" && "text-blue-500", status === "failed" && "text-red-600 dark:text-red-400")}
     >
       <title>{t(`sent.${status}`)}</title>
     </Icon>

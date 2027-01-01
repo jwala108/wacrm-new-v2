@@ -33,6 +33,7 @@ export function LeadHistory({ contactId, createdAt, version }: { contactId: stri
     owners: LeadHandler[];
     forms: { id: string; form_name: string | null; lead_at: string }[];
     clicks: { id: string; clicked_at: string; referral: { headline?: string } | null }[];
+    names: { id: string; old_name: string | null; new_name: string; quote: string; changed_at: string }[];
     colors: Map<string, string>;
   } | null>(null);
   const [all, setAll] = useState(false);
@@ -47,7 +48,8 @@ export function LeadHistory({ contactId, createdAt, version }: { contactId: stri
       db.from("form_leads").select("id, form_name, lead_at").eq("contact_id", contactId).order("lead_at", { ascending: false }).limit(MOST),
       db.from("ad_clicks").select("id, clicked_at, referral").eq("contact_id", contactId).order("clicked_at", { ascending: false }).limit(MOST),
       db.from("lead_stages").select("id, color"),
-    ]).then(([stages, events, owners, forms, clicks, colors]) => {
+      db.from("contact_name_changes").select("id, old_name, new_name, quote, changed_at").eq("contact_id", contactId).order("changed_at", { ascending: false }).limit(MOST),
+    ]).then(([stages, events, owners, forms, clicks, colors, names]) => {
       if (cancelled) return;
       setData({
         stages: stages.data ?? [],
@@ -55,6 +57,7 @@ export function LeadHistory({ contactId, createdAt, version }: { contactId: stri
         owners: (owners.data as LeadHandler[] | null) ?? [],
         forms: forms.data ?? [],
         clicks: clicks.data ?? [],
+        names: names.data ?? [],
         colors: new Map((colors.data ?? []).map((s) => [s.id, s.color])),
       });
     });
@@ -105,6 +108,13 @@ export function LeadHistory({ contactId, createdAt, version }: { contactId: stri
     })),
     ...data.forms.map((f) => ({ key: f.id, at: f.lead_at, title: f.form_name ? t("form", { name: f.form_name }) : t("aForm"), color: "#0866ff" })),
     ...data.clicks.map((c) => ({ key: c.id, at: c.clicked_at, title: c.referral?.headline ? t("click", { name: c.referral.headline }) : t("aClick"), color: "#0866ff" })),
+    ...data.names.map((n) => ({
+      key: n.id,
+      at: n.changed_at,
+      title: t("name", { from: n.old_name || "–", to: n.new_name }),
+      text: t("nameQuote", { quote: n.quote }),
+      color: "var(--primary)",
+    })),
     { key: "added", at: createdAt, title: t("added"), color: "#9ca3af" },
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 

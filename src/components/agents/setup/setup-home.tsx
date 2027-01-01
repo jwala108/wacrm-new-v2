@@ -420,7 +420,7 @@ function HomeCard({
       type="button"
       onClick={onClick}
       className={cn(
-        'border-border bg-card hover:border-primary/50 focus-visible:ring-ring flex items-center gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
+        'border-border bg-card hover:border-primary/50 focus-visible:ring-ring flex min-w-0 items-center gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
         className
       )}
     >

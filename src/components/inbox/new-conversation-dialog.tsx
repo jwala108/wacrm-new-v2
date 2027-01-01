@@ -1,20 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useView } from "@/hooks/use-view";
+import { hrefClosed } from "@/lib/features/view";
 import { toast } from "sonner";
-import { AlertCircle, ChevronRight, Loader2, Search } from "lucide-react";
+import { AlertCircle, ChevronRight, ClipboardList, Loader2, Search, UserPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import type { MessageTemplate } from "@/types";
 import {
+  contactForNumber,
   findContactConversationId,
   searchNewConversationContacts,
+  typedNumber,
   type NewConversationContact,
 } from "@/lib/inbox/new-conversation";
 import { CONTACT_PICKER_LIMIT } from "@/lib/contacts/contact-picker";
 import { sendContactTemplate } from "@/lib/inbox/contact-template-send";
+import { findExistingContact } from "@/lib/contacts/dedupe";
+import { browserTimeZone } from "@/lib/dashboard/board";
+import { phonesMatch } from "@/lib/whatsapp/phone-utils";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -45,7 +54,8 @@ export function NewConversationDialog({
   onConversationReady,
 }: NewConversationDialogProps) {
   const t = useTranslations("Inbox.newConversation");
-  const { accountId } = useAuth();
+  const { accountId, user } = useAuth();
+  const { closed } = useView();
 
   const [search, setSearch] = useState("");
   const [contacts, setContacts] = useState<NewConversationContact[]>([]);
@@ -56,6 +66,9 @@ export function NewConversationDialog({
     useState<NewConversationContact | null>(null);
   const searchSeq = useRef(0);
   const contactAwaitingTemplate = useRef<NewConversationContact | null>(null);
+
+  const typed = typedNumber(search, browserTimeZone());
+  const isNew = typed && typed !== "code" && !contacts.some((c) => c.phone && phonesMatch(c.phone, typed));
 
   useEffect(() => {
     if (!open || !accountId) return;
@@ -89,15 +102,16 @@ export function NewConversationDialog({
   }
 
   async function pickContact(contact: NewConversationContact) {
-    if (!accountId || openingContactId) return;
+    if (!accountId || openingContactId !== null) return;
     setOpeningContactId(contact.id);
-    let existingId: string | null;
+    let existingId: string | null = null;
     try {
-      existingId = await findContactConversationId(
-        createClient(),
-        accountId,
-        contact.id,
-      );
+      // A new number: it may be the second number of somebody we have.
+      if (!contact.id) {
+        const known = await findExistingContact(createClient(), accountId, contact.phone!);
+        if (known) contact = known as unknown as NewConversationContact;
+      }
+      if (contact.id) existingId = await findContactConversationId(createClient(), accountId, contact.id);
     } catch (error) {
       console.error("Failed to look up conversation for contact:", error);
       toast.error(t("lookupFailed"));
@@ -128,7 +142,13 @@ export function NewConversationDialog({
     if (!contact) return;
     const toastId = toast.loading(t("sending"));
     try {
-      const result = await sendContactTemplate(contact.id, template, values);
+      // Saved only now, so that looking at the templates leaves no contact behind.
+      const saved = contact.id || !accountId || !user ? contact : await contactForNumber(createClient(), accountId, user.id, contact.phone!);
+      if (!saved) {
+        toast.error(t("hiddenContact"), { id: toastId });
+        return;
+      }
+      const result = await sendContactTemplate(saved.id, template, values);
       if (!result.ok) {
         toast.error(t("sendFailed", { reason: result.reason }), { id: toastId });
         return;
@@ -158,6 +178,17 @@ export function NewConversationDialog({
             </DialogDescription>
           </DialogHeader>
 
+          {/* One + for everything new on a phone. */}
+          <div className="flex gap-2 lg:hidden">
+            {([["/contacts?new=1", UserPlus, "newLead"], ["/tasks?new=1", ClipboardList, "newTask"]] as const)
+              .filter(([href]) => !hrefClosed(closed, href))
+              .map(([href, Icon, label]) => (
+                <Link key={href} href={href} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary-soft text-[15px] font-medium text-primary">
+                  <Icon aria-hidden className="size-5" />{t(label)}
+                </Link>
+              ))}
+          </div>
+
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -165,11 +196,22 @@ export function NewConversationDialog({
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("searchPlaceholder")}
               aria-label={t("searchPlaceholder")}
-              className="border-border bg-muted pl-9 text-sm text-foreground placeholder:text-muted-foreground"
+              className="border-border bg-muted pl-9 text-foreground max-lg:h-11 lg:text-sm placeholder:text-muted-foreground"
             />
           </div>
 
-          <div className="max-h-[50vh] min-h-32 overflow-y-auto">
+          {isNew && (
+            <ContactOption
+              contact={{ id: "", phone: typed, name: t("newNumber") } as NewConversationContact}
+              opening={openingContactId === ""}
+              disabled={openingContactId !== null}
+              unnamedLabel={t("unnamed")}
+              onPick={(c) => void pickContact({ ...c, name: undefined })}
+            />
+          )}
+          {typed === "code" && <p role="status" className="text-sm text-muted-foreground">{t("needsCode")}</p>}
+
+          <div className={cn("max-h-[50vh] overflow-y-auto", !isNew && "min-h-32")}>
             {status === "loading" ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-5 w-5 animate-spin text-primary" />
@@ -196,7 +238,7 @@ export function NewConversationDialog({
                   {t("retry")}
                 </Button>
               </div>
-            ) : contacts.length === 0 ? (
+            ) : contacts.length === 0 && isNew ? null : contacts.length === 0 ? (
               <div className="rounded-md border border-border bg-background/50 p-6 text-center">
                 <p className="text-sm text-popover-foreground">
                   {search.trim() ? t("noMatches") : t("noContacts")}
@@ -275,14 +317,14 @@ function ContactOption({
       type="button"
       disabled={disabled}
       onClick={() => onPick(contact)}
-      className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex w-full items-center gap-3 rounded-md px-2 py-2 max-lg:min-h-14 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
     >
       <Avatar>
         {contact.avatar_url && <AvatarImage src={contact.avatar_url} alt="" />}
         <AvatarFallback>{displayName.charAt(0).toUpperCase()}</AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-popover-foreground">{displayName}</p>
+        <p className="truncate text-sm text-popover-foreground max-lg:text-base">{displayName}</p>
         {handle && handle !== displayName && (
           <p className="truncate text-xs text-muted-foreground">{handle}</p>
         )}
