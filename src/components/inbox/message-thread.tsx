@@ -663,7 +663,7 @@ export function MessageThread({
       });
   }, [conversationId, hasUnread]);
 
-  const shownRef = useRef<{ conversationId?: string; lastId?: string; count: number }>({ count: 0 });
+  const shownRef = useRef<{ conversationId?: string; lastId?: string; lineId?: string; count: number }>({ count: 0 });
   const [away, setAway] = useState(false);
   const [arrived, setArrived] = useState(0);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -690,7 +690,7 @@ export function MessageThread({
     const before = shownRef.current;
     const last = messages[messages.length - 1];
     const firstTime = before.conversationId !== conversationId || before.count === 0;
-    shownRef.current = { conversationId, lastId: last?.id, count: messages.length };
+    shownRef.current = { conversationId, lastId: last?.id, lineId, count: messages.length };
     const anchor = scrollAnchorRef.current;
     scrollAnchorRef.current = null;
     if (anchor) {
@@ -700,7 +700,8 @@ export function MessageThread({
     if (firstTime || followRef.current || (last && last.id !== before.lastId && last.status === "sending")) {
       toBottom();
       // Many unread ones: start reading at the first of them.
-      const line = firstTime && lineId ? document.getElementById("unread-line") : null;
+      // In a chat kept in memory the line comes after the first paint.
+      const line = lineId && lineId !== before.lineId ? document.getElementById("unread-line") : null;
       if (line) {
         const top = line.offsetTop - el.offsetTop - 60;
         if (top < el.scrollTop) {
