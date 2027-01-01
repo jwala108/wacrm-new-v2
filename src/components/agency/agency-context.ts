@@ -2,8 +2,8 @@
 
 import { createContext, useContext } from 'react';
 
-import type { AgencyAccess } from './use-agency';
+import { NOTHING, type AgencyAccess } from './use-agency';
 
-export const AgencyContext = createContext<AgencyAccess>({ agency: null, isPlatformAdmin: false });
+export const AgencyContext = createContext<AgencyAccess>(NOTHING);
 
 export const useAgencyAccess = () => useContext(AgencyContext);

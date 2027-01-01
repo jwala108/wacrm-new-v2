@@ -1,6 +1,8 @@
 # Logins: who changes an email or a password
 
-Nobody changes their own login. The level above does:
+A client changes their own password in Settings → My account → Security, and is
+offered this right after signing in with a password somebody made for them.
+Everything else about a login is changed by the level above:
 
 | Whose login | Who changes it | Where |
 |---|---|---|
@@ -12,13 +14,17 @@ Nobody changes their own login. The level above does:
 An admin who is kept from something gives a new member no more than they have
 themselves, and cannot change the login of a member who can do more (migration 205).
 
-A new password is shown once and works until the level above makes another
-one. Any change ends every session of that person at once. The CRM sends no
+A new password is shown once and works until it is changed. Any change ends every session of that person at once. The CRM sends no
 email or message about it. The change is kept in the history of the login and
 in Settings → Team → Activity.
 
 There is no sign-up page, no "Forgot password", no reset link and no invite
 link. The old addresses lead to `/login`.
+
+Who may change what of their own login is one function, `mayChangeOwn` in
+`src/lib/admin/change-login.ts`. A client's name in the lists above is the name
+of its owner (Settings → My account → Profile) and follows it (migration 207),
+unless the client has set a brand name.
 
 ## How it is held
 

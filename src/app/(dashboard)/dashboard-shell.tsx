@@ -7,6 +7,7 @@ import { Ban } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAgency } from "@/components/agency/use-agency";
 import { useFollowVisit, VisitBar } from "@/components/agency/visit-bar";
+import { OwnPasswordDialog } from "@/components/settings/own-password-dialog";
 import { Button } from "@/components/ui/button";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { useView, ViewProvider } from "@/hooks/use-view";
@@ -90,6 +91,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
         // What stands above and below the page. An open chat has the whole phone.
         "[--bars:calc(7rem+env(safe-area-inset-bottom,0px))] max-lg:has-[[data-chat-open]]:[--bars:0rem] lg:[--bars:3.5rem]",
       )} style={{ "--visit-bar": `${bars * 2.75}rem` } as CSSProperties}>
+      {access?.tempPassword && access.ownLogin && !profile?.visiting && <OwnPasswordDialog loginAt={user.last_sign_in_at ?? ""} />}
       <VisitBar />
       <PreviewBar />
       {/* A transform makes the fixed menu start below the bar, not at the top of the window. */}

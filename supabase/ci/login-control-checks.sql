@@ -109,6 +109,12 @@ BEGIN
   UPDATE accounts SET office_hours = '{"days":[1],"from":"10:00","to":"19:00","tz":"Pacific/Auckland"}' WHERE id = v_client;
   PERFORM pg_temp.is('March in India', (SELECT count(*)::text FROM ai_bill_lines(ARRAY[v_client], '2031-03-01')), '1');
 
+  -- 207: the account follows the name of its owner, and of nobody else.
+  PERFORM pg_temp.is('a new own name', pg_temp.try(3, format('UPDATE profiles SET full_name = '' New Name '' WHERE user_id = %L', pg_temp.u(3))), 'ok');
+  UPDATE profiles SET full_name = 'Somebody' WHERE user_id = pg_temp.u(4);
+  UPDATE profiles SET full_name = ' ' WHERE user_id = pg_temp.u(3);
+  PERFORM pg_temp.is('the list follows', (SELECT name FROM accounts WHERE id = v_client), 'New Name');
+
   -- A token from before the login changed reads nothing.
   UPDATE profiles SET logins_end_at = now() + interval '5 seconds' WHERE user_id = pg_temp.u(4);
   PERFORM pg_temp.is('old token', pg_temp.try(4, 'SELECT 1 FROM accounts'), 'none');

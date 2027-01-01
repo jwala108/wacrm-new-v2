@@ -1,15 +1,34 @@
-// The one way a login changes: by the level above it. Supabase Auth itself
-// refuses every other change (guard_login(), migration 204), which also ends
+// The one way a login changes: by the level above it, or a password by its own
+// person where mayChangeOwn() says so. Supabase Auth itself refuses every other change (guard_login(), migration 204), which also ends
 // the person's sessions, writes the history and keeps profiles.email equal.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 import { isEmail, isEmailTaken } from "@/lib/admin/email";
+import { isPlatformAdmin } from "@/lib/admin/platform-admin";
 import { generateTempPassword } from "@/lib/admin/temp-password";
 import { getT } from "@/lib/i18n/translate";
 
 const t = getT("Api");
+
+/** What people may change of their own login. Everything else is for the level above. */
+export type OwnLogin = "all" | "password" | null;
+
+/**
+ * The platform's owner has nobody above them: all. A client: the password.
+ * People of an agency and a team: nothing, so far.
+ */
+export async function mayChangeOwn(db: SupabaseClient, userId: string): Promise<OwnLogin> {
+  const [platform, agency, account] = await Promise.all([
+    isPlatformAdmin(db, userId),
+    db.from("agency_members").select("user_id").eq("user_id", userId).maybeSingle(),
+    db.from("accounts").select("id").eq("owner_user_id", userId).maybeSingle(),
+  ]);
+  if (platform) return "all";
+  if (agency.error || account.error) throw agency.error ?? account.error;
+  return account.data && !agency.data ? "password" : null;
+}
 
 /** The new password is never logged and never stored in the clear. */
 export async function changeLogin(
@@ -22,7 +41,9 @@ export async function changeLogin(
     user_id: userId, actor_id: actor, expires_at: new Date(Date.now() + 30_000).toISOString(),
   });
   if (permit.error) throw permit.error;
-  const { error } = await db.auth.admin.updateUserById(userId, "email" in change ? { ...change, email_confirm: true } : change);
+  const { error } = await db.auth.admin.updateUserById(userId, "email" in change
+    ? { ...change, email_confirm: true }
+    : { ...change, app_metadata: { temp_password: actor !== userId } });
   // guard_login() uses the permit up, but not when nothing really changed.
   const gone = await db.from("login_permits").delete().eq("user_id", userId);
   if (gone.error) console.error("[changeLogin] permit left:", gone.error.message);

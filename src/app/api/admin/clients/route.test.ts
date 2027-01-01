@@ -151,6 +151,7 @@ describe("POST /api/admin/clients", () => {
     const create = h.db.state.authCalls.find((c) => c.method === "createUser");
     expect(create?.args[0]).toEqual({
       email: "new@example.com",
+      app_metadata: { temp_password: true },
       password: body.password,
       email_confirm: true,
       user_metadata: { full_name: "New Client" },

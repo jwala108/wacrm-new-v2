@@ -3413,7 +3413,13 @@
       "adminAccessAdmin": "Administrador",
       "loginTitle": "E-mail e senha",
       "loginAsk": "Para mudar o e-mail ou a senha, peça ao seu administrador. Ele pode definir outro a qualquer momento.",
-      "loginOwner": "Só você, dono da plataforma, pode mudar o próprio acesso. Depois da mudança você entra de novo.",
+      "loginOwner": "Só você, dono da plataforma, pode mudar o próprio e-mail. Depois da mudança, seus outros aparelhos entram de novo.",
+      "loginPassword": "Aqui você pode mudar sua senha. Para mudar o e-mail, peça ao seu administrador.",
+      "passwordChanged": "Sua senha foi alterada",
+      "emailChanged": "Seu e-mail foi alterado",
+      "ownPasswordTitle": "Escolha sua própria senha",
+      "ownPasswordText": "Você entrou com uma senha que alguém criou para você. Digite-a mais uma vez e depois uma que só você conheça.",
+      "ownPasswordLater": "Depois",
       "newEmail": "Novo e-mail"
     },
     "browserNotifications": {
