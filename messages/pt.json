@@ -22,7 +22,6 @@
     "inbox": "Caixa de entrada",
     "contacts": "Contatos",
     "aiAgents": "Agente de IA",
-    "settings": "Configurações",
     "unreadConversations": "{count} {count, plural, =1 {conversa não lida} other {conversas não lidas}}",
     "roleOwner": "Proprietário",
     "roleAdmin": "Administrador",

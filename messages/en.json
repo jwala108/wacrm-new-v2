@@ -22,7 +22,6 @@
     "inbox": "Inbox",
     "contacts": "Contacts",
     "aiAgents": "AI Agent",
-    "settings": "Settings",
     "unreadConversations": "{count} unread {count, plural, =1 {conversation} other {conversations}}",
     "roleOwner": "Owner",
     "roleAdmin": "Admin",
